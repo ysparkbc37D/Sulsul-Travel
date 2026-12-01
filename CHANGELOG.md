@@ -26,6 +26,17 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.0] - 2026-12-01
+
+- 화면 분리(4단계) 21차입니다. `js/presentation/companion-ui.js`의 오늘 화면(하루의 여행: 다음 일정, 빠른 액션, 현장 HUD, 상황별 일정 조정, 하루의 흐름, 약 370줄)을 `js/presentation/today-view.js`(`SulsulTravel.TodayView`)로 옮겼습니다. 예전 이름은 `renderCompanionToday` → `render`, `selectCompanionTodayDay` → `selectDay`, `getTripTimeInfo` → `tripTimeInfo`, `getTodayWeatherInfo` → `weatherInfo`이고, 셸의 `completeTodaySpot`은 `complete`가 됐습니다. 쓰지 않던 `skipTodaySpot`·`confirmResetAiDraft`와 `window.*` 전역 5개를 지웠습니다.
+- **현지 시각과 남은 시간 배지가 멈춰 있던 문제**: 오늘 화면은 "60초마다 갱신"한다고 되어 있었지만, 갱신 조건이 `window.State`를 봤습니다. `State`는 셸의 `const`라 창 속성이 아니어서 조건이 늘 거짓이었고, v2.0.0(`e72e47c`)부터 한 번도 갱신되지 않았습니다(v2.2.9에서 가짜 시계로 5분을 흘려도 현지 시각 10:30·"30분 뒤 시작" 그대로). 이제 분이 바뀔 때마다 현지 시각·시차·배지만 바꿉니다. 화면 전체를 다시 그리지 않으므로 펼친 '완료한 일정'·더보기 메뉴와 포커스가 그대로 남고, 여행지 날짜가 바뀌면(자정) 다시 그려 그날을 엽니다. 잠금을 풀거나 탭으로 돌아오면 곧바로 맞춥니다.
+- **30분·45분 단위 시차를 시간 단위로 반올림하던 문제**: 인도(한국보다 3시간 30분 느림)·네팔(3시간 15분)을 "3시간 느림"으로, 7월의 애들레이드(30분 빠름)를 "1시간 빠름"으로 보여 줬습니다(v2.2.9에서 재현). 시차를 분 단위로 셉니다.
+- **자정을 넘기는 일정이 진행 중인데 '지남'으로 보이던 문제**: `23:00~01:00` 일정을 23:30에 "예정 시각 22시간 30분 지남"으로 보여 줬습니다(v2.2.9에서 재현). 끝 시각이 시작보다 이르면 다음 날 끝나는 일정으로 읽습니다.
+- **다른 날을 미리 볼 때 '오늘'이라고 부르던 문제**: 둘째 날을 미리 보면 HUD가 그날 지출을 "오늘 지출 ₩42,000", 진행률을 "오늘 일정 완주"로 불렀습니다(v2.2.9에서 재현). 이제 "이 날 지출"·"이 날 일정 완주"로 부릅니다.
+- 오늘 화면과 날짜 고르기 줄의 인라인 처리기 18곳을 `today.*`·`shell.switchTab`(새 셸 동작)·`planBlocks.selectDetailDay`로 바꿨습니다(UI01 159 → 141곳: `companion-ui.js` 39 → 21곳). HTML01은 `companion-ui.js` 69 → 40곳, 새 파일은 0곳입니다.
+- 회귀 검사: `tests/today-view.browser.cjs`(가짜 시계로 분 갱신·진행 중 전환·펼친 목록과 포커스 유지·자정 넘김, 분 단위 시차, 자정을 넘기는 일정, 상황 조정·지출·길찾기·기록·순간 기록·완료 저장·지도·하루 회고 버튼, 미리 보기 문구, 공유 사본 HTML, 일정 없는 여행의 빈 화면, 등록된 동작 이름, 320px). 기존 `companion-refresh`·`live-itinerary`·`plan-timeline` 검사와 정적 검사는 새 이름을 봅니다.
+- 알려진 한계(이번에 재현했지만 아직 고치지 않음): 가계부의 '일일 예산 소진 속도'와 오늘 화면 HUD의 예산 미니 배지는 아직 `companion-ui.js`에 있고, 예산을 정해도 켜지지 않습니다(예산 900,000원 여행에서도 '목표 예산 설정하기'). 오늘 쓴 돈도 외화를 원화 숫자로, 수입을 지출로 셉니다(100달러 지출·5만 원 수입인 날을 ₩50,100으로 계산). 다음 차례에 옮기며 고칩니다. 레거시 도구 `tools/test-today-live-hud.ps1`(게이트 밖)은 지운 `window.*` 전역을 부르므로 동작하지 않습니다.
+
 ## [v2.2.9] - 2026-12-01
 
 - 화면 분리(4단계) 20차입니다. `js/presentation/companion-ui.js`의 현장 퀵 캡슐(`#modal-quick-capsule`, 약 375줄: 날짜·무드·관련 일정 선택, 음성 메모, 사진 1장, 보관·삭제, AI 일기 초안과 승인 반영)을 `js/presentation/quick-capsule-ui.js`(`SulsulTravel.QuickCapsule`)로 옮겼습니다. 저장 경계(`commitTripCommand`, 실패 시 입력·사진 보존, AI는 승인 전 저장 없음)는 그대로입니다. 셸의 AI 초안 반영은 `SulsulTravel.QuickCapsule.applyDiaryDraft`를, 스토리 매거진은 `SulsulTravel.QuickCapsule.moodLabel`을 `typeof` 확인 없이 부릅니다.

@@ -437,6 +437,7 @@
     regenerateByIndex: element => regenerateByIndex(Number(element.dataset.blockIndex)),
     addSpotActive: () => openActiveAddSpot(),
     openJournal: element => openJournal(Number(element.dataset.dayIndex)),
+    selectDetailDay: element => selectCompanionDetailDay(Number(element.dataset.day)),
     setStatus: element => setStatus(element.dataset.status),
     syncSingleDayEndDate: element => syncSingleDayEndDate(element.value),
     submitEdit: element => submitEdit({ regenerate: element.dataset.regenerate === 'true' })

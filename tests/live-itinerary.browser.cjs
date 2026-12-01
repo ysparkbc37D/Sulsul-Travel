@@ -145,7 +145,7 @@ function content(trip) {
         return page.evaluate(({ command, expectedRevision }) => commitLiveSchedule(command, expectedRevision ?? getActiveTrip().revision, '합성 검증'), { command: { tripId, ...command }, expectedRevision });
       },
       async selectDay(index) {
-        await page.evaluate(index => { selectCompanionTodayDay(index); }, index);
+        await page.evaluate(index => { SulsulTravel.TodayView.selectDay(index); }, index);
       },
       async assertDom(index, expected, container = '#today-overview-container') {
         if (container === '#today-overview-container') await this.selectDay(index);
@@ -308,7 +308,7 @@ function content(trip) {
         await restarted.waitForFunction(() => typeof commitLiveSchedule === 'function' && window.SulsulShell?.started);
         assert.equal(await restarted.evaluate(() => navigator.onLine), false);
         assert.deepEqual(settleMediaIds(await restarted.evaluate(() => State.trips), persisted.trips), persisted.trips, 'the complete consecutive edit sequence survives a fresh offline page');
-        await restarted.evaluate(id => { State.activeTripId = id; switchView('workspace'); switchTab('today'); selectCompanionTodayDay(0); }, tripId);
+        await restarted.evaluate(id => { State.activeTripId = id; switchView('workspace'); switchTab('today'); SulsulTravel.TodayView.selectDay(0); }, tripId);
         assert.deepEqual(await restarted.locator('#today-overview-container > .companion-timeline > article[data-spot-id]').evaluateAll(cards => cards.map(card => card.dataset.spotId)), pendingIds(persisted.trips[0].days[0]));
         await restarted.close();
       }
@@ -455,7 +455,7 @@ function content(trip) {
       await restarted.waitForFunction(() => typeof commitLiveSchedule === 'function' && !!window.SulsulTravel?.LiveItinerary && window.SulsulShell?.started);
       assert.equal(await restarted.evaluate(() => navigator.onLine), false);
       assert.deepEqual(settleMediaIds(await restarted.evaluate(() => State.trips), saved.trips), saved.trips);
-      await restarted.evaluate(id => { State.activeTripId = id; switchView('workspace'); switchTab('today'); selectCompanionTodayDay(1); }, tripId);
+      await restarted.evaluate(id => { State.activeTripId = id; switchView('workspace'); switchTab('today'); SulsulTravel.TodayView.selectDay(1); }, tripId);
       assert.deepEqual(await restarted.locator('#today-overview-container > .companion-timeline > article[data-spot-id]').evaluateAll(cards => cards.map(card => card.dataset.spotId)), pendingIds(saved.trips[0].days[1]));
       assert.equal(await restarted.evaluate(id => commitLiveSchedule({ type: 'defer', tripId: id, dayId: 'live-day-02', itemId: 'record' }, getActiveTrip().revision, '합성 오프라인 변경'), tripId), true);
       const changed = await restarted.evaluate(async () => { const raw = (await TripRepository.readRaw()); return { trips: State.trips, raw, hydrated: SulsulTravel.recordMediaStore.hydrate(JSON.parse(raw)) }; });

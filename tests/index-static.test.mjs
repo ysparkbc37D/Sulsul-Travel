@@ -7,6 +7,7 @@ const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
 const chronicle = readFileSync(new URL('../술술트래블신록.md', import.meta.url), 'utf8');
 const companion = readFileSync(new URL('../js/presentation/companion-ui.js', import.meta.url), 'utf8');
+const todayView = readFileSync(new URL('../js/presentation/today-view.js', import.meta.url), 'utf8');
 const companionCss = readFileSync(new URL('../css/companion.css', import.meta.url), 'utf8');
 const utilitiesCss = readFileSync(new URL('../css/utilities.css', import.meta.url), 'utf8');
 const kbTravel = readFileSync(new URL('../kb-travel.js', import.meta.url), 'utf8');
@@ -135,7 +136,11 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.doesNotMatch(html, /cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome/);
   assert.match(companion, /function renderCompanionPlan\(/);
   assert.match(companion, /function renderCompanionDetail\(/);
-  assert.match(companion, /function renderCompanionToday\(/);
+  // v2.3.0: 오늘 화면은 js/presentation/today-view.js(SulsulTravel.TodayView)로 옮겼다.
+  assert.match(todayView, /function render\(/);
+  assert.match(html, new RegExp(`js/presentation/today-view\\.js\\?v=${appVersion}`));
+  assert.match(sw, new RegExp(`js/presentation/today-view\\.js\\?v=${appVersion}`));
+  assert.doesNotMatch(companion, /function renderCompanionToday\(|window\.State\?\./);
   assert.match(companionCss, /#companion-main-nav[\s\S]*position:fixed/);
   assert.match(companionCss, /min-height:44px/);
   assert.match(utilitiesCss, /\.flex/);
@@ -406,7 +411,7 @@ test('v1.8.4 6 key UI/UX convenience features remain available', () => {
   // 3. Weather & 3-tier layered outfit guide badge — 아는 장소일 때만 보이고 기본 날씨를 지어내지 않는다.
   assert.match(planTimeline, /추천 복장/);
   assert.match(planTimeline, /3단 레이어드/);
-  assert.doesNotMatch(planTimeline + companion, /쾌청 18~24°C|쾌청 온화|해발 0~50m/);
+  assert.doesNotMatch(planTimeline + companion + todayView, /쾌청 18~24°C|쾌청 온화|해발 0~50m/);
 
   // 4. Quick currency calculator remains available from the workspace action
   assert.match(html, /data-on-click="fieldTools\.openCurrency"[\s\S]{0,500}<i class="fa-solid fa-calculator/);

@@ -29,9 +29,7 @@
     if (typeof root.renderPlanDetail === 'function' && state?.activeTab === 'plan') {
       root.renderPlanDetail(dayIndex);
     }
-    if (typeof root.renderCompanionToday === 'function' && state?.activeTab === 'today') {
-      root.renderCompanionToday();
-    }
+    if (state?.activeTab === 'today') root.SulsulTravel.TodayView.render();
   }
 
   function toggleSpotReorderMode() {
@@ -41,9 +39,7 @@
     if (trip && typeof root.renderPlanDetail === 'function' && state?.activeTab === 'plan') {
       root.renderPlanDetail(state?.activePlanDayIndex ?? 0);
     }
-    if (typeof root.renderCompanionToday === 'function' && state?.activeTab === 'today') {
-      root.renderCompanionToday();
-    }
+    if (state?.activeTab === 'today') root.SulsulTravel.TodayView.render();
     notify(spotReorderModeActive ? '스팟 순서 편집 모드가 켜졌습니다.' : '스팟 순서 편집 모드가 종료되었습니다.');
   }
 

@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 38. 4단계 진행 결과 (v2.3.0) — 화면 분리 21차: 오늘 화면과 현장 HUD
+
+- **옮긴 것**: `js/presentation/companion-ui.js`의 오늘 화면(다음 일정·배지·빠른 액션·HUD·상황 조정·하루의 흐름, 약 370줄)을 `js/presentation/today-view.js`(`SulsulTravel.TodayView`)로 옮겼다. 인라인 처리기 18곳 → `today.*`·`shell.switchTab`·`planBlocks.selectDetailDay`(UI01 159 → 141곳). `companion-ui.js`는 약 855 → 445줄이며 HTML01은 69 → 40곳이다. `window.*` 전역 5개와 쓰지 않던 셸 함수 2개를 지웠다.
+- **검증에서 고친 것**: 현지 시각·남은 시간 배지가 v2.0.0부터 멈춰 있던 문제(갱신 조건이 `window.State`를 봄, 실록 135호), 30분·45분 단위 시차 반올림, 자정을 넘기는 일정의 '지남' 표시, 다른 날 미리 보기의 '오늘' 문구. 모두 v2.2.9에서 같은 조작(가짜 시계·함수 호출·날짜 선택)으로 재현한 뒤 고쳤다. 분 갱신은 시각·시차·배지만 바꿔, 펼친 목록·메뉴·포커스를 지킨다.
+- **알게 된 것(재현했고 아직 고치지 않음)**: HUD 예산 미니 배지와 가계부 '일일 예산 소진 속도'(`calculateBudgetPacing`)는 `walletData.totalBudgetKrw`·`trip.totalBudgetKrw`를 읽는데 둘 다 어디서도 쓰지 않는 칸이다(예산은 `trip.budget`, 기준 통화 단위이고 `calculateTripWallets`는 예산 칸을 돌려주지 않는다). 그래서 예산 900,000원 여행에서도 '목표 예산 설정하기'만 보인다. 또 오늘 쓴 돈을 `e.currency`로 읽어(실제 칸은 `curr`, 원화 환산은 `krw`) 100달러를 ₩100으로 치고, 수입(`type: 'income'`)도 지출로 센다(100달러 지출·5만 원 수입인 날 → ₩50,100, 올바른 값 ₩140,000). 다음 차례(예산 소진 속도 이전)에서 고친다.
+- **다음**: `companion-ui.js`의 예산 소진 속도(710~)와 큰 계획 표시, `index.html` 잔여 구역(공유·협업·영수증 OCR·AI 엔진 등).
+
 ## 37. 4단계 진행 결과 (v2.2.9) — 화면 분리 20차: 현장 퀵 캡슐
 
 - **옮긴 것**: `js/presentation/companion-ui.js`의 퀵 캡슐(약 375줄)을 `js/presentation/quick-capsule-ui.js`(`SulsulTravel.QuickCapsule`)로 옮겼다. 인라인 처리기 14곳 → `capsule.*`·`shell.closeModal`(UI01 173 → 159곳). `companion-ui.js`는 1,228 → 약 850줄이며 HTML01은 71 → 69곳이다.

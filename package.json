@@ -1,7 +1,7 @@
 {
   "name": "sulsul-travel",
   "private": true,
-  "version": "2.2.9",
+  "version": "2.3.0",
   "scripts": {
     "build:public": "node tools/build-public.cjs",
     "test:demo": "node tests/demo-onboarding.browser.cjs",
@@ -51,7 +51,8 @@
     "test:lifetime-analytics": "node tests/lifetime-analytics.browser.cjs",
     "test:hub-view": "node tests/hub-view.browser.cjs",
     "test:companion-modals": "node tests/companion-modals.browser.cjs",
-    "test:quick-capsule": "node tests/quick-capsule.browser.cjs"
+    "test:quick-capsule": "node tests/quick-capsule.browser.cjs",
+    "test:today-view": "node tests/today-view.browser.cjs"
   },
   "devDependencies": {
     "@fortawesome/fontawesome-free": "6.5.1",

@@ -97,7 +97,7 @@ const server=http.createServer((req,res) => {
       const first=new URL(urls[0][0]),second=new URL(urls[1][0]);assert.equal(first.origin,'https://www.google.com');assert.equal(first.pathname,'/maps/dir/');assert.equal(first.searchParams.get('destination'),'푸에르토 나탈레스 푸에르토 나탈레스 1번째 일정');assert.equal(second.searchParams.get('origin'),first.searchParams.get('destination'));assert.equal(second.searchParams.get('destination'),'푸에르토 나탈레스 푸에르토 나탈레스 2번째 일정');assert.equal(urls[0][2],'noopener,noreferrer');return urls;
     });
     await check('상황별 조정 버튼이 선택한 날짜와 조정 이유를 입력',async() => {
-      await page.evaluate(() => selectCompanionTodayDay(1));await settle();
+      await page.evaluate(() => SulsulTravel.TodayView.selectDay(1));await settle();
       await page.locator('.companion-change-reason button').filter({hasText:'비가 와요'}).click();
       assert.equal(await page.locator('#modal-schedule-tuning').evaluate(element => element.classList.contains('sheet-closed')),false);
       assert.equal(await page.locator('#tuning-reason-input').inputValue(),'비가 와서 실내 위주로 변경');
@@ -106,7 +106,7 @@ const server=http.createServer((req,res) => {
     });
     for(const width of [320,360,390,430]) {
       await check(`모바일 ${width}px 가로 넘침·헤더44·날짜72·대표 행동`,async() => {
-        await page.setViewportSize({width,height:844});await page.evaluate(() => {switchTab('today');selectCompanionTodayDay(0);});await settle();await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));await settle();
+        await page.setViewportSize({width,height:844});await page.evaluate(() => {switchTab('today');SulsulTravel.TodayView.selectDay(0);});await settle();await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));await settle();
         const bounds=await page.evaluate(() => ({overflow:document.documentElement.scrollWidth>innerWidth,header:[...document.querySelectorAll('.companion-app-header button')].filter(element => element.getClientRects().length && getComputedStyle(element).display!=='none').map(element => {const box=element.getBoundingClientRect();return {id:element.id,width:box.width,height:box.height};}),days:[...document.querySelectorAll('#today-overview-container .companion-day-picker button')].map(element => element.getBoundingClientRect().height),actions:[...document.querySelectorAll('.companion-next-actions button')].map(element => {const box=element.getBoundingClientRect();return {height:box.height,inside:box.left>=0&&box.right<=innerWidth+1,aboveNav:box.bottom<=document.getElementById('companion-main-nav').getBoundingClientRect().top};}),navBottom:document.getElementById('companion-main-nav').getBoundingClientRect().bottom}));
         assert.equal(bounds.overflow,false);assert.ok(bounds.header.length>=1);assert.ok(bounds.header.every(button => button.width>=44&&button.height>=44),JSON.stringify(bounds.header));assert.ok(bounds.days.every(height => Math.abs(height-72)<1),JSON.stringify(bounds.days));assert.ok(bounds.actions.every(action => action.height>=44&&action.inside&&action.aboveNav),JSON.stringify(bounds.actions));assert.ok(Math.abs(bounds.navBottom-844)<2);return bounds;
       });
@@ -124,7 +124,7 @@ const server=http.createServer((req,res) => {
       });
     }
     await check('탭 사이 이동 후 선택 날짜와 스크롤 복원',async() => {
-      await page.evaluate(() => {SulsulTravel.SettingsUI.setTheme('modern');switchTab('today');selectCompanionTodayDay(2);});await settle();
+      await page.evaluate(() => {SulsulTravel.SettingsUI.setTheme('modern');switchTab('today');SulsulTravel.TodayView.selectDay(2);});await settle();
       await page.evaluate(() => window.scrollTo({top:330,behavior:'instant'}));await settle();const todayY=await page.evaluate(() => scrollY);assert.ok(todayY>=300);
       await page.evaluate(() => {switchTab('plan');SulsulTravel.PlanBlocks.openPresentation('timeline');});await settle();
       await page.evaluate(() => window.scrollTo({top:240,behavior:'instant'}));await settle();const planY=await page.evaluate(() => scrollY);
@@ -136,7 +136,7 @@ const server=http.createServer((req,res) => {
       await page.evaluate(() => {SulsulTravel.PlanBlocks.openPresentation('timeline');switchTab('journal');SulsulTravel.JournalTab.selectDay(3);});await settle();
       await page.evaluate(() => window.scrollTo({top:130,behavior:'instant'}));await settle();const before=await page.evaluate(() => scrollY);
       await page.evaluate(() => {switchView('hub');openTripWorkspace('refresh-b');});await settle();
-      await page.evaluate(() => {switchTab('today');selectCompanionTodayDay(1);switchView('hub');openTripWorkspace('refresh-a');});await settle();
+      await page.evaluate(() => {switchTab('today');SulsulTravel.TodayView.selectDay(1);switchView('hub');openTripWorkspace('refresh-a');});await settle();
       const restored=await page.evaluate(() => ({trip:State.activeTripId,tab:State.activeTab,journalDay:State.activeJournalDay,todaySelection:State.companionTodaySelection?.dayIndex,planMode:document.getElementById('tab-content-plan').dataset.presentation,scroll:scrollY}));
       assert.equal(restored.trip,'refresh-a');assert.equal(restored.tab,'journal');assert.equal(restored.journalDay,3);assert.equal(restored.todaySelection,2);assert.equal(restored.planMode,'timeline');assert.ok(Math.abs(restored.scroll-before)<2,JSON.stringify({before,restored}));return restored;
     });

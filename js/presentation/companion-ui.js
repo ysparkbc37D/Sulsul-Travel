@@ -49,8 +49,13 @@ function renderCompanionPlan() {
   SulsulTravel.PlanBlocks.setPresentation(document.getElementById('tab-content-plan').dataset.presentation || 'overview');
 }
 
-function companionDayPicker(days, selected, action) {
-  return `<div class="companion-day-picker" aria-label="여행 날짜 선택">${days.map(({day, dayIndex}) => `<button aria-pressed="${dayIndex === selected}" onclick="${action}(${dayIndex})"><span>DAY ${day.dayNum || dayIndex + 1}</span><strong>${escapeHtml(companionDate(day.date))}</strong><small>${escapeHtml(day.city || day.loc || '여행')}</small></button>`).join('')}</div>`;
+// 날짜 고르기 줄. screen이 'today'면 오늘 화면(today.selectDay), 아니면 거점 상세(planBlocks.selectDetailDay)의 날짜를 바꾼다.
+function companionDayPicker(days, selected, screen) {
+  const labelHtml = (day, dayIndex) => `<span>DAY ${day.dayNum || dayIndex + 1}</span><strong>${escapeHtml(companionDate(day.date))}</strong><small>${escapeHtml(day.city || day.loc || '여행')}</small>`;
+  const buttonHtml = ({day, dayIndex}) => screen === 'today'
+    ? `<button type="button" aria-pressed="${dayIndex === selected}" data-on-click="today.selectDay" data-day="${Number(dayIndex)}">${labelHtml(day, dayIndex)}</button>`
+    : `<button type="button" aria-pressed="${dayIndex === selected}" data-on-click="planBlocks.selectDetailDay" data-day="${Number(dayIndex)}">${labelHtml(day, dayIndex)}</button>`;
+  return `<div class="companion-day-picker" aria-label="여행 날짜 선택">${days.map(buttonHtml).join('')}</div>`;
 }
 
 function selectCompanionDetailDay(dayIndex) {
@@ -221,10 +226,6 @@ function companionTimeline(items,dayIndex,options={}) {
   const itemsHtml = items.map((item,index)=>`<button class="live-between-insert" data-live-action="insert-between" onclick="openLiveInsert(${dayIndex},${item.spotIndex},'before')">+ 여기에 추가</button>${index ? `<button class="companion-transit" onclick="openCompanionDirections(${dayIndex},${item.spotIndex},${items[index-1].spotIndex})"><i class="fa-solid fa-route" aria-hidden="true"></i> 이동 경로 · 지도에서 소요 시간 확인</button>`:''}${companionSpot(item.spot,dayIndex,item.spotIndex,options)}`).join('');
   return (bridgeHtml || '') + reorderToolbarHtml + itemsHtml;
 }
-function adjustCompanionDay(dayIndex,reason) {
-  SulsulTravel.ScheduleTuning.openScheduleTuningModal(dayIndex);
-  const input=document.getElementById('tuning-reason-input');if(input)input.value=reason;
-}
 
 function renderCompanionDetail() {
   const block = SulsulTravel.PlanBlocks.getActive();
@@ -238,7 +239,7 @@ function renderCompanionDetail() {
   document.getElementById('plan-block-detail-meta').textContent = `${companionDate(block.startDate)} – ${companionDate(block.endDate)} · ${block.days.length}일 체류`;
   const pending = (day.spots || []).map((spot, spotIndex) => ({spot, spotIndex})).filter(item => !item.spot.completed && !SulsulTravel.ScheduleChange.retired(item.spot));
   const completed = (day.spots || []).map((spot, spotIndex) => ({spot, spotIndex})).filter(item => item.spot.completed && SulsulTravel.LiveItinerary.active(item.spot));
-  container.innerHTML = `${companionDayPicker(block.days, selected, 'selectCompanionDetailDay')}
+  container.innerHTML = `${companionDayPicker(block.days, selected, 'detail')}
     ${renderLiveToolbar(selected)}
     ${block.lodging || block.notes || block.priorities.length ? `<details class="companion-context"><summary>숙소·꼭 하고 싶은 일·메모 <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div>${block.lodging ? `<p><b>숙소</b> ${escapeHtml(block.lodging)}</p>` : ''}${block.priorities.length ? `<p>${block.priorities.map(escapeHtml).join(' · ')}</p>` : ''}${block.notes ? `<p>${escapeHtml(block.notes)}</p>` : ''}</div></details>` : ''}
     <div class="companion-day-heading"><div><p class="companion-eyebrow">DAY ${day.dayNum || selected + 1} · ${escapeHtml(companionDate(day.date))}</p><h3>${escapeHtml(day.title || day.city || block.place)}</h3><p class="companion-muted">${pending.length}개 예정 · ${completed.length}개 완료</p></div><button type="button" class="companion-button" data-on-click="scheduleTuning.open" data-day="${Number(selected)}">이 날 조정</button></div>
@@ -248,381 +249,7 @@ function renderCompanionDetail() {
     <button type="button" class="companion-button companion-record" data-on-click="planBlocks.openJournal" data-day-index="${selected}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 이 날의 기억 남기기</button>`;
 }
 
-function selectCompanionTodayDay(dayIndex) {
-  const trip = getActiveTrip();
-  if (!trip?.days?.[dayIndex]) return;
-  State.companionTodaySelection = {tripId:trip.id, dayIndex};
-  renderTodayTab();
-  document.querySelector('#today-overview-container .companion-day-picker [aria-pressed="true"]')?.focus({preventScroll:true});
-}
-
-/* ==========================================================================
-   실시간 카운트다운 HUD & 스마트 현장 상태 바 (Priority 2 Live HUD)
-   ========================================================================== */
-function parseSpotTimeRange(timeStr) {
-  if (!timeStr || typeof timeStr !== 'string') return null;
-  const matches = [...timeStr.matchAll(/(\d{1,2}):(\d{2})/g)];
-  if (!matches.length) return null;
-  const startH = parseInt(matches[0][1], 10);
-  const startM = parseInt(matches[0][2], 10);
-  if (isNaN(startH) || isNaN(startM) || startH < 0 || startH > 23 || startM < 0 || startM > 59) return null;
-  const startMinutes = startH * 60 + startM;
-  let endMinutes = null;
-  if (matches.length > 1) {
-    const endH = parseInt(matches[1][1], 10);
-    const endM = parseInt(matches[1][2], 10);
-    if (!isNaN(endH) && !isNaN(endM) && endH >= 0 && endH <= 23 && endM >= 0 && endM <= 59) {
-      endMinutes = endH * 60 + endM;
-    }
-  }
-  return {
-    startMinutes,
-    endMinutes,
-    startTimeStr: `${String(startH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`,
-    endTimeStr: endMinutes != null ? `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}` : null
-  };
-}
-
-function renderSpotCountdownBadge(next, day, trip, today, localTimeStr) {
-  if (!day) return '';
-  const isPreview = day.date !== today;
-
-  if (isPreview) {
-    if (day.date < today) {
-      return `<span class="companion-countdown-badge is-past"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 지난 여행일</span>`;
-    }
-    const d1 = new Date(today + 'T00:00:00');
-    const d2 = new Date(day.date + 'T00:00:00');
-    const diffDays = Math.max(1, Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)));
-    return `<span class="companion-countdown-badge is-future"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> D-${diffDays}일 후</span>`;
-  }
-
-  // Today
-  if (!next) {
-    const activeSpots = (day.spots || []).filter(s => SulsulTravel.LiveItinerary.active(s));
-    if (activeSpots.length > 0 && activeSpots.every(s => s.completed)) {
-      return `<span class="companion-countdown-badge is-completed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 오늘 일정 완주! 🎉</span>`;
-    }
-    return `<span class="companion-countdown-badge is-empty"><i class="fa-solid fa-compass" aria-hidden="true"></i> 여정 준비 중</span>`;
-  }
-
-  if (!next.time) {
-    return `<span class="companion-countdown-badge is-next"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> 다음 목적지</span>`;
-  }
-
-  const range = parseSpotTimeRange(next.time);
-  if (!range) {
-    return `<span class="companion-countdown-badge is-next"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escapeHtml(next.time)}</span>`;
-  }
-
-  const [curH, curM] = (localTimeStr || '00:00').split(':').map(Number);
-  const curMinutes = (curH || 0) * 60 + (curM || 0);
-
-  // Case A: Before spot start time
-  if (curMinutes < range.startMinutes) {
-    const diff = range.startMinutes - curMinutes;
-    if (diff <= 60) {
-      return `<span class="companion-countdown-badge is-urgent" title="예정 시작 시각: ${range.startTimeStr}"><span class="badge-pulse-amber"></span>⏱️ ${diff}분 뒤 시작</span>`;
-    }
-    const hours = Math.floor(diff / 60);
-    const mins = diff % 60;
-    const timeText = mins > 0 ? `${hours}시간 ${mins}분` : `${hours}시간`;
-    return `<span class="companion-countdown-badge is-upcoming" title="예정 시작 시각: ${range.startTimeStr}"><i class="fa-regular fa-clock" aria-hidden="true"></i> ⏱️ ${timeText} 남음</span>`;
-  }
-
-  // Case B: Currently in progress
-  const effectiveEndMinutes = range.endMinutes != null ? range.endMinutes : range.startMinutes + 60;
-  if (curMinutes >= range.startMinutes && curMinutes <= effectiveEndMinutes) {
-    const endText = range.endTimeStr || `${String(Math.floor(effectiveEndMinutes / 60)).padStart(2, '0')}:${String(effectiveEndMinutes % 60).padStart(2, '0')}`;
-    return `<span class="companion-countdown-badge is-active" title="진행 중: ${range.startTimeStr}~${endText}"><span class="badge-pulse-green"></span>🟢 지금 진행 중 (${range.startTimeStr}~${endText})</span>`;
-  }
-
-  // Case C: Overdue / Passed start time
-  const overdue = curMinutes - effectiveEndMinutes;
-  if (overdue > 0) {
-    const oh = Math.floor(overdue / 60);
-    const om = overdue % 60;
-    const overdueText = oh > 0 ? `${oh}시간 ${om > 0 ? `${om}분 ` : ''}` : `${om}분 `;
-    return `<span class="companion-countdown-badge is-passed" title="예정 시각: ${range.startTimeStr}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ⚠️ 예정 시각 ${overdueText}지남</span>`;
-  }
-
-  return `<span class="companion-countdown-badge is-next"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${range.startTimeStr}</span>`;
-}
-
-function getTripTimeInfo(timeZone) {
-  const now = new Date();
-  const tz = timeZone || 'Asia/Seoul';
-  let localTime = '00:00';
-  let seoulTime = '00:00';
-  let diffHours = 0;
-  try {
-    localTime = SulsulTravel.TripAdapter.localTimeKey(now, tz);
-    seoulTime = SulsulTravel.TripAdapter.localTimeKey(now, 'Asia/Seoul');
-
-    const getParts = (tZone) => {
-      const dtf = new Intl.DateTimeFormat('en-US', {
-        timeZone: tZone,
-        year: 'numeric', month: 'numeric', day: 'numeric',
-        hour: 'numeric', minute: 'numeric', second: 'numeric',
-        hour12: false
-      });
-      const parts = dtf.formatToParts(now);
-      const obj = {};
-      parts.forEach(p => obj[p.type] = p.value);
-      return new Date(Date.UTC(obj.year, obj.month - 1, obj.day, obj.hour % 24, obj.minute, obj.second));
-    };
-
-    const targetUtc = getParts(tz);
-    const seoulUtc = getParts('Asia/Seoul');
-    diffHours = Math.round((targetUtc.getTime() - seoulUtc.getTime()) / (1000 * 60 * 60));
-  } catch (e) {
-    diffHours = 0;
-    localTime = SulsulTravel.TripAdapter.localTimeKey(now, 'Asia/Seoul');
-    seoulTime = localTime;
-  }
-
-  let diffLabel = '한국과 시차 없음';
-  if (diffHours > 0) {
-    diffLabel = `한국보다 ${diffHours}시간 빠름 (서울 ${seoulTime})`;
-  } else if (diffHours < 0) {
-    diffLabel = `한국보다 ${Math.abs(diffHours)}시간 느림 (서울 ${seoulTime})`;
-  }
-  return { localTime, seoulTime, diffHours, diffLabel };
-}
-
-// 아는 장소일 때만 날씨·고도를 알려 준다(SulsulTravel.PlanTimeline.dayConditions). 모르면 값이 null이고 칩을 그리지 않는다.
-// v2.1.5 전에는 모르는 장소에도 맑은 날씨와 평지 고도를 기본값으로 지어 보여 줬다.
-function getTodayWeatherInfo(day) {
-  const info = SulsulTravel.PlanTimeline.dayConditions(day);
-  return {
-    weatherBadge: info.weatherBadge,
-    altitude: info.altitude,
-    isCareNeeded: !!info.isCareNeeded,
-    detail: [info.weatherDetail, info.outfitSummary].filter(Boolean).join(' · ')
-  };
-}
-
-function renderTodaySmartHud(trip, day, dayIndex, today) {
-  const timeInfo = getTripTimeInfo(trip?.timeZone);
-  const city = day.city || day.loc || (trip.cities && trip.cities[0]) || '현지';
-
-  const dayExpenses = (trip.expenses || []).filter(e => e.date === day.date && e.type !== 'income');
-  let dayTotalKrw = 0;
-  const currTotals = {};
-  dayExpenses.forEach(e => {
-    const curr = e.curr || e.currency || 'KRW';
-    const amt = Number(e.amount) || 0;
-    currTotals[curr] = (currTotals[curr] || 0) + amt;
-    let krw = 0;
-    if (e.krw != null && e.krw !== '' && Number.isFinite(Number(e.krw))) {
-      krw = Number(e.krw);
-    } else {
-      const rate = typeof window.getCurrencyRate === 'function' ? window.getCurrencyRate(curr) : 1;
-      krw = Math.round(amt * rate);
-    }
-    dayTotalKrw += krw;
-  });
-
-  let expenseValText = '₩0';
-  let expenseSubText = '지출 기록 없음 (탭하여 등록)';
-  if (dayExpenses.length > 0) {
-    expenseValText = `₩${dayTotalKrw.toLocaleString()}`;
-    const nonKrwCurrs = Object.keys(currTotals).filter(c => c !== 'KRW');
-    if (nonKrwCurrs.length === 1) {
-      const curr = nonKrwCurrs[0];
-      const info = window.CURRENCY_INFO?.[curr] || {};
-      const symbol = info.symbol || curr + ' ';
-      expenseSubText = `${symbol}${currTotals[curr].toLocaleString()} · ${dayExpenses.length}건 기록`;
-    } else if (nonKrwCurrs.length > 1) {
-      expenseSubText = `외화 ${nonKrwCurrs.length}종 포함 · ${dayExpenses.length}건`;
-    } else {
-      expenseSubText = `총 ${dayExpenses.length}건 기록됨`;
-    }
-  }
-
-  const activeSpots = (day.spots || []).filter(s => SulsulTravel.LiveItinerary.active(s));
-  const totalSpots = activeSpots.length;
-  const doneSpots = activeSpots.filter(s => s.completed).length;
-  const pct = totalSpots > 0 ? Math.round((doneSpots / totalSpots) * 100) : 0;
-
-  const weatherInfo = getTodayWeatherInfo(day, trip);
-
-  let pacingMiniHtml = '';
-  try {
-    const walletData = (typeof getWalletData === 'function' ? getWalletData(trip) : (trip.wallet || {}));
-    const pacing = calculateBudgetPacing(trip, walletData);
-    if (pacing && pacing.totalBudgetKrw > 0) {
-      pacingMiniHtml = `
-        <div class="hud-pacing-mini" title="권장 일일 예산: ₩${pacing.dailyRecommendedBudget.toLocaleString()} (${pacing.statusLabel})">
-          <span class="pacing-badge-mini status-${pacing.statusKey}">${pacing.statusLabel}</span>
-          <span class="pacing-rec-val">권장 ₩${pacing.dailyRecommendedBudget.toLocaleString()}</span>
-        </div>
-      `;
-    }
-  } catch (e) {
-    // optional pacing mini
-  }
-
-  return `
-    <section class="today-smart-hud" aria-label="오늘의 현장 스마트 브리핑">
-      <div class="today-smart-hud-grid">
-        <div class="smart-hud-card hud-card-time">
-          <div class="hud-card-header">
-            <span class="hud-card-label"><i class="fa-regular fa-clock" aria-hidden="true"></i> 현지 시각</span>
-            <span class="hud-city-badge">${escapeHtml(city)}</span>
-          </div>
-          <div class="hud-card-val">${timeInfo.localTime}</div>
-          <div class="hud-card-sub" title="${escapeHtml(timeInfo.diffLabel)}">${escapeHtml(timeInfo.diffLabel)}</div>
-        </div>
-
-        <button type="button" class="smart-hud-card hud-card-expense" onclick="switchTab('expenses')" aria-label="오늘 지출 확인 (가계부로 이동)">
-          <div class="hud-card-header">
-            <span class="hud-card-label"><i class="fa-solid fa-wallet" aria-hidden="true"></i> 오늘 지출</span>
-            <span class="hud-link-arrow"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
-          </div>
-          <div class="hud-card-val">${expenseValText}</div>
-          <div class="hud-card-sub" title="${escapeHtml(expenseSubText)}">${escapeHtml(expenseSubText)}</div>
-          ${pacingMiniHtml}
-        </button>
-      </div>
-
-      <div class="today-smart-hud-footer">
-        <div class="hud-progress-wrap">
-          <div class="hud-progress-meta">
-            <span class="hud-progress-label"><i class="fa-solid fa-list-check" aria-hidden="true"></i> 오늘 일정 완주</span>
-            <span class="hud-progress-stat"><b>${doneSpots}</b>/${totalSpots} 완료 (${pct}%)</span>
-          </div>
-          <div class="hud-progress-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
-            <div class="hud-progress-fill" style="width:${pct}%"></div>
-          </div>
-        </div>
-        ${(weatherInfo.weatherBadge || weatherInfo.altitude) ? `<div class="hud-weather-chip ${weatherInfo.isCareNeeded ? 'is-care-needed' : ''}" title="${escapeHtml(weatherInfo.detail || '')}">
-          ${weatherInfo.weatherBadge ? `<span class="hud-weather-main"><i class="fa-solid fa-cloud-sun text-amber-400" aria-hidden="true"></i> ${escapeHtml(weatherInfo.weatherBadge)}</span>` : ''}
-          ${weatherInfo.altitude ? `<span class="hud-weather-extra">${escapeHtml(weatherInfo.altitude)}</span>` : ''}
-        </div>` : ''}
-      </div>
-    </section>
-  `;
-}
-
-function renderCompanionToday() {
-  const trip = getActiveTrip();
-  const container = document.getElementById('today-overview-container');
-  if (!trip || !container) return;
-  if (!trip.days?.length) {
-    container.innerHTML = `
-      <div class="companion-bento-empty">
-        <div class="empty-icon-wrap"><i class="fa-solid fa-map-location-dot"></i></div>
-        <h4 class="companion-empty-title">아직 생성된 여행 계획이 없어요</h4>
-        <p class="companion-empty-desc">큰 계획 탭에서 첫 일정을 만들거나, AI 일정 스튜디오에서 순식간에 맞춤 일정을 생성해 보세요.</p>
-        <div class="empty-actions">
-          <button class="companion-button companion-primary" onclick="confirmResetAiDraft()"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 일정 생성하기</button>
-          <button class="companion-button" onclick="switchTab('plan')"><i class="fa-solid fa-calendar-plus"></i> 직접 일정 만들기</button>
-        </div>
-      </div>
-    `;
-    return;
-  }
-  const selected = State.companionTodaySelection;
-  const dayIndex = selected?.tripId === trip.id && trip.days[selected.dayIndex] ? selected.dayIndex : resolveTodayDayIndex(trip);
-  State.activeTodayDayIndex = dayIndex;
-  const day = trip.days[dayIndex];
-  const nextIndex = (day.spots || []).findIndex(spot => !spot.completed && !SulsulTravel.ScheduleChange.retired(spot));
-  const next = day.spots?.[nextIndex];
-  const done = (day.spots || []).filter(spot => spot.completed).length;
-  const today = SulsulTravel.TripAdapter.localDateKey(new Date(), trip.timeZone);
-  const localTime = SulsulTravel.TripAdapter.localTimeKey(new Date(), trip.timeZone);
-  const preview = day.date !== today;
-  const pending = (day.spots || []).map((spot,spotIndex)=>({spot,spotIndex})).filter(item=>!item.spot.completed && !SulsulTravel.ScheduleChange.retired(item.spot));
-  const completed = (day.spots || []).map((spot,spotIndex)=>({spot,spotIndex})).filter(item=>item.spot.completed && SulsulTravel.LiveItinerary.active(item.spot));
-
-  const countdownBadge = renderSpotCountdownBadge(next, day, trip, today, localTime);
-  const smartHudHtml = renderTodaySmartHud(trip, day, dayIndex, today);
-
-  let isCurrentSpotActive = false;
-  if (next && next.time && !preview) {
-    const range = parseSpotTimeRange(next.time);
-    if (range) {
-      const [curH, curM] = (localTime || '00:00').split(':').map(Number);
-      const curMinutes = (curH || 0) * 60 + (curM || 0);
-      const effectiveEndMinutes = range.endMinutes != null ? range.endMinutes : range.startMinutes + 60;
-      if (curMinutes >= range.startMinutes && curMinutes <= effectiveEndMinutes) {
-        isCurrentSpotActive = true;
-      }
-    }
-  }
-
-  const actionDeckHtml = `
-    <div class="today-bento-actions-deck no-print" aria-label="현장 빠른 액션 덱">
-      <button type="button" class="bento-action-pill pill-sos" data-on-click="companionModals.openSos" title="긴급 SOS 비상 연락망 & 의사소통">
-        <i class="fa-solid fa-triangle-exclamation animate-pulse"></i> <span>긴급 SOS</span>
-      </button>
-      <button type="button" class="bento-action-pill" data-on-click="companionModals.openTaxi" data-day="${Number(dayIndex)}" data-spot="${nextIndex >= 0 ? Number(nextIndex) : 0}" title="현지어 기사님 카드">
-        <i class="fa-solid fa-taxi text-amber-500"></i> <span>기사님 카드</span>
-      </button>
-      <button type="button" class="bento-action-pill pill-capsule" data-on-click="capsule.open" title="1-Tap 길거리 음성/사진 퀵 캡슐">
-        <i class="fa-solid fa-microphone text-rose-500"></i> <span>퀵 캡슐</span>
-      </button>
-      <button type="button" class="bento-action-pill" data-on-click="companionModals.openMagazine" title="에디토리얼 스토리 매거진">
-        <i class="fa-solid fa-book-open-reader text-indigo-500"></i> <span>스토리 매거진</span>
-      </button>
-      <button type="button" class="bento-action-pill" onclick="switchTab('expenses')" title="가계부 및 퀵 환율 계산기">
-        <i class="fa-solid fa-coins text-emerald-500"></i> <span>환율·지출</span>
-      </button>
-    </div>
-  `;
-
-  let emptyTimelineHtml = '';
-  if (completed.length > 0) {
-    emptyTimelineHtml = `
-      <div class="companion-bento-empty is-celebration">
-        <div class="empty-icon-wrap"><i class="fa-solid fa-flag-checkered"></i></div>
-        <h4 class="companion-empty-title">오늘의 모든 일정을 완주했어요! 🎉</h4>
-        <p class="companion-empty-desc">오늘 만난 멋진 순간들과 기억들을 매거진이나 일기로 생생하게 간직해 보세요.</p>
-        <div class="empty-actions">
-          <button type="button" class="companion-button companion-primary" data-on-click="companionModals.openMagazine"><i class="fa-solid fa-book-open-reader"></i> 스토리 매거진 보기</button>
-          <button class="companion-button" data-on-click="capsule.open"><i class="fa-solid fa-microphone"></i> 오늘의 감상 남기기</button>
-          <button class="companion-button" onclick="switchTab('journal');SulsulTravel.JournalTab.selectDay(${dayIndex})"><i class="fa-solid fa-pen-fancy"></i> 하루 회고 작성</button>
-        </div>
-      </div>
-    `;
-  } else {
-    emptyTimelineHtml = `
-      <div class="companion-bento-empty">
-        <div class="empty-icon-wrap"><i class="fa-regular fa-compass"></i></div>
-        <h4 class="companion-empty-title">아직 일정이 비어있는 하루예요</h4>
-        <p class="companion-empty-desc">새로운 설렘으로 이 날을 채워보세요. 가고 싶은 장소를 추가하거나 지도에서 명소를 둘러보실 수 있어요.</p>
-        <div class="empty-actions">
-          <button type="button" class="companion-button companion-primary" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(dayIndex)}"><i class="fa-solid fa-plus"></i> 첫 일정 추가하기</button>
-          <button class="companion-button" data-on-click="capsule.open"><i class="fa-solid fa-microphone"></i> 음성 캡슐로 기록</button>
-          <button class="companion-button" onclick="navigateToInteractiveMap()"><i class="fa-solid fa-map-pin"></i> 추천 명소 지도</button>
-        </div>
-      </div>
-    `;
-  }
-
-  container.innerHTML = `<div class="companion-section-title"><h3>하루의 여행</h3><div class="flex items-center gap-1.5"><button class="companion-button" onclick="switchTab('expenses')"><i class="fa-solid fa-wallet" aria-hidden="true"></i> 지출</button><button class="companion-button" onclick="navigateToInteractiveMap()"><i class="fa-solid fa-map" aria-hidden="true"></i> 지도</button></div></div>
-    ${companionDayPicker(trip.days.map((day,dayIndex)=>({day,dayIndex})), dayIndex, 'selectCompanionTodayDay')}
-    ${preview ? `<p class="companion-preview">${day.date < today ? '지난 여행일을 보고 있어요' : '미리 보는 하루'} · ${escapeHtml(day.date)}</p>`:''}
-    <section class="companion-next ${isCurrentSpotActive ? 'is-active' : ''}">
-      <div class="companion-next-header">
-        <p class="companion-eyebrow">${next ? 'NEXT STOP · 다음 일정' : 'YOUR DAY · 하루의 기록'}</p>
-        ${countdownBadge}
-      </div>
-      <h3>${escapeHtml(next ? next.title || next.name || '일정 제목 미정' : (day.spots?.length ? '남은 예정이 없어요' : '이 하루는 아직 비어 있어요'))}</h3>
-      <p>${escapeHtml(next?.time || companionDate(day.date))} · ${escapeHtml(day.city || day.loc || '여행')} · ${done}/${(day.spots||[]).filter(spot=>SulsulTravel.LiveItinerary.active(spot)).length} 완료</p>
-      <div class="companion-next-actions">${next ? `<button class="companion-button companion-primary" onclick="openCompanionDirections(${dayIndex},${nextIndex})"><i class="fa-solid fa-location-arrow" aria-hidden="true"></i> 길찾기</button><button type="button" class="companion-button" data-on-click="companionModals.openTaxi" data-day="${Number(dayIndex)}" data-spot="${Number(nextIndex)}"><i class="fa-solid fa-taxi" aria-hidden="true"></i> 기사님</button><button class="companion-button" onclick="openActivityJournal(${dayIndex},${nextIndex},event)"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기록</button><button class="companion-button" onclick="completeTodaySpot(${dayIndex},${nextIndex},event)"><i class="fa-solid fa-check" aria-hidden="true"></i> 완료</button>`:`<button class="companion-button companion-primary" onclick="openMomentJournal(${dayIndex})">+ 순간 기록</button><button class="companion-button" onclick="switchTab('journal');SulsulTravel.JournalTab.selectDay(${dayIndex})">하루 회고</button>`}</div>
-    </section>
-    ${actionDeckHtml}
-    ${smartHudHtml}
-    ${renderLiveToolbar(dayIndex)}
-    <div class="companion-change-reason" aria-label="상황에 맞게 일정 조정"><button onclick="adjustCompanionDay(${dayIndex},'비가 와서 실내 위주로 변경')">🌧️ 비가 와요</button><button onclick="adjustCompanionDay(${dayIndex},'교통 지연으로 남은 동선을 조정')">⏳ 이동 지연</button><button onclick="adjustCompanionDay(${dayIndex},'휴식 시간을 늘리고 무리하지 않는 일정으로 변경')">☕ 쉬고 싶어요</button><button type="button" data-on-click="scheduleTuning.open" data-day="${Number(dayIndex)}">⚙️ 직접 조정</button></div>
-    <div class="companion-section-title"><h3>하루의 흐름</h3><button type="button" class="companion-button" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(dayIndex)}">+ 일정 추가</button></div>
-    <div class="companion-timeline">${companionTimeline(pending,dayIndex,{today:true}) || emptyTimelineHtml}</div>
-    ${completed.length ? `<details class="companion-completed"><summary>완료한 일정 ${completed.length}개 보기</summary>${completed.map(item=>companionSpot(item.spot,dayIndex,item.spotIndex,{today:true})).join('')}</details>`:''}
-    ${(day.spots||[]).some(spot=>SulsulTravel.ScheduleChange.retired(spot))?`<details class="companion-cancelled"><summary>보관·취소·나중에 갈 곳 ${day.spots.filter(spot=>SulsulTravel.ScheduleChange.retired(spot)).length}개 보기</summary>${day.spots.map((spot,spotIndex)=>({spot,spotIndex})).filter(item=>SulsulTravel.ScheduleChange.retired(item.spot)).map(item=>companionSpot(item.spot,dayIndex,item.spotIndex)).join('')}</details>`:''}
-    <button class="companion-button companion-record" onclick="openMomentJournal(${dayIndex})">+ 생각날 때 순간 기록</button>`;
-}
+// 오늘 화면(하루의 여행)·현장 HUD·카운트다운·현지 시각은 js/presentation/today-view.js(SulsulTravel.TodayView)로 옮겼다(v2.3.0, 4단계).
 
 // Keep sheets inside the visible area when a mobile keyboard reduces the viewport.
 function updateCompanionViewport() {
@@ -669,42 +296,10 @@ function scrollToPlanBlock(blockIndex) {
 }
 window.scrollToPlanBlock = scrollToPlanBlock;
 
-function confirmResetAiDraft() {
-  if (window.SulsulTravel?.DraftStudio?.open) {
-    window.SulsulTravel.DraftStudio.open();
-  } else if (typeof openModal === 'function') {
-    openModal('modal-ai-trip');
-  }
-}
-window.confirmResetAiDraft = confirmResetAiDraft;
-
 // 현지어 기사님 카드(#modal-taxi-card)는 js/presentation/companion-modals-ui.js(SulsulTravel.CompanionModals)로 옮겼다(v2.2.8, 4단계).
-window.parseSpotTimeRange = parseSpotTimeRange;
-window.renderSpotCountdownBadge = renderSpotCountdownBadge;
-window.getTripTimeInfo = getTripTimeInfo;
-window.getTodayWeatherInfo = getTodayWeatherInfo;
-window.renderTodaySmartHud = renderTodaySmartHud;
 window.detectSpotCategoryKind = detectSpotCategoryKind;
 window.renderCityTransitionBridge = renderCityTransitionBridge;
 
-// 실시간 카운트다운 & 현장 상태 자동 갱신 (오늘 탭이 활성화된 상태에서 60초마다 갱신)
-(function () {
-  if (typeof window === 'undefined') return;
-  let hudTimer = null;
-  if (!hudTimer) {
-    hudTimer = setInterval(() => {
-      try {
-        if (window.State?.activeTab === 'today' && document.getElementById('today-overview-container')?.offsetParent !== null) {
-          if (typeof renderCompanionToday === 'function') {
-            renderCompanionToday();
-          }
-        }
-      } catch (e) {
-        // safe fallback
-      }
-    }, 60000);
-  }
-})();
 // 긴급 SOS & 병원·약국 소통 카드(#modal-sos-emergency)는 js/presentation/companion-modals-ui.js(SulsulTravel.CompanionModals)로 옮겼다(v2.2.8, 4단계).
 
 /* ==========================================================================

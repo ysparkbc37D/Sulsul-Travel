@@ -7,7 +7,7 @@
  * getReplanDomain·showHeuristicReplanReview·executeScheduleTuning·applyPendingReplan·
  * rejectPendingReplan(약 425줄)을 옮겼다.
  * 셸 함수(getActiveTrip·requireSharedPlanEdit·syncLiveSpotPosition·submitLiveSpot·
- * commitLiveSchedule·completeTodaySpot·cleanApiKey·startAiDraftJob·timeToMinutes·minutesToTime·
+ * commitLiveSchedule·cleanApiKey·startAiDraftJob·timeToMinutes·minutesToTime·
  * openModal·closeModal·showToast·escapeHtml·renderActiveTripWorkspace·switchTab)와
  * 전역 State·TripRepository는 부를 때 찾는다.
  * 모든 동작은 data-on-click/data-on-change="scheduleTuning.*"로 잇고,
@@ -564,7 +564,7 @@ ${JSON.stringify(snapshotDays)}`;
     openAddSpot: el => el.dataset.day === undefined ? openAddSpotModal() : openAddSpotToDay(Number(el.dataset.day)),
     openEditSpot: (el, evt) => openEditSpotModal(Number(el.dataset.day), Number(el.dataset.spot), evt),
     toggleCompleted: (el, evt) => {
-      if (el.dataset.today === '1') return completeTodaySpot(Number(el.dataset.day), Number(el.dataset.spot), evt);
+      if (el.dataset.today === '1') return T.TodayView.complete(Number(el.dataset.day), Number(el.dataset.spot), evt);
       return toggleSpotCompleted(Number(el.dataset.day), Number(el.dataset.spot), evt);
     },
     open: el => {

@@ -56,7 +56,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await show('tl-plain');
       const plainCounts=await page.evaluate(()=>({days:document.querySelectorAll('#days-accordion-container .timeline-day').length,altitude:document.querySelectorAll('.timeline-altitude').length,weather:document.querySelectorAll('.timeline-weather').length,outfit:document.querySelectorAll('.timeline-outfit').length}));
       assert.deepEqual(plainCounts,{days:2,altitude:0,weather:0,outfit:0});
-      const todayChip=await page.evaluate(()=>getTodayWeatherInfo(getActiveTrip().days[0]));
+      const todayChip=await page.evaluate(()=>SulsulTravel.TodayView.weatherInfo(getActiveTrip().days[0]));
       assert.deepEqual([todayChip.weatherBadge,todayChip.altitude],[null,null],'오늘 화면 날씨 칩도 값이 없다');
       await show('tl-andes');
       const first=page.locator('#days-accordion-container .timeline-day').first();
@@ -66,7 +66,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.click('#day-chevron-0');
       assert.equal(await page.isVisible('#day-body-0 .timeline-altitude-care'),true,'고산 관리 카드');
       assert.equal(await page.isVisible('#day-body-0 .timeline-outfit'),true,'복장 막대');
-      const andesChip=await page.evaluate(()=>getTodayWeatherInfo(getActiveTrip().days[0]));
+      const andesChip=await page.evaluate(()=>SulsulTravel.TodayView.weatherInfo(getActiveTrip().days[0]));
       assert.match(andesChip.altitude,/3,400m/);
       return plainCounts;
     });
