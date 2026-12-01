@@ -87,7 +87,9 @@ async function openPage(browser, origin, seedOverride = null) {
     {
       const { context, page, errors, dialogs } = await openPage(browser, origin);
       try {
-        await page.evaluate(() => window.SulsulTravel.openTripWorkspace('draft-studio-test'));
+        // 여행 단계(오늘 기준 예정·진행 중·완료)에 따라 처음 열리는 탭이 달라지므로 계획 탭을 직접 연다.
+        // (합성 여행 시작일이 2026-12-01이라, 그날부터 '진행 중' → 오늘 탭으로 열려 버튼이 숨겨졌다.)
+        await page.evaluate(() => { window.SulsulTravel.openTripWorkspace('draft-studio-test'); window.SulsulTravel.switchTab('plan'); });
         await page.waitForSelector('#big-plan-container [data-on-click="draftStudio.open"]');
         await page.click('#big-plan-container [data-on-click="draftStudio.open"]');
         await page.waitForSelector('#modal-ai-trip:not(.sheet-closed)');

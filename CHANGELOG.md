@@ -26,6 +26,17 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.2.9] - 2026-12-01
+
+- 화면 분리(4단계) 20차입니다. `js/presentation/companion-ui.js`의 현장 퀵 캡슐(`#modal-quick-capsule`, 약 375줄: 날짜·무드·관련 일정 선택, 음성 메모, 사진 1장, 보관·삭제, AI 일기 초안과 승인 반영)을 `js/presentation/quick-capsule-ui.js`(`SulsulTravel.QuickCapsule`)로 옮겼습니다. 저장 경계(`commitTripCommand`, 실패 시 입력·사진 보존, AI는 승인 전 저장 없음)는 그대로입니다. 셸의 AI 초안 반영은 `SulsulTravel.QuickCapsule.applyDiaryDraft`를, 스토리 매거진은 `SulsulTravel.QuickCapsule.moodLabel`을 `typeof` 확인 없이 부릅니다.
+- **음성 인식 중 창을 닫으면 마이크가 켜진 채 받아 적던 문제**: 셸 `closeModal`이 퀵 캡슐을 몰라 음성 인식을 멈추지 않았습니다. 창을 닫은 뒤에도 인식이 '녹음 중'으로 남았고, 그 뒤에 들린 말이 숨은 입력칸에 적혔습니다(v2.2.8에서 가짜 인식으로 재현: 닫은 뒤 `stop`·`abort` 모두 호출되지 않고 '닫은 뒤 들린 말'이 입력칸에 들어감). 이제 창을 닫으면 어떤 경로(✕·바깥 누르기·뒤로 가기·Esc)든 `abort`로 즉시 끊고, 닫은 뒤 도착한 결과는 버립니다. 마이크 버튼에 `aria-pressed`를 붙였습니다.
+- 퀵 캡슐과 그 여는 버튼의 인라인 처리기 14곳을 `capsule.*`·`shell.closeModal`로 바꿨습니다(UI01 173 → 159곳: `index.html` 50 → 47곳, `companion-ui.js` 50 → 39곳). 여행 도구 메뉴의 캡슐 버튼은 누르면 메뉴를 닫습니다. HTML01은 `companion-ui.js` 71 → 69곳, 새 파일은 0곳입니다. 캡슐 삭제 버튼은 인라인 `onclick` 안의 JSON 대신 `data-entry`로 id를 넘깁니다.
+- 바닥글의 엔진 버전 표시가 v2.2.0에서 멈춰 있던 것을 이번 버전으로 맞췄습니다.
+- **릴리스 함정 제거**: `js/presentation/schedule-tuning-ui.js`가 RePlan 모듈을 `replan.mjs?v=2.2.8`처럼 버전을 박아 불렀습니다. 셸·`sw.js`의 `?v=`를 올리면 이 주소만 남아 서비스 워커 캐시와 어긋나 오프라인 RePlan(v2.2.3에서 고친 것)이 다시 깨집니다. 이번 버전을 올리자 `tests/service-worker.browser.cjs`가 잡았고(배포 전), 주소를 `SulsulTravel.version`에서 만들게 했습니다. 정적 검사가 `js/` 아래 파일에 `?v=x.y.z`가 박혀 있으면 실패합니다.
+- **날짜가 지나면 깨지는 검사**: `tests/draft-studio.browser.cjs`의 합성 여행 시작일이 2026-12-01이어서, 그날부터 여행이 '진행 중'으로 판정되어 작업 공간이 오늘 탭으로 열리고 계획 탭의 버튼을 찾지 못했습니다. 검사가 계획 탭을 직접 열게 했습니다.
+- 회귀 검사: `tests/quick-capsule.browser.cjs`(오늘 화면·여행 도구 메뉴에서 열기, 가짜 음성 인식으로 시작·이어 붙이기·멈춤, 창을 닫을 때 끊기·닫은 뒤 결과 버리기, 무드·날짜·관련 일정 저장과 음성 사용 표시, 삭제 확인, 공유 사본 HTML, 등록된 동작 이름, 320px). 기존 `tests/field-records.browser.cjs`·`field-records.test.mjs`는 새 이름을 봅니다.
+- 알려진 한계: 실제 기기의 마이크·음성 인식은 확인하지 않았습니다(헤드리스 Chrome에는 마이크가 없어 가짜 인식으로 검사). `companion-ui.js`에는 오늘 화면·HUD·큰 계획 표시·예산 소진 속도가 남아 있습니다.
+
 ## [v2.2.8] - 2026-11-26
 
 - 화면 분리(4단계) 19차(렌더 중 저장·전역 상태 제거 및 기사님 카드·긴급 SOS·스토리 매거진 분리)입니다. `js/presentation/companion-ui.js`의 현지어 기사님 카드(`#modal-taxi-card`), 긴급 SOS(`#modal-sos-emergency`), 스토리 매거진(`#modal-story-magazine`)(약 420줄)을 `js/presentation/companion-modals-ui.js`(`SulsulTravel.CompanionModals`)로 옮겼습니다.

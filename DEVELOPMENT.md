@@ -80,7 +80,8 @@
 | `js/presentation/shell-actions.js` | 여러 화면이 함께 쓰는 셸 동작(v2.1.1, v2.2.1): `shell.closeModal`(`data-modal`), `shell.switchView`(`data-view`) |
 | `js/presentation/journal-tab.js` | 기록 탭(v2.1.0): 날짜 고르기, 하루 회고 글·사진 저장, 사진 크게 보기·안전 삭제, 저장 대기 사진 재시도, 글·사진 초안 파일. 순간 기록 목록은 `moment-journal.js`가 그린다 |
 | `js/presentation/checklist-tab.js` | 준비물 화면(v2.0.9, 4단계 첫 분리): 분류·D-Day 보기, 체크·전체 완료, 추가·상세·안전 삭제, 예약 가이드의 준비물 체크 |
-| `js/presentation/companion-ui.js` | 오늘 화면·큰 계획 카드, 퀵 캡슐(순간 기록 입력). 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`로 분리(v2.2.8) |
+| `js/presentation/companion-ui.js` | 오늘 화면·큰 계획 카드·예산 소진 속도. 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9)로 분리 |
+| `js/presentation/quick-capsule-ui.js` | 현장 퀵 캡슐(v2.2.9, `SulsulTravel.QuickCapsule`): 순간 기록의 빠른 입력(날짜·무드·관련 일정·음성·사진 1장), 보관·삭제, AI 일기 초안과 승인 반영. 창 상태는 `State.capsuleEditor`. 셸 `closeModal`이 닫힐 때 `stopVoice({ discard: true })`로 음성 인식을 끊는다 |
 | `sw.js` | 앱 셸 및 오프라인 에셋 캐시 |
 
 새 도메인 규칙은 DOM과 저장소에서 분리합니다. 기존 기능을 옮길 때는 데이터 계약과 오류 경계를 먼저 만든 뒤 화면 연결을 바꿉니다. 모든 화면을 한 번에 재작성하지 않습니다.
@@ -141,6 +142,7 @@ node .\tests\route-map.browser.cjs
 node .\tests\plan-blocks.browser.cjs
 node .\tests\lifetime-analytics.browser.cjs
 node .\tests\hub-view.browser.cjs
+node .\tests\quick-capsule.browser.cjs
 .\tools-verify.ps1
 ```
 

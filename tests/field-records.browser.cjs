@@ -40,7 +40,7 @@ const legacyTrip={id:'legacy_capsule_trip',title:'레거시 캡슐 여행',start
     await page.evaluate(async () => {await addDemoTrip();switchTab('today');});
 
     await check('캡슐은 오늘(3일차) 날짜·현지 시각의 순간 기록으로 저장되고 이야기 모델에 들어간다',async() => {
-      await page.evaluate(() => openQuickCapsuleModal());
+      await page.evaluate(() => SulsulTravel.QuickCapsule.open());
       assert.equal(await page.locator('#capsule-day-select').inputValue(),'2');
       await page.fill('#capsule-text-input','3일차 야시장 메모');
       await page.click('#capsule-save-btn');
@@ -73,9 +73,9 @@ const legacyTrip={id:'legacy_capsule_trip',title:'레거시 캡슐 여행',start
         ctx.putImageData(image,0,0);
         const blob=await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
         const file=new File([blob],'street.png',{type:'image/png'});
-        await handleCapsulePhotoInput({target:{files:[file],value:''}});
+        await SulsulTravel.QuickCapsule.onPhotoInput({target:{files:[file],value:''}});
         document.getElementById('capsule-text-input').value='사진 캡슐';
-        const before=((await TripRepository.readRaw()) || '').length,saved=await saveQuickCapsule();
+        const before=((await TripRepository.readRaw()) || '').length,saved=await SulsulTravel.QuickCapsule.save();
         const entry=getActiveTrip().momentEntries.find(item => item.text==='사진 캡슐');
         const size=async source => {const image=new Image();image.src=source;await image.decode();return [image.naturalWidth,image.naturalHeight];};
         return {saved,originalBytes:blob.size,photo:entry?.photos?.[0] ? await size(entry.photos[0]) : null,thumb:entry?.photoThumbnails?.[0] ? await size(entry.photoThumbnails[0]) : null,mediaId:entry?.mediaIds?.[0] || null,growth:((await TripRepository.readRaw()) || '').length-before};
@@ -93,9 +93,9 @@ const legacyTrip={id:'legacy_capsule_trip',title:'레거시 캡슐 여행',start
         const trip=getActiveTrip(),before=JSON.stringify(trip.momentEntries),original=Storage.prototype.setItem;
         document.getElementById('capsule-text-input').value='용량 실패 메모';window.__toasts=[];
         Storage.prototype.setItem=function(key,value){if(key==='st_trips_v2')throw new DOMException('synthetic quota','QuotaExceededError');return original.call(this,key,value);};
-        let saved;try{saved=await saveQuickCapsule();}finally{Storage.prototype.setItem=original;}
+        let saved;try{saved=await SulsulTravel.QuickCapsule.save();}finally{Storage.prototype.setItem=original;}
         const failed={saved,input:document.getElementById('capsule-text-input').value,unchanged:JSON.stringify(getActiveTrip().momentEntries)===before,toasts:[...window.__toasts],feedback:document.getElementById('capsule-feedback').textContent};
-        const retry=await saveQuickCapsule();
+        const retry=await SulsulTravel.QuickCapsule.save();
         return {...failed,retry,retried:getActiveTrip().momentEntries.some(item => item.text==='용량 실패 메모')};
       });
       assert.equal(result.saved,false);assert.equal(result.input,'용량 실패 메모');assert.ok(result.unchanged);
@@ -108,7 +108,7 @@ const legacyTrip={id:'legacy_capsule_trip',title:'레거시 캡슐 여행',start
       const result=await page.evaluate(async() => {
         let prompt='';callGeminiApiWithFallback=async input => {prompt=input;return '야시장 국수를 먹으며 하루를 마무리했다.';};
         const before=getActiveTrip().momentEntries.length;
-        await generateDiaryFromCapsules();
+        await SulsulTravel.QuickCapsule.generateDiary();
         const pending={count:getActiveTrip().momentEntries.length,reviewOpen:!document.getElementById('modal-ai-draft-review').classList.contains('sheet-closed'),title:document.getElementById('ai-draft-review-title').textContent};
         await approveActiveAiDraft();
         const diary=getActiveTrip().momentEntries.find(item => item.source==='capsule-diary');

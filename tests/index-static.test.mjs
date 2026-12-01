@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -439,6 +439,14 @@ test('release version is synchronized', () => {
   assert.equal(release, app);
   assert.equal(chronicleRelease, app);
   assert.equal(packageMetadata.version, app);
+});
+
+// v2.2.9: schedule-tuning-ui.js가 replan.mjs?v=2.2.8을 박아 두어, 버전을 올리자 서비스 워커 캐시(?v=2.2.9)와 어긋나 오프라인 RePlan이 다시 깨졌다.
+// js/ 아래 파일은 버전 문자열을 박지 않고 SulsulTravel.version 등에서 만든다(셸 index.html·sw.js의 ?v=는 릴리스 절차가 함께 올린다).
+test('scripts under js/ do not hard-code a release version query', () => {
+  const files = readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter(name => /\.(?:m?js)$/.test(name));
+  const pinned = files.filter(name => /\?v=\d+\.\d+\.\d+/.test(readFileSync(new URL(`../js/${String(name).replace(/\\/g, '/')}`, import.meta.url), 'utf8')));
+  assert.deepEqual(pinned, []);
 });
 
 test('privacy notice matches the current local storage and optional network flows', () => {

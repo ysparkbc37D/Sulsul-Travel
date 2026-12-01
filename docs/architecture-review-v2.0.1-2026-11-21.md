@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 37. 4단계 진행 결과 (v2.2.9) — 화면 분리 20차: 현장 퀵 캡슐
+
+- **옮긴 것**: `js/presentation/companion-ui.js`의 퀵 캡슐(약 375줄)을 `js/presentation/quick-capsule-ui.js`(`SulsulTravel.QuickCapsule`)로 옮겼다. 인라인 처리기 14곳 → `capsule.*`·`shell.closeModal`(UI01 173 → 159곳). `companion-ui.js`는 1,228 → 약 850줄이며 HTML01은 71 → 69곳이다.
+- **검증에서 고친 것**: 음성 인식 중 창을 닫으면 마이크가 켜진 채 받아 적던 문제(실록 134호). 버전을 올리며 드러난 `replan.mjs?v=` 하드코딩(오프라인 RePlan 재파손 함정)과 날짜가 지나 깨진 `draft-studio` 검사도 고쳤다. v2.2.8 코드에서 가짜 음성 인식으로 재현한 뒤 고쳤다. 함께 셸·매거진이 퀵 캡슐 함수를 `typeof`로 감싸 부르던 것을 직접 부르게 했다.
+- **다음**: `companion-ui.js`의 남은 구역(오늘 화면·HUD, 큰 계획 표시, 예산 소진 속도)과 `index.html` 잔여 구역(공유·협업·영수증 OCR·AI 엔진 등).
+
 ## 36. 4단계 진행 결과 (v2.2.8) — 화면 분리 19차: 동행 현장 모달(기사님·SOS·매거진) 및 렌더 중 저장·전역 제거
 
 - **옮긴 것**: `js/presentation/companion-ui.js`의 현지어 기사님 카드(`#modal-taxi-card`), 긴급 SOS(`#modal-sos-emergency`), 스토리 매거진(`#modal-story-magazine`)(약 420줄)을 `js/presentation/companion-modals-ui.js`(`SulsulTravel.CompanionModals`)로 옮겼다. `PlanBlocks.ensureStructure()`의 결정적 블록 ID 전환과 함께 `renderCompanionPlan()` 안의 `void saveTrips({ bump: false })`를 제거해 `ASYNC01`을 `1 → 0`(완전 해소), `WRITE01`을 `13 → 12`로 낮췄고, `window.__spotReorderModeActive`(`SpotRealignmentUI.isReorderMode()`)와 `window.__companionHudTimer`(지역 IIFE)를 제거해 `GLOBAL01`을 `4 → 2`로 낮췄다. `index.html`(10곳)과 `companion-ui.js`(17곳)의 인라인 처리기 27곳 → `companionModals.*`·`shell.closeModal`(UI01 `200 → 173`곳, `index.html` `60 → 50`곳, `companion-ui.js` `67 → 50`곳). `HTML01`은 `companion-ui.js` `94 → 71`곳, 새 파일 0곳이다.

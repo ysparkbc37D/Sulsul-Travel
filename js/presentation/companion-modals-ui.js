@@ -3,7 +3,7 @@
  * 렌더링·언어/카테고리 전환·복사·인쇄(약 420줄)를 분리했다.
  * 기사님 카드 주소 복사의 인라인 onclick 따옴표 주입(XSS), 빈 일차 호출 시 이전 목적지 잔류,
  * SOS 복사 버튼 연타 시 '복사됨' 고착, 매거진 이미지 URL 검증 누락을 함께 고쳤다.
- * 셸 함수(getActiveTrip·companionMapQuery·escapeHtml·openModal·closeModal·showToast·capsuleMoodLabel)와
+ * 셸 함수(getActiveTrip·companionMapQuery·escapeHtml·openModal·closeModal·showToast)와 퀵 캡슐의 무드 이름(SulsulTravel.QuickCapsule.moodLabel),
  * 전역 State·SulsulTravel 도메인 모듈은 실행 시점에 찾으며, 불러올 때는 UiActions 등록 외 문서를 건드리지 않는다. */
 (function (root) {
   'use strict';
@@ -545,7 +545,7 @@
   }
 
   function magazineMoodLabel(key) {
-    return typeof root.capsuleMoodLabel === 'function' ? root.capsuleMoodLabel(key) : '';
+    return T.QuickCapsule.moodLabel(key);
   }
 
   function renderStoryMagazineContent() {

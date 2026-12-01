@@ -427,7 +427,8 @@ ${JSON.stringify(snapshotDays)}`;
 
   function getReplanDomain() {
     if (!replanDomainPromise) {
-      const url = new URL('./js/domain/replan.mjs?v=2.2.8', root.document.baseURI).href;
+      // 서비스 워커 캐시 목록(sw.js)과 같은 ?v=를 써야 오프라인에서도 열린다. 버전 문자열을 박아 두면 버전을 올릴 때마다 어긋난다(v2.2.9).
+      const url = new URL(`./js/domain/replan.mjs?v=${root.SulsulTravel.version}`, root.document.baseURI).href;
       replanDomainPromise = import(url);
     }
     return replanDomainPromise;

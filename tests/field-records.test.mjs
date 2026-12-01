@@ -9,6 +9,8 @@ const adapter = require('../js/domain/trip-adapter.js');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const companion = readFileSync(new URL('../js/presentation/companion-ui.js', import.meta.url), 'utf8');
+// v2.2.9부터 퀵 캡슐은 js/presentation/quick-capsule-ui.js에 있다.
+const capsule = readFileSync(new URL('../js/presentation/quick-capsule-ui.js', import.meta.url), 'utf8');
 
 // 국가 판별에 쓰는 앱의 이름·도시 조회를 대신하는 최소 사전.
 const names = {중국:'CN',쿤밍:'CN',대만:'TW',타이베이:'TW',칠레:'CL',산티아고:'CL',페루:'PE',리마:'PE',스페인:'ES',바르셀로나:'ES'};
@@ -58,10 +60,10 @@ test('legacy quick capsules move to moment entries on their real creation date',
 });
 
 test('capsules use the moment save boundary and no raw photo globals', () => {
-  assert.doesNotMatch(companion, /quickCapsules|__capsulePhotoData|readAsDataURL|activePlanDayIndex|detectEmergencyCountryInfo/);
-  assert.match(companion, /mediaRepository\.prepare\(file/);
-  assert.match(companion, /kind: 'capsule-diary'/);
-  assert.match(html, /job\.kind === 'capsule-diary'\) return applyCapsuleDiaryDraft\(job\)/);
+  assert.doesNotMatch(companion + capsule, /quickCapsules|__capsulePhotoData|readAsDataURL|activePlanDayIndex|detectEmergencyCountryInfo/);
+  assert.match(capsule, /mediaRepository\.prepare\(file/);
+  assert.match(capsule, /kind: 'capsule-diary'/);
+  assert.match(html, /job\.kind === 'capsule-diary'\) return SulsulTravel\.QuickCapsule\.applyDiaryDraft\(job\)/);
   assert.match(html, /src="js\/destinations\/emergency-contacts\.js\?v=[^"]+" integrity=/);
   assert.match(sw, /'\.\/js\/destinations\/emergency-contacts\.js\?v=/);
 });
