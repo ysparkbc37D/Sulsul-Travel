@@ -26,6 +26,14 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.3] - 2026-12-02
+
+- 화면 분리(4단계) 24차입니다. `js/presentation/companion-ui.js`에 남아 있던 큰 계획 화면(`renderCompanionPlan`)·거점 상세 본문(`renderCompanionDetail`)·날짜 고르기(`selectCompanionDetailDay`)·거점 바로가기(`scrollToPlanBlock`)를 `js/presentation/plan-blocks.js`(`SulsulTravel.PlanBlocks`의 `render`·`renderDetail`·`selectDetailDay`·`jumpToBlock`)로 합쳤습니다. 이 파일이 이미 두 화면을 열고 닫고 다시 그리던 곳입니다. `window.scrollToPlanBlock` 전역을 지웠고, `companion-ui.js`는 그리기 코드 없이 모바일 키보드 높이·헤더 높이·더보기 바깥 클릭 닫기만 남은 약 50줄 파일이 됐습니다.
+- **하루짜리 거점의 상세 머리말이 같은 날짜를 두 번 쓰던 문제**: 큰 계획 카드는 하루 거점을 `DAY 4 · 7.4`로 보여 주는데, 같은 거점의 상세 머리말은 `7.4 – 7.4 · 1일 체류`였습니다(v2.3.2에서 재현). 두 곳이 같은 기간 표기 함수를 쓰도록 해 `7.4 · 1일 체류`로 맞췄습니다.
+- 거점 바로가기의 인라인 처리기 1곳을 `planBlocks.jump`로 바꿔 `companion-ui.js`의 인라인 처리기와 escape 없는 삽입이 모두 0이 됐습니다(UI01 121 → 120곳, HTML01 `companion-ui.js` 11 → 0곳, `plan-blocks.js` 0곳). 빈 날 안내 아이콘에 `aria-hidden`을 붙였습니다.
+- 확인했지만 결함이 아니었던 것: 헤드리스 Chrome에서는 거점 바로가기를 눌러도 페이지가 움직이지 않았지만, 부드러운 스크롤(`behavior: 'smooth'`)이 헤드리스에서 움직이지 않는 탓이었습니다. 같은 카드로 즉시 스크롤하면 정상으로 움직였고 강조 표시도 붙어서 고치지 않았습니다. 실제 기기에서는 확인하지 않았습니다.
+- 회귀 검사: `tests/plan-overview.browser.cjs`(거점·날·일정 수, 거점 바로가기 강조와 카드가 없을 때 상세 열기, 카드 열기, 날짜 고르기와 포커스, 여러 날·하루 거점의 기간 표기, 빈 날 '일정 추가하기'·'기억 남기기', 완료·보관 묶음, 공유 사본 HTML, 인라인 처리기 0, 예전 전역 없음, 등록된 동작 이름, 320px). 기존 `live-itinerary`·`companion-modals` 검사와 정적 검사는 새 이름을 봅니다.
+
 ## [v2.3.2] - 2026-12-02
 
 - 화면 분리(4단계) 23차입니다. `js/presentation/companion-ui.js`의 일정 카드·하루 일정 줄·날짜 고르기 줄(약 175줄)을 `js/presentation/spot-cards.js`(`SulsulTravel.SpotCards`)로 옮겼습니다. 거점 상세와 오늘 화면이 함께 씁니다. 예전 이름은 `companionSpot` → `spotHtml`, `companionTimeline` → `timelineHtml`, `companionDayPicker` → `dayPickerHtml`, `companionDate` → `date`, `detectSpotCategoryKind` → `kind`, `renderCityTransitionBridge` → `bridgeHtml`, `companionMapQuery` → `mapQuery`, `openCompanionDirections` → `openDirections`이고, `window.*` 전역 2개를 지웠습니다. `companion-ui.js`는 약 310 → 135줄이 됐습니다.

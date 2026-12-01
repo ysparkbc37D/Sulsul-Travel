@@ -1,5 +1,5 @@
 /* 일정 카드·하루 일정 줄·날짜 고르기 줄 (v2.3.2, 계획 4단계 23차).
- * js/presentation/companion-ui.js에서 옮겼다. 거점 상세(companion-ui.js의 renderCompanionDetail)와 오늘 화면(today-view.js)이 함께 쓴다.
+ * js/presentation/companion-ui.js에서 옮겼다. 거점 상세(plan-blocks.js의 renderDetail)와 오늘 화면(today-view.js)이 함께 쓴다.
  * 예전 이름 → 새 이름:
  *   companionDate → date, companionDayPicker → dayPickerHtml, detectSpotCategoryKind → kind,
  *   renderCityTransitionBridge → bridgeHtml, companionSpot → spotHtml, companionTimeline → timelineHtml,

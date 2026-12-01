@@ -129,7 +129,7 @@ function makeSeedTrip() {
         window.SulsulTravel.State.activeTripId = trip.id;
         window.openTripWorkspace(trip.id);
         window.switchTab('plan');
-        window.renderCompanionPlan();
+        SulsulTravel.PlanBlocks.render();
         window.saveTrips = origSave;
         const planBlockIds = (trip.days || []).map(d => d.planBlockId || null);
 
@@ -154,7 +154,7 @@ function makeSeedTrip() {
       assert.equal(bootCheck.hasSpotReorderGlobal, false, 'window.__spotReorderModeActive 전역이 남아있지 않아야 한다');
       assert.equal(bootCheck.hasHudTimerGlobal, false, 'window.__companionHudTimer 전역이 남아있지 않아야 한다');
       assert.deepEqual(bootCheck.planBlockIds, ['pb_cm-trip-tokyo_0', 'pb_cm-trip-tokyo_0'], '결정적 planBlockId가 렌더 시 저장 없이 채워져야 한다');
-      assert.equal(bootCheck.saveCalls, 0, 'renderCompanionPlan은 렌더링 중 saveTrips를 호출하지 않아야 한다');
+      assert.equal(bootCheck.saveCalls, 0, '큰 계획 화면(PlanBlocks.render)은 렌더링 중 saveTrips를 호출하지 않아야 한다');
       assert.equal(bootCheck.reorderInitial, false);
       assert.equal(bootCheck.reorderAfterOn, true);
       assert.equal(bootCheck.reorderAfterOff, false);

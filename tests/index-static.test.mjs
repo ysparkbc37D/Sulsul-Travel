@@ -102,7 +102,7 @@ test('big plan edits can trigger scoped AI regeneration without a free-travel fa
   assert.match(scheduleTuningUi, /function startPlanBlockAiRegeneration\(blockId, reason\)/);
   assert.match(scheduleTuningUi, /function buildAiReplanPrompt\(/);
   assert.match(scheduleTuningUi, /사용자가 편집하고 저장한 큰 계획/);
-  assert.match(companion, /data-on-click="planBlocks\.regenerateByIndex"/);
+  assert.match(planBlocks, /data-on-click="planBlocks\.regenerateByIndex"/);
   assert.doesNotMatch(html + createTripUi, /countriesStr \? splitTravelList\(countriesStr\) : \['자유여행'\]/);
   assert.doesNotMatch(html + createTripUi, /State\.createTripSelectedConcepts\.slice\(\)\s*:\s*\['자유여행'\]/);
 });
@@ -137,8 +137,11 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.match(html, /id=["']companion-plan-nav["']/);
   assert.doesNotMatch(html, /cdn\.tailwindcss\.com/);
   assert.doesNotMatch(html, /cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome/);
-  assert.match(companion, /function renderCompanionPlan\(/);
-  assert.match(companion, /function renderCompanionDetail\(/);
+  // v2.3.3: 큰 계획 화면과 거점 상세는 plan-blocks.js로 옮겼다. companion-ui.js에는 그리기·인라인 처리기가 없다.
+  assert.match(planBlocks, /function render\(\)/);
+  assert.match(planBlocks, /function detailHtml\(block, selected\)/);
+  assert.match(planBlocks, /jump: element => jumpToBlock\(/);
+  assert.doesNotMatch(companion, /function renderCompanionPlan\(|function renderCompanionDetail\(|function scrollToPlanBlock\(|onclick=|innerHTML/);
   // v2.3.0: 오늘 화면은 js/presentation/today-view.js(SulsulTravel.TodayView)로 옮겼다.
   assert.match(todayView, /function render\(/);
   assert.match(html, new RegExp(`js/presentation/today-view\\.js\\?v=${appVersion}`));
@@ -329,7 +332,7 @@ test('draft studio destination editor & receipt camera capture supported (v1.7.6
   assert.match(draftStudioUi, /function recalcDraftStudioHubs\(/);
 
   // 5. Companion UI button renamed to '초안 편집'
-  assert.match(companion, /초안 편집/);
+  assert.match(planBlocks, /초안 편집/);
 });
 
 test('semantic badges & high-contrast safeguards supported (v1.7.7)', () => {

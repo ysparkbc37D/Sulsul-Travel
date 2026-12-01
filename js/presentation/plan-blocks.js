@@ -1,4 +1,7 @@
 /* 큰 계획 카드·계획 블록 상세·일정 서브탭 전환(v2.1.8, 계획 4단계).
+ * v2.3.3(4단계 24차): companion-ui.js의 큰 계획 화면(renderCompanionPlan → render)·거점 상세 본문(renderCompanionDetail →
+ * renderDetail)·날짜 고르기(selectCompanionDetailDay → selectDetailDay)·거점 바로가기(scrollToPlanBlock → jumpToBlock,
+ * 동작 planBlocks.jump)를 이 파일로 옮겼다. 일정 카드는 SulsulTravel.SpotCards(spot-cards.js)를 부른다.
  * index.html과 companion-ui.js에 흩어져 있던 큰 계획 구조 해석·편집 모달·구간 상세 열기/닫기·
  * 계획 보기 방식(거점별 여정/전체 시간표/지도·가이드)·4대 서브탭 전환을 한 모듈로 모은다.
  * 셸 함수와 전역 State는 부를 때 찾고, 파일을 불러올 때는 문서에 손대지 않고 동작만 등록한다. */
@@ -168,8 +171,134 @@
     else switchSubTab(mode);
   }
 
+  const isRetired = spot => T.ScheduleChange.retired(spot);
+  const twoDigitHtml = index => String(Number(index) + 1).padStart(2, '0');
+  const blockNameHtml = block => escapeHtml(block.title || block.place);
+
+  // 기간 표기: 하루 구간이면 '7.1' 하나만, 여러 날이면 '7.1 – 7.3'. 넣는 쪽에서 escape한다.
+  function periodText(block) {
+    const start = T.SpotCards.date(block.startDate);
+    return block.days.length > 1 ? `${start} – ${T.SpotCards.date(block.endDate)}` : start;
+  }
+
+  function blockCardHtml(block, index) {
+    const items = block.days.flatMap(item => item.day.spots || []).filter(spot => !isRetired(spot));
+    const doneCount = items.filter(spot => spot.completed).length;
+    const highlights = block.priorities.length ? block.priorities : items.filter(spot => !spot.completed).slice(0, 2).map(spot => spot.title);
+    const firstNum = block.days[0].dayIndex + 1;
+    const lastNum = block.days[block.days.length - 1].dayIndex + 1;
+    const indexHtml = Number(index);
+    return `<article class="companion-block" id="companion-block-${indexHtml}">
+        <button type="button" class="companion-block-open" data-on-click="planBlocks.open" data-block-index="${indexHtml}" aria-label="${blockNameHtml(block)} 세부 계획 열기">
+          <span class="companion-number">${twoDigitHtml(index)}</span>
+          <span class="companion-block-copy"><span class="companion-block-meta">DAY ${firstNum}${lastNum !== firstNum ? `–${lastNum}` : ''} <span>· ${escapeHtml(periodText(block))}</span></span>
+            <span class="companion-block-heading">${blockNameHtml(block)}</span>
+            ${block.title && block.title !== block.place ? `<span class="companion-muted">${escapeHtml(block.place)}</span>` : ''}
+            <span class="companion-block-summary">${escapeHtml(highlights.filter(Boolean).join(' · ') || '아직 빈 하루예요. 첫 일정을 채워 보세요.')}</span>
+            <span class="companion-block-bottom"><span class="companion-status">${escapeHtml(statusLabel(block.status))}</span><span>${Number(block.days.length)}일 체류 · ${items.length ? `${doneCount}/${Number(items.length)} 완료` : '일정 미정'}</span></span>
+          </span><i class="fa-solid fa-chevron-right companion-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="companion-block-actions"><button type="button" data-on-click="planBlocks.editByIndex" data-block-index="${indexHtml}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 큰 계획 편집</button><button type="button" data-on-click="planBlocks.regenerateByIndex" data-block-index="${indexHtml}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 이 구간 AI 재생성</button></div>
+      </article>`;
+  }
+
+  const routeButtonHtml = (block, index) => `<button type="button" data-on-click="planBlocks.jump" data-block-index="${Number(index)}" aria-label="${blockNameHtml(block)} 거점으로 이동"><span>${twoDigitHtml(index)}</span>${blockNameHtml(block)}</button>`;
+
+  // 큰 계획(거점별 여정) 화면. 예전 companion-ui.js의 renderCompanionPlan(v2.3.3에서 옮김).
   function render() {
-    renderCompanionPlan();
+    const trip = getActiveTrip();
+    const container = $('big-plan-container');
+    if (!trip || !container) return;
+    ensureStructure(trip);
+    const blocks = buildBlocks(trip);
+    const spots = (trip.days || []).flatMap(day => day.spots || []).filter(spot => !isRetired(spot));
+    const actionsHtml = spots.length
+      ? `<div class="flex items-center gap-2 flex-wrap">
+         <button type="button" class="companion-button companion-primary" data-on-click="scheduleTuning.open" data-day="all" title="전체 일정 재배치, 교통 지연/기상 변수 대응 및 템포 조율"><i class="fa-solid fa-bolt text-amber-400" aria-hidden="true"></i> AI 스마트 일정 튜닝</button>
+         <button type="button" class="companion-button text-xs opacity-75 hover:opacity-100" data-on-click="draftStudio.open" title="여행 설정(국가/도시/기간) 및 초안 편집 스튜디오 열기"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 초안 편집</button>
+       </div>`
+      : `<button type="button" class="companion-button companion-primary" data-on-click="draftStudio.open" title="여행 기본 정보 기반 최초 AI 일정 초안 생성"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI 초안 만들기</button>`;
+    const routeHtml = blocks.length
+      ? `<div class="companion-route" aria-label="거점 바로가기">${blocks.map(routeButtonHtml).join('<i class="fa-solid fa-arrow-right" aria-hidden="true"></i>')}</div>`
+      : '';
+    const blocksHtml = blocks.map(blockCardHtml).join('') || '<div class="companion-empty">아직 계획이 없어요. AI와 첫 여정을 만들어 보세요.</div>';
+    container.innerHTML = `
+    <section class="companion-intro">
+      <div><p class="companion-eyebrow">PLAN YOUR JOURNEY</p><h3>우리의 큰 계획</h3>
+      <p class="companion-muted">머무를 도시를 정하고, 하루의 여행을 채워 보세요.</p></div>
+      ${actionsHtml}
+      <div class="companion-metrics"><span><b>${Number(blocks.length)}</b>개 거점</span><span><b>${Number((trip.days || []).length)}</b>일의 여행</span><span><b>${Number(spots.length)}</b>개 일정</span></div>
+    </section>
+    ${routeHtml}
+    <div class="companion-section-title"><h3>우리의 여정</h3><span>도시를 눌러 하루 계획 보기</span></div>
+    <div class="companion-block-list">${blocksHtml}</div>`;
+    setPresentation($('tab-content-plan').dataset.presentation || 'overview');
+  }
+
+  // 거점 바로가기: 카드로 스크롤해 잠깐 강조한다. 카드가 없으면(다른 보기) 그 거점 상세를 연다.
+  function jumpToBlock(blockIndex) {
+    const el = $(`companion-block-${blockIndex}`);
+    if (!el) { openBlock(blockIndex); return; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('companion-block-focus');
+    setTimeout(() => el.classList.remove('companion-block-focus'), 1400);
+  }
+
+  // 거점 상세의 날짜 고르기.
+  function selectDetailDay(dayIndex) {
+    const block = getActive();
+    if (!block?.days.some(item => item.dayIndex === dayIndex)) return;
+    State.companionDetailSelection = { blockId: block.id, dayIndex };
+    renderDetail();
+    $('plan-block-detail-scroll').scrollTop = 0;
+    document.querySelector('#plan-block-detail-container .companion-day-picker [aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+
+  function emptyDayHtml(selected, finished) {
+    const dayHtml = Number(selected);
+    return `<div class="companion-bento-empty"><div class="empty-icon-wrap"><i class="fa-regular fa-compass" aria-hidden="true"></i></div><h4 class="companion-empty-title">${finished ? '이 날의 계획을 모두 마쳤어요 🎉' : '아직 일정이 비어있는 하루예요'}</h4><p class="companion-empty-desc">${finished ? '오늘 하루의 소중한 기억을 일기로 남겨 볼까요?' : '가고 싶은 장소를 추가하여 알찬 일정을 완성해 보세요.'}</p><div class="empty-actions"><button type="button" class="companion-button companion-primary" data-on-click="scheduleTuning.openAddSpot" data-day="${dayHtml}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가하기</button><button type="button" class="companion-button" data-on-click="planBlocks.openJournal" data-day-index="${dayHtml}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기억 남기기</button></div></div>`;
+  }
+
+  // 거점 상세 본문. 예전 companion-ui.js의 renderCompanionDetail(v2.3.3에서 옮김).
+  function detailHtml(block, selected) {
+    const { day } = block.days.find(item => item.dayIndex === selected);
+    const indexed = (day.spots || []).map((spot, spotIndex) => ({ spot, spotIndex }));
+    const pending = indexed.filter(item => !item.spot.completed && !isRetired(item.spot));
+    const completed = indexed.filter(item => item.spot.completed && T.LiveItinerary.active(item.spot));
+    const retired = indexed.filter(item => isRetired(item.spot));
+    const dayHtml = Number(selected);
+    const contextHtml = block.lodging || block.notes || block.priorities.length
+      ? `<details class="companion-context"><summary>숙소·꼭 하고 싶은 일·메모 <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div>${block.lodging ? `<p><b>숙소</b> ${escapeHtml(block.lodging)}</p>` : ''}${block.priorities.length ? `<p>${escapeHtml(block.priorities.join(' · '))}</p>` : ''}${block.notes ? `<p>${escapeHtml(block.notes)}</p>` : ''}</div></details>`
+      : '';
+    const liveToolbarHtml = renderLiveToolbar(selected);
+    const cardHtml = item => T.SpotCards.spotHtml(item.spot, selected, item.spotIndex);
+    const completedHtml = completed.length
+      ? `<details class="companion-completed"><summary>완료한 일정 ${Number(completed.length)}개 보기 <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>${completed.map(cardHtml).join('')}</details>`
+      : '';
+    const retiredHtml = retired.length
+      ? `<details class="companion-cancelled"><summary>보관·취소·나중에 갈 곳 ${Number(retired.length)}개 보기</summary>${retired.map(cardHtml).join('')}</details>`
+      : '';
+    const timelineHtml = T.SpotCards.timelineHtml(pending, selected) || emptyDayHtml(selected, completed.length > 0);
+    return `${T.SpotCards.dayPickerHtml(block.days, selected, 'detail')}
+    ${liveToolbarHtml}
+    ${contextHtml}
+    <div class="companion-day-heading"><div><p class="companion-eyebrow">DAY ${Number(day.dayNum || selected + 1)} · ${escapeHtml(T.SpotCards.date(day.date))}</p><h3>${escapeHtml(day.title || day.city || block.place)}</h3><p class="companion-muted">${Number(pending.length)}개 예정 · ${Number(completed.length)}개 완료</p></div><button type="button" class="companion-button" data-on-click="scheduleTuning.open" data-day="${dayHtml}">이 날 조정</button></div>
+    <div class="companion-timeline">${timelineHtml}</div>
+    ${completedHtml}
+    ${retiredHtml}
+    <button type="button" class="companion-button companion-record" data-on-click="planBlocks.openJournal" data-day-index="${dayHtml}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 이 날의 기억 남기기</button>`;
+  }
+
+  function renderDetailBody() {
+    const block = getActive();
+    const container = $('plan-block-detail-container');
+    if (!block || !container) return;
+    const selection = State.companionDetailSelection;
+    const selected = selection?.blockId === block.id && block.days.some(item => item.dayIndex === selection.dayIndex)
+      ? selection.dayIndex : block.days[0].dayIndex;
+    $('plan-block-detail-title').textContent = block.title || block.place;
+    $('plan-block-detail-meta').textContent = `${periodText(block)} · ${block.days.length}일 체류`;
+    container.innerHTML = detailHtml(block, selected);
   }
 
   function getActive() {
@@ -196,7 +325,7 @@
       if (page && !page.classList.contains('hidden')) hideDetail({ restoreScroll: false });
       return;
     }
-    renderCompanionDetail();
+    renderDetailBody();
   }
 
   function showDetail(blockId, { pushHistory = true } = {}) {
@@ -437,7 +566,8 @@
     regenerateByIndex: element => regenerateByIndex(Number(element.dataset.blockIndex)),
     addSpotActive: () => openActiveAddSpot(),
     openJournal: element => openJournal(Number(element.dataset.dayIndex)),
-    selectDetailDay: element => selectCompanionDetailDay(Number(element.dataset.day)),
+    selectDetailDay: element => selectDetailDay(Number(element.dataset.day)),
+    jump: element => jumpToBlock(Number(element.dataset.blockIndex)),
     setStatus: element => setStatus(element.dataset.status),
     syncSingleDayEndDate: element => syncSingleDayEndDate(element.value),
     submitEdit: element => submitEdit({ regenerate: element.dataset.regenerate === 'true' })
@@ -455,6 +585,8 @@
     render,
     getActive,
     renderDetail,
+    selectDetailDay,
+    jumpToBlock,
     showDetail,
     openBlock,
     hideDetail,

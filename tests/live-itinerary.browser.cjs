@@ -149,7 +149,7 @@ function content(trip) {
       },
       async assertDom(index, expected, container = '#today-overview-container') {
         if (container === '#today-overview-container') await this.selectDay(index);
-        else await page.evaluate(index => selectCompanionDetailDay(index), index);
+        else await page.evaluate(index => SulsulTravel.PlanBlocks.selectDetailDay(index), index);
         const before = await this.snapshot();
         const actual = await page.locator(container + ' > .companion-timeline > article[data-spot-id]').evaluateAll(cards => cards.map(card => card.dataset.spotId));
         assert.deepEqual(actual, expected, `day ${index + 1} DOM order`);

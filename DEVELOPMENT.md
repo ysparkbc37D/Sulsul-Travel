@@ -59,7 +59,7 @@
 | `js/presentation/ui-actions.js` | 화면 동작 위임(v2.0.9). `data-on-click`·`data-on-change`·`data-on-input`의 동작 이름을 문서 한 곳에서 받아 `UiActions.define`으로 등록된 처리기로 넘긴다. 등록되지 않은 이름은 오류 |
 | `js/presentation/expenses-tab.js` | 가계부 탭 본문(v2.1.1): 지갑 보드, 빠른 환율 계산기, 지출·환전 목록과 보기 전환, 환전 기록 안전 삭제. 공용 환율 계산(`CURRENCY_INFO`·`getCurrencyRate`·`calculateTripWallets`)은 셸에 있다 |
 | `js/presentation/exchange-ui.js` | 환전 창과 환율 관리(v2.1.1): 금액·환율 계산과 저장, 실시간 환율 갱신(open.er-api.com), 맞춤 환율(`st_custom_rates`), 아르헨티나 MEP 스위치 |
-| `js/presentation/plan-blocks.js` | 계획 탭 큰 계획·구간 상세·서브탭(v2.1.8, `SulsulTravel.PlanBlocks`): 거점 추론(`inferPlace`), 블록 구조화(`buildBlocks`), 구간 상세 열기/닫기, 큰 계획 편집 모달(1일 구간 종료일 동기화·확정 상태 칩 `aria-pressed`·저장 후 워크스페이스 갱신), 보기 방식·4대 서브탭 전환(`planBlocks.*`) |
+| `js/presentation/plan-blocks.js` | 계획 탭 큰 계획·구간 상세·서브탭(v2.1.8, `SulsulTravel.PlanBlocks`): 거점 추론(`inferPlace`), 블록 구조화(`buildBlocks`), 구간 상세 열기/닫기, 큰 계획 편집 모달(1일 구간 종료일 동기화·확정 상태 칩 `aria-pressed`·저장 후 워크스페이스 갱신), 보기 방식·4대 서브탭 전환(`planBlocks.*`). v2.3.3부터 큰 계획 화면(`render`)·거점 상세 본문(`renderDetail`)·날짜 고르기(`selectDetailDay`)·거점 바로가기(`jumpToBlock`, `planBlocks.jump`)도 여기에 있다. 기간 표기는 `periodText` 하나로 만든다 |
 | `js/presentation/plan-timeline.js` | 계획 탭 일정표(v2.1.5, `SulsulTravel.PlanTimeline`): 일자 아코디언, 장소·이동 카드, 완료·고정·편집·삭제·튜닝·스팟 추가 버튼(셸 함수를 부름). `dayConditions(day)`는 아는 장소일 때만 고도·날씨·복장을 돌려주고 모르면 null이다(오늘 화면도 이것을 쓴다) |
 | `js/presentation/plan-map.js` | 계획 탭 인터랙티브 지도(v2.1.6, `SulsulTravel.PlanMap`): Leaflet 단일 여행 지도·거점 칩·도시 카드·구글 지도 쿼리·전체 보기와 워크스페이스 전체 여행 궤적 보기(`planMap.*`). 모든 여행 자료 값을 escape하고, 단일 갱신 시 `extraPolylines`와 토글 상태를 함께 초기화한다 |
 | `js/presentation/route-map.js` | 노선도 모달·공용 여행 좌표 해석(v2.1.7, `SulsulTravel.RouteMap`): 단일·전체 관광 일러스트 노선도, 위성 궤적(Leaflet), 통계 국가 포커스·복귀, `CITY_GEO_COORDS`·`getTripGeoData`(`routeMap.*`). 노선도 전역 3종을 모듈 변수로 옮겼고 모든 여행 자료 값을 escape한다 |
@@ -80,7 +80,7 @@
 | `js/presentation/shell-actions.js` | 여러 화면이 함께 쓰는 셸 동작(v2.1.1, v2.2.1): `shell.closeModal`(`data-modal`), `shell.switchView`(`data-view`) |
 | `js/presentation/journal-tab.js` | 기록 탭(v2.1.0): 날짜 고르기, 하루 회고 글·사진 저장, 사진 크게 보기·안전 삭제, 저장 대기 사진 재시도, 글·사진 초안 파일. 순간 기록 목록은 `moment-journal.js`가 그린다 |
 | `js/presentation/checklist-tab.js` | 준비물 화면(v2.0.9, 4단계 첫 분리): 분류·D-Day 보기, 체크·전체 완료, 추가·상세·안전 삭제, 예약 가이드의 준비물 체크 |
-| `js/presentation/companion-ui.js` | 큰 계획 카드(`renderCompanionPlan`)·거점 상세(`renderCompanionDetail`)·날짜 선택. 일정 카드는 `spot-cards.js`(v2.3.2), 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9), 오늘 화면은 `today-view.js`(v2.3.0), 예산 소진 속도는 `budget-pacing.js`(v2.3.1)로 분리 |
+| `js/presentation/companion-ui.js` | 동행 화면 공용 동작만 남았다: 모바일 키보드가 열릴 때 시트 높이(`--visual-height`), 헤더 높이(`--app-header-height`), 일정 카드 더보기의 바깥 클릭 닫기. 그리기는 모두 옮겼다: 큰 계획·거점 상세는 `plan-blocks.js`(v2.3.3), 일정 카드는 `spot-cards.js`(v2.3.2), 오늘 화면은 `today-view.js`(v2.3.0), 예산 소진 속도는 `budget-pacing.js`(v2.3.1), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9), 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8) |
 | `js/presentation/spot-cards.js` | 일정 카드·하루 일정 줄·날짜 고르기 줄(v2.3.2, `SulsulTravel.SpotCards`): `spotHtml`·`timelineHtml`·`dayPickerHtml`·`date`·`kind`·`bridgeHtml`·`mapQuery`·`openDirections`. 거점 상세와 오늘 화면이 함께 쓴다. 버튼은 `spotCard.*` 동작이며, 순서 편집·이동·정렬 뒤 화면은 `spot-realignment-ui.js`가 `refreshScheduleViews()`로 다시 그린다. `ui-actions.js` 뒤에 불러온다 |
 | `js/presentation/budget-pacing.js` | 일일 예산 소진 속도(v2.3.1, `SulsulTravel.BudgetPacing`): `calculate(trip, now)`·`expenseKrw(expense)`·가계부 HUD `renderHud(trip)`·오늘 화면 미니 배지 `miniHtml(trip)`. 예산은 `trip.budget`(기준 통화)을 `LifetimeAnalytics.tripBudgetKrw`로 원화로 바꾸고, 지출은 저장된 `krw`(없으면 `curr` 환율)로 세며 수입은 뺀다. 며칠째인지는 여행지 현지 날짜로 센다 |
 | `js/presentation/today-view.js` | 오늘 화면과 현장 HUD(v2.3.0, `SulsulTravel.TodayView`): 다음 일정·남은 시간 배지, 빠른 액션, 현지 시각·시차(분 단위)·그날 지출·완주율, 상황별 일정 조정, 하루의 흐름. 분이 바뀌면 `tick()`이 시각·시차·배지만 바꾸고(화면 전체를 다시 그리지 않음), 여행지 날짜가 바뀌면 다시 그린다. 일정 카드는 `companion-ui.js`의 `companionTimeline`·`companionSpot`을 부른다 |
@@ -149,6 +149,7 @@ node .\tests\quick-capsule.browser.cjs
 node .\tests\today-view.browser.cjs
 node .\tests\budget-pacing.browser.cjs
 node .\tests\spot-cards.browser.cjs
+node .\tests\plan-overview.browser.cjs
 .\tools-verify.ps1
 ```
 
