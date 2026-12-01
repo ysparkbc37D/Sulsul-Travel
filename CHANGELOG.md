@@ -26,6 +26,17 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.1] - 2026-12-02
+
+- 화면 분리(4단계) 22차입니다. `js/presentation/companion-ui.js`의 일일 예산 소진 속도(Burn-Rate) 계산과 가계부 페이싱 HUD(약 140줄)를 `js/presentation/budget-pacing.js`(`SulsulTravel.BudgetPacing`)로 옮겼습니다. 예전 이름은 `calculateBudgetPacing(trip, walletData)` → `calculate(trip, now)`, `updateBudgetPacingHud(trip, walletData)` → `renderHud(trip)`, 오늘 화면의 `pacingMiniHtml` → `miniHtml(trip)`이고, `window.*` 전역 2개를 지웠습니다. `companion-ui.js`는 약 450 → 310줄이 됐습니다.
+- **예산을 정해도 늘 꺼져 있던 문제**: 계산이 `walletData.totalBudgetKrw`·`trip.totalBudgetKrw`를 읽었는데, 둘 다 어디서도 만들지 않는 칸입니다(예산은 `trip.budget`, 기준 통화 단위). 그래서 이 기능이 들어온 `a34d967`(2026-11-06)부터 예산 900,000원 여행에서도 '목표 예산 설정하기'만 보였고, 오늘 화면의 예산 미니 배지도 한 번도 나오지 않았습니다(v2.3.0에서 재현). 이제 평생 통계와 같은 `LifetimeAnalytics.tripBudgetKrw`로 예산을 원화로 바꿉니다(기준 통화가 달러면 환율을 곱합니다).
+- **오늘 쓴 돈에 외화를 원화 숫자로, 수입을 지출로 세던 문제**: 오늘 쓴 돈을 없는 칸 `e.currency`로 읽어 환율이 늘 1이었고(100달러 → ₩100), 수입(`type: 'income'`)도 더했습니다. 100달러 지출·5만 원 수입인 날을 ₩50,100으로 계산했습니다(올바른 값 ₩140,000, v2.3.0에서 재현). 이제 저장된 `krw`를 쓰고, 없으면 `curr`의 환율로 바꾸며, 수입은 뺍니다. 오늘 화면 HUD의 '오늘 지출'도 같은 `expenseKrw`를 씁니다.
+- **며칠째인지를 기기 시간대로 세던 문제**: `new Date('2031-07-01')`(UTC 자정)를 기기 시각으로 맞춰 셌습니다. 기기가 리마 시간대면 7월 2일을 3일째로, 한국 시각으로 남미 여행을 보면 현지는 아직 1일째(7/1 20:00)인데 2일째로 셌고, 그 밤의 지출은 '오늘'에서 빠졌습니다(v2.3.0에서 재현). 이제 여행지 현지 날짜(`TripAdapter.resolveTodayDayIndex`)로 셉니다.
+- 오늘 권장 한도는 (예산 − 오늘 전까지 쓴 돈) ÷ 오늘을 포함한 남은 날입니다. 오늘 전까지 쓴 돈에는 여행 전 항공권처럼 미리 낸 돈이 들어갑니다. 진행 막대에 `role="progressbar"`와 값을 붙였습니다.
+- HTML01은 `companion-ui.js` 40 → 32곳, 새 파일은 0곳입니다. UI01은 그대로 141곳입니다(이 HUD는 이미 `budget.initialFunds`를 썼습니다).
+- 회귀 검사: `tests/budget-pacing.browser.cjs`(예산 설정 버튼 → 초기 자산 창에서 900,000원 저장 → HUD 켜짐, 외화 `krw`·환율 환산·수입 제외·여행 전 지출, 오늘 화면 HUD와 같은 값, 달러 기준 예산, 리마 여행·리마 기기 시간대·여행 전후의 날짜, 경고 단계와 막대 100%, 예전 전역 없음, 320px). 정적 검사는 새 파일과 지운 전역을 봅니다.
+- 레거시 도구 `tools/test-priority4-ux-enhancements.ps1`(게이트 밖)은 지운 `calculateBudgetPacing`·`updateBudgetPacingHud` 전역을 부르므로 그 항목이 동작하지 않습니다. 이 도구는 실제 앱이 만들지 않는 `totalBudgetKrw`를 가짜 지갑에 넣어 통과했습니다(실록 136호).
+
 ## [v2.3.0] - 2026-12-01
 
 - 화면 분리(4단계) 21차입니다. `js/presentation/companion-ui.js`의 오늘 화면(하루의 여행: 다음 일정, 빠른 액션, 현장 HUD, 상황별 일정 조정, 하루의 흐름, 약 370줄)을 `js/presentation/today-view.js`(`SulsulTravel.TodayView`)로 옮겼습니다. 예전 이름은 `renderCompanionToday` → `render`, `selectCompanionTodayDay` → `selectDay`, `getTripTimeInfo` → `tripTimeInfo`, `getTodayWeatherInfo` → `weatherInfo`이고, 셸의 `completeTodaySpot`은 `complete`가 됐습니다. 쓰지 않던 `skipTodaySpot`·`confirmResetAiDraft`와 `window.*` 전역 5개를 지웠습니다.

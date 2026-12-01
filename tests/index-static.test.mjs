@@ -8,6 +8,7 @@ const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf
 const chronicle = readFileSync(new URL('../술술트래블신록.md', import.meta.url), 'utf8');
 const companion = readFileSync(new URL('../js/presentation/companion-ui.js', import.meta.url), 'utf8');
 const todayView = readFileSync(new URL('../js/presentation/today-view.js', import.meta.url), 'utf8');
+const budgetPacing = readFileSync(new URL('../js/presentation/budget-pacing.js', import.meta.url), 'utf8');
 const companionCss = readFileSync(new URL('../css/companion.css', import.meta.url), 'utf8');
 const utilitiesCss = readFileSync(new URL('../css/utilities.css', import.meta.url), 'utf8');
 const kbTravel = readFileSync(new URL('../kb-travel.js', import.meta.url), 'utf8');
@@ -141,6 +142,14 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.match(html, new RegExp(`js/presentation/today-view\\.js\\?v=${appVersion}`));
   assert.match(sw, new RegExp(`js/presentation/today-view\\.js\\?v=${appVersion}`));
   assert.doesNotMatch(companion, /function renderCompanionToday\(|window\.State\?\./);
+  // v2.3.1: 예산 소진 속도는 js/presentation/budget-pacing.js(SulsulTravel.BudgetPacing)로 옮겼다. 없는 칸(totalBudgetKrw·e.currency)을 다시 읽지 않는다.
+  assert.match(budgetPacing, /function calculate\(trip, now = new Date\(\)\)/);
+  assert.match(budgetPacing, /T\.LifetimeAnalytics\.tripBudgetKrw\(trip\)/);
+  assert.match(budgetPacing, /resolveTodayDayIndex\(trip, now\)/);
+  assert.doesNotMatch(budgetPacing.replace(/\/\*[\s\S]*?\*\//g, ''), /totalBudgetKrw\s*\|\||walletData|new Date\(trip\.startDate\)/);
+  assert.match(html, new RegExp(`js/presentation/budget-pacing\\.js\\?v=${appVersion}`));
+  assert.match(sw, new RegExp(`js/presentation/budget-pacing\\.js\\?v=${appVersion}`));
+  assert.doesNotMatch(companion + todayView, /calculateBudgetPacing|updateBudgetPacingHud|pacingMiniHtml/);
   assert.match(companionCss, /#companion-main-nav[\s\S]*position:fixed/);
   assert.match(companionCss, /min-height:44px/);
   assert.match(utilitiesCss, /\.flex/);

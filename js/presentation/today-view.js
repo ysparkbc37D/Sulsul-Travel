@@ -12,7 +12,7 @@
  *   - 다른 날을 미리 볼 때 HUD가 그날 지출과 완주를 "오늘"이라고 불렀다.
  * 셸·다른 파일의 함수(getActiveTrip·escapeHtml·switchTab·companionDate·companionDayPicker·companionTimeline·companionSpot·
  * renderLiveToolbar·openCompanionDirections·openActivityJournal·openMomentJournal·navigateToInteractiveMap·
- * calculateBudgetPacing·getCurrencyRate·CURRENCY_INFO)와 전역 State는 부를 때 찾는다.
+ * CURRENCY_INFO·SulsulTravel.BudgetPacing)와 전역 State는 부를 때 찾는다.
  * 불러올 때는 등록만 하고 문서를 건드리지 않는다. 시계는 처음 그릴 때 켠다. */
 (function (root) {
   'use strict';
@@ -136,8 +136,7 @@
       const curr = expense.curr || expense.currency || 'KRW';
       const amount = Number(expense.amount) || 0;
       byCurrency[curr] = (byCurrency[curr] || 0) + amount;
-      const stored = expense.krw != null && expense.krw !== '' && Number.isFinite(Number(expense.krw));
-      totalKrw += stored ? Number(expense.krw) : Math.round(amount * getCurrencyRate(curr));
+      totalKrw += T.BudgetPacing.expenseKrw(expense);
     });
     if (!expenses.length) return { value: '₩0', sub: '지출 기록 없음 (탭하여 등록)' };
     const foreign = Object.keys(byCurrency).filter(curr => curr !== 'KRW');
@@ -149,18 +148,6 @@
       sub = `외화 ${foreign.length}종 포함 · ${expenses.length}건`;
     }
     return { value: `₩${totalKrw.toLocaleString()}`, sub };
-  }
-
-  // 예산 소진 속도(calculateBudgetPacing)는 아직 companion-ui.js에 있다. 다음 차례에 옮긴다.
-  function pacingMiniHtml(trip) {
-    try {
-      const pacing = calculateBudgetPacing(trip, trip.wallet || {});
-      if (!pacing || !(pacing.totalBudgetKrw > 0)) return '';
-      const recommendedHtml = escapeHtml(pacing.dailyRecommendedBudget.toLocaleString());
-      return `<div class="hud-pacing-mini" title="권장 일일 예산: ₩${recommendedHtml} (${escapeHtml(pacing.statusLabel)})"><span class="pacing-badge-mini status-${escapeHtml(pacing.statusKey)}">${escapeHtml(pacing.statusLabel)}</span><span class="pacing-rec-val">권장 ₩${recommendedHtml}</span></div>`;
-    } catch (_) {
-      return '';
-    }
   }
 
   // preview: 오늘이 아닌 날을 보고 있으면 지출·완주 문구를 "이 날"로 부른다. 현지 시각은 늘 지금이다.
@@ -197,7 +184,7 @@
           </div>
           <div class="hud-card-val">${escapeHtml(expense.value)}</div>
           <div class="hud-card-sub" title="${escapeHtml(expense.sub)}">${escapeHtml(expense.sub)}</div>
-          ${pacingMiniHtml(trip)}
+          ${T.BudgetPacing.miniHtml(trip)}
         </button>
       </div>
 

@@ -62,7 +62,7 @@
     if (!container) return;
     container.innerHTML = walletData.activeCurrencies.map(curr => walletCardHtml(walletData, curr)).join('');
     initQuickCalc(walletData);
-    if (typeof updateBudgetPacingHud === 'function') updateBudgetPacingHud(trip, walletData);
+    T.BudgetPacing.renderHud(trip);
   }
 
   // ---- 빠른 환율 계산기(지갑 보드 아래) ----

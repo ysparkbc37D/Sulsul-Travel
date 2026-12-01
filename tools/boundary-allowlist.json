@@ -21,7 +21,7 @@
   },
   "html": {
     "index.html": 4,
-    "js/presentation/companion-ui.js": 40,
+    "js/presentation/companion-ui.js": 32,
     "js/presentation/live-itinerary-ui.js": 3,
     "js/presentation/activity-journal.js": 1,
     "js/presentation/moment-journal.js": 1

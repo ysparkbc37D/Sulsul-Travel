@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 39. 4단계 진행 결과 (v2.3.1) — 화면 분리 22차: 일일 예산 소진 속도
+
+- **옮긴 것**: `js/presentation/companion-ui.js`의 예산 소진 속도 계산과 가계부 페이싱 HUD(약 140줄)를 `js/presentation/budget-pacing.js`(`SulsulTravel.BudgetPacing`)로 옮겼다. 오늘 화면의 미니 배지와 '오늘 지출'도 이 파일의 `miniHtml`·`expenseKrw`를 쓴다. `window.*` 전역 2개를 지웠고, `companion-ui.js`는 약 450 → 310줄, HTML01은 40 → 32곳이다.
+- **검증에서 고친 것**(모두 v2.3.0에서 같은 조작으로 재현): 예산을 정해도 꺼져 있던 문제(없는 칸 `totalBudgetKrw`, 실록 136호), 오늘 쓴 돈의 외화(없는 칸 `e.currency`로 환율 1)와 수입 포함, 며칠째를 기기 시간대로 세던 문제(리마 기기에서 7/2 → 3일째, 한국 시각으로 본 리마 여행 7/1 20:00 → 2일째).
+- **남은 것**: `companion-ui.js`에는 큰 계획 카드·거점 상세·일정 카드(`companionSpot`·`companionTimeline`, 인라인 처리기 21곳, HTML01 32곳)가 남았다. `index.html`에는 공유·협업·영수증 OCR·AI 엔진 등 잔여 구역이 있다.
+
 ## 38. 4단계 진행 결과 (v2.3.0) — 화면 분리 21차: 오늘 화면과 현장 HUD
 
 - **옮긴 것**: `js/presentation/companion-ui.js`의 오늘 화면(다음 일정·배지·빠른 액션·HUD·상황 조정·하루의 흐름, 약 370줄)을 `js/presentation/today-view.js`(`SulsulTravel.TodayView`)로 옮겼다. 인라인 처리기 18곳 → `today.*`·`shell.switchTab`·`planBlocks.selectDetailDay`(UI01 159 → 141곳). `companion-ui.js`는 약 855 → 445줄이며 HTML01은 69 → 40곳이다. `window.*` 전역 5개와 쓰지 않던 셸 함수 2개를 지웠다.

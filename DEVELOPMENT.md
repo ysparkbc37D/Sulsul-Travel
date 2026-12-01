@@ -80,7 +80,8 @@
 | `js/presentation/shell-actions.js` | 여러 화면이 함께 쓰는 셸 동작(v2.1.1, v2.2.1): `shell.closeModal`(`data-modal`), `shell.switchView`(`data-view`) |
 | `js/presentation/journal-tab.js` | 기록 탭(v2.1.0): 날짜 고르기, 하루 회고 글·사진 저장, 사진 크게 보기·안전 삭제, 저장 대기 사진 재시도, 글·사진 초안 파일. 순간 기록 목록은 `moment-journal.js`가 그린다 |
 | `js/presentation/checklist-tab.js` | 준비물 화면(v2.0.9, 4단계 첫 분리): 분류·D-Day 보기, 체크·전체 완료, 추가·상세·안전 삭제, 예약 가이드의 준비물 체크 |
-| `js/presentation/companion-ui.js` | 큰 계획 카드·거점 상세·일정 카드(`companionSpot`·`companionTimeline`·날짜 고르기 줄)·예산 소진 속도. 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9), 오늘 화면은 `today-view.js`(v2.3.0)로 분리 |
+| `js/presentation/companion-ui.js` | 큰 계획 카드·거점 상세·일정 카드(`companionSpot`·`companionTimeline`·날짜 고르기 줄). 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9), 오늘 화면은 `today-view.js`(v2.3.0), 예산 소진 속도는 `budget-pacing.js`(v2.3.1)로 분리 |
+| `js/presentation/budget-pacing.js` | 일일 예산 소진 속도(v2.3.1, `SulsulTravel.BudgetPacing`): `calculate(trip, now)`·`expenseKrw(expense)`·가계부 HUD `renderHud(trip)`·오늘 화면 미니 배지 `miniHtml(trip)`. 예산은 `trip.budget`(기준 통화)을 `LifetimeAnalytics.tripBudgetKrw`로 원화로 바꾸고, 지출은 저장된 `krw`(없으면 `curr` 환율)로 세며 수입은 뺀다. 며칠째인지는 여행지 현지 날짜로 센다 |
 | `js/presentation/today-view.js` | 오늘 화면과 현장 HUD(v2.3.0, `SulsulTravel.TodayView`): 다음 일정·남은 시간 배지, 빠른 액션, 현지 시각·시차(분 단위)·그날 지출·완주율, 상황별 일정 조정, 하루의 흐름. 분이 바뀌면 `tick()`이 시각·시차·배지만 바꾸고(화면 전체를 다시 그리지 않음), 여행지 날짜가 바뀌면 다시 그린다. 일정 카드는 `companion-ui.js`의 `companionTimeline`·`companionSpot`을 부른다 |
 | `js/presentation/quick-capsule-ui.js` | 현장 퀵 캡슐(v2.2.9, `SulsulTravel.QuickCapsule`): 순간 기록의 빠른 입력(날짜·무드·관련 일정·음성·사진 1장), 보관·삭제, AI 일기 초안과 승인 반영. 창 상태는 `State.capsuleEditor`. 셸 `closeModal`이 닫힐 때 `stopVoice({ discard: true })`로 음성 인식을 끊는다 |
 | `sw.js` | 앱 셸 및 오프라인 에셋 캐시 |
@@ -145,6 +146,7 @@ node .\tests\lifetime-analytics.browser.cjs
 node .\tests\hub-view.browser.cjs
 node .\tests\quick-capsule.browser.cjs
 node .\tests\today-view.browser.cjs
+node .\tests\budget-pacing.browser.cjs
 .\tools-verify.ps1
 ```
 
