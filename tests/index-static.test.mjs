@@ -9,6 +9,8 @@ const chronicle = readFileSync(new URL('../술술트래블신록.md', import.met
 const companion = readFileSync(new URL('../js/presentation/companion-ui.js', import.meta.url), 'utf8');
 const todayView = readFileSync(new URL('../js/presentation/today-view.js', import.meta.url), 'utf8');
 const budgetPacing = readFileSync(new URL('../js/presentation/budget-pacing.js', import.meta.url), 'utf8');
+const spotCards = readFileSync(new URL('../js/presentation/spot-cards.js', import.meta.url), 'utf8');
+const spotRealignmentUi = readFileSync(new URL('../js/presentation/spot-realignment-ui.js', import.meta.url), 'utf8');
 const companionCss = readFileSync(new URL('../css/companion.css', import.meta.url), 'utf8');
 const utilitiesCss = readFileSync(new URL('../css/utilities.css', import.meta.url), 'utf8');
 const kbTravel = readFileSync(new URL('../kb-travel.js', import.meta.url), 'utf8');
@@ -150,6 +152,17 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.match(html, new RegExp(`js/presentation/budget-pacing\\.js\\?v=${appVersion}`));
   assert.match(sw, new RegExp(`js/presentation/budget-pacing\\.js\\?v=${appVersion}`));
   assert.doesNotMatch(companion + todayView, /calculateBudgetPacing|updateBudgetPacingHud|pacingMiniHtml/);
+  // v2.3.2: 일정 카드·하루 일정 줄은 js/presentation/spot-cards.js(SulsulTravel.SpotCards)로 옮겼고 인라인 처리기가 없다.
+  // 순서 편집·이동·정렬 뒤에는 있는 함수(refreshScheduleViews)로 다시 그린다(없는 renderPlanDetail을 찾지 않는다).
+  assert.match(spotCards, /function spotHtml\(/);
+  assert.match(spotCards, /function timelineHtml\(/);
+  assert.doesNotMatch(spotCards, /onclick=/);
+  assert.match(html, new RegExp(`js/presentation/spot-cards\\.js\\?v=${appVersion}`));
+  assert.match(sw, new RegExp(`js/presentation/spot-cards\\.js\\?v=${appVersion}`));
+  assert.ok(html.indexOf('js/presentation/ui-actions.js') < html.indexOf('js/presentation/spot-cards.js'), 'spot-cards.js는 ui-actions.js 뒤에 불러온다');
+  assert.doesNotMatch(companion + todayView, /function companionSpot\(|function companionTimeline\(|companionDayPicker\(|openCompanionDirections\(/);
+  assert.doesNotMatch(spotRealignmentUi, /renderPlanDetail\(/);
+  assert.match(spotRealignmentUi, /refreshScheduleViews\(\)/);
   assert.match(companionCss, /#companion-main-nav[\s\S]*position:fixed/);
   assert.match(companionCss, /min-height:44px/);
   assert.match(utilitiesCss, /\.flex/);

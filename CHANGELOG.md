@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.2] - 2026-12-02
+
+- 화면 분리(4단계) 23차입니다. `js/presentation/companion-ui.js`의 일정 카드·하루 일정 줄·날짜 고르기 줄(약 175줄)을 `js/presentation/spot-cards.js`(`SulsulTravel.SpotCards`)로 옮겼습니다. 거점 상세와 오늘 화면이 함께 씁니다. 예전 이름은 `companionSpot` → `spotHtml`, `companionTimeline` → `timelineHtml`, `companionDayPicker` → `dayPickerHtml`, `companionDate` → `date`, `detectSpotCategoryKind` → `kind`, `renderCityTransitionBridge` → `bridgeHtml`, `companionMapQuery` → `mapQuery`, `openCompanionDirections` → `openDirections`이고, `window.*` 전역 2개를 지웠습니다. `companion-ui.js`는 약 310 → 135줄이 됐습니다.
+- **거점 상세에서 순서 편집·위아래 이동·시간 정렬이 화면에 반영되지 않던 문제**: `spot-realignment-ui.js`는 저장한 뒤 `renderPlanDetail`로 계획 화면을 다시 그리려 했는데, 이 함수는 이 기능이 들어온 `a34d967`(2026-11-06)부터 한 번도 존재한 적이 없습니다. `typeof … === 'function'`으로 감싸여 있어 오류 없이 건너뛰었습니다. 그래서 거점 상세에서 '순서 편집'을 눌러도 화살표가 나오지 않았고(버튼 글자도 그대로), 더보기의 '위로·아래로 이동'과 '30분·1시간 정렬' 적용은 저장만 되고 화면은 예전 순서와 시각을 그대로 보여 줬습니다(v2.3.1에서 재현: 첫째·둘째·셋째에서 아래로 이동 → 저장은 둘째·첫째·셋째, 화면은 그대로. 30분 정렬 → 저장 11:00·11:30·12:00, 화면 09:10·10:40·13:05). 이제 현장 편집과 같은 `refreshScheduleViews()`로 큰 계획·거점 상세·오늘·타임라인을 다시 그립니다.
+- 일정 카드와 하루 일정 줄의 인라인 처리기 20곳을 `spotCard.*` 동작(`move`·`change`·`record`·`directions`·`insert`·`liveMove`·`moveTo`·`defer`·`remove`·`restore`·`toggleReorder`·`realign`)으로 바꿨습니다(UI01 141 → 121곳: `companion-ui.js` 21 → 1곳). HTML01은 `companion-ui.js` 32 → 11곳, 새 파일은 0곳입니다. 순서 편집 버튼에 `aria-pressed`를, 아이콘에 `aria-hidden`을 붙였습니다.
+- 회귀 검사: `tests/spot-cards.browser.cjs`(거점 상세의 순서 편집 화살표·위아래 이동·30분 정렬 적용이 화면에 반영, 사이 추가·길찾기와 이동 경로 출발지·기록·취소 관리·기사님 창, 현장 편집의 위로·날짜 이동·나중에·제거·복구, 숙소·이동 배지, 공유 사본 HTML, 오늘 화면 카드, 예전 전역 없음, 카드 인라인 처리기 0, 등록된 동작 이름, 320px). 정적 검사는 새 파일·불러오는 순서·지운 이름을 봅니다.
+
 ## [v2.3.1] - 2026-12-02
 
 - 화면 분리(4단계) 22차입니다. `js/presentation/companion-ui.js`의 일일 예산 소진 속도(Burn-Rate) 계산과 가계부 페이싱 HUD(약 140줄)를 `js/presentation/budget-pacing.js`(`SulsulTravel.BudgetPacing`)로 옮겼습니다. 예전 이름은 `calculateBudgetPacing(trip, walletData)` → `calculate(trip, now)`, `updateBudgetPacingHud(trip, walletData)` → `renderHud(trip)`, 오늘 화면의 `pacingMiniHtml` → `miniHtml(trip)`이고, `window.*` 전역 2개를 지웠습니다. `companion-ui.js`는 약 450 → 310줄이 됐습니다.

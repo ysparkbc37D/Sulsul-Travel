@@ -10,8 +10,8 @@
  *   - 30분·45분 단위 시차(인도·네팔·애들레이드)를 시간 단위로 반올림해 보여 줬다.
  *   - 자정을 넘기는 일정(23:00~01:00)이 진행 중인데 "예정 시각 22시간 30분 지남"으로 보였다.
  *   - 다른 날을 미리 볼 때 HUD가 그날 지출과 완주를 "오늘"이라고 불렀다.
- * 셸·다른 파일의 함수(getActiveTrip·escapeHtml·switchTab·companionDate·companionDayPicker·companionTimeline·companionSpot·
- * renderLiveToolbar·openCompanionDirections·openActivityJournal·openMomentJournal·navigateToInteractiveMap·
+ * 셸·다른 파일의 함수(getActiveTrip·escapeHtml·switchTab·SulsulTravel.SpotCards(일정 카드·날짜 고르기 줄, v2.3.2)·
+ * renderLiveToolbar·openActivityJournal·openMomentJournal·navigateToInteractiveMap·
  * CURRENCY_INFO·SulsulTravel.BudgetPacing)와 전역 State는 부를 때 찾는다.
  * 불러올 때는 등록만 하고 문서를 건드리지 않는다. 시계는 처음 그릴 때 켠다. */
 (function (root) {
@@ -316,12 +316,12 @@
     const completed = indexed.filter(item => item.spot.completed && live(item.spot));
     const retiredItems = indexed.filter(item => retired(item.spot));
     const title = next ? next.title || next.name || '일정 제목 미정' : (day.spots?.length ? '남은 예정이 없어요' : '이 하루는 아직 비어 있어요');
-    const timelineHtml = companionTimeline(pending, dayIndex, { today: true }) || emptyTimelineHtml(dayIndex, completed.length > 0);
+    const timelineHtml = T.SpotCards.timelineHtml(pending, dayIndex, { today: true }) || emptyTimelineHtml(dayIndex, completed.length > 0);
     const reasonsHtml = REASONS.map(([label, reason]) => `<button type="button" data-on-click="today.adjust" data-day="${Number(dayIndex)}" data-reason="${escapeHtml(reason)}">${escapeHtml(label)}</button>`).join('');
-    const pickerHtml = companionDayPicker(trip.days.map((item, index) => ({ day: item, dayIndex: index })), dayIndex, 'today');
+    const pickerHtml = T.SpotCards.dayPickerHtml(trip.days.map((item, index) => ({ day: item, dayIndex: index })), dayIndex, 'today');
     const toolbarHtml = renderLiveToolbar(dayIndex);
-    const completedHtml = completed.map(item => companionSpot(item.spot, dayIndex, item.spotIndex, { today: true })).join('');
-    const retiredHtml = retiredItems.map(item => companionSpot(item.spot, dayIndex, item.spotIndex)).join('');
+    const completedHtml = completed.map(item => T.SpotCards.spotHtml(item.spot, dayIndex, item.spotIndex, { today: true })).join('');
+    const retiredHtml = retiredItems.map(item => T.SpotCards.spotHtml(item.spot, dayIndex, item.spotIndex)).join('');
 
     target.innerHTML = `<div class="companion-section-title"><h3>하루의 여행</h3><div class="flex items-center gap-1.5"><button type="button" class="companion-button" data-on-click="shell.switchTab" data-tab="expenses"><i class="fa-solid fa-wallet" aria-hidden="true"></i> 지출</button><button type="button" class="companion-button" data-on-click="today.openMap"><i class="fa-solid fa-map" aria-hidden="true"></i> 지도</button></div></div>
     ${pickerHtml}
@@ -332,7 +332,7 @@
         ${countdownBadgeHtml(next, day, today, localTime)}
       </div>
       <h3>${escapeHtml(title)}</h3>
-      <p>${escapeHtml(next?.time || companionDate(day.date))} · ${escapeHtml(day.city || day.loc || '여행')} · ${doneCount}/${liveCount} 완료</p>
+      <p>${escapeHtml(next?.time || T.SpotCards.date(day.date))} · ${escapeHtml(day.city || day.loc || '여행')} · ${doneCount}/${liveCount} 완료</p>
       <div class="companion-next-actions">${nextActionsHtml(dayIndex, nextIndex, !!next)}</div>
     </section>
     ${actionDeckHtml(dayIndex, nextIndex)}
@@ -412,7 +412,7 @@
 
   T.UiActions.define('today', {
     selectDay: element => selectDay(Number(element.dataset.day)),
-    directions: element => openCompanionDirections(Number(element.dataset.day), Number(element.dataset.spot)),
+    directions: element => T.SpotCards.openDirections(Number(element.dataset.day), Number(element.dataset.spot)),
     record: (element, event) => openActivityJournal(Number(element.dataset.day), Number(element.dataset.spot), event),
     complete: (element, event) => complete(Number(element.dataset.day), Number(element.dataset.spot), event),
     moment: element => openMomentJournal(Number(element.dataset.day)),

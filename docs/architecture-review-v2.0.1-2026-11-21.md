@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 40. 4단계 진행 결과 (v2.3.2) — 화면 분리 23차: 일정 카드
+
+- **옮긴 것**: `js/presentation/companion-ui.js`의 일정 카드·하루 일정 줄·날짜 고르기 줄·일정 유형 판별·도시 이동 안내·길찾기(약 175줄)를 `js/presentation/spot-cards.js`(`SulsulTravel.SpotCards`)로 옮겼다. 인라인 처리기 20곳 → `spotCard.*`(UI01 141 → 121곳). `companion-ui.js`는 약 135줄이며 HTML01은 32 → 11곳이다.
+- **검증에서 고친 것**: 거점 상세에서 순서 편집·위아래 이동·시간 정렬이 저장만 되고 화면에 반영되지 않던 문제. 저장 뒤 갱신이 처음부터 없던 함수 `renderPlanDetail`을 `typeof`로 감싸 불렀다(실록 137호). v2.3.1에서 같은 클릭으로 재현한 뒤 `refreshScheduleViews()`로 바꿨다.
+- **남은 것**: `companion-ui.js`에는 큰 계획 카드(`renderCompanionPlan`, 거점 바로가기 인라인 처리기 1곳)와 거점 상세(`renderCompanionDetail`)·날짜 선택이 남았다. `plan-blocks.js`로 합치는 것이 자연스럽다. 일정 카드에는 순서를 바꾸는 길이 세 가지(더보기의 위·아래, 순서 편집 화살표, 현장 편집의 위로·아래로)가 있어 5단계에서 하나로 정리할 만하다.
+
 ## 39. 4단계 진행 결과 (v2.3.1) — 화면 분리 22차: 일일 예산 소진 속도
 
 - **옮긴 것**: `js/presentation/companion-ui.js`의 예산 소진 속도 계산과 가계부 페이싱 HUD(약 140줄)를 `js/presentation/budget-pacing.js`(`SulsulTravel.BudgetPacing`)로 옮겼다. 오늘 화면의 미니 배지와 '오늘 지출'도 이 파일의 `miniHtml`·`expenseKrw`를 쓴다. `window.*` 전역 2개를 지웠고, `companion-ui.js`는 약 450 → 310줄, HTML01은 40 → 32곳이다.

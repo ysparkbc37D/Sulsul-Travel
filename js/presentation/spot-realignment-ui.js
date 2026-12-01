@@ -24,22 +24,15 @@
         spot?.timeConstraint || root.SulsulTravel?.ScheduleChange?.retired?.(spot));
   }
 
-  function renderPlanAfterChange(dayIndex) {
-    const state = appState();
-    if (typeof root.renderPlanDetail === 'function' && state?.activeTab === 'plan') {
-      root.renderPlanDetail(dayIndex);
-    }
-    if (state?.activeTab === 'today') root.SulsulTravel.TodayView.render();
+  // 저장한 뒤 일정 화면(큰 계획·거점 상세·오늘·타임라인)을 다시 그린다. v2.3.1까지는 없는 함수 renderPlanDetail을 찾아
+  // 거점 상세에서 순서 편집·위아래 이동·시간 정렬이 저장만 되고 화면에 반영되지 않았다.
+  function renderPlanAfterChange() {
+    root.refreshScheduleViews();
   }
 
   function toggleSpotReorderMode() {
     spotReorderModeActive = !spotReorderModeActive;
-    const trip = activeTrip();
-    const state = appState();
-    if (trip && typeof root.renderPlanDetail === 'function' && state?.activeTab === 'plan') {
-      root.renderPlanDetail(state?.activePlanDayIndex ?? 0);
-    }
-    if (state?.activeTab === 'today') root.SulsulTravel.TodayView.render();
+    renderPlanAfterChange();
     notify(spotReorderModeActive ? '스팟 순서 편집 모드가 켜졌습니다.' : '스팟 순서 편집 모드가 종료되었습니다.');
   }
 

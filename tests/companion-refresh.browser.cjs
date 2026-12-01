@@ -92,7 +92,7 @@ const server=http.createServer((req,res) => {
       return {preview:await page.locator('.companion-preview').textContent(),next:await page.locator('.companion-next h3').textContent()};
     });
     await check('길찾기는 공백 지명과 장소 및 이동 출발점을 안전한 URL로 전달',async() => {
-      const urls=await page.evaluate(() => {const opened=[],original=window.open;window.open=(...args) => {opened.push(args);return null;};try{openCompanionDirections(0,0);openCompanionDirections(0,1,0);}finally{window.open=original;}return opened;});
+      const urls=await page.evaluate(() => {const opened=[],original=window.open;window.open=(...args) => {opened.push(args);return null;};try{SulsulTravel.SpotCards.openDirections(0,0);SulsulTravel.SpotCards.openDirections(0,1,0);}finally{window.open=original;}return opened;});
       assert.equal(urls.length,2);
       const first=new URL(urls[0][0]),second=new URL(urls[1][0]);assert.equal(first.origin,'https://www.google.com');assert.equal(first.pathname,'/maps/dir/');assert.equal(first.searchParams.get('destination'),'푸에르토 나탈레스 푸에르토 나탈레스 1번째 일정');assert.equal(second.searchParams.get('origin'),first.searchParams.get('destination'));assert.equal(second.searchParams.get('destination'),'푸에르토 나탈레스 푸에르토 나탈레스 2번째 일정');assert.equal(urls[0][2],'noopener,noreferrer');return urls;
     });

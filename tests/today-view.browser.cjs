@@ -167,7 +167,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       const all=[...new Set([...names,...emptyNames])];
       const missing=await page.evaluate(list=>list.filter(name=>!SulsulTravel.UiActions.has(name)),all);
       assert.deepEqual(missing,[]);
-      assert.equal(await page.evaluate(()=>document.querySelectorAll('#today-overview-container [onclick]').length>0),true,'남은 인라인은 일정 카드(companion-ui.js)뿐');
+      assert.equal(await page.evaluate(()=>document.querySelectorAll('#today-overview-container [onclick]').length>0),true,'남은 인라인은 현장 편집 도구(live-itinerary-ui.js)·기록 카드(activity-journal.js)뿐');
       return all.filter(name=>/^(today|shell)\./.test(name)).sort();
     });
 
