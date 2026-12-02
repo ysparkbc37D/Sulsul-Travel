@@ -78,7 +78,7 @@
 | `js/presentation/budget-ui.js` | 초기 자산·예산 창과 전세계 통화 선택 창(v2.1.2). 창의 입력과 통화 목록은 파일 안의 초안에만 두고 저장 버튼의 `commitTrip` 한 번으로 쓴다. 통화 추가는 바로 저장하고 열린 초기 자산 창·지출 입력창을 갱신한다 |
 | `js/presentation/expense-analytics.js` | 사용내역 통계(v2.1.2): 카드·현금, 카테고리, 수지와 SVG 도넛 차트. 지출 카테고리 목록(`SulsulTravel.ExpenseAnalytics.CATEGORIES`)의 유일한 정의 |
 | `js/presentation/shell-actions.js` | 여러 화면이 함께 쓰는 셸 동작(v2.1.1, v2.2.1): `shell.closeModal`(`data-modal`), `shell.switchView`(`data-view`) |
-| `js/presentation/journal-tab.js` | 기록 탭(v2.1.0): 날짜 고르기, 하루 회고 글·사진 저장, 사진 크게 보기·안전 삭제, 저장 대기 사진 재시도, 글·사진 초안 파일. 순간 기록 목록은 `moment-journal.js`가 그린다 |
+| `js/presentation/journal-tab.js` | 기록 탭(v2.1.0): 날짜 고르기, 하루 회고 글·사진 저장, 사진 크게 보기·안전 삭제, 저장 대기 사진 재시도, 글·사진 초안 파일. 순간 기록 목록은 `moment-journal.js`(v2.3.4 `momentJournal.*` 위임·저장 잠금), 일정 기록은 `activity-journal.js`(v2.3.4 `activityJournal.*` 위임·저장 잠금)가 맡는다 |
 | `js/presentation/checklist-tab.js` | 준비물 화면(v2.0.9, 4단계 첫 분리): 분류·D-Day 보기, 체크·전체 완료, 추가·상세·안전 삭제, 예약 가이드의 준비물 체크 |
 | `js/presentation/companion-ui.js` | 동행 화면 공용 동작만 남았다: 모바일 키보드가 열릴 때 시트 높이(`--visual-height`), 헤더 높이(`--app-header-height`), 일정 카드 더보기의 바깥 클릭 닫기. 그리기는 모두 옮겼다: 큰 계획·거점 상세는 `plan-blocks.js`(v2.3.3), 일정 카드는 `spot-cards.js`(v2.3.2), 오늘 화면은 `today-view.js`(v2.3.0), 예산 소진 속도는 `budget-pacing.js`(v2.3.1), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9), 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8) |
 | `js/presentation/spot-cards.js` | 일정 카드·하루 일정 줄·날짜 고르기 줄(v2.3.2, `SulsulTravel.SpotCards`): `spotHtml`·`timelineHtml`·`dayPickerHtml`·`date`·`kind`·`bridgeHtml`·`mapQuery`·`openDirections`. 거점 상세와 오늘 화면이 함께 쓴다. 버튼은 `spotCard.*` 동작이며, 순서 편집·이동·정렬 뒤 화면은 `spot-realignment-ui.js`가 `refreshScheduleViews()`로 다시 그린다. `ui-actions.js` 뒤에 불러온다 |

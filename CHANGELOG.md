@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.4] - 2026-12-02
+
+- 화면 분리(4단계) 25차(순간 기록·일정 기록 위임 전환 및 저장·삭제 연타 차단)입니다. `js/presentation/moment-journal.js`와 `js/presentation/activity-journal.js`를 `ui-actions.js` 뒤에서 불러오도록 정리하고, `#modal-moment-record`·`#modal-activity-record`·일정 기록 카드의 인라인 이벤트 처리기 31곳을 `momentJournal.*`·`activityJournal.*`·`shell.closeModal` 위임으로 전환했습니다.
+- **저장·삭제 버튼 연타 시 중복 저장 동시 실행 차단**: `saveMomentRecord`·`deleteMomentRecord`·`saveActivityRecord`·`deleteActivityRecord`에 진행 중 잠금(`editor.saving`)이 없어 연타 시 `commitTripRecord`가 2회 동시 호출되던 문제를(v2.3.3에서 재현) 잠금 가드와 버튼 비활성화로 막았습니다. 저장 중 창 닫기(`closeMomentJournal`, `closeModal('modal-activity-record')`)도 지출 창과 같이 안내 후 차단합니다.
+- **사진 뷰어 닫기 위임 정리**: `#activity-record-viewer` 닫기 버튼이 인라인 `hidden=true` 대신 `activityJournal.closeViewer`(`closeActivityPhotoViewer`)를 항상 호출하도록 통일해 Blob URL 해제와 요청 번호 증가가 누락되지 않게 했습니다.
+- `UI01` 기준을 `120 → 89`곳(`index.html` 47 → 38곳, `moment-journal.js` 17 → 0곳, `activity-journal.js` 5 → 0곳)으로 처음으로 100 미만으로 낮췄고, `HTML01`도 `9 → 7`곳(`moment-journal.js` 1 → 0, `activity-journal.js` 1 → 0)으로 줄였습니다. 전용 브라우저 검사 `tests/journal-actions.browser.cjs`(2개 시나리오)를 추가했습니다.
+
 ## [v2.3.3] - 2026-12-02
 
 - 화면 분리(4단계) 24차입니다. `js/presentation/companion-ui.js`에 남아 있던 큰 계획 화면(`renderCompanionPlan`)·거점 상세 본문(`renderCompanionDetail`)·날짜 고르기(`selectCompanionDetailDay`)·거점 바로가기(`scrollToPlanBlock`)를 `js/presentation/plan-blocks.js`(`SulsulTravel.PlanBlocks`의 `render`·`renderDetail`·`selectDetailDay`·`jumpToBlock`)로 합쳤습니다. 이 파일이 이미 두 화면을 열고 닫고 다시 그리던 곳입니다. `window.scrollToPlanBlock` 전역을 지웠고, `companion-ui.js`는 그리기 코드 없이 모바일 키보드 높이·헤더 높이·더보기 바깥 클릭 닫기만 남은 약 50줄 파일이 됐습니다.

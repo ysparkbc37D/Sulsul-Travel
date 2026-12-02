@@ -21,7 +21,7 @@ function activityPhotoSource(record, index, thumbnail = false) {
 function activityCardHtml(spot, dayIndex, spotIndex) {
   const record = getActiveTrip()?.activityRecords?.[spot.recordId];
   const photo = record?.photos?.[record.coverIndex || 0];
-  return `<button class="activity-record-card" onclick="openActivityJournal(${dayIndex},${spotIndex},event)" aria-label="${escapeHtml(spot.title || '일정')} 기록 ${record ? '보기' : '남기기'}">
+  return `<button type="button" class="activity-record-card" data-on-click="activityJournal.open" data-day="${Number(dayIndex)}" data-spot="${Number(spotIndex)}" aria-label="${escapeHtml(spot.title || '일정')} 기록 ${record ? '보기' : '남기기'}">
     ${photo ? `<img class="activity-cover" src="${escapeHtml(activityPhotoSource(record,record.coverIndex || 0,true))}" alt="일정 대표사진" loading="lazy">` : '<span class="activity-record-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>'}
     <span class="activity-record-copy"><strong>${record ? '이 순간의 기록' : '사진 · 짧은 글 남기기'}</strong><span>${escapeHtml(record?.text || (record?.photos?.length ? '사진으로 남긴 순간' : '완료 전에도 기록할 수 있어요'))}</span>${record?.photos?.length ? `<small>사진 ${record.photos.length}장 · 기록 열기</small>` : ''}</span>
     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`;
@@ -57,17 +57,16 @@ function openActivityRecordEditor(trip, recordId, location) {
   const draft = {text:record?.text || '',photos:[...(record?.photos || [])],photoThumbnails:[...(record?.photoThumbnails || [])],mediaIds:[...(record?.mediaIds || [])],coverIndex:record?.coverIndex || 0};
   State.activityRecordEditor = {tripId:trip.id,recordId,draft,savedDraft:JSON.stringify(draft),baseRecord:JSON.stringify(record || null),
     context:activityRecordContext(record,location),
-    sourceSpot:location?.spot,sourceIdentity:location ? JSON.stringify(location.spot) : null,loading:false,aiBusy:false};
+    sourceSpot:location?.spot,sourceIdentity:location ? JSON.stringify(location.spot) : null,loading:false,saving:false,aiBusy:false};
   document.getElementById('activity-record-title').textContent = State.activityRecordEditor.context.title;
   document.getElementById('activity-record-meta').textContent = [State.activityRecordEditor.context.date,State.activityRecordEditor.context.time,State.activityRecordEditor.context.city].filter(Boolean).join(' · ');
   document.getElementById('activity-record-text').value = draft.text;
   document.getElementById('activity-record-original').textContent = record?.originalText || '';
   document.getElementById('activity-record-original-wrap').hidden = !record?.originalText;
   closeActivityPhotoViewer();
-  const viewerClose=document.querySelector('#activity-record-viewer button');if(viewerClose)viewerClose.onclick=closeActivityPhotoViewer;
   const footer=document.querySelector('.activity-sheet-footer');
   if(footer && !document.getElementById('activity-record-delete')) {
-    const button=document.createElement('button');button.id='activity-record-delete';button.className='companion-button';button.textContent='기록 삭제';button.onclick=deleteActivityRecord;footer.prepend(button);
+    const button=document.createElement('button');button.type='button';button.id='activity-record-delete';button.className='companion-button';button.dataset.onClick='activityJournal.remove';button.textContent='기록 삭제';footer.prepend(button);
   }
   if(document.getElementById('activity-record-delete'))document.getElementById('activity-record-delete').hidden=!record;
   setActivityFeedback(record ? '저장된 기록입니다. 수정 후 저장해 주세요.' : '사진만, 글만 남겨도 좋아요. 일정 완료 여부는 바뀌지 않습니다.');
@@ -77,15 +76,16 @@ function openActivityRecordEditor(trip, recordId, location) {
 function renderActivityPhotos() {
   const editor = State.activityRecordEditor; if (!editor) return;
   document.getElementById('activity-record-photos').innerHTML = editor.draft.photos.map((p,index)=>`<div class="activity-photo-tile">
-    <button onclick="viewActivityPhoto(${index})" aria-label="사진 ${index+1} 크게 보기"><img src="${escapeHtml(activityPhotoSource(editor.draft,index,true))}" alt="사진 ${index+1}"></button>
-    <button class="activity-cover-choice" onclick="setActivityCover(${index})" aria-pressed="${index===editor.draft.coverIndex}">${index===editor.draft.coverIndex?'대표사진':'대표로 선택'}</button>
-    <button class="activity-remove-photo" onclick="removeActivityPhoto(${index})" aria-label="사진 ${index+1} 삭제"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div>`).join('');
-  document.getElementById('activity-photo-add').disabled = editor.loading;
-  document.getElementById('activity-record-save').disabled = editor.loading;
-  document.getElementById('activity-record-ai').disabled = editor.loading || editor.aiBusy;
-  const remove=document.getElementById('activity-record-delete');if(remove)remove.disabled=editor.loading;
+    <button type="button" data-on-click="activityJournal.viewPhoto" data-index="${index}" aria-label="사진 ${index + 1} 크게 보기"><img src="${escapeHtml(activityPhotoSource(editor.draft,index,true))}" alt="사진 ${index + 1}"></button>
+    <button type="button" class="activity-cover-choice" data-on-click="activityJournal.setCover" data-index="${index}" aria-pressed="${index===editor.draft.coverIndex?'true':'false'}">${index===editor.draft.coverIndex?'대표사진':'대표로 선택'}</button>
+    <button type="button" class="activity-remove-photo" data-on-click="activityJournal.removePhoto" data-index="${index}" aria-label="사진 ${index + 1} 삭제"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div>`).join('');
+  const busy = Boolean(editor.loading || editor.saving);
+  document.getElementById('activity-photo-add').disabled = busy;
+  document.getElementById('activity-record-save').disabled = busy;
+  document.getElementById('activity-record-ai').disabled = busy || editor.aiBusy;
+  const remove=document.getElementById('activity-record-delete');if(remove)remove.disabled=busy;
 }
-function setActivityCover(index) { const editor=State.activityRecordEditor;if(editor&&!editor.loading&&index>=0&&index<editor.draft.photos.length){editor.draft.coverIndex=index;renderActivityPhotos();} }
+function setActivityCover(index) { const editor=State.activityRecordEditor;if(editor&&!editor.loading&&!editor.saving&&index>=0&&index<editor.draft.photos.length){editor.draft.coverIndex=index;renderActivityPhotos();} }
 function closeActivityPhotoViewer() {
   const viewer=document.getElementById('activity-record-viewer');if(viewer)viewer.hidden=true;
   State.activityPhotoRequest=(State.activityPhotoRequest || 0)+1;
@@ -101,7 +101,7 @@ async function viewActivityPhoto(index) {
   if(SulsulTravel.mediaRepository){const url=await SulsulTravel.mediaRepository.resolve(editor.draft,index);if(State.activityPhotoRequest===request&&State.activityRecordEditor===editor&&!document.getElementById('activity-record-viewer').hidden){State.activityPhotoUrl=url;document.getElementById('activity-record-full-photo').src=url;}else SulsulTravel.mediaRepository.release(url);}
 }
 function removeActivityPhoto(index) {
-  const editor=State.activityRecordEditor;if(!editor||editor.loading||index<0||index>=editor.draft.photos.length)return;
+  const editor=State.activityRecordEditor;if(!editor||editor.loading||editor.saving||index<0||index>=editor.draft.photos.length)return;
   if (!confirm('이 사진을 기록에서 제외할까요? 저장하면 반영됩니다.')) return;
   const draft=State.activityRecordEditor.draft;
   draft.photos.splice(index,1);
@@ -113,7 +113,7 @@ function removeActivityPhoto(index) {
 async function compressActivityPhoto(file) { return (await SulsulTravel.mediaRepository.prepare(file,{store:false})).source; }
 async function addActivityPhotos(event) {
   const editor=State.activityRecordEditor,files=Array.from(event.target.files || []);event.target.value='';
-  if (!editor || editor.loading || !files.length) return;
+  if (!editor || editor.loading || editor.saving || !files.length) return;
   if (editor.draft.photos.length+files.length>8) {setActivityFeedback('한 일정에 사진은 최대 8장까지 남길 수 있어요.');return;}
   editor.loading=true;renderActivityPhotos();setActivityFeedback('사진을 준비하고 있습니다…');
   try {
@@ -136,9 +136,10 @@ function resolveActivityEditorTarget(trip,editor) {
   throw new Error('일정이 변경되어 연결할 수 없습니다. 글 파일로 보관한 뒤 해당 일정을 다시 열어 주세요.');
 }
 async function saveActivityRecord({quiet=false}={}) {
-  const editor=State.activityRecordEditor;if(!editor || editor.loading)return false;
+  const editor=State.activityRecordEditor;if(!editor || editor.loading || editor.saving)return false;
   rememberActivityText();
   if(!editor.draft.text.trim() && !editor.draft.photos.length){setActivityFeedback('짧은 글 또는 사진을 먼저 남겨 주세요.');return false;}
+  editor.saving=true;renderActivityPhotos();
   try {
     const trip=State.trips.find(t=>t.id===editor.tripId);
     if(!trip)throw new Error('여행을 찾지 못했습니다. 글 파일로 먼저 보관해 주세요.');
@@ -153,6 +154,7 @@ async function saveActivityRecord({quiet=false}={}) {
     editor.baseRecord=JSON.stringify(State.trips.find(t=>t.id===trip.id).activityRecords[editor.recordId]);
     editor.savedDraft=JSON.stringify(editor.draft);editor.context=context;
   } catch(error) {setActivityFeedback((typeof isStorageWriteFailure==='function'&&isStorageWriteFailure(error))?'저장 공간이 부족합니다. 초안은 이 창에 남아 있습니다. 글 파일로 보관하거나 공간 확보 후 다시 저장해 주세요.':error.message);return false;}
+  finally {editor.saving=false;if(State.activityRecordEditor===editor)renderActivityPhotos();}
   // 저장 결과는 저장소가 결정한다. 화면 일부의 오류로 이미 보관한 글을 실패 처리하지 않는다.
   if(document.getElementById('activity-record-delete'))document.getElementById('activity-record-delete').hidden=false;
   const refreshed=refreshActivitySurfaces();
@@ -161,9 +163,10 @@ async function saveActivityRecord({quiet=false}={}) {
   return true;
 }
 async function deleteActivityRecord() {
-  const editor=State.activityRecordEditor;if(!editor||editor.loading)return false;
+  const editor=State.activityRecordEditor;if(!editor||editor.loading||editor.saving)return false;
   rememberActivityText();
   if(!confirm('이 일정 기록의 글과 사진을 삭제할까요? 일정 완료 여부는 그대로이며 되돌릴 수 없습니다.'))return false;
+  editor.saving=true;renderActivityPhotos();
   try {
     const trip=State.trips.find(t=>t.id===editor.tripId);
     if(!trip||JSON.stringify(trip.activityRecords?.[editor.recordId]||null)!==editor.baseRecord)throw new Error('기록이 변경되었습니다. 다시 열어 확인한 뒤 삭제해 주세요.');
@@ -172,6 +175,7 @@ async function deleteActivityRecord() {
       (copy.days||[]).forEach(day=>(day.spots||[]).forEach(spot=>{if(spot.recordId===editor.recordId)delete spot.recordId;}));
     });
   }catch(error){setActivityFeedback('삭제하지 못했습니다. 기존 기록과 작성 중인 글은 그대로입니다. '+(error.message||''));return false;}
+  finally{editor.saving=false;if(State.activityRecordEditor===editor)renderActivityPhotos();}
   closeModal('modal-activity-record',true);refreshActivitySurfaces();showToast('일정 기록을 삭제했습니다.');return true;
 }
 function downloadActivityText() {
@@ -197,7 +201,7 @@ function refreshActivitySurfaces({rememberJournal=true}={}) {
   return failed.length===0;
 }
 async function generateActivityEssay() {
-  const editor=State.activityRecordEditor;if(!editor || editor.aiBusy || editor.loading)return;
+  const editor=State.activityRecordEditor;if(!editor || editor.aiBusy || editor.loading || editor.saving)return;
   rememberActivityText();if(!editor.draft.text.trim()){setActivityFeedback('AI가 다듬을 글을 먼저 적어 주세요.');return;}
   if(!await saveActivityRecord({quiet:true}))return;
   const trip=State.trips.find(t=>t.id===editor.tripId),sourceText=editor.draft.text;
@@ -227,7 +231,7 @@ function activityArchiveHtml(trip) {
   return `<section class="activity-archive"><h3>일정마다 남긴 순간 <span>${records.length}</span></h3>${records.map((record,index)=>{
     const location=activityLocation(trip,record.id),context=activityRecordContext(record,location);
     const photo=record.photos?.[record.coverIndex || 0];
-    return `<button class="activity-record-card" onclick="openArchivedActivityRecord(${index})">${photo?`<img class="activity-cover" src="${escapeHtml(activityPhotoSource(record,record.coverIndex || 0,true))}" alt="일정 대표사진" loading="lazy">`:''}<span class="activity-record-copy"><small>${escapeHtml(context.date)} · ${escapeHtml(context.time)}${location?'':' · 일정 변경 전 기록'}</small><strong>${escapeHtml(context.title)}</strong><span>${escapeHtml(record.text || '사진으로 남긴 순간')}</span></span></button>`;
+    return `<button type="button" class="activity-record-card" data-on-click="activityJournal.openArchive" data-index="${Number(index)}">${photo?`<img class="activity-cover" src="${escapeHtml(activityPhotoSource(record,record.coverIndex || 0,true))}" alt="일정 대표사진" loading="lazy">`:''}<span class="activity-record-copy"><small>${escapeHtml(context.date)} · ${escapeHtml(context.time)}${location?'':' · 일정 변경 전 기록'}</small><strong>${escapeHtml(context.title)}</strong><span>${escapeHtml(record.text || '사진으로 남긴 순간')}</span></span></button>`;
   }).join('')}</section>`;
 }
 function activityReportHtml(trip) {
@@ -236,4 +240,34 @@ function activityReportHtml(trip) {
     const location=activityLocation(trip,record.id),context=activityRecordContext(record,location);
     return `<article><h3>${escapeHtml(context.title)}</h3><p>${escapeHtml([context.date,context.time,context.city,location?(location.spot.completed?'방문 완료':'완료 전 기록'):'일정 변경 전 기록'].filter(Boolean).join(' · '))}</p><p class="activity-report-text">${escapeHtml(record.text)}</p>${record.originalText?`<p class="activity-report-text">AI 다듬기 전 원문: ${escapeHtml(record.originalText)}</p>`:''}<div class="activity-report-photos">${(record.photos || []).map(p=>`<img src="${escapeHtml(SulsulTravel.TripTransfer.safePhoto(p))}" alt="일정 기록 사진">`).join('')}</div></article>`;
   }).join('')}</section>`;
+}
+if(typeof window!=='undefined'){
+  window.SulsulTravel=window.SulsulTravel || {};
+  window.SulsulTravel.ActivityJournal=Object.freeze({
+    entries:activityEntries,
+    location:activityLocation,
+    cardHtml:activityCardHtml,
+    archiveHtml:activityArchiveHtml,
+    reportHtml:activityReportHtml,
+    open:openActivityJournal,
+    openArchive:openArchivedActivityRecord,
+    save:saveActivityRecord,
+    remove:deleteActivityRecord,
+    closeViewer:closeActivityPhotoViewer
+  });
+  if(window.SulsulTravel.UiActions)window.SulsulTravel.UiActions.define('activityJournal',{
+    open:(el,ev)=>openActivityJournal(Number(el.dataset.day),Number(el.dataset.spot),ev),
+    openArchive:el=>openArchivedActivityRecord(Number(el.dataset.index)),
+    viewPhoto:el=>viewActivityPhoto(Number(el.dataset.index)),
+    setCover:el=>setActivityCover(Number(el.dataset.index)),
+    removePhoto:el=>removeActivityPhoto(Number(el.dataset.index)),
+    closeViewer:()=>closeActivityPhotoViewer(),
+    addPhotoClick:()=>document.getElementById('activity-photo-input')?.click(),
+    addPhotos:(_,ev)=>addActivityPhotos(ev),
+    rememberText:()=>rememberActivityText(),
+    aiEssay:()=>generateActivityEssay(),
+    downloadText:()=>downloadActivityText(),
+    save:()=>saveActivityRecord(),
+    remove:()=>deleteActivityRecord()
+  });
 }

@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 42. 4단계 진행 결과 (v2.3.4) — 화면 분리 25차: 순간 기록·일정 기록 위임 전환 및 연타 저장 잠금
+
+- **옮긴 것**: `js/presentation/moment-journal.js`와 `js/presentation/activity-journal.js`를 `ui-actions.js` 뒤에서 불러오도록 순서를 정리하고, `#modal-moment-record`·`#modal-activity-record`·일정 기록 카드의 인라인 처리기 31곳을 `momentJournal.*`·`activityJournal.*`·`shell.closeModal`로 전환했다(`UI01` 120 → 89곳: `index.html` 47 → 38, `moment-journal.js` 17 → 0, `activity-journal.js` 5 → 0; `HTML01` 9 → 7곳: 두 파일 모두 0).
+- **검증에서 고친 것**: 순간 기록(`saveMomentRecord`)과 일정 기록(`saveActivityRecord`)에서 저장 버튼 연타 시 `commitTripRecord`가 2회 동시 호출되던 문제(v2.3.3 실재현, 실록 139호)를 `editor.saving` 잠금과 버튼 비활성화·저장 중 창 닫기 차단으로 고쳤다. `#activity-record-viewer` 닫기 버튼도 `activityJournal.closeViewer`로 통일해 Blob URL 해제를 보장한다.
+- **다음**: `live-itinerary-ui.js`(UI01 11, HTML01 3)·`schedule-change-ui.js`(UI01 11)·`photo-optimization-ui.js`(UI01 10)·`travel-backup-ui.js`(UI01 8) 및 `index.html` 잔여 구역(공유·협업·영수증 OCR·AI 엔진·인라인 처리기 38곳).
+
 ## 41. 4단계 진행 결과 (v2.3.3) — 화면 분리 24차: 큰 계획 화면과 거점 상세
 
 - **옮긴 것**: `companion-ui.js`의 큰 계획 화면·거점 상세 본문·날짜 고르기·거점 바로가기를 `plan-blocks.js`로 합쳤다. 인라인 처리기 1곳 → `planBlocks.jump`(UI01 121 → 120곳). `companion-ui.js`는 그리기 코드가 없는 약 50줄(모바일 키보드·헤더 높이·더보기 바깥 클릭)이며 UI01·HTML01이 모두 0이다. 2026-11-06~10에 1,983줄까지 커졌던 파일(§1의 출발점)을 v2.2.8~v2.3.3에서 모두 나눴다.
