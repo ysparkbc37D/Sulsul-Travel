@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.5] - 2026-12-03
+
+- 화면 분리(4단계) 26차입니다. `index.html` 인라인 스크립트의 `[16]` 영수증 사진·Vision OCR(`triggerReceiptScan`·`handleReceiptScan`·`callGeminiVisionApiWithFallback`)과 AI 초안 생성·적용 안의 영수증 분기를 `js/presentation/receipt-scan.js`(`SulsulTravel.ReceiptScan`의 `trigger`·`handleFile`·`readDraft`·`applyDraft`)로 옮겼습니다. 가계부의 영수증 입력 4곳과 빈 화면의 '영수증 자동 스캔'은 그대로 `expenses.receipt*` 동작이고, 이제 이 파일을 부릅니다. `SulsulTravel.triggerReceiptScan`·`handleReceiptScan`은 같은 함수를 가리키는 별칭으로 남겼습니다.
+- **영수증 판독이 잘못된 API 키와 사용 한도를 알려 주지 않던 문제**: 사진 판독은 글 초안과 따로 만든 호출 함수를 써서, 잘못된 키(HTTP 400)나 사용 한도(429)가 와도 모델 세 개를 모두 부른 뒤 `⚠️ AI 초안을 만들지 못했습니다`만 보였습니다(v2.3.4에서 재현: 두 경우 모두 호출 3회, 같은 문구). 사진도 글 초안과 같은 `callGeminiApiWithFallback`에 `options.image`로 실어 보내게 해, 잘못된 키는 한 번만 부르고 `등록한 Gemini API 키를 확인해 주세요`, 모든 모델의 한도 초과는 `AI 사용 한도에 도달했습니다`로 안내합니다. 판독에 성공한 모델이 기본 모델이 아니면 AI 상태 표시도 글 초안처럼 대체 모델 사용으로 바뀝니다.
+- UI01·HTML01 기준은 바뀌지 않았습니다(옮긴 구역에 인라인 처리기가 없었습니다). `index.html`이 약 135줄 줄었습니다.
+- 회귀 검사: `tests/receipt-scan.browser.cjs`(API 고정, 예전 전역 없음, 영수증 입력 4곳의 동작 이름, 가짜 응답으로 판독 성공 → 사진이 `inline_data`로 실림·검토 승인·입력창 채움·저장, 잘못된 키 1회·키 안내, 사용 한도 안내, 실패 때 사진 유지·입력값 그대로). `package.json`에 v2.3.4에서 빠진 `test:journal-actions`도 더했습니다.
+
 ## [v2.3.4] - 2026-12-02
 
 - 화면 분리(4단계) 25차(순간 기록·일정 기록 위임 전환 및 저장·삭제 연타 차단)입니다. `js/presentation/moment-journal.js`와 `js/presentation/activity-journal.js`를 `ui-actions.js` 뒤에서 불러오도록 정리하고, `#modal-moment-record`·`#modal-activity-record`·일정 기록 카드의 인라인 이벤트 처리기 31곳을 `momentJournal.*`·`activityJournal.*`·`shell.closeModal` 위임으로 전환했습니다.

@@ -2,8 +2,7 @@
  * index.html 인라인 스크립트 [5]의 화면 부분(지갑 보드, 빠른 환율 계산기, 지출·환전 목록과 보기 전환, 환전 기록 삭제)을 옮겼다.
  * 공용 환율 계산(CURRENCY_INFO·getCurrencyRate·calculateTripWallets)은 오늘 화면·지출 편집기도 쓰므로 셸에 남는다.
  * 셸·다른 화면의 함수(getActiveTrip·commitTripCommand·renderActiveTripWorkspace·showConfirmDelete·showToast·escapeHtml·getCategoryIcon,
- * requestDeleteExpense, 지출 입력창 SulsulTravel.ExpenseEditor,
- * triggerReceiptScan·handleReceiptScan)는 부를 때 찾는다.
+ * requestDeleteExpense, 지출 입력창 SulsulTravel.ExpenseEditor, 영수증 판독 SulsulTravel.ReceiptScan)는 부를 때 찾는다.
  * 환전 창과 환율 관리는 exchange-ui.js(SulsulTravel.ExchangeUI), 초기 자산·통화 선택 창은 budget-ui.js(SulsulTravel.BudgetUI),
  * 사용내역 통계는 expense-analytics.js(SulsulTravel.ExpenseAnalytics)다.
  * 여행 자료 값(통화 코드·날짜·메모·이름)은 모두 escapeHtml로 넣는다. 옮기기 전에는 일부가 그대로 들어갔다(공유 사본 자료도 여기에 그려진다).
@@ -317,9 +316,9 @@
     initialFunds: () => SulsulTravel.BudgetUI.openInitialFunds(),
     addCurrency: () => SulsulTravel.BudgetUI.openAddCurrency(),
     analytics: () => SulsulTravel.ExpenseAnalytics.open(),
-    receiptScan: () => triggerReceiptScan(),
+    receiptScan: () => T.ReceiptScan.trigger(),
     receiptPick: element => { if (RECEIPT_INPUTS.includes(element.dataset.target)) document.getElementById(element.dataset.target)?.click(); },
-    receiptFile: (element, event) => handleReceiptScan(event)
+    receiptFile: (element, event) => T.ReceiptScan.handleFile(event)
   });
 
   Object.assign(api, { render, switchView, updateQuickCalc, setQuickCalcAmount, applyQuickCalcToExpense, openExchangeFor, removeExchange });

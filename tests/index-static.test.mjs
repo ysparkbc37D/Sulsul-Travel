@@ -310,9 +310,11 @@ test('draft studio destination editor & receipt camera capture supported (v1.7.6
   assert.match(html, /id=["']exp-tab-receipt-file["']/);
   assert.match(html, /id=["']exp-receipt-file["']/);
 
-  // 2. Receipt translation and international currency
-  assert.match(html, /itemSummary/);
-  assert.match(html, /한국어로 번역/);
+  // 2. Receipt translation and international currency (v2.3.5부터 js/presentation/receipt-scan.js)
+  const receiptScan = readFileSync(new URL('../js/presentation/receipt-scan.js', import.meta.url), 'utf8');
+  assert.match(receiptScan, /itemSummary/);
+  assert.match(receiptScan, /한국어로 번역/);
+  assert.doesNotMatch(html, /callGeminiVisionApiWithFallback/);
 
   // 3. Draft Studio destination editor Card 1 components
   assert.match(html, /id=["']draft-tab-reg-all["']/);

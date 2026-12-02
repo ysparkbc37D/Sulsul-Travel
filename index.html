@@ -46,6 +46,7 @@
         typeof window.SulsulTravel?.QuickCapsule?.open === 'function' &&
         typeof window.SulsulTravel?.TodayView?.render === 'function' &&
         typeof window.SulsulTravel?.BudgetPacing?.calculate === 'function' &&
+        typeof window.SulsulTravel?.ReceiptScan?.handleFile === 'function' &&
         typeof window.SulsulTravel?.SpotCards?.spotHtml === 'function' &&
         typeof window.SulsulTravel?.ActivityJournal?.open === 'function' &&
         typeof window.SulsulTravel?.MomentJournal?.open === 'function';
@@ -167,17 +168,17 @@
   </script>
 
   <!-- PWA Meta & Icons -->
-  <link rel="manifest" href="manifest.webmanifest?v=2.3.4">
+  <link rel="manifest" href="manifest.webmanifest?v=2.3.5">
   <meta name="theme-color" content="#F7F5F0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="술술트래블">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.3.4">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.3.4">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.3.5">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.3.5">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.3.4">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.3.4">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.3.5">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.3.5">
 
   <!-- Google Fonts: Great Vibes, Dancing Script (Cursive Calligraphy), Cormorant Garamond, Noto Serif KR, Playfair Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -185,7 +186,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Cormorant+Garamond:wght@600;700;800&family=Noto+Serif+KR:wght@500;600;700;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 
   <!-- Local Utilities Bundle (CDN fallback & tailwind utilities) -->
-  <link rel="stylesheet" href="css/utilities.css?v=2.3.4" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
+  <link rel="stylesheet" href="css/utilities.css?v=2.3.5" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g">
 
   <!-- Leaflet Map CSS & JS -->
@@ -1527,86 +1528,87 @@
     }
   </style>
 
-  <link rel="stylesheet" href="css/companion.css?v=2.3.4" integrity="sha384-Syant7HB0IYUZUU2saRSYUDkM71WKVuK2JtHM+kAluFdw3VvWv9gSglgJh4utHv/">
-  <link rel="stylesheet" href="css/companion-refresh.css?v=2.3.4" integrity="sha384-2KIp4VI8qsP6dGnz0cm/vehjLjr6GxpZ9yWTbbIXBPWi25XHg6XUOtNbp7W8KMd3">
-  <link rel="stylesheet" href="css/live-itinerary.css?v=2.3.4" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
-  <link rel="stylesheet" href="css/expense-mobile.css?v=2.3.4" integrity="sha384-QZFtKrU/YvkTaEKv0oJ2ZQi1Zry8RgEFaHzTckwuPFsMDDmadYBH7UuYgTVS7281">
-  <link rel="stylesheet" href="css/moment-journal.css?v=2.3.4" integrity="sha384-g1EihgfyPDJ5o5eWSsQgT1WDTRKDtUfzVatlx6T/t+DhApDBY8dznSrwmelasv91">
-  <script src="js/domain/trip-adapter.js?v=2.3.4" integrity="sha384-JHU/NkAlxwR9G9/49TaFK4sTvg9xKGsSVd3re8rLivtiXcSNdnQA9gRIfvVWUtG7"></script>
-  <script src="js/domain/ai-draft-validation.js?v=2.3.4" integrity="sha384-OTRAiX7YaOiiNrpMWDjkOyH0bTbbL3KrGwGp1RmIkgvd15pErNTTKVTJkoesmpfi"></script>
-  <script src="js/domain/live-itinerary.js?v=2.3.4" integrity="sha384-cwMH5i2F5Mve7Z9cKeWrP7uLU5plcu6c7xvTf4Lyz3Xkb6GlNCI14lnEWzw46cVg"></script>
-  <script src="js/presentation/live-itinerary-ui.js?v=2.3.4" integrity="sha384-o0/FMQJBgpZ6IjgCVORm7T9wuyP+FMXZBQWNpODWeV7EibRoxJXXvfpLYyRnZwJV"></script>
-  <script src="js/presentation/live-itinerary-bridge.js?v=2.3.4" integrity="sha384-lRoX8rvtVNC3rl6v9tCVjTLCSBjLmTH3EhNiq6OPizV+6GvspGEUIpH00HoPTgEn"></script>
-  <script src="js/domain/schedule-change.js?v=2.3.4" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
-  <script src="js/presentation/schedule-change-ui.js?v=2.3.4" integrity="sha384-/o64DP3fREiF6GLq76fUVLc7a0yqHmcXa7vYfKDJfvwz2C78WHFUeufRrmntmWOh"></script>
-  <script src="js/domain/spot-realignment.js?v=2.3.4" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
-  <script src="js/presentation/spot-realignment-ui.js?v=2.3.4" integrity="sha384-jWT6wnf+JNMMUy5EKNWgFFo+BobfaszTJWKTnUFRJg47I5bVjiHhBZcNT2HtR2qF"></script>
-  <script src="js/domain/travel-records.js?v=2.3.4" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
-  <script src="js/domain/travel-story.js?v=2.3.4" integrity="sha384-vjuGNDpytM6vG8SuZbKLW7qTTV1L33j48P1KSwNQnvca7uxo5EYkBM2X0IOdn/Qa"></script>
-  <script src="js/infrastructure/storage/photo-compression.js?v=2.3.4" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
-  <link rel="stylesheet" href="css/photo-optimization.css?v=2.3.4" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
-  <script src="js/domain/photo-optimization.js?v=2.3.4" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
-  <script src="js/infrastructure/storage/photo-cleanup.js?v=2.3.4" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
-  <script src="js/presentation/photo-optimization-ui.js?v=2.3.4" integrity="sha384-3hbyGaTEmmcJedqdlzMJs8SeGnYCFuuItyMz6MU2GqsZPt0F3lqhR6C3xfEjtztX"></script>
-  <script src="js/infrastructure/storage/media-repository.js?v=2.3.4" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
-  <script src="js/infrastructure/storage/record-media-store.js?v=2.3.4" integrity="sha384-vNu5tI/i1vWsxi2/3aQYW+9zYfivBNB2ewaUTRlwhnGwRbv9dpR4bu/sqzv1D2jm"></script>
-  <script src="js/infrastructure/storage/expense-photo-repository.js?v=2.3.4" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
-  <script src="js/presentation/companion-ui.js?v=2.3.4" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
-  <script src="js/domain/trip-transfer.js?v=2.3.4" integrity="sha384-VD9q1co1+bJzdS4i19rvfkQN/4KvzfnNdHUjbbucghcxzjmPim+kWF93qv5DaXSu"></script>
-  <script src="js/domain/travel-backup.js?v=2.3.4" integrity="sha384-4zE43uWlz5y3eP7g98tEL3HqAsw08/XvINQ+RhLLt4wz+cnySMWiy3Eu1m7BaBbK"></script>
-  <script src="js/presentation/travel-backup-ui.js?v=2.3.4" integrity="sha384-MTytnNuaclpRpJbyvgJzeS9gtrOk8VQUnFSGicvlLrQCd/DcDNdyx4OCf5CjPFwl"></script>
-  <script src="js/presentation/storage-health-ui.js?v=2.3.4" integrity="sha384-yhLee1WlZBu7vZL8qquRuBbYdW2RIBPIkjKQqjgT5iNw7FRWOlw7POGkpMar7IkT"></script>
-  <script src="js/presentation/trip-transfer-ui.js?v=2.3.4" integrity="sha384-eqPYhJD7v4KX0Ya6tmFTiMnZZaifZSy9rw+iOVpL40NbDHovbAiFLCkBXIdKFr+l"></script>
-  <script src="js/presentation/mobile-navigation.js?v=2.3.4" integrity="sha384-kBt19zWZRJi5YikjblCgSn1Lvo3lYWKGTAr1wUWly83cD5FTjDSjryhWLx0D2Jl0"></script>
-  <script src="js/presentation/travel-story-ui.js?v=2.3.4" integrity="sha384-s9HZ4A1/X3tCfe4rBfB6nzEwAC7i2U1YVfradgxnQPX5X4tnFszIOPeMsLPfXnfq"></script>
-  <script src="js/config/collaboration-config.js?v=2.3.4" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
-  <script src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.3.4" integrity="sha384-+SDvVJ0CNqCMvFlOBOA+nfA1k6/sN6GlaKDhTQo4SgX8x3EwPXyJlvMfJj0D6Bt/"></script>
-  <script src="js/presentation/collaboration-ui.js?v=2.3.4" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
-  <script src="js/presentation/collaboration-review.js?v=2.3.4" integrity="sha384-cbND/rT26DaIY2hR++LBuByF9L/ACu5TDl0b85EN2zsk/sTapWGm2BPQqZgN6GzI"></script>
-  <script src="js/presentation/ui-actions.js?v=2.3.4" integrity="sha384-86E6+vWuYSS4ldFWIpwfcJMnPW2jUnvL9CJGWeJHDKHEXnQsNWTDB0skpvkRBm9K"></script>
-  <script src="js/presentation/shell-actions.js?v=2.3.4" integrity="sha384-wzlUrioKdC4ETwvPkI0303eRcUDtVNGW969W6mkvEBILLOPUt/PcRMPQ5gusqO/Q"></script>
-  <script src="js/presentation/activity-journal.js?v=2.3.4" integrity="sha384-pIE75Wl48pBQSm3Gf0aOpQfn0U8yfJK4yn3Nox4xVwTbGod18Ni/h2yb5GpEZ8Sd"></script>
-  <script src="js/presentation/moment-journal.js?v=2.3.4" integrity="sha384-FzrVRpAbQRCP/9/gQMMsXJFh+hZKZz1q9ZUwYKuawvGf0svu/KfQqyKFilZi+p8V"></script>
-  <script src="js/presentation/exchange-ui.js?v=2.3.4" integrity="sha384-21MA/m/6rg1LsIZFsoAuqvhmWN3Y8seM2ZdIZHKOGEZ70CAjaeulE8mmIbSKmb1h"></script>
-  <script src="js/presentation/plan-blocks.js?v=2.3.4" integrity="sha384-Oq2DXQTttjbb88xCeka+u6853K01qyJTrfIsIzuVGjJfyGzeeNaZWI/9IGge8nPc"></script>
-  <script src="js/presentation/plan-timeline.js?v=2.3.4" integrity="sha384-XccR9D5M8JUlh6XBhwvZKMhbTmNhj84+Ni21lw1rnzHWo5KkXzNYl7pynmxJtFVL"></script>
-  <script src="js/presentation/plan-map.js?v=2.3.4" integrity="sha384-moJ8fpaMtEe644aLUgtZGuvdUoG/ax/MK9VlZPw4TCtT/XomX3xjobLrKtRnm94d"></script>
-  <script src="js/presentation/route-map.js?v=2.3.4" integrity="sha384-j87WAiWOdi7HTCFWm0XWLG7jV7KT9R2JLOGoKKmEiPJh3CsZCYfDmI7hO896ksUY"></script>
-  <script src="js/presentation/lifetime-analytics.js?v=2.3.4" integrity="sha384-XnY1tdVYapJQw3lLhKkqDcKF3h6GAOG2reiPfz/1+IdqoKJb2YelleP4hY6p2SRK"></script>
-  <script src="js/presentation/hub-view.js?v=2.3.4" integrity="sha384-+vq3AZRVg4mRX44XKyWFn7MLDnNuZskoqGum7d4JdbvMdKJy3iarV81VN/dBUJgG"></script>
-  <script src="js/presentation/settings-ui.js?v=2.3.4" integrity="sha384-Q1Tkh0RkRZX57u6cdXCgU+s82Iku1KO9OD/BjN9s6Dg8OW3etymmGXXVsWbfbjcN"></script>
-  <script src="js/presentation/schedule-tuning-ui.js?v=2.3.4" integrity="sha384-RQiZEvwVmmk983usfJeM+nrNKzb8NosA7guahyBWOElWsg2NRWdd9vQsFrZlcKSJ"></script>
-  <script src="js/presentation/create-trip-ui.js?v=2.3.4" integrity="sha384-grGJopZB8QQaFNnR6pAIz8XfX5ryM2Wen2ZxGPvec7HgQwK4Ku5BW0nlZSe7YwIg"></script>
-  <script src="js/presentation/draft-studio-ui.js?v=2.3.4" integrity="sha384-FRYBodJrfRiQlWBAZS/twaoxaCxHUmjB77DVXvslmfQf8l9o3xu/cHPHO/dViDKZ"></script>
-  <script src="js/presentation/field-tools-ui.js?v=2.3.4" integrity="sha384-6hFyHsBDRisof8rW64wE6swEOs7uQBy7LwoUxkRviul9ps8dep80GVevprrZU/Mk"></script>
-  <script src="js/presentation/report-ui.js?v=2.3.4" integrity="sha384-mD+kK7LKx11U6I1RYb7/B+xCpsiyrqNEqaafGk7safVnyAdUKNDlDMLyzPJuQcAd"></script>
-  <script src="js/presentation/gist-sync-ui.js?v=2.3.4" integrity="sha384-TDkgCdrgsX6/2IizVyZOwC2kik/RKZyvJ/b6AUQXqfp05PsacI9ZznWjMrjUu+e4"></script>
-  <script src="js/presentation/ai-chat-ui.js?v=2.3.4" integrity="sha384-HE7Em3W+NDhx7gEsmrHSMnshy0Nhetk9gf1bBhlE52F5x+GgbL8JvU3YfeI3tQcz"></script>
-  <script src="js/presentation/quick-capsule-ui.js?v=2.3.4" integrity="sha384-tmRnt+93l8nVd11667pJDnLiBCdUpIVou8YgybyL1bYaJxnNifZI/xc0ry3b7Sbl"></script>
-  <script src="js/presentation/spot-cards.js?v=2.3.4" integrity="sha384-d+v8O/mjIy6dMqnLs4iVjScki1PBL83qYkrxeK3m+Ani5/ePgVBBbBHCi//uJbcj"></script>
-  <script src="js/presentation/today-view.js?v=2.3.4" integrity="sha384-VHCvHvOP+Lzuap4BI3yo4rmp1ngJCI64ubiHmSYgrcJpN04pYcWIa/0mv2N/kLMN"></script>
-  <script src="js/presentation/companion-modals-ui.js?v=2.3.4" integrity="sha384-DISNgsVLYyojGiQnXgHqUD8r6wTfQqYZMeq+GO7lfeIdYgYtfM3JLLvyrdF7zg6s"></script>
-  <script src="js/presentation/plan-guides.js?v=2.3.4" integrity="sha384-Eg0ooJHXflNMCbbk5sEJIg4VX2WigAkFB9GzPI7iT7q57s8L2TdNMYQxc9BWHb87"></script>
-  <script src="js/presentation/budget-ui.js?v=2.3.4" integrity="sha384-p+A7x64rZuPWhGaUzTMoNYo60aTQzp7UXhZzMfXABMyWqrG32b4LDPZ/SGwoEKjs"></script>
-  <script src="js/presentation/budget-pacing.js?v=2.3.4" integrity="sha384-fVS1gg9n3/v3MUf0Eu7EJEjXSo3OPtIkQVP4kjUrgo9CYY8Y6hMkqbHY213KInXr"></script>
-  <script src="js/presentation/expense-analytics.js?v=2.3.4" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
-  <script src="js/presentation/expenses-tab.js?v=2.3.4" integrity="sha384-LFsPnOAKdlvwuCM/ccA70vy346qxUE0RrpmYn3CYP6w40eUXVAAIZavoDrUu2iCb"></script>
-  <script src="js/presentation/journal-tab.js?v=2.3.4" integrity="sha384-wYGgHcCXYQ1gu1GC7aPEmaWfY9p2LtdIbY3seMd8Kyc0UncOzlN+RJSNguvZsEId"></script>
-  <script src="js/presentation/checklist-tab.js?v=2.3.4" integrity="sha384-ENgqtNcHd59KKTorCEZx/H/zUSfXi47RIM1X1F1E6tNPe5U4DKXginat44x1SDbL"></script>
-  <script src="js/presentation/expense-editor.js?v=2.3.4" integrity="sha384-PosLZVGcia3FlNTeQCWVw+mtgPsGaCJjpHKtrdFVXpaw5LYD+iQ/M5FYwMYy/HVY"></script>
+  <link rel="stylesheet" href="css/companion.css?v=2.3.5" integrity="sha384-Syant7HB0IYUZUU2saRSYUDkM71WKVuK2JtHM+kAluFdw3VvWv9gSglgJh4utHv/">
+  <link rel="stylesheet" href="css/companion-refresh.css?v=2.3.5" integrity="sha384-2KIp4VI8qsP6dGnz0cm/vehjLjr6GxpZ9yWTbbIXBPWi25XHg6XUOtNbp7W8KMd3">
+  <link rel="stylesheet" href="css/live-itinerary.css?v=2.3.5" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
+  <link rel="stylesheet" href="css/expense-mobile.css?v=2.3.5" integrity="sha384-QZFtKrU/YvkTaEKv0oJ2ZQi1Zry8RgEFaHzTckwuPFsMDDmadYBH7UuYgTVS7281">
+  <link rel="stylesheet" href="css/moment-journal.css?v=2.3.5" integrity="sha384-g1EihgfyPDJ5o5eWSsQgT1WDTRKDtUfzVatlx6T/t+DhApDBY8dznSrwmelasv91">
+  <script src="js/domain/trip-adapter.js?v=2.3.5" integrity="sha384-JHU/NkAlxwR9G9/49TaFK4sTvg9xKGsSVd3re8rLivtiXcSNdnQA9gRIfvVWUtG7"></script>
+  <script src="js/domain/ai-draft-validation.js?v=2.3.5" integrity="sha384-OTRAiX7YaOiiNrpMWDjkOyH0bTbbL3KrGwGp1RmIkgvd15pErNTTKVTJkoesmpfi"></script>
+  <script src="js/domain/live-itinerary.js?v=2.3.5" integrity="sha384-cwMH5i2F5Mve7Z9cKeWrP7uLU5plcu6c7xvTf4Lyz3Xkb6GlNCI14lnEWzw46cVg"></script>
+  <script src="js/presentation/live-itinerary-ui.js?v=2.3.5" integrity="sha384-o0/FMQJBgpZ6IjgCVORm7T9wuyP+FMXZBQWNpODWeV7EibRoxJXXvfpLYyRnZwJV"></script>
+  <script src="js/presentation/live-itinerary-bridge.js?v=2.3.5" integrity="sha384-lRoX8rvtVNC3rl6v9tCVjTLCSBjLmTH3EhNiq6OPizV+6GvspGEUIpH00HoPTgEn"></script>
+  <script src="js/domain/schedule-change.js?v=2.3.5" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
+  <script src="js/presentation/schedule-change-ui.js?v=2.3.5" integrity="sha384-/o64DP3fREiF6GLq76fUVLc7a0yqHmcXa7vYfKDJfvwz2C78WHFUeufRrmntmWOh"></script>
+  <script src="js/domain/spot-realignment.js?v=2.3.5" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
+  <script src="js/presentation/spot-realignment-ui.js?v=2.3.5" integrity="sha384-jWT6wnf+JNMMUy5EKNWgFFo+BobfaszTJWKTnUFRJg47I5bVjiHhBZcNT2HtR2qF"></script>
+  <script src="js/domain/travel-records.js?v=2.3.5" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
+  <script src="js/domain/travel-story.js?v=2.3.5" integrity="sha384-vjuGNDpytM6vG8SuZbKLW7qTTV1L33j48P1KSwNQnvca7uxo5EYkBM2X0IOdn/Qa"></script>
+  <script src="js/infrastructure/storage/photo-compression.js?v=2.3.5" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
+  <link rel="stylesheet" href="css/photo-optimization.css?v=2.3.5" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
+  <script src="js/domain/photo-optimization.js?v=2.3.5" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
+  <script src="js/infrastructure/storage/photo-cleanup.js?v=2.3.5" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
+  <script src="js/presentation/photo-optimization-ui.js?v=2.3.5" integrity="sha384-3hbyGaTEmmcJedqdlzMJs8SeGnYCFuuItyMz6MU2GqsZPt0F3lqhR6C3xfEjtztX"></script>
+  <script src="js/infrastructure/storage/media-repository.js?v=2.3.5" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
+  <script src="js/infrastructure/storage/record-media-store.js?v=2.3.5" integrity="sha384-vNu5tI/i1vWsxi2/3aQYW+9zYfivBNB2ewaUTRlwhnGwRbv9dpR4bu/sqzv1D2jm"></script>
+  <script src="js/infrastructure/storage/expense-photo-repository.js?v=2.3.5" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
+  <script src="js/presentation/companion-ui.js?v=2.3.5" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
+  <script src="js/domain/trip-transfer.js?v=2.3.5" integrity="sha384-VD9q1co1+bJzdS4i19rvfkQN/4KvzfnNdHUjbbucghcxzjmPim+kWF93qv5DaXSu"></script>
+  <script src="js/domain/travel-backup.js?v=2.3.5" integrity="sha384-4zE43uWlz5y3eP7g98tEL3HqAsw08/XvINQ+RhLLt4wz+cnySMWiy3Eu1m7BaBbK"></script>
+  <script src="js/presentation/travel-backup-ui.js?v=2.3.5" integrity="sha384-MTytnNuaclpRpJbyvgJzeS9gtrOk8VQUnFSGicvlLrQCd/DcDNdyx4OCf5CjPFwl"></script>
+  <script src="js/presentation/storage-health-ui.js?v=2.3.5" integrity="sha384-yhLee1WlZBu7vZL8qquRuBbYdW2RIBPIkjKQqjgT5iNw7FRWOlw7POGkpMar7IkT"></script>
+  <script src="js/presentation/trip-transfer-ui.js?v=2.3.5" integrity="sha384-eqPYhJD7v4KX0Ya6tmFTiMnZZaifZSy9rw+iOVpL40NbDHovbAiFLCkBXIdKFr+l"></script>
+  <script src="js/presentation/mobile-navigation.js?v=2.3.5" integrity="sha384-kBt19zWZRJi5YikjblCgSn1Lvo3lYWKGTAr1wUWly83cD5FTjDSjryhWLx0D2Jl0"></script>
+  <script src="js/presentation/travel-story-ui.js?v=2.3.5" integrity="sha384-s9HZ4A1/X3tCfe4rBfB6nzEwAC7i2U1YVfradgxnQPX5X4tnFszIOPeMsLPfXnfq"></script>
+  <script src="js/config/collaboration-config.js?v=2.3.5" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
+  <script src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.3.5" integrity="sha384-+SDvVJ0CNqCMvFlOBOA+nfA1k6/sN6GlaKDhTQo4SgX8x3EwPXyJlvMfJj0D6Bt/"></script>
+  <script src="js/presentation/collaboration-ui.js?v=2.3.5" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
+  <script src="js/presentation/collaboration-review.js?v=2.3.5" integrity="sha384-cbND/rT26DaIY2hR++LBuByF9L/ACu5TDl0b85EN2zsk/sTapWGm2BPQqZgN6GzI"></script>
+  <script src="js/presentation/ui-actions.js?v=2.3.5" integrity="sha384-86E6+vWuYSS4ldFWIpwfcJMnPW2jUnvL9CJGWeJHDKHEXnQsNWTDB0skpvkRBm9K"></script>
+  <script src="js/presentation/shell-actions.js?v=2.3.5" integrity="sha384-wzlUrioKdC4ETwvPkI0303eRcUDtVNGW969W6mkvEBILLOPUt/PcRMPQ5gusqO/Q"></script>
+  <script src="js/presentation/activity-journal.js?v=2.3.5" integrity="sha384-pIE75Wl48pBQSm3Gf0aOpQfn0U8yfJK4yn3Nox4xVwTbGod18Ni/h2yb5GpEZ8Sd"></script>
+  <script src="js/presentation/moment-journal.js?v=2.3.5" integrity="sha384-FzrVRpAbQRCP/9/gQMMsXJFh+hZKZz1q9ZUwYKuawvGf0svu/KfQqyKFilZi+p8V"></script>
+  <script src="js/presentation/exchange-ui.js?v=2.3.5" integrity="sha384-21MA/m/6rg1LsIZFsoAuqvhmWN3Y8seM2ZdIZHKOGEZ70CAjaeulE8mmIbSKmb1h"></script>
+  <script src="js/presentation/plan-blocks.js?v=2.3.5" integrity="sha384-Oq2DXQTttjbb88xCeka+u6853K01qyJTrfIsIzuVGjJfyGzeeNaZWI/9IGge8nPc"></script>
+  <script src="js/presentation/plan-timeline.js?v=2.3.5" integrity="sha384-XccR9D5M8JUlh6XBhwvZKMhbTmNhj84+Ni21lw1rnzHWo5KkXzNYl7pynmxJtFVL"></script>
+  <script src="js/presentation/plan-map.js?v=2.3.5" integrity="sha384-moJ8fpaMtEe644aLUgtZGuvdUoG/ax/MK9VlZPw4TCtT/XomX3xjobLrKtRnm94d"></script>
+  <script src="js/presentation/route-map.js?v=2.3.5" integrity="sha384-j87WAiWOdi7HTCFWm0XWLG7jV7KT9R2JLOGoKKmEiPJh3CsZCYfDmI7hO896ksUY"></script>
+  <script src="js/presentation/lifetime-analytics.js?v=2.3.5" integrity="sha384-XnY1tdVYapJQw3lLhKkqDcKF3h6GAOG2reiPfz/1+IdqoKJb2YelleP4hY6p2SRK"></script>
+  <script src="js/presentation/hub-view.js?v=2.3.5" integrity="sha384-+vq3AZRVg4mRX44XKyWFn7MLDnNuZskoqGum7d4JdbvMdKJy3iarV81VN/dBUJgG"></script>
+  <script src="js/presentation/settings-ui.js?v=2.3.5" integrity="sha384-Q1Tkh0RkRZX57u6cdXCgU+s82Iku1KO9OD/BjN9s6Dg8OW3etymmGXXVsWbfbjcN"></script>
+  <script src="js/presentation/schedule-tuning-ui.js?v=2.3.5" integrity="sha384-RQiZEvwVmmk983usfJeM+nrNKzb8NosA7guahyBWOElWsg2NRWdd9vQsFrZlcKSJ"></script>
+  <script src="js/presentation/create-trip-ui.js?v=2.3.5" integrity="sha384-grGJopZB8QQaFNnR6pAIz8XfX5ryM2Wen2ZxGPvec7HgQwK4Ku5BW0nlZSe7YwIg"></script>
+  <script src="js/presentation/draft-studio-ui.js?v=2.3.5" integrity="sha384-FRYBodJrfRiQlWBAZS/twaoxaCxHUmjB77DVXvslmfQf8l9o3xu/cHPHO/dViDKZ"></script>
+  <script src="js/presentation/field-tools-ui.js?v=2.3.5" integrity="sha384-6hFyHsBDRisof8rW64wE6swEOs7uQBy7LwoUxkRviul9ps8dep80GVevprrZU/Mk"></script>
+  <script src="js/presentation/report-ui.js?v=2.3.5" integrity="sha384-mD+kK7LKx11U6I1RYb7/B+xCpsiyrqNEqaafGk7safVnyAdUKNDlDMLyzPJuQcAd"></script>
+  <script src="js/presentation/gist-sync-ui.js?v=2.3.5" integrity="sha384-TDkgCdrgsX6/2IizVyZOwC2kik/RKZyvJ/b6AUQXqfp05PsacI9ZznWjMrjUu+e4"></script>
+  <script src="js/presentation/ai-chat-ui.js?v=2.3.5" integrity="sha384-HE7Em3W+NDhx7gEsmrHSMnshy0Nhetk9gf1bBhlE52F5x+GgbL8JvU3YfeI3tQcz"></script>
+  <script src="js/presentation/quick-capsule-ui.js?v=2.3.5" integrity="sha384-tmRnt+93l8nVd11667pJDnLiBCdUpIVou8YgybyL1bYaJxnNifZI/xc0ry3b7Sbl"></script>
+  <script src="js/presentation/spot-cards.js?v=2.3.5" integrity="sha384-d+v8O/mjIy6dMqnLs4iVjScki1PBL83qYkrxeK3m+Ani5/ePgVBBbBHCi//uJbcj"></script>
+  <script src="js/presentation/today-view.js?v=2.3.5" integrity="sha384-VHCvHvOP+Lzuap4BI3yo4rmp1ngJCI64ubiHmSYgrcJpN04pYcWIa/0mv2N/kLMN"></script>
+  <script src="js/presentation/companion-modals-ui.js?v=2.3.5" integrity="sha384-DISNgsVLYyojGiQnXgHqUD8r6wTfQqYZMeq+GO7lfeIdYgYtfM3JLLvyrdF7zg6s"></script>
+  <script src="js/presentation/plan-guides.js?v=2.3.5" integrity="sha384-Eg0ooJHXflNMCbbk5sEJIg4VX2WigAkFB9GzPI7iT7q57s8L2TdNMYQxc9BWHb87"></script>
+  <script src="js/presentation/budget-ui.js?v=2.3.5" integrity="sha384-p+A7x64rZuPWhGaUzTMoNYo60aTQzp7UXhZzMfXABMyWqrG32b4LDPZ/SGwoEKjs"></script>
+  <script src="js/presentation/budget-pacing.js?v=2.3.5" integrity="sha384-fVS1gg9n3/v3MUf0Eu7EJEjXSo3OPtIkQVP4kjUrgo9CYY8Y6hMkqbHY213KInXr"></script>
+  <script src="js/presentation/expense-analytics.js?v=2.3.5" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
+  <script src="js/presentation/expenses-tab.js?v=2.3.5" integrity="sha384-yxeYyRwctcKW6zSRndur/rS8PdtQ1G9MuBBSIA23Ae9321Ap79TDEyA5deJFZUUI"></script>
+  <script src="js/presentation/journal-tab.js?v=2.3.5" integrity="sha384-wYGgHcCXYQ1gu1GC7aPEmaWfY9p2LtdIbY3seMd8Kyc0UncOzlN+RJSNguvZsEId"></script>
+  <script src="js/presentation/checklist-tab.js?v=2.3.5" integrity="sha384-ENgqtNcHd59KKTorCEZx/H/zUSfXi47RIM1X1F1E6tNPe5U4DKXginat44x1SDbL"></script>
+  <script src="js/presentation/expense-editor.js?v=2.3.5" integrity="sha384-PosLZVGcia3FlNTeQCWVw+mtgPsGaCJjpHKtrdFVXpaw5LYD+iQ/M5FYwMYy/HVY"></script>
+  <script src="js/presentation/receipt-scan.js?v=2.3.5" integrity="sha384-ZrTb/wt5MsA7uU56uWr+hDX+d5X8+zaIScNyuf11l5wsFpABxYreG7S/jYW53+ux"></script>
 
   <!-- Knowledge Base Seed & Destination Knowledge Packs (DKP) -->
-  <script src="kb-travel.js?v=2.3.4" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
+  <script src="kb-travel.js?v=2.3.5" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
   <script src="js/destinations/destination-registry.js" integrity="sha384-PV7EnpqZusutqYxhFc0vICq72coA/C+TMYaBkk+BFy52dmgfk/RDzf/DAgW7dmvC"></script>
   <script src="js/destinations/pack-default.js" integrity="sha384-mCe4oKfrN+8fbLFCJJexsHJXBZkw6b6q1bOg5skoupZ9hXUrhZ92sTRRTF831vDt"></script>
-  <script src="js/destinations/pack-south-america.js?v=2.3.4" integrity="sha384-p6i8pSXkYDEndehBEqNlXK7ZIZia6Tsxw4TD2LUf7TJPUSlPd2AzXbp3wyyAvDG7"></script>
+  <script src="js/destinations/pack-south-america.js?v=2.3.5" integrity="sha384-p6i8pSXkYDEndehBEqNlXK7ZIZia6Tsxw4TD2LUf7TJPUSlPd2AzXbp3wyyAvDG7"></script>
   <script src="js/destinations/pack-yunnan.js" integrity="sha384-MIgviqt+QV/b06eH6w7DO42JTPFr7Q2kFTi8TRQT4MCouBcFBGiC7x1jnKgVatOX"></script>
-  <script src="js/destinations/emergency-contacts.js?v=2.3.4" integrity="sha384-q3IUPhGWY99DNBNM269wiapa6eQYahcwaro/PvPILVtAgkUM0pE23GI5E63eMLlN"></script>
-  <script src="js/infrastructure/storage/legacy-trip-repository.js?v=2.3.4" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
-  <script src="js/infrastructure/storage/idb-trip-repository.js?v=2.3.4" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
-  <script src="js/infrastructure/storage/trip-store.js?v=2.3.4" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
-  <script src="js/infrastructure/storage/settings-repository.js?v=2.3.4" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
-  <script src="js/infrastructure/storage/journal-overflow-repository.js?v=2.3.4" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
+  <script src="js/destinations/emergency-contacts.js?v=2.3.5" integrity="sha384-q3IUPhGWY99DNBNM269wiapa6eQYahcwaro/PvPILVtAgkUM0pE23GI5E63eMLlN"></script>
+  <script src="js/infrastructure/storage/legacy-trip-repository.js?v=2.3.5" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
+  <script src="js/infrastructure/storage/idb-trip-repository.js?v=2.3.5" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
+  <script src="js/infrastructure/storage/trip-store.js?v=2.3.5" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
+  <script src="js/infrastructure/storage/settings-repository.js?v=2.3.5" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
+  <script src="js/infrastructure/storage/journal-overflow-repository.js?v=2.3.5" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-200">
 
@@ -1619,7 +1621,7 @@
       <div class="app-brand flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer select-none" data-on-click="shell.switchView" data-view="hub">
         <img src="icons/sulsul_bear_mascot.png" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#e6e2d8] dark:border-stone-800 shadow-sm shrink-0" alt="Sulsul Travel">
           <h1 class="font-brand-script text-xl sm:text-2xl md:text-3xl font-bold tracking-normal text-[#1E2B24] dark:text-[#ededed] whitespace-nowrap leading-tight">Sulsul Travel</h1>
-            <button id="app-ver-badge" type="button" data-on-click="settings.openVersionHistory" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.3.4</button>
+            <button id="app-ver-badge" type="button" data-on-click="settings.openVersionHistory" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.3.5</button>
             <p id="header-trip-name" class="sr-only">A Deep Life Essay</p>
       </div>
 
@@ -4824,7 +4826,10 @@
 
       <!-- 버전 목록 스크롤 영역 (독립 스크롤 컨테이너로 Flexbox 압축 버그 영구 척결) -->
       <div class="overflow-y-auto flex-1 min-h-0 space-y-3.5 pr-1.5 custom-scrollbar">
-        <!-- v2.3.4 (Current) -->
+        <!-- v2.3.5 (Current) -->
+        <section class="companion-context"><h3 class="font-bold">v2.3.5 · 영수증 판독 오류 안내</h3><p class="text-xs">2026-12-03 · st-shell-v2.3.5</p><p class="text-xs leading-relaxed">영수증 사진 판독을 가계부 쪽 파일로 옮겼습니다. 등록한 Gemini API 키가 잘못됐거나 사용 한도에 도달했을 때 영수증 판독도 그 이유를 알려 줍니다. 예전에는 모델 세 개를 모두 부른 뒤 '초안을 만들지 못했습니다'만 보였습니다. 보이는 화면과 버튼은 그대로입니다.</p></section>
+
+        <!-- v2.3.4 -->
         <section class="companion-context"><h3 class="font-bold">v2.3.4 · 순간 기록·일정 기록 위임 전환 및 연타 중복 저장 차단</h3><p class="text-xs">2026-12-02 · st-shell-v2.3.4</p><p class="text-xs leading-relaxed">순간 기록과 일정 기록 창(#modal-moment-record·#modal-activity-record)의 인라인 이벤트 처리기 31곳을 화면 동작 위임(momentJournal.*·activityJournal.*·shell.closeModal)으로 전환하고, 기록 저장·삭제 버튼 연타 시 중복 저장이 동시 실행되던 문제와 저장 중 창이 닫히는 문제를 잠금 가드로 막았습니다.</p></section>
 
         <!-- v2.3.3 -->
@@ -5825,7 +5830,7 @@
 
       <!-- 모달 푸터 -->
       <div class="pt-3 border-t border-[#e8e2d5] dark:border-stone-800 flex items-center justify-between shrink-0">
-        <span class="text-[11px] text-stone-400 dark:text-stone-500 font-mono">Sulsul Travel Engine v2.3.4</span>
+        <span class="text-[11px] text-stone-400 dark:text-stone-500 font-mono">Sulsul Travel Engine v2.3.5</span>
         <button type="button" data-on-click="shell.closeModal" data-modal="modal-version-history" class="px-4 py-2 rounded-xl bg-[#faf8f5] dark:bg-stone-800 hover:bg-[#f0ece1] dark:hover:bg-stone-700 border border-[#e8e2d5] dark:border-stone-700 text-[#1c1917] dark:text-[#ededed] text-xs font-bold transition cursor-pointer shadow-sm">
           닫기
         </button>
@@ -6421,7 +6426,7 @@
     window.showToast = showToast;
 
     // 앱 버전 및 글로벌 네임스페이스 (Sulsul-Travel Invariant Rule R-10, R-11, R-12, R-13, R-14, R-15, R-16)
-    const APP_VER = '2.3.4';
+    const APP_VER = '2.3.5';
 
     // 3-Way 테마 엔진(setTheme·toggleTheme·updateThemeUi)은 js/presentation/settings-ui.js(SulsulTravel.SettingsUI)로 옮겼다(v2.2.1, 4단계).
 
@@ -8226,7 +8231,10 @@
           // Sulsul-Diary 실록 4.3.9/50호: 작업별 적응형 타임아웃(일반 12s, 일정생성 30s)
           timeoutId = setTimeout(() => controller.abort(new Error('TIMEOUT')), timeoutMs);
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-          const reqBody = { contents: [{ parts: [{ text: prompt }] }] };
+          // 사진(영수증 판독)은 같은 호출에 inline_data로 싣는다. 키·한도·시간 초과 판정을 글과 함께 쓴다(v2.3.5).
+          const parts = [{ text: prompt }];
+          if (options.image?.base64) parts.push({ inline_data: { mime_type: options.image.mimeType || 'image/jpeg', data: String(options.image.base64).replace(/^data:[^;]+;base64,/, '') } });
+          const reqBody = { contents: [{ parts }] };
           if (options.jsonMode) {
             reqBody.generationConfig = { response_mime_type: 'application/json' };
           }
@@ -8295,7 +8303,7 @@
 
     async function getAiOrchestrator() {
       if (!aiOrchestratorPromise) {
-        aiOrchestratorPromise = import('./js/application/orchestration.mjs?v=2.3.4').then(({ Orchestrator }) =>
+        aiOrchestratorPromise = import('./js/application/orchestration.mjs?v=2.3.5').then(({ Orchestrator }) =>
           new Orchestrator({
             online: job => Boolean(job?.input?.localDraft) || navigator.onLine,
             timeoutMs: 65000,
@@ -8478,12 +8486,7 @@
         const text = await callGeminiApiWithFallback(job.input.prompt, { signal });
         return { text: String(text || '').trim(), source: 'gemini' };
       }
-      if (job.kind === 'receipt') {
-        const raw = await callGeminiVisionApiWithFallback(
-          job.input.prompt, job.input.base64, job.input.mimeType, { signal }
-        );
-        return { receipt: parseJsonBlock(raw, '{', '}'), source: 'gemini-vision' };
-      }
+      if (job.kind === 'receipt') return SulsulTravel.ReceiptScan.readDraft(job, { signal });
       throw new Error('UNSUPPORTED_AI_JOB');
     }
 
@@ -8568,6 +8571,7 @@
       if (job.kind === 'moment-journal') return applyMomentAiDraft(job);
       if (job.kind === 'capsule-diary') return SulsulTravel.QuickCapsule.applyDiaryDraft(job);
       if (job.kind === 'activity-journal') return applyActivityAiDraft(job);
+      if (job.kind === 'receipt') return SulsulTravel.ReceiptScan.applyDraft(job);
       if(job.kind==='journal'){
         const trip=State.trips.find(item=>item.id===job.tripId),adapter=SulsulTravel.TripAdapter;
         const day=trip?.days?.[job.input.dayIndex],entry=adapter.getJournalEntry(trip,job.input.dayIndex);
@@ -8575,54 +8579,6 @@
         const key=adapter.journalDraftKey(trip,job.input.dayIndex),draft=State.journalTextDrafts?.[key];
         const input=getActiveTrip()?.id===trip.id && State.activeJournalDay===job.input.dayIndex ? document.getElementById('journal-text-input') : null;
         if((draft!=null && draft!==job.input.sourceText) || (input && input.value!==job.input.sourceText))return 'conflict';
-      }
-      if (job.kind === 'receipt') {
-        const editor = SulsulTravel.ExpenseEditor;
-        if (job.input.expenseSession && job.input.expenseSession !== editor.state.sessionId) return 'conflict';
-        if (job.input.expenseSnapshot && job.input.expenseSnapshot !== editor.snapshot()) return 'conflict';
-        const trip = State.trips.find(item => item.id === job.tripId);
-        if (!trip || trip.id !== State.activeTripId || trip.revision !== job.baseRevision) return 'conflict';
-        const receipt = job.draft.receipt;
-        const titleEl = document.getElementById('exp-form-title');
-        const currEl = document.getElementById('exp-form-curr');
-        const amountEl = document.getElementById('exp-form-amount');
-        const dateEl = document.getElementById('exp-form-date');
-        const memoEl = document.getElementById('exp-form-memo');
-
-        // 한글 번역된 상호명 및 품목 내역 자동 반영
-        if (titleEl) {
-          if (receipt.merchant && receipt.itemSummary) {
-            titleEl.value = `${receipt.merchant} · ${receipt.itemSummary}`;
-          } else if (receipt.merchant) {
-            titleEl.value = receipt.merchant;
-          } else if (receipt.itemSummary) {
-            titleEl.value = receipt.itemSummary;
-          }
-        }
-        if (memoEl && receipt.itemSummary) {
-          memoEl.value = `[품목 내역] ${receipt.itemSummary}`;
-        }
-        // 영수증 통화가 이 여행의 통화 목록에 없어도 칩과 숨은 select에 더해 고른다.
-        // (예전에는 없는 함수를 확인한 뒤 숨은 select 값만 바꿔, 목록에 없는 통화는 빈 값이 되어 환율 1로 저장될 수 있었다.)
-        if (currEl && receipt.currency) editor.selectCurrency(receipt.currency.toUpperCase());
-        if (amountEl && receipt.amount) amountEl.value = receipt.amount;
-        if (dateEl && receipt.date) dateEl.value = receipt.date;
-
-        let targetCat = receipt.category || 'meal';
-        if (targetCat === 'food') targetCat = 'meal';
-        if (targetCat === 'flight') targetCat = 'transport';
-        editor.selectCategory(targetCat);
-        editor.updateKrwPreview();
-        editor.updatePaymentSources();
-
-        [titleEl, currEl, amountEl, dateEl, memoEl].forEach(el => {
-          if (el) {
-            el.classList.add('ring-2', 'ring-emerald-400');
-            setTimeout(() => el.classList.remove('ring-2', 'ring-emerald-400'), 2500);
-          }
-        });
-        showToast(`🧾 영수증 스캔 완료: ${receipt.merchant || '지출'} (한글 번역 적용됨)`);
-        return 'applied';
       }
 
       const mutateDraft = (trip) => {
@@ -9118,142 +9074,8 @@ JSON 배열만 출력하세요. 각 day는 dayNum, title, city, date, spots를 �
     // [15] 실시간·오프라인 GPS 스팟 레이더(약 265줄)는 js/presentation/field-tools-ui.js(SulsulTravel.FieldTools)로 옮겼다(v2.2.6, 4단계).
 
     // ==========================================
-    // [16] Gemini Multimodal Vision OCR (R-13)
-    // ==========================================
-    function triggerReceiptScan() {
-      const input = document.getElementById('exp-receipt-file') || document.getElementById('exp-tab-receipt-file');
-      if (input) input.click();
-    }
-
-    async function callGeminiVisionApiWithFallback(prompt, base64Data, mimeType, options = {}) {
-      const rawKey = State.geminiKey || localStorage.getItem('st_gemini_key');
-      const key = cleanApiKey(rawKey);
-      if (!key) {
-        throw new Error('GEMINI_KEY_MISSING');
-      }
-
-      const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
-
-      for (const model of AI_MODELS) {
-        let timeoutId = null;
-        let upstreamAbort = null;
-        try {
-          if (options.signal?.aborted) {
-            const cancelled = new Error('CANCELLED');
-            cancelled.code = 'CANCELLED';
-            throw cancelled;
-          }
-          const controller = new AbortController();
-          upstreamAbort = () => controller.abort(options.signal.reason);
-          options.signal?.addEventListener('abort', upstreamAbort, { once: true });
-          // Sulsul-Diary 실록 4.3.9 교훈: 멀티모달 비전 OCR 12초 타임아웃
-          timeoutId = setTimeout(() => controller.abort(), 12000);
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-          const payload = {
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  {
-                    inline_data: {
-                      mime_type: mimeType || 'image/jpeg',
-                      data: cleanBase64
-                    }
-                  }
-                ]
-              }
-            ]
-          };
-
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-            body: JSON.stringify(payload),
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-          options.signal?.removeEventListener('abort', upstreamAbort);
-
-          if (res.ok) {
-            const data = await res.json();
-            if (data.candidates && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
-              return data.candidates[0].content.parts[0].text;
-            }
-          }
-        } catch (e) {
-          if (timeoutId) clearTimeout(timeoutId);
-          if (upstreamAbort) options.signal?.removeEventListener('abort', upstreamAbort);
-          if (options.signal?.aborted || e.code === 'CANCELLED') throw e;
-          console.warn(`[Vision AI] Model ${model} failed or timed out, attempting next fallback:`, e.name || e);
-        }
-      }
-      throw new Error('ALL_VISION_MODELS_FAILED');
-    }
-
-    async function handleReceiptScan(event) {
-      const editor = SulsulTravel.ExpenseEditor, form = editor.state;
-      const file = event.target?.files?.[0];
-      if (!file) return;
-      if (event.target) event.target.value = '';
-      if(form.saving||form.photosLoading){showToast('사진 준비 또는 저장을 마친 뒤 다시 선택해 주세요.');return false;}
-
-      if (event.target?.id?.startsWith('exp-tab-') || !form.sessionId) editor.openAdd();
-      else openModal('modal-expense');
-      const receiptSession = form.sessionId;
-      const loader = document.getElementById('receipt-scan-loading');
-      if (loader) loader.classList.remove('hidden');
-
-      form.photosLoading=true;
-      document.getElementById('exp-form-submit-btn').disabled=true;
-      editor.feedback('영수증 사진을 준비하고 있습니다…');
-      try {
-          if (form.photos.length >= 8) throw new Error('사진은 최대 8장까지 첨부할 수 있습니다.');
-          const compressedBase64 = await editor.compressPhoto(file,{preset:'document'});
-          if (form.sessionId !== receiptSession) return false;
-          form.photos.push(compressedBase64);
-          form.primaryPhotoIndex = form.photos.length-1;
-          editor.setMode('detailed');
-          editor.renderPhotos();
-          form.photosLoading=false;
-          document.getElementById('exp-form-submit-btn').disabled=false;
-          editor.feedback('영수증 사진이 준비됐습니다. 자동 입력을 기다리거나 직접 입력해 저장할 수 있습니다.');
-
-          const visionPrompt = `당신은 세계 최고 수준의 글로벌 여행 영수증 및 티켓 정밀 OCR & 한국어 번역 전문가입니다.
-제공된 영수증/티켓 사진에서 다음 정보를 정밀 판독하고, 외국어(일본어, 베트남어, 태국어, 중국어, 영어, 스페인어, 프랑스어, 이탈리아어, 독일어 등)로 된 상호명과 구매 품목 내역을 한국인 여행자가 직관적으로 이해할 수 있는 자연스러운 한국어로 번역하여 오직 순수 JSON 규격으로만 출력하세요:
-{
-  "merchant": "상호명/방문장소명 (외국어일 경우 원어와 친절한 한글 번역 병기, 예: '이치란 라멘 (Ichiran)', '콩카페 (Cộng Cà Phê)', '스타벅스 시부야점 (Starbucks)', '빅씨 마트 (Big C)')",
-  "itemSummary": "결제 품목 및 사용 내역의 친절한 한글 번역 요약 (예: '돈코츠 라멘 2그릇 + 반숙란 2개', '코코넛 스무디 커피 2잔 + 크루아상', '사그라다 파밀리아 성인 입장권 2매', '생수 및 망고 간식')",
-  "currency": "영수증에 명시된 통화 코드 (ISO 4217 대문자 3자리, 예: THB, VND, JPY, EUR, USD, KRW, TWD, HKD, GBP, CHF 등 전 세계 통화)",
-  "amount": 총 결제 금액 (숫자만, 소수점 포함 가능, 쉼표 제외),
-  "category": "food" (식비/카페) 또는 "flight" (항공/교통) 또는 "lodging" (숙박) 또는 "tour" (관광/투어/입장권) 또는 "shopping" (쇼핑/마트) 또는 "etc" (기타),
-  "date": "YYYY-MM-DD" (영수증에 명시된 경우만, 없으면 빈 문자열)
-}
-반드시 JSON 문자열 외에 아무런 마크다운이나 텍스트를 출력하지 마세요.`;
-          try {
-            const trip = getActiveTrip();
-            if (!trip) throw new Error('TRIP_NOT_FOUND');
-            await startAiDraftJob({
-              id: `receipt:${trip.id}:${trip.revision}:${Date.now()}`,
-              tripId: trip.id,
-              targetId: 'expense-form',
-              kind: 'receipt',
-              baseRevision: trip.revision || 0,
-              input: { prompt: visionPrompt, base64: compressedBase64, mimeType: /^data:([^;]+);/.exec(compressedBase64)?.[1] || 'image/jpeg', expenseSession: receiptSession, expenseSnapshot: editor.snapshot() }
-            });
-          } catch (err) {
-            console.warn('[Vision AI] OCR draft failed:', err?.message);
-            showToast('⚠️ 영수증을 읽지 못했습니다. 입력값은 바꾸지 않았으며 직접 입력할 수 있습니다.', 5000);
-          } finally {
-            if (form.sessionId===receiptSession && loader) loader.classList.add('hidden');
-          }
-          return true;
-      } catch(error) {
-        if(form.sessionId===receiptSession)editor.feedback(error.message||'영수증 사진을 준비하지 못했습니다. JPEG/PNG로 다시 선택해 주세요.');
-        return false;
-      } finally {
-        if(form.sessionId===receiptSession){form.photosLoading=false;document.getElementById('exp-form-submit-btn').disabled=false;if(loader)loader.classList.add('hidden');}
-      }
-    }
+    // [16] 영수증 사진·Vision OCR(약 135줄)은 js/presentation/receipt-scan.js(SulsulTravel.ReceiptScan)로 옮겼다(v2.3.5, 4단계).
+    // 사진 판독도 글 초안과 같은 callGeminiApiWithFallback(options.image)을 쓴다.
 
     // ==========================================
     // [17] 인생 여행 완주 보고서·포토북 출력(#modal-pdf-report, 약 195줄)은 js/presentation/report-ui.js(SulsulTravel.ReportUI)로 옮겼다(v2.2.7, 4단계).
@@ -9347,8 +9169,8 @@ JSON 배열만 출력하세요. 각 day는 dayNum, title, city, date, spots를 �
       showConfirmDelete: showConfirmDelete,
       requestCurrentGpsLocation: SulsulTravel.FieldTools.requestCurrentGpsLocation,
       simulateGpsLocation: SulsulTravel.FieldTools.simulateGpsLocation,
-      triggerReceiptScan: triggerReceiptScan,
-      handleReceiptScan: handleReceiptScan,
+      triggerReceiptScan: SulsulTravel.ReceiptScan.trigger,
+      handleReceiptScan: SulsulTravel.ReceiptScan.handleFile,
       approveActiveAiDraft: approveActiveAiDraft,
       rejectActiveAiDraft: rejectActiveAiDraft,
       cancelActiveAiJob: cancelActiveAiJob,

@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 43. 4단계 진행 결과 (v2.3.5) — 화면 분리 26차: 영수증 사진 판독
+
+- **옮긴 것**: `index.html` `[16]` 영수증 사진·Vision OCR과 AI 초안 생성·적용의 영수증 분기를 `js/presentation/receipt-scan.js`(`SulsulTravel.ReceiptScan`)로 옮겼다(`index.html` 약 135줄 감소). 사진용 Gemini 호출 함수를 지우고 글 초안의 `callGeminiApiWithFallback`에 `options.image`를 더했다. UI01(89)·HTML01은 그대로다.
+- **검증에서 고친 것**: 영수증 판독이 잘못된 키(400)·사용 한도(429)를 구분하지 못하고 모델 셋을 모두 부른 뒤 일반 실패 문구를 보이던 것(v2.3.4에서 재현, 실록 140호). 함께 의심했던 '닫은 지출 편집 세션을 영수증 스캔이 다시 여는 문제'는 닫을 때 세션을 비우므로 재현되지 않았다.
+- **다음**: `index.html`의 남은 큰 구역은 `[12]` AI 다중 모델·초안 작업·적용(약 700줄)이다. 영수증 분기가 빠져 `generateAiDraftPayload`·`applyAiDraftPayload`가 화면별 모듈을 부르는 모양에 가까워졌다. 인라인 처리기는 `index.html` 38, `live-itinerary-ui.js`·`schedule-change-ui.js` 11, `photo-optimization-ui.js` 10이 남았다.
+
 ## 42. 4단계 진행 결과 (v2.3.4) — 화면 분리 25차: 순간 기록·일정 기록 위임 전환 및 연타 저장 잠금
 
 - **옮긴 것**: `js/presentation/moment-journal.js`와 `js/presentation/activity-journal.js`를 `ui-actions.js` 뒤에서 불러오도록 순서를 정리하고, `#modal-moment-record`·`#modal-activity-record`·일정 기록 카드의 인라인 처리기 31곳을 `momentJournal.*`·`activityJournal.*`·`shell.closeModal`로 전환했다(`UI01` 120 → 89곳: `index.html` 47 → 38, `moment-journal.js` 17 → 0, `activity-journal.js` 5 → 0; `HTML01` 9 → 7곳: 두 파일 모두 0).
