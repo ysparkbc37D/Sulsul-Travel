@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 44. 4단계 진행 결과 (v2.3.6) — 화면 분리 27차: AI 초안 검토 창
+
+- **옮긴 것**: `index.html` `[12]`의 화면 쪽(검토 창·작업 시작·승인·버리기·취소, 일정 초안·여행기 다듬기 시작, 약 265줄)을 `js/presentation/ai-draft-ui.js`(`SulsulTravel.AiDraft`)로 옮겼다. 셸에는 전역 입구 6개가 한 줄씩 남았다. 검토 창 버튼 인라인 처리기 2곳 → `aiDraft.*`(UI01 89 → 87곳).
+- **검증에서 고친 것**: 검토 창을 ✕·바깥·Esc로 닫으면 검토 중 초안이 남아 모든 AI 요청이 막히던 것(v2.3.5에서 재현, 실록 141호). 영수증 검토 칸이 분류를 `food`·`flight` 그대로 보이고 품목을 빼던 것(v2.3.5에서 재현).
+- **다음**: `[12]`의 엔진 쪽(`callGeminiApiWithFallback`·`getAiOrchestrator`·`parseJsonBlock`·`normalizeAiDraftDays`·`createSmartLocalItinerary`·`generateAiDraftPayload`·`mergeItineraryProposal`·`applyAiDraftPayload`, 약 450줄)을 응용 계층 파일로 옮긴다. 검사들이 `callGeminiApiWithFallback`·`applyAiDraftPayload` 전역을 바꿔 끼우므로 셸 입구를 남긴다.
+
 ## 43. 4단계 진행 결과 (v2.3.5) — 화면 분리 26차: 영수증 사진 판독
 
 - **옮긴 것**: `index.html` `[16]` 영수증 사진·Vision OCR과 AI 초안 생성·적용의 영수증 분기를 `js/presentation/receipt-scan.js`(`SulsulTravel.ReceiptScan`)로 옮겼다(`index.html` 약 135줄 감소). 사진용 Gemini 호출 함수를 지우고 글 초안의 `callGeminiApiWithFallback`에 `options.image`를 더했다. UI01(89)·HTML01은 그대로다.

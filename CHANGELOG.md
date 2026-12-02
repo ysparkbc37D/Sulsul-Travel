@@ -26,6 +26,14 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.6] - 2026-12-03
+
+- 화면 분리(4단계) 27차입니다. `index.html` 인라인 스크립트 `[12]`의 화면 쪽(검토 창 그리기 `renderAiDraftReview`, 작업 시작 `startAiDraftJob`, 승인·버리기·취소, 일정 초안 `generateAiItinerary`·여행기 다듬기 `generateAiJournalEssay`, 약 265줄)을 `js/presentation/ai-draft-ui.js`(`SulsulTravel.AiDraft`)로 옮겼습니다. 다른 화면과 검사가 부르는 전역 이름은 셸에 한 줄 입구로 남았습니다. 초안 생성·검증·적용 엔진은 다음 차례입니다.
+- **AI 초안 검토 창을 ✕·바깥 누르기·Esc로 닫으면 모든 AI 요청이 막히던 문제**: 초안은 '초안 버리기' 버튼과 일부 화면의 뒤로 가기에서만 버려졌습니다. 다른 길로 닫으면 보이지 않는 초안이 '검토 중'으로 남아, 다시 열기 전까지 영수증·일정·여행기 등 모든 AI 요청이 `열려 있는 AI 초안을 먼저 적용하거나 버려 주세요`로 막혔고 그 창을 다시 열 방법이 없었습니다(v2.3.5에서 재현: 영수증 검토를 ✕나 Esc로 닫은 뒤 다음 영수증은 외부 호출 없이 이 문구만 보임). 이제 검토 창이 어느 길로 닫혀도 검토를 기다리던 초안은 버린 것으로 처리하고 같은 안내를 보입니다. 적용 중인 초안은 건드리지 않습니다.
+- **영수증 검토 칸이 입력창과 다른 값을 보이던 문제**: 검토 칸은 분류를 `food`·`flight` 그대로 보이고 품목을 빼서, 버스표가 `flight`로 보이는데 승인하면 입력창에는 '교통'이 들어갔습니다(v2.3.5에서 재현). 입력창 채우기와 같은 분류 변환(`ReceiptScan.categoryKey`)으로 '분류: 교통'처럼 보이고 품목도 함께 보입니다.
+- 검토 창의 '초안 버리기'·'검토 후 적용' 인라인 처리기 2곳을 `aiDraft.reject`·`aiDraft.approve`로 바꿨습니다(UI01 89 → 87곳, `index.html` 38 → 36곳).
+- 회귀 검사: `tests/ai-draft-review.browser.cjs`(API 고정·셸 입구·버튼 위임, 영수증 검토의 품목·분류 이름, 버리기 버튼과 ✕로 닫은 뒤 바로 다음 초안, 적용 버튼, 320px, 키 없는 일정 초안의 기기 안 추천 코스와 외부 호출 없음, Esc로 버린 뒤 다시 요청). 정적 검사는 일정 초안 지시문을 `ai-draft-ui.js`에서 봅니다.
+
 ## [v2.3.5] - 2026-12-03
 
 - 화면 분리(4단계) 26차입니다. `index.html` 인라인 스크립트의 `[16]` 영수증 사진·Vision OCR(`triggerReceiptScan`·`handleReceiptScan`·`callGeminiVisionApiWithFallback`)과 AI 초안 생성·적용 안의 영수증 분기를 `js/presentation/receipt-scan.js`(`SulsulTravel.ReceiptScan`의 `trigger`·`handleFile`·`readDraft`·`applyDraft`)로 옮겼습니다. 가계부의 영수증 입력 4곳과 빈 화면의 '영수증 자동 스캔'은 그대로 `expenses.receipt*` 동작이고, 이제 이 파일을 부릅니다. `SulsulTravel.triggerReceiptScan`·`handleReceiptScan`은 같은 함수를 가리키는 별칭으로 남겼습니다.

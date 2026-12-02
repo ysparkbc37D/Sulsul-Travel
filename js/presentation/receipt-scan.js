@@ -83,6 +83,20 @@
     }
   }
 
+  // 판독 분류(food·flight …)를 지출 입력창의 분류 키로 바꾼다. 입력창 채우기와 검토 화면이 같이 쓴다.
+  function categoryKey(raw) {
+    const category = raw || 'meal';
+    return category === 'food' ? 'meal' : category === 'flight' ? 'transport' : category;
+  }
+
+  // 검토 화면의 '제안' 칸 글자. 입력창에 실제로 들어갈 값(품목, 분류는 한글 이름)을 보인다(v2.3.6).
+  function reviewText(receipt) {
+    const key = categoryKey(receipt.category);
+    const label = (T.ExpenseAnalytics?.CATEGORIES || []).find(cat => cat.key === key)?.label || key;
+    return [receipt.merchant, receipt.itemSummary ? `품목: ${receipt.itemSummary}` : '', `${receipt.amount} ${receipt.currency}`, `분류: ${label}`, receipt.date ? `날짜: ${receipt.date}` : '']
+      .filter(Boolean).join('\n');
+  }
+
   // AI 초안 작업의 생성 단계(generateAiDraftPayload)가 부른다.
   async function readDraft(job, { signal } = {}) {
     const raw = await callGeminiApiWithFallback(job.input.prompt, {
@@ -115,10 +129,7 @@
     if (amountEl && receipt.amount) amountEl.value = receipt.amount;
     if (dateEl && receipt.date) dateEl.value = receipt.date;
 
-    let category = receipt.category || 'meal';
-    if (category === 'food') category = 'meal';
-    if (category === 'flight') category = 'transport';
-    editor.selectCategory(category);
+    editor.selectCategory(categoryKey(receipt.category));
     editor.updateKrwPreview();
     editor.updatePaymentSources();
 
@@ -131,5 +142,5 @@
     return 'applied';
   }
 
-  T.ReceiptScan = Object.freeze({ PROMPT, trigger, handleFile, readDraft, applyDraft });
+  T.ReceiptScan = Object.freeze({ PROMPT, trigger, handleFile, readDraft, applyDraft, categoryKey, reviewText });
 })(typeof window !== 'undefined' ? window : globalThis);

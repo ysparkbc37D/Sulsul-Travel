@@ -54,6 +54,7 @@
 | `backend/supabase-travel.sql` | RLS 읽기와 권한 검증 RPC, 초대·변경 이력 |
 | `js/presentation/expense-editor.js` | 지출·수입 입력창 전체(v2.1.3, `SulsulTravel.ExpenseEditor`): 간편·상세, 카드·현금, 지출·수입, 카테고리, 통화 칩, 출금 지갑 카드, 사진, 편집·저장·초안 파일. 폼 상태는 `SulsulTravel.ExpenseEditor.state`. 얼리지 않으며 안에서도 `api.compressPhoto`를 불러 검사가 사진 준비를 바꿔 끼울 수 있다 |
 | `js/presentation/receipt-scan.js` | 영수증 사진 판독(v2.3.5, `SulsulTravel.ReceiptScan`): 입력 열기(`trigger`), 사진을 입력창에 붙이고 판독 초안 작업 시작(`handleFile`), 초안 생성(`readDraft`, `callGeminiApiWithFallback`에 `options.image`), 승인한 판독값을 입력창에 채우기(`applyDraft`, 세션·내용·수정 번호가 바뀌었으면 `conflict`). 동작은 `expenses-tab.js`의 `expenses.receipt*`가 잇는다 |
+| `js/presentation/ai-draft-ui.js` | AI 초안 검토 창과 작업 시작(v2.3.6, `SulsulTravel.AiDraft`): 검토 창 그리기(`renderReview`), 작업 시작(`start`), 승인·버리기·취소, 닫힐 때 검토 중 초안 버리기(`dropClosedReview`, 셸 `closeModal`이 부름), 일정 초안(`generateItinerary`)·여행기 다듬기(`generateJournal`). 셸에는 `startAiDraftJob`·`approveActiveAiDraft` 같은 한 줄 입구가 남는다. 생성·검증·적용 엔진은 아직 셸 `[12]`에 있다 |
 | `js/presentation/trip-transfer-ui.js` | 사본 링크·파일 공유와 가져오기 |
 | `js/destinations/` | 국가/도시 목적지 지식 팩과 레지스트리 |
 | `js/destinations/emergency-contacts.js` | 출처·확인일이 있는 국가별 긴급 번호와 오늘 도시 기준 국가 판별. 확인하지 못한 국가는 추정하지 않음 |
@@ -153,6 +154,7 @@ node .\tests\spot-cards.browser.cjs
 node .\tests\plan-overview.browser.cjs
 node .\tests\journal-actions.browser.cjs
 node .\tests\receipt-scan.browser.cjs
+node .\tests\ai-draft-review.browser.cjs
 .\tools-verify.ps1
 ```
 

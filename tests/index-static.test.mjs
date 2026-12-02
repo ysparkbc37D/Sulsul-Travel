@@ -25,6 +25,7 @@ const settingsUi = readFileSync(new URL('../js/presentation/settings-ui.js', imp
 const scheduleTuningUi = readFileSync(new URL('../js/presentation/schedule-tuning-ui.js', import.meta.url), 'utf8');
 const createTripUi = readFileSync(new URL('../js/presentation/create-trip-ui.js', import.meta.url), 'utf8');
 const draftStudioUi = readFileSync(new URL('../js/presentation/draft-studio-ui.js', import.meta.url), 'utf8');
+const aiDraftUi = readFileSync(new URL('../js/presentation/ai-draft-ui.js', import.meta.url), 'utf8');
 const fieldToolsUi = readFileSync(new URL('../js/presentation/field-tools-ui.js', import.meta.url), 'utf8');
 const gistSyncUi = readFileSync(new URL('../js/presentation/gist-sync-ui.js', import.meta.url), 'utf8');
 const packSa = readFileSync(new URL('../js/destinations/pack-south-america.js', import.meta.url), 'utf8');
@@ -74,7 +75,7 @@ test('new trip creation passes major cities into the AI itinerary flow', () => {
   assert.match(html, /id=["']trip-form-cities["']/);
   assert.match(createTripUi, /let shouldGenerateAi =/);
   assert.match(createTripUi, /void generateAiItinerary\(\)/);
-  assert.match(html, /우선 방문할 주요 도시\/거점/);
+  assert.match(aiDraftUi, /우선 방문할 주요 도시\/거점/);
   assert.match(createTripUi, /requestedCities\.join\(', '\)/);
   assert.match(createTripUi, /const calculatedHubs = allocateTripHubs\(countries, requestedCities, durationDays\)/);
   assert.match(createTripUi, /planSource: shouldGenerateAi \? 'ai_pending'/);
@@ -90,10 +91,12 @@ test('AI itinerary approval updates day identity, rebuilds initial plan blocks, 
   assert.match(html, /SulsulTravel\.AiDraftValidation\.validate/);
   assert.match(validator, /Number\(day\.dayNum\) !== index \+ 1/);
   assert.match(validator, /day\.spots\.length < minimum/);
-  assert.match(html, /minSpotsPerDay: isLongTrip \? 3 : 4/);
-  assert.match(html, /const spotDensityRule = isLongTrip/);
-  assert.match(html, /:00 또는 :30으로 시작/);
-  assert.match(html, /result\.errorCode === 'INVALID_OUTPUT'/);
+  // 일정 초안 지시문과 형식 오류 재시도는 v2.3.6부터 js/presentation/ai-draft-ui.js에 있다.
+  assert.match(aiDraftUi, /minSpotsPerDay: isLongTrip \? 3 : 4/);
+  assert.match(aiDraftUi, /const spotDensityRule = isLongTrip/);
+  assert.match(aiDraftUi, /:00 또는 :30으로 시작/);
+  assert.match(aiDraftUi, /result\.errorCode === 'INVALID_OUTPUT'/);
+  assert.doesNotMatch(html, /onclick="(approve|reject)ActiveAiDraft\(\)"/);
 });
 
 test('big plan edits can trigger scoped AI regeneration without a free-travel fallback', () => {
