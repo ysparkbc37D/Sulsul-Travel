@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 46. 4단계 진행 결과 (v2.3.8) — 화면 분리 29차: 삭제 확인 창과 여행 삭제·복제
+
+- **옮긴 것**: `index.html` `[8]`의 `showConfirmDelete`·`requestDeleteTrip`·`duplicateTrip`·`requestDeleteSpot`·`requestDeleteExpense`(약 130줄)를 `js/presentation/trip-actions.js`(`SulsulTravel.TripActions`, 고정)로 옮겼다. 확인 창은 준비물·통화·환전·기록 사진 삭제도 쓰고 검사가 전역 이름과 `#confirm-delete-btn.onclick`을 직접 부르므로 셸에 한 줄 입구를 남겼다.
+- **고친 것**: 여행 복제가 모든 일정·지출 ID를 새로 만들어, 사본에 복사된 일정 변경 기록이 없는 일정을 가리켰다. 사본의 '마지막 일정 변경 되돌리기'가 늘 실패했다(v2.3.7에서 재현, 실록 143호). 사본은 이제 원본 ID를 그대로 쓰고 ID가 없는 항목만 새로 받는다.
+- **검증**: `tests/trip-actions.browser.cjs`(모듈 모양·셸 입구, 사본 ID 유지와 사본만 되돌리기·새로 고친 뒤 유지, ID 없는 항목, 지출 삭제 취소·실행, 허브 카드 삭제). UI01 87·HTML01 7 그대로.
+- **다음**: `[10]`·`[10.5]` 공유 사본·URL 공유, 또는 인라인 처리기가 많은 `live-itinerary-ui.js`·`schedule-change-ui.js`(각 11).
+
 ## 45. 4단계 진행 결과 (v2.3.7) — 화면 분리 28차: AI 다중 모델·초안 엔진
 
 - **옮긴 것**: `index.html` `[12]`의 엔진 쪽(`AI_MODELS`·`callGeminiApiWithFallback`·`getAiOrchestrator`·`parseJsonBlock`·`normalizeAiDraftDays`·`createSmartLocalItinerary`·`generateAiDraftPayload`·`validateAiDraftPayload`·`plainAiValue`·`mergeItineraryProposal`·`applyAiDraftPayload`, 약 450줄)을 `js/application/ai-engine.js`(`SulsulTravel.AiEngine`)로 옮기고 미사용 데드 함수 2개(`createEmptyTripDraft`·`normalizeDraftDaysOrder`)를 제거했다(`index.html` 약 435줄 감소). 검사가 바꿔 끼우는 전역 입구와 `aiOrchestratorPromise`는 셸에 한 줄씩 유지했다.

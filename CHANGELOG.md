@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.8] - 2026-12-04
+
+- 화면 분리(4단계) 29차입니다. `index.html` 인라인 스크립트 `[8]`의 삭제 확인 창과 여행 삭제·복제, 일정·지출 삭제 요청(`showConfirmDelete`·`requestDeleteTrip`·`duplicateTrip`·`requestDeleteSpot`·`requestDeleteExpense`, 약 130줄)을 `js/presentation/trip-actions.js`(`SulsulTravel.TripActions`)로 옮겼습니다. 준비물·통화·환전·기록 사진 삭제가 함께 쓰는 확인 창이므로 셸에는 같은 이름의 한 줄 입구를 남겼습니다.
+- **복제한 여행에서 일정 되돌리기가 늘 실패하던 문제 수정**: 여행 복제가 모든 일정과 지출에 새 ID를 주면서, 함께 복사된 일정 변경 기록(`planHistory`)은 예전 ID를 가리켰습니다. 그래서 사본에서 '마지막 일정 변경 되돌리기'를 누르면 "저장하지 못했습니다"와 "변경할 일정이 이동되거나 없어졌습니다"만 보이고 아무것도 바뀌지 않았습니다(v2.3.7에서 재현). 이제 사본은 원본의 일정·지출 ID를 그대로 쓰고, ID가 없는 예전 항목만 새 ID를 받습니다. ID는 여행 안에서만 겹치지 않으면 되며 여행 사이에서 같은 ID를 찾는 코드는 없습니다.
+- 지출 삭제 요청이 없는 번호를 받으면 오류를 내던 것을 조용히 무시하도록 했습니다.
+- UI01(87)·HTML01(7) 기준은 그대로입니다. 전용 브라우저 검사 `tests/trip-actions.browser.cjs`를 추가했고, v2.3.7이 목록에 넣지 않은 `tests/ai-engine.browser.cjs`와 함께 `package.json`·`README.md`·`DEVELOPMENT.md` 검사 목록에 올렸습니다.
+
 ## [v2.3.7] - 2026-12-03
 
 - 화면 분리(4단계) 28차입니다. `index.html` 인라인 스크립트 `[12]`의 AI 다중 모델·초안 생성·검증·적용 엔진(`AI_MODELS`·`callGeminiApiWithFallback`·`getAiOrchestrator`·`parseJsonBlock`·`normalizeAiDraftDays`·`createSmartLocalItinerary`·`generateAiDraftPayload`·`validateAiDraftPayload`·`plainAiValue`·`mergeItineraryProposal`·`applyAiDraftPayload`, 약 450줄)을 `js/application/ai-engine.js`(`SulsulTravel.AiEngine`)로 옮기고, 쓰지 않던 데드 함수 2개(`createEmptyTripDraft`·`normalizeDraftDaysOrder`)를 지웠습니다. 검사들이 바꿔 끼우는 전역 입구들은 셸에 한 줄씩 남겼습니다.

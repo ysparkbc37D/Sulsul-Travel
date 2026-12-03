@@ -6,7 +6,7 @@
     "index.html#initApp#saveTrips": { "count": 1, "reason": "부팅 정규화 결과 저장(revision 올리지 않음). 사진 원본을 확인한 뒤에만 쓴다" },
     "index.html#initApp#TripRepository.write": { "count": 1, "reason": "구버전 st_current_trip 이관. 새 문서가 없을 때만 한 번 쓴다" },
     "index.html#persistDemoChoice#TripRepository.write": { "count": 1, "reason": "예제 추가·삭제와 선택 기록을 함께 저장하고 실패하면 둘 다 되돌린다" },
-    "index.html#requestDeleteTrip#TripRepository.write": { "count": 1, "reason": "여행 삭제. 새 목록을 저장한 뒤에만 State를 바꾸고 실패하면 이전 목록을 유지한다" },
+    "js/presentation/trip-actions.js#deleteTrip#TripRepository.write": { "count": 1, "reason": "여행 삭제. 새 목록을 저장한 뒤에만 State를 바꾸고 실패하면 이전 목록을 유지한다" },
     "js/presentation/expense-editor.js#saveExpenseRecord#TripRepository.write": { "count": 1, "reason": "지출 저장. 지출 사진 저장소와 함께 되돌리는 전용 경로" },
     "js/presentation/collaboration-review.js#applyRemoteTravelPlan#TripRepository.write": { "count": 1, "reason": "원격 공동 계획을 검토·승인한 뒤 적용" },
     "js/presentation/photo-optimization-ui.js#applyPhotoOptimization#TripRepository.write": { "count": 1, "reason": "사진 최적화 미리보기 후 승인 적용. 원문 대조 후 쓴다" },
