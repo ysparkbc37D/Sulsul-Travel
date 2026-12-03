@@ -25,6 +25,7 @@ const settingsUi = readFileSync(new URL('../js/presentation/settings-ui.js', imp
 const scheduleTuningUi = readFileSync(new URL('../js/presentation/schedule-tuning-ui.js', import.meta.url), 'utf8');
 const createTripUi = readFileSync(new URL('../js/presentation/create-trip-ui.js', import.meta.url), 'utf8');
 const draftStudioUi = readFileSync(new URL('../js/presentation/draft-studio-ui.js', import.meta.url), 'utf8');
+const aiEngine = readFileSync(new URL('../js/application/ai-engine.js', import.meta.url), 'utf8');
 const aiDraftUi = readFileSync(new URL('../js/presentation/ai-draft-ui.js', import.meta.url), 'utf8');
 const fieldToolsUi = readFileSync(new URL('../js/presentation/field-tools-ui.js', import.meta.url), 'utf8');
 const gistSyncUi = readFileSync(new URL('../js/presentation/gist-sync-ui.js', import.meta.url), 'utf8');
@@ -82,13 +83,13 @@ test('new trip creation passes major cities into the AI itinerary flow', () => {
 });
 
 test('AI itinerary approval updates day identity, rebuilds initial plan blocks, and rejects sparse schedules', () => {
-  assert.match(html, /target\.title = plainAiValue\(proposed\.title/);
-  assert.match(html, /target\.city = plainAiValue\(proposed\.city/);
-  assert.match(html, /replacePlanStructure: Boolean\(job\.input\.replacePlanStructure\)/);
-  assert.match(html, /trip\.days\.forEach\(day => delete day\.planBlockId\)/);
+  assert.match(aiEngine, /target\.title = plainValue\(proposed\.title/);
+  assert.match(aiEngine, /target\.city = plainValue\(proposed\.city/);
+  assert.match(aiEngine, /replacePlanStructure: Boolean\(job\.input\.replacePlanStructure\)/);
+  assert.match(aiEngine, /trip\.days\.forEach\(day => delete day\.planBlockId\)/);
   const validator = readFileSync(new URL('../js/domain/ai-draft-validation.js', import.meta.url), 'utf8');
   assert.equal((html.match(/function validateAiDraftPayload\(/g) || []).length, 1);
-  assert.match(html, /SulsulTravel\.AiDraftValidation\.validate/);
+  assert.match(aiEngine, /T\.AiDraftValidation\.validate/);
   assert.match(validator, /Number\(day\.dayNum\) !== index \+ 1/);
   assert.match(validator, /day\.spots\.length < minimum/);
   // 일정 초안 지시문과 형식 오류 재시도는 v2.3.6부터 js/presentation/ai-draft-ui.js에 있다.
@@ -111,24 +112,27 @@ test('big plan edits can trigger scoped AI regeneration without a free-travel fa
 });
 
 test('legacy destructive AI paths and mock OCR are absent', () => {
-  assert.doesNotMatch(html, /trip\.days\s*=\s*parsedDays/);
-  assert.doesNotMatch(html, /mockReceiptOcr/);
-  assert.match(html, /TripRepository\.applyDraft/);
+  assert.doesNotMatch(html + aiEngine, /trip\.days\s*=\s*parsedDays/);
+  assert.doesNotMatch(html + aiEngine, /mockReceiptOcr/);
+  assert.match(aiEngine, /TripRepository\.applyDraft/);
 });
 
 test('journal approval has an IndexedDB overflow path for full localStorage', () => {
   assert.match(html, /async function restoreJournalOverflowEntries\(\)/);
-  assert.match(html, /saveJournalOverflowEntry\(fallbackTrip, job\.input\.dayIndex/);
-  assert.match(html, /job\.kind !== 'journal' \|\| !isStorageWriteFailure\(error\)/);
+  assert.match(aiEngine, /saveJournalOverflowEntry\(fallbackTrip, job\.input\.dayIndex/);
+  assert.match(aiEngine, /job\.kind !== 'journal' \|\| !isStorageWriteFailure\(error\)/);
 });
 
 test('Gemini uses current models and header based API key transport', () => {
-  assert.match(html, /const AI_MODELS = \['gemini-3\.1-flash-lite', 'gemini-3\.5-flash-lite', 'gemini-3\.5-flash'\]/);
-  assert.match(html, /for \(const model of AI_MODELS\)/);
-  assert.match(html, /models\/\$\{model\}:generateContent/);
-  assert.match(html, /quotaFailureCount \+= 1/);
-  assert.match(html, /'x-goog-api-key': key/);
-  assert.doesNotMatch(html, /models\/gemini-2\.0-flash:generateContent\?key=/);
+  assert.match(aiEngine, /const AI_MODELS = Object\.freeze\(\['gemini-3\.1-flash-lite', 'gemini-3\.5-flash-lite', 'gemini-3\.5-flash'\]\)/);
+  assert.match(aiEngine, /for \(const model of AI_MODELS\)/);
+  assert.match(aiEngine, /models\/\$\{model\}:generateContent/);
+  assert.match(aiEngine, /quotaFailureCount \+= 1/);
+  assert.match(aiEngine, /'x-goog-api-key': key/);
+  assert.doesNotMatch(html + aiEngine, /models\/gemini-2\.0-flash:generateContent\?key=/);
+  assert.match(html, new RegExp(`js/application/ai-engine\\.js\\?v=${appVersion}`));
+  assert.match(sw, new RegExp(`js/application/ai-engine\\.js\\?v=${appVersion}`));
+  assert.doesNotMatch(html + aiEngine, /function createEmptyTripDraft\(|function normalizeDraftDaysOrder\(/);
 });
 
 test('mobile travel notebook presentation is bundled and protected from CDN regressions', () => {

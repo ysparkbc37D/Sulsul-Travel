@@ -28,6 +28,7 @@
 | `js/presentation/schedule-change-ui.js` | 수동 변경·취소·복구·대체·지연 검토, 긴 글 전문 보기(`openReadableText`) |
 | `js/domain/replan.mjs` | 보호 일정과 날짜/범위 RePlan 규칙 |
 | `js/application/orchestration.mjs` | AI 작업 큐, 취소·재시도·승인 흐름 |
+| `js/application/ai-engine.js` | AI 다중 모델 호출·초안 생성·검증·적용 엔진(v2.3.7, `SulsulTravel.AiEngine`): 3단 Gemini 폴백(빈 `parts` 안전 폴백), `SulsulTravel.version` 기반 오케스트레이터 동적 로드(실패 시 재시도 허용), JSON 파싱·정규화·로컬 스마트 일정·일정/일기 적용 |
 | `js/domain/ai-draft-validation.js` | 생성·승인의 동일 초안 계약과 보호 일정·범위 검증 |
 | `js/infrastructure/storage/legacy-trip-repository.js` | `st_trips_v2` 문서 저장과 revision 경계 |
 | `js/infrastructure/storage/settings-repository.js` | 손상 환율 설정 격리와 원문 보관 |

@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 45. 4단계 진행 결과 (v2.3.7) — 화면 분리 28차: AI 다중 모델·초안 엔진
+
+- **옮긴 것**: `index.html` `[12]`의 엔진 쪽(`AI_MODELS`·`callGeminiApiWithFallback`·`getAiOrchestrator`·`parseJsonBlock`·`normalizeAiDraftDays`·`createSmartLocalItinerary`·`generateAiDraftPayload`·`validateAiDraftPayload`·`plainAiValue`·`mergeItineraryProposal`·`applyAiDraftPayload`, 약 450줄)을 `js/application/ai-engine.js`(`SulsulTravel.AiEngine`)로 옮기고 미사용 데드 함수 2개(`createEmptyTripDraft`·`normalizeDraftDaysOrder`)를 제거했다(`index.html` 약 435줄 감소). 검사가 바꿔 끼우는 전역 입구와 `aiOrchestratorPromise`는 셸에 한 줄씩 유지했다.
+- **검증에서 고친 것**: HTTP 200 빈 `parts: []` 응답에서 `TypeError: Cannot read properties of undefined (reading 'text')`가 사용자 오류 문구로 노출되던 문제(v2.3.6에서 재현, 실록 142호)를 옵셔널 체이닝과 `'빈 AI 응답'` 폴백으로 고쳤다. `orchestration.mjs?v=` 하드코딩을 `SulsulTravel.version`으로 없애고, 실패 시 `orchestratorPromise` 캐시를 초기화해 재시도를 허용했다.
+- **다음**: `live-itinerary-ui.js`(UI01 11, HTML01 3)·`schedule-change-ui.js`(UI01 11)·`photo-optimization-ui.js`(UI01 10)·`travel-backup-ui.js`(UI01 8) 및 `index.html` 잔여 인라인 처리기 36곳 정리.
+
 ## 44. 4단계 진행 결과 (v2.3.6) — 화면 분리 27차: AI 초안 검토 창
 
 - **옮긴 것**: `index.html` `[12]`의 화면 쪽(검토 창·작업 시작·승인·버리기·취소, 일정 초안·여행기 다듬기 시작, 약 265줄)을 `js/presentation/ai-draft-ui.js`(`SulsulTravel.AiDraft`)로 옮겼다. 셸에는 전역 입구 6개가 한 줄씩 남았다. 검토 창 버튼 인라인 처리기 2곳 → `aiDraft.*`(UI01 89 → 87곳).

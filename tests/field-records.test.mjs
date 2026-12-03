@@ -9,6 +9,7 @@ const adapter = require('../js/domain/trip-adapter.js');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const companion = readFileSync(new URL('../js/presentation/companion-ui.js', import.meta.url), 'utf8');
+const aiEngine = readFileSync(new URL('../js/application/ai-engine.js', import.meta.url), 'utf8');
 // v2.2.9부터 퀵 캡슐은 js/presentation/quick-capsule-ui.js에 있다.
 const capsule = readFileSync(new URL('../js/presentation/quick-capsule-ui.js', import.meta.url), 'utf8');
 
@@ -63,7 +64,7 @@ test('capsules use the moment save boundary and no raw photo globals', () => {
   assert.doesNotMatch(companion + capsule, /quickCapsules|__capsulePhotoData|readAsDataURL|activePlanDayIndex|detectEmergencyCountryInfo/);
   assert.match(capsule, /mediaRepository\.prepare\(file/);
   assert.match(capsule, /kind: 'capsule-diary'/);
-  assert.match(html, /job\.kind === 'capsule-diary'\) return SulsulTravel\.QuickCapsule\.applyDiaryDraft\(job\)/);
+  assert.match(aiEngine, /job\.kind === 'capsule-diary'\) return T\.QuickCapsule\.applyDiaryDraft\(job\)/);
   assert.match(html, /src="js\/destinations\/emergency-contacts\.js\?v=[^"]+" integrity=/);
   assert.match(sw, /'\.\/js\/destinations\/emergency-contacts\.js\?v=/);
 });

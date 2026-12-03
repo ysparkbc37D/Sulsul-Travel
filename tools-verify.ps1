@@ -147,9 +147,12 @@ foreach ($id in $mandatoryIds) {
 Report-Gate "Mandatory DOM IDs Intact (R-10)" ($missingIds.Count -eq 0) "Checked: $($mandatoryIds.Count) IDs $(if($missingIds){'| Missing: ' + ($missingIds -join ', ')})"
 
 # R-5: Gemini Free-Tier Multi-Model Fallback Chain
-$hasGemini31Lite = $indexContent -match "gemini-3.1-flash-lite"
-$hasGemini35Lite = $indexContent -match "gemini-3.5-flash-lite"
-$hasGemini35Flash = $indexContent -match "gemini-3.5-flash"
+$aiEnginePath = Join-Path $baseDir "js\application\ai-engine.js"
+$aiEngineContent = if (Test-Path $aiEnginePath) { Get-Content -Path $aiEnginePath -Raw -Encoding UTF8 } else { "" }
+$r5Content = $indexContent + "`n" + $aiEngineContent
+$hasGemini31Lite = $r5Content -match "gemini-3.1-flash-lite"
+$hasGemini35Lite = $r5Content -match "gemini-3.5-flash-lite"
+$hasGemini35Flash = $r5Content -match "gemini-3.5-flash"
 $has3TierFallback = $hasGemini31Lite -and $hasGemini35Lite -and $hasGemini35Flash
 Report-Gate "Gemini Free-Tier 3-Tier Multi-Model Fallback Chain (R-5)" $has3TierFallback "3.1-flash-lite: $hasGemini31Lite | 3.5-flash-lite: $hasGemini35Lite | 3.5-flash: $hasGemini35Flash"
 

@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.3.7] - 2026-12-03
+
+- 화면 분리(4단계) 28차입니다. `index.html` 인라인 스크립트 `[12]`의 AI 다중 모델·초안 생성·검증·적용 엔진(`AI_MODELS`·`callGeminiApiWithFallback`·`getAiOrchestrator`·`parseJsonBlock`·`normalizeAiDraftDays`·`createSmartLocalItinerary`·`generateAiDraftPayload`·`validateAiDraftPayload`·`plainAiValue`·`mergeItineraryProposal`·`applyAiDraftPayload`, 약 450줄)을 `js/application/ai-engine.js`(`SulsulTravel.AiEngine`)로 옮기고, 쓰지 않던 데드 함수 2개(`createEmptyTripDraft`·`normalizeDraftDaysOrder`)를 지웠습니다. 검사들이 바꿔 끼우는 전역 입구들은 셸에 한 줄씩 남겼습니다.
+- **Gemini 빈 본문(`parts: []`) 응답 시 내부 TypeError 노출 차단**: HTTP 200 응답의 `candidates[0].content.parts`가 비어 있을 때 `parts[0].text` 접근이 `TypeError: Cannot read properties of undefined (reading 'text')`를 던져 영어 런타임 오류가 그대로 사용자 안내에 노출되던 문제를(v2.3.6에서 재현) 안전 조회와 `'빈 AI 응답'`(`status: 200`) 폴백으로 고쳤습니다.
+- **오케스트레이터 동적 import 버전 동기화 및 실패 복구**: `getAiOrchestrator()`의 하드코딩된 `./js/application/orchestration.mjs?v=2.3.6`를 `SulsulTravel.version` 기반 주소로 바꾸고, 동적 import가 일시 실패할 때 거부된 Promise가 영구 고정되지 않도록 `.catch`에서 캐시를 초기화했습니다.
+- UI01(87)·HTML01(7) 기준은 그대로이며 `index.html`이 약 435줄 줄었습니다. 전용 브라우저 검사 `tests/ai-engine.browser.cjs`(4개 시나리오)를 추가하고 정적 검사(`tests/index-static.test.mjs`, `tools-verify.ps1`)가 `js/application/ai-engine.js`를 함께 검사하도록 갱신했습니다.
+
 ## [v2.3.6] - 2026-12-03
 
 - 화면 분리(4단계) 27차입니다. `index.html` 인라인 스크립트 `[12]`의 화면 쪽(검토 창 그리기 `renderAiDraftReview`, 작업 시작 `startAiDraftJob`, 승인·버리기·취소, 일정 초안 `generateAiItinerary`·여행기 다듬기 `generateAiJournalEssay`, 약 265줄)을 `js/presentation/ai-draft-ui.js`(`SulsulTravel.AiDraft`)로 옮겼습니다. 다른 화면과 검사가 부르는 전역 이름은 셸에 한 줄 입구로 남았습니다. 초안 생성·검증·적용 엔진은 다음 차례입니다.
