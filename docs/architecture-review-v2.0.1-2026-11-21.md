@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 47. 4단계 진행 결과 (v2.3.9) — 화면 분리 30차: 여행 사본 공유 창
+
+- **옮긴 것**: `index.html` `[10]`·`[10.5]`(공유 창 열기·링크 복사·'이 기기에 저장'·`?room=` 안내)와 전역 함수 묶음이던 `js/presentation/trip-transfer-ui.js`를 `SulsulTravel.TripShare`(고정)로 합쳤다. 버튼 10곳을 `share.*` 동작으로 바꿨다(UI01 87 → 77, `index.html` 36 → 26). 다른 화면이 부르는 예전 전역 이름은 그대로 내보내고, 부팅·검사가 부르는 `openShareModal`·`checkUrlShareImportOnStartup` 등은 셸에 한 줄 입구로 남겼다. 쓰이지 않던 `joinTripByRoomCode`는 지웠다.
+- **고친 것**(v2.3.8에서 재현, 실록 144호): '받은 링크 다시 가져오기'가 링크가 없을 때 무반응, 이미 가져온 링크가 주소에 남아 새로 고칠 때마다 같은 안내, 클립보드 거절 시 링크를 받을 길이 없음.
+- **검증**: `tests/trip-share.browser.cjs`(가상 배포 주소 `travel.test`에서 실제 버튼·파일 선택·새로 고침).
+- **다음**: 인라인 처리기가 많은 `live-itinerary-ui.js`·`schedule-change-ui.js`(각 11), `photo-optimization-ui.js`(10), `travel-backup-ui.js`(8), 또는 `index.html`의 남은 26곳.
+
 ## 46. 4단계 진행 결과 (v2.3.8) — 화면 분리 29차: 삭제 확인 창과 여행 삭제·복제
 
 - **옮긴 것**: `index.html` `[8]`의 `showConfirmDelete`·`requestDeleteTrip`·`duplicateTrip`·`requestDeleteSpot`·`requestDeleteExpense`(약 130줄)를 `js/presentation/trip-actions.js`(`SulsulTravel.TripActions`, 고정)로 옮겼다. 확인 창은 준비물·통화·환전·기록 사진 삭제도 쓰고 검사가 전역 이름과 `#confirm-delete-btn.onclick`을 직접 부르므로 셸에 한 줄 입구를 남겼다.

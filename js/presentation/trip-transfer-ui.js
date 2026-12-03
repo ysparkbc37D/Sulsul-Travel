@@ -1,98 +1,182 @@
-/* 여행 사본 공유. 실시간 공동편집은 후속 서비스로 분리한다. */
-function tripShareOptions() {
-  return {journals:!!document.getElementById('share-include-journals')?.checked,finances:!!document.getElementById('share-include-finances')?.checked};
-}
-function downloadTravelFile(content, name, type = 'application/json') {
-  const blob = new Blob([content], {type});
-  const href = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 30000);
-}
-function shareFeedback(message) {
-  const el = document.getElementById('share-feedback');
-  if (el) el.textContent = message;
-  showToast(message, 5000);
-}
-function showTravelFileAlternative(message) {
-  openModal('modal-share-room');
-  shareFeedback(message);
-}
-function buildTripShareUrl(tripId, options = {}) {
-  const trip = State.trips.find(t => t.id === tripId);
-  if (!trip) return null;
-  const payload = SulsulTravel.TripTransfer.create(trip, options, APP_VER);
-  const packed = LZString.compressToEncodedURIComponent(JSON.stringify(payload));
-  return `${location.origin}${location.pathname}#share=${packed}`;
-}
-async function sendTripSnapshotFile() {
-  const trip = getActiveTrip();
-  if (!trip) return;
-  try {
-    const content = JSON.stringify(SulsulTravel.TripTransfer.create(trip, tripShareOptions(), APP_VER),null,2);
-    if (new TextEncoder().encode(content).length > SulsulTravel.TripTransfer.MAX_BYTES) throw new Error('파일이 20MB를 넘습니다. 사진 포함을 해제하거나 전체 백업을 사용해 주세요.');
-    const filename = `sulsul-trip-${new Date().toISOString().slice(0,10)}.json`;
-    const file = new File([content],filename,{type:'application/json'});
-    if (navigator.canShare?.({files:[file]})) {
-      try { await navigator.share({files:[file],title:trip.title}); shareFeedback('공유 창으로 여행 사본을 전달했습니다.'); return; }
-      catch (error) { if (error.name === 'AbortError') return; }
-    }
-    downloadTravelFile(content,filename);
-    shareFeedback('여행 파일을 내려받았습니다. 동행자는 앱의 여행 파일 가져오기로 열 수 있습니다.');
-  } catch (error) { shareFeedback(error.message); }
-}
-async function copyTravelSnapshotLink() {
-  const trip = getActiveTrip(); if (!trip) return;
-  if (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) {
-    showTravelFileAlternative('이 주소는 내 컴퓨터에서만 열립니다. 여행 파일을 보내거나 배포된 앱에서 링크를 만들어 주세요.'); return;
+/* 여행 사본 공유 창 (v2.3.9, 계획 4단계 화면 분리 30차). 실시간 공동편집은 후속 서비스로 분리한다.
+ * 예전에는 이 파일이 전역 함수 묶음이었고, 공유 창 열기·링크 복사·'이 기기에 저장'·?room= 안내는 index.html [10]·[10.5]에 있었다.
+ * 둘을 SulsulTravel.TripShare 하나로 합치고 공유 창의 버튼을 share.* 동작으로 바꿨다(인라인 처리기 10곳 제거).
+ * 다른 화면과 검사가 부르는 이름(downloadTravelFile·acceptTravelSnapshot·importTravelSnapshotFile·copyTravelSnapshotLink …)은
+ * 아래에서 전역으로도 내보낸다. share.* 동작을 등록하므로 ui-actions.js 뒤에 불러온다.
+ * v2.3.8에서 재현해 고친 것(실록 144호):
+ *  - '받은 링크 다시 가져오기'는 주소에 받은 링크가 없으면 아무 반응이 없었다. 이제 이유와 다른 방법을 알린다.
+ *  - 이미 가져온 링크를 다시 열면 링크가 주소에 남아 새로 고칠 때마다 같은 안내가 떴고 여행 목록에 머물렀다.
+ *    이제 주소에서 링크를 지우고 이미 가져온 그 여행을 연다.
+ *  - 브라우저가 클립보드 쓰기를 거절하면 링크를 받을 길이 없었다. 이제 클립보드가 없을 때처럼 링크를 직접 복사할 창을 띄운다.
+ * 셸 함수(State·getActiveTrip·openModal·closeModal·showToast·switchView·replaceAppUrl·commitTrip·renderActiveTripWorkspace·
+ * mountTravelCollaboration·TripRepository·APP_VER·LZString)는 부를 때 찾는다. */
+(function (root) {
+  'use strict';
+  const T = root.SulsulTravel = root.SulsulTravel || {};
+  const $ = id => document.getElementById(id);
+
+  function tripShareOptions() {
+    return {journals:!!$('share-include-journals')?.checked,finances:!!$('share-include-finances')?.checked};
   }
-  try {
-    const url = buildTripShareUrl(trip.id,tripShareOptions());
-    if (url.length > SulsulTravel.TripTransfer.MAX_LINK_LENGTH) {
-      showTravelFileAlternative(`링크가 ${url.length.toLocaleString()}자로 길어 복사하지 않았습니다. 여행 파일 보내기를 사용해 주세요.`); return;
-    }
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
-    else { prompt('여행 사본 링크를 복사하세요.',url); return; }
-    shareFeedback('여행 사본 링크를 복사했습니다. 이후 수정은 서로 자동 반영되지 않습니다.');
-  } catch (error) { shareFeedback('링크를 복사하지 못했습니다. 여행 파일 보내기를 사용해 주세요.'); }
-}
-async function acceptTravelSnapshot(payload, {fromUrl = false} = {}) {
-  const transfer = SulsulTravel.TripTransfer;
-  const parsed = transfer.parse(JSON.stringify(payload));
-  if (parsed.shareId && State.trips.some(t => t.importedShareId === parsed.shareId)) {
-    shareFeedback('이미 가져온 여행 사본입니다. 내 여행에서 확인해 주세요.'); return false;
+  function downloadTravelFile(content, name, type = 'application/json') {
+    const blob = new Blob([content], {type});
+    const href = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 30000);
   }
-  const incoming = parsed.trip;
-  // 순간 기록까지 같은 기록 모델로 센다.
-  const incomingRecords = SulsulTravel.TravelRecords.summary(incoming);
-  if (!confirm(`공유 당시의 여행 사본을 내 기기에 추가할까요?\n\n${incoming.title}\n${incoming.days.length}일 · 기록 ${incomingRecords.count}편 · 사진 ${incomingRecords.photoCount}장 · 지출 ${(incoming.expenses || []).length}건\n\n앱 업데이트는 링크 안의 일정을 바꾸지 않습니다. 기존 여행은 유지됩니다. 이후 동료의 수정은 자동 반영되지 않습니다.`)) return false;
-  incoming.id = `trip_imp_${crypto.randomUUID()}`;
-  incoming.title += ' (공유받음)';
-  if (parsed.shareId) incoming.importedShareId = parsed.shareId;
-  incoming.revision = 0;
-  try { await TripRepository.saveAll(current => [incoming,...current],{bumpTripId:incoming.id}); }
-  catch (_) { shareFeedback('저장하지 못했습니다. 기존 여행과 원본 링크는 유지됩니다. 공간 확보 후 다시 가져와 주세요.'); return false; }
-  State.activeTripId = incoming.id;
-  if (fromUrl) replaceAppUrl(location.pathname+location.search);
-  SulsulTravel.HubView.updateFilterDropdowns(); switchView('workspace');
-  closeModal('modal-share-room',true);
-  showToast('여행 사본을 이 기기에 저장했습니다.'); return true;
-}
-async function importTravelSnapshotHash() {
-  if (!location.hash.startsWith('#share=')) return;
-  try {
-    const packed = location.hash.slice(7);
-    if (packed.length > 250000) throw new Error('링크가 너무 큽니다. 여행 파일로 전달받아 주세요.');
-    let json = LZString.decompressFromEncodedURIComponent(packed);
-    if (!json) { try { json = decodeURIComponent(escape(atob(decodeURIComponent(packed)))); } catch (_) {} }
-    if (!json) throw new Error('링크가 잘렸거나 손상되었습니다. 여행 파일을 요청해 주세요.');
-    return await acceptTravelSnapshot(SulsulTravel.TripTransfer.parse(json),{fromUrl:true});
-  } catch (error) { shareFeedback(error.message || '공유 링크를 읽지 못했습니다. 원본 링크를 다시 확인해 주세요.'); return false; }
-}
-async function importTravelSnapshotFile(event) {
-  const file = event.target.files?.[0]; if (!file) return;
-  try {
-    if (file.size > SulsulTravel.TripTransfer.MAX_BYTES) throw new Error('20MB 이하의 여행 파일을 선택해 주세요.');
-    await acceptTravelSnapshot(SulsulTravel.TripTransfer.parse(await file.text()));
-  } catch (error) { shareFeedback(error.message || '여행 파일을 확인해 주세요.'); }
-  finally { event.target.value = ''; }
-}
+  function shareFeedback(message) {
+    const el = $('share-feedback');
+    if (el) el.textContent = message;
+    showToast(message, 5000);
+  }
+  function showTravelFileAlternative(message) {
+    openModal('modal-share-room');
+    shareFeedback(message);
+  }
+
+  function open() {
+    const trip = getActiveTrip();
+    if (!trip) return;
+    $('share-include-journals').checked = false;
+    $('share-include-finances').checked = false;
+    $('share-feedback').textContent = '';
+    mountTravelCollaboration();
+    openModal('modal-share-room');
+  }
+
+  function buildTripShareUrl(tripId, options = {}) {
+    const trip = State.trips.find(t => t.id === tripId);
+    if (!trip) return null;
+    const payload = T.TripTransfer.create(trip, options, APP_VER);
+    const packed = LZString.compressToEncodedURIComponent(JSON.stringify(payload));
+    return `${location.origin}${location.pathname}#share=${packed}`;
+  }
+  async function sendTripSnapshotFile() {
+    const trip = getActiveTrip();
+    if (!trip) return;
+    try {
+      const content = JSON.stringify(T.TripTransfer.create(trip, tripShareOptions(), APP_VER),null,2);
+      if (new TextEncoder().encode(content).length > T.TripTransfer.MAX_BYTES) throw new Error('파일이 20MB를 넘습니다. 사진 포함을 해제하거나 전체 백업을 사용해 주세요.');
+      const filename = `sulsul-trip-${new Date().toISOString().slice(0,10)}.json`;
+      const file = new File([content],filename,{type:'application/json'});
+      if (navigator.canShare?.({files:[file]})) {
+        try { await navigator.share({files:[file],title:trip.title}); shareFeedback('공유 창으로 여행 사본을 전달했습니다.'); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+      downloadTravelFile(content,filename);
+      shareFeedback('여행 파일을 내려받았습니다. 동행자는 앱의 여행 파일 가져오기로 열 수 있습니다.');
+    } catch (error) { shareFeedback(error.message); }
+  }
+  async function copyTravelSnapshotLink() {
+    const trip = getActiveTrip(); if (!trip) return;
+    if (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) {
+      showTravelFileAlternative('이 주소는 내 컴퓨터에서만 열립니다. 여행 파일을 보내거나 배포된 앱에서 링크를 만들어 주세요.'); return;
+    }
+    let url;
+    try {
+      url = buildTripShareUrl(trip.id,tripShareOptions());
+      if (url.length > T.TripTransfer.MAX_LINK_LENGTH) {
+        showTravelFileAlternative(`링크가 ${url.length.toLocaleString()}자로 길어 복사하지 않았습니다. 여행 파일 보내기를 사용해 주세요.`); return;
+      }
+    } catch (error) { shareFeedback('링크를 만들지 못했습니다. 여행 파일 보내기를 사용해 주세요.'); return; }
+    if (!navigator.clipboard?.writeText) { prompt('여행 사본 링크를 복사하세요.',url); return; }
+    try {
+      await navigator.clipboard.writeText(url);
+      shareFeedback('여행 사본 링크를 복사했습니다. 이후 수정은 서로 자동 반영되지 않습니다.');
+    } catch (error) {
+      // 창이 포커스를 잃었거나 권한이 막히면 쓰기가 거절된다. 링크는 이미 만들었으므로 직접 복사할 수 있게 보여 준다.
+      prompt('자동 복사가 막혔습니다. 여행 사본 링크를 직접 복사하세요.',url);
+      shareFeedback('자동 복사가 막혀 링크를 직접 복사할 수 있게 띄웠습니다. 이후 수정은 서로 자동 반영되지 않습니다.');
+    }
+  }
+
+  // 이미 가져온 사본이면 주소의 링크를 지우고 그 여행을 연다. 그대로 두면 새로 고칠 때마다 같은 안내만 반복된다.
+  function openAlreadyImported(existing, fromUrl) {
+    if (fromUrl) replaceAppUrl(location.pathname+location.search);
+    State.activeTripId = existing.id;
+    switchView('workspace');
+    shareFeedback(`이미 가져온 여행 사본입니다. [${existing.title}]을 열었습니다.`);
+    return false;
+  }
+  async function acceptTravelSnapshot(payload, {fromUrl = false} = {}) {
+    const transfer = T.TripTransfer;
+    const parsed = transfer.parse(JSON.stringify(payload));
+    const existing = parsed.shareId && State.trips.find(t => t.importedShareId === parsed.shareId);
+    if (existing) return openAlreadyImported(existing, fromUrl);
+    const incoming = parsed.trip;
+    // 순간 기록까지 같은 기록 모델로 센다.
+    const incomingRecords = T.TravelRecords.summary(incoming);
+    if (!confirm(`공유 당시의 여행 사본을 내 기기에 추가할까요?\n\n${incoming.title}\n${incoming.days.length}일 · 기록 ${incomingRecords.count}편 · 사진 ${incomingRecords.photoCount}장 · 지출 ${(incoming.expenses || []).length}건\n\n앱 업데이트는 링크 안의 일정을 바꾸지 않습니다. 기존 여행은 유지됩니다. 이후 동료의 수정은 자동 반영되지 않습니다.`)) return false;
+    incoming.id = `trip_imp_${crypto.randomUUID()}`;
+    incoming.title += ' (공유받음)';
+    if (parsed.shareId) incoming.importedShareId = parsed.shareId;
+    incoming.revision = 0;
+    try { await TripRepository.saveAll(current => [incoming,...current],{bumpTripId:incoming.id}); }
+    catch (_) { shareFeedback('저장하지 못했습니다. 기존 여행과 원본 링크는 유지됩니다. 공간 확보 후 다시 가져와 주세요.'); return false; }
+    State.activeTripId = incoming.id;
+    if (fromUrl) replaceAppUrl(location.pathname+location.search);
+    T.HubView.updateFilterDropdowns(); switchView('workspace');
+    closeModal('modal-share-room',true);
+    showToast('여행 사본을 이 기기에 저장했습니다.'); return true;
+  }
+  // 앱을 열 때 부른다. 주소에 받은 링크가 없으면 조용히 끝낸다.
+  async function importTravelSnapshotHash() {
+    if (!location.hash.startsWith('#share=')) return;
+    try {
+      const packed = location.hash.slice(7);
+      if (packed.length > 250000) throw new Error('링크가 너무 큽니다. 여행 파일로 전달받아 주세요.');
+      let json = LZString.decompressFromEncodedURIComponent(packed);
+      if (!json) { try { json = decodeURIComponent(escape(atob(decodeURIComponent(packed)))); } catch (_) {} }
+      if (!json) throw new Error('링크가 잘렸거나 손상되었습니다. 여행 파일을 요청해 주세요.');
+      return await acceptTravelSnapshot(T.TripTransfer.parse(json),{fromUrl:true});
+    } catch (error) { shareFeedback(error.message || '공유 링크를 읽지 못했습니다. 원본 링크를 다시 확인해 주세요.'); return false; }
+  }
+  // '받은 링크 다시 가져오기' 버튼. 앱을 열 때와 달리 링크가 없으면 이유를 알린다.
+  async function reimportLink() {
+    if (!location.hash.startsWith('#share=')) {
+      shareFeedback('주소에 받은 여행 사본 링크가 없습니다. 동행자가 보낸 링크를 다시 열거나 여행 파일 가져오기를 사용해 주세요.');
+      return false;
+    }
+    return importTravelSnapshotHash();
+  }
+  async function importTravelSnapshotFile(event) {
+    const file = event.target.files?.[0]; if (!file) return;
+    try {
+      if (file.size > T.TripTransfer.MAX_BYTES) throw new Error('20MB 이하의 여행 파일을 선택해 주세요.');
+      await acceptTravelSnapshot(T.TripTransfer.parse(await file.text()));
+    } catch (error) { shareFeedback(error.message || '여행 파일을 확인해 주세요.'); }
+    finally { event.target.value = ''; }
+  }
+
+  async function saveToDevice() {
+    const trip = getActiveTrip();
+    if (!trip) return;
+    if (!await commitTrip(trip.id, () => {})) return;
+    alert(`[💾 이 기기에 저장 완료]\n[${trip.title}]의 최신 일정과 기록을 현재 브라우저 저장소에 보관했습니다. 다른 기기와 실시간으로 합쳐지지는 않으므로 공유 링크 또는 JSON 백업을 함께 사용하세요.`);
+    renderActiveTripWorkspace();
+  }
+
+  // ?room= 주소는 예전 실시간 방 기능의 흔적이다. 룸코드만으로는 다른 기기의 여행을 가져올 수 없으므로 안내하고 주소를 정리한다.
+  function checkRoomParam() {
+    const roomParam = new URLSearchParams(location.search).get('room');
+    if (!roomParam) return;
+    const code = roomParam.trim().toUpperCase();
+    replaceAppUrl(location.pathname + location.hash);
+    showToast(`룸코드 ${code}만으로는 다른 기기의 여행을 불러올 수 없습니다. 여행 사본 링크를 요청해 주세요.`, 5000);
+  }
+
+  T.TripShare = Object.freeze({ open, options: tripShareOptions, buildUrl: buildTripShareUrl, sendFile: sendTripSnapshotFile, copyLink: copyTravelSnapshotLink,
+    accept: acceptTravelSnapshot, importHash: importTravelSnapshotHash, reimportLink, importFile: importTravelSnapshotFile, saveToDevice, checkRoomParam,
+    download: downloadTravelFile });
+  T.UiActions.define('share', {
+    open: () => open(),
+    copyLink: () => copyTravelSnapshotLink(),
+    sendFile: () => sendTripSnapshotFile(),
+    reimport: () => reimportLink(),
+    importFile: (element, event) => importTravelSnapshotFile(event),
+    saveToDevice: () => saveToDevice()
+  });
+  // 다른 화면 파일과 검사가 부르는 예전 이름
+  Object.assign(root, { tripShareOptions, downloadTravelFile, buildTripShareUrl, sendTripSnapshotFile, copyTravelSnapshotLink,
+    acceptTravelSnapshot, importTravelSnapshotHash, importTravelSnapshotFile });
+})(typeof window !== 'undefined' ? window : globalThis);

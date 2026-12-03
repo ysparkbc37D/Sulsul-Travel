@@ -57,7 +57,7 @@
 | `js/presentation/receipt-scan.js` | 영수증 사진 판독(v2.3.5, `SulsulTravel.ReceiptScan`): 입력 열기(`trigger`), 사진을 입력창에 붙이고 판독 초안 작업 시작(`handleFile`), 초안 생성(`readDraft`, `callGeminiApiWithFallback`에 `options.image`), 승인한 판독값을 입력창에 채우기(`applyDraft`, 세션·내용·수정 번호가 바뀌었으면 `conflict`). 동작은 `expenses-tab.js`의 `expenses.receipt*`가 잇는다 |
 | `js/presentation/ai-draft-ui.js` | AI 초안 검토 창과 작업 시작(v2.3.6, `SulsulTravel.AiDraft`): 검토 창 그리기(`renderReview`), 작업 시작(`start`), 승인·버리기·취소, 닫힐 때 검토 중 초안 버리기(`dropClosedReview`, 셸 `closeModal`이 부름), 일정 초안(`generateItinerary`)·여행기 다듬기(`generateJournal`). 셸에는 `startAiDraftJob`·`approveActiveAiDraft` 같은 한 줄 입구가 남는다. 생성·검증·적용 엔진은 v2.3.7부터 `js/application/ai-engine.js`에 있다 |
 | `js/presentation/trip-actions.js` | 삭제 확인 창과 여행 삭제·복제, 일정·지출 삭제 요청(v2.3.8, `SulsulTravel.TripActions`): `confirmDelete`(동작이 `false`면 창을 남기고, 누르는 동안 한 번만 실행), `deleteTrip`·`duplicateTrip`(사본은 원본의 일정·지출 ID를 그대로 쓴다. 바꾸면 사본의 일정 변경 기록이 제 일정을 찾지 못한다)·`deleteSpot`·`deleteExpense`. 확인 버튼은 `#confirm-delete-btn`의 `onclick` 속성에 붙는다(검사가 직접 부른다). 셸에는 `showConfirmDelete`·`requestDeleteTrip` 같은 한 줄 입구가 남는다 |
-| `js/presentation/trip-transfer-ui.js` | 사본 링크·파일 공유와 가져오기 |
+| `js/presentation/trip-transfer-ui.js` | 여행 사본 공유 창(v2.3.9, `SulsulTravel.TripShare`): 창 열기, 사본 링크 복사(클립보드가 거절하면 직접 복사할 창), 파일 보내기·가져오기, 앱을 열 때 받은 링크 가져오기(`importHash`, 링크가 없으면 조용히 끝남)와 '받은 링크 다시 가져오기'(`reimportLink`, 링크가 없으면 이유를 알림), 이미 가져온 링크는 주소를 지우고 그 여행을 연다, '이 기기에 저장', `?room=` 안내. 동작은 `share.*`이고 `ui-actions.js` 뒤에 불러온다. `downloadTravelFile`·`acceptTravelSnapshot` 같은 예전 전역 이름도 내보낸다 |
 | `js/destinations/` | 국가/도시 목적지 지식 팩과 레지스트리 |
 | `js/destinations/emergency-contacts.js` | 출처·확인일이 있는 국가별 긴급 번호와 오늘 도시 기준 국가 판별. 확인하지 못한 국가는 추정하지 않음 |
 | `js/presentation/ui-actions.js` | 화면 동작 위임(v2.0.9). `data-on-click`·`data-on-change`·`data-on-input`의 동작 이름을 문서 한 곳에서 받아 `UiActions.define`으로 등록된 처리기로 넘긴다. 등록되지 않은 이름은 오류 |
@@ -159,6 +159,7 @@ node .\tests\receipt-scan.browser.cjs
 node .\tests\ai-draft-review.browser.cjs
 node .\tests\ai-engine.browser.cjs
 node .\tests\trip-actions.browser.cjs
+node .\tests\trip-share.browser.cjs
 .\tools-verify.ps1
 ```
 

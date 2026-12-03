@@ -50,6 +50,7 @@
         typeof window.SulsulTravel?.AiEngine?.callGemini === 'function' &&
         typeof window.SulsulTravel?.AiDraft?.start === 'function' &&
         typeof window.SulsulTravel?.TripActions?.confirmDelete === 'function' &&
+        typeof window.SulsulTravel?.TripShare?.open === 'function' &&
         typeof window.SulsulTravel?.SpotCards?.spotHtml === 'function' &&
         typeof window.SulsulTravel?.ActivityJournal?.open === 'function' &&
         typeof window.SulsulTravel?.MomentJournal?.open === 'function';
@@ -171,17 +172,17 @@
   </script>
 
   <!-- PWA Meta & Icons -->
-  <link rel="manifest" href="manifest.webmanifest?v=2.3.8">
+  <link rel="manifest" href="manifest.webmanifest?v=2.3.9">
   <meta name="theme-color" content="#F7F5F0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="술술트래블">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.3.8">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.3.8">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.3.9">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.3.9">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.3.8">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.3.8">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.3.9">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.3.9">
 
   <!-- Google Fonts: Great Vibes, Dancing Script (Cursive Calligraphy), Cormorant Garamond, Noto Serif KR, Playfair Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,7 +190,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Cormorant+Garamond:wght@600;700;800&family=Noto+Serif+KR:wght@500;600;700;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 
   <!-- Local Utilities Bundle (CDN fallback & tailwind utilities) -->
-  <link rel="stylesheet" href="css/utilities.css?v=2.3.8" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
+  <link rel="stylesheet" href="css/utilities.css?v=2.3.9" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g">
 
   <!-- Leaflet Map CSS & JS -->
@@ -1531,90 +1532,90 @@
     }
   </style>
 
-  <link rel="stylesheet" href="css/companion.css?v=2.3.8" integrity="sha384-Syant7HB0IYUZUU2saRSYUDkM71WKVuK2JtHM+kAluFdw3VvWv9gSglgJh4utHv/">
-  <link rel="stylesheet" href="css/companion-refresh.css?v=2.3.8" integrity="sha384-2KIp4VI8qsP6dGnz0cm/vehjLjr6GxpZ9yWTbbIXBPWi25XHg6XUOtNbp7W8KMd3">
-  <link rel="stylesheet" href="css/live-itinerary.css?v=2.3.8" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
-  <link rel="stylesheet" href="css/expense-mobile.css?v=2.3.8" integrity="sha384-QZFtKrU/YvkTaEKv0oJ2ZQi1Zry8RgEFaHzTckwuPFsMDDmadYBH7UuYgTVS7281">
-  <link rel="stylesheet" href="css/moment-journal.css?v=2.3.8" integrity="sha384-g1EihgfyPDJ5o5eWSsQgT1WDTRKDtUfzVatlx6T/t+DhApDBY8dznSrwmelasv91">
-  <script src="js/domain/trip-adapter.js?v=2.3.8" integrity="sha384-JHU/NkAlxwR9G9/49TaFK4sTvg9xKGsSVd3re8rLivtiXcSNdnQA9gRIfvVWUtG7"></script>
-  <script src="js/domain/ai-draft-validation.js?v=2.3.8" integrity="sha384-OTRAiX7YaOiiNrpMWDjkOyH0bTbbL3KrGwGp1RmIkgvd15pErNTTKVTJkoesmpfi"></script>
-  <script src="js/domain/live-itinerary.js?v=2.3.8" integrity="sha384-cwMH5i2F5Mve7Z9cKeWrP7uLU5plcu6c7xvTf4Lyz3Xkb6GlNCI14lnEWzw46cVg"></script>
-  <script src="js/presentation/live-itinerary-ui.js?v=2.3.8" integrity="sha384-o0/FMQJBgpZ6IjgCVORm7T9wuyP+FMXZBQWNpODWeV7EibRoxJXXvfpLYyRnZwJV"></script>
-  <script src="js/presentation/live-itinerary-bridge.js?v=2.3.8" integrity="sha384-lRoX8rvtVNC3rl6v9tCVjTLCSBjLmTH3EhNiq6OPizV+6GvspGEUIpH00HoPTgEn"></script>
-  <script src="js/domain/schedule-change.js?v=2.3.8" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
-  <script src="js/presentation/schedule-change-ui.js?v=2.3.8" integrity="sha384-/o64DP3fREiF6GLq76fUVLc7a0yqHmcXa7vYfKDJfvwz2C78WHFUeufRrmntmWOh"></script>
-  <script src="js/domain/spot-realignment.js?v=2.3.8" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
-  <script src="js/presentation/spot-realignment-ui.js?v=2.3.8" integrity="sha384-jWT6wnf+JNMMUy5EKNWgFFo+BobfaszTJWKTnUFRJg47I5bVjiHhBZcNT2HtR2qF"></script>
-  <script src="js/domain/travel-records.js?v=2.3.8" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
-  <script src="js/domain/travel-story.js?v=2.3.8" integrity="sha384-vjuGNDpytM6vG8SuZbKLW7qTTV1L33j48P1KSwNQnvca7uxo5EYkBM2X0IOdn/Qa"></script>
-  <script src="js/infrastructure/storage/photo-compression.js?v=2.3.8" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
-  <link rel="stylesheet" href="css/photo-optimization.css?v=2.3.8" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
-  <script src="js/domain/photo-optimization.js?v=2.3.8" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
-  <script src="js/infrastructure/storage/photo-cleanup.js?v=2.3.8" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
-  <script src="js/presentation/photo-optimization-ui.js?v=2.3.8" integrity="sha384-3hbyGaTEmmcJedqdlzMJs8SeGnYCFuuItyMz6MU2GqsZPt0F3lqhR6C3xfEjtztX"></script>
-  <script src="js/infrastructure/storage/media-repository.js?v=2.3.8" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
-  <script src="js/infrastructure/storage/record-media-store.js?v=2.3.8" integrity="sha384-vNu5tI/i1vWsxi2/3aQYW+9zYfivBNB2ewaUTRlwhnGwRbv9dpR4bu/sqzv1D2jm"></script>
-  <script src="js/infrastructure/storage/expense-photo-repository.js?v=2.3.8" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
-  <script src="js/presentation/companion-ui.js?v=2.3.8" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
-  <script src="js/domain/trip-transfer.js?v=2.3.8" integrity="sha384-VD9q1co1+bJzdS4i19rvfkQN/4KvzfnNdHUjbbucghcxzjmPim+kWF93qv5DaXSu"></script>
-  <script src="js/domain/travel-backup.js?v=2.3.8" integrity="sha384-4zE43uWlz5y3eP7g98tEL3HqAsw08/XvINQ+RhLLt4wz+cnySMWiy3Eu1m7BaBbK"></script>
-  <script src="js/presentation/travel-backup-ui.js?v=2.3.8" integrity="sha384-MTytnNuaclpRpJbyvgJzeS9gtrOk8VQUnFSGicvlLrQCd/DcDNdyx4OCf5CjPFwl"></script>
-  <script src="js/presentation/storage-health-ui.js?v=2.3.8" integrity="sha384-yhLee1WlZBu7vZL8qquRuBbYdW2RIBPIkjKQqjgT5iNw7FRWOlw7POGkpMar7IkT"></script>
-  <script src="js/presentation/trip-transfer-ui.js?v=2.3.8" integrity="sha384-eqPYhJD7v4KX0Ya6tmFTiMnZZaifZSy9rw+iOVpL40NbDHovbAiFLCkBXIdKFr+l"></script>
-  <script src="js/presentation/mobile-navigation.js?v=2.3.8" integrity="sha384-kBt19zWZRJi5YikjblCgSn1Lvo3lYWKGTAr1wUWly83cD5FTjDSjryhWLx0D2Jl0"></script>
-  <script src="js/presentation/travel-story-ui.js?v=2.3.8" integrity="sha384-s9HZ4A1/X3tCfe4rBfB6nzEwAC7i2U1YVfradgxnQPX5X4tnFszIOPeMsLPfXnfq"></script>
-  <script src="js/config/collaboration-config.js?v=2.3.8" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
-  <script src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.3.8" integrity="sha384-+SDvVJ0CNqCMvFlOBOA+nfA1k6/sN6GlaKDhTQo4SgX8x3EwPXyJlvMfJj0D6Bt/"></script>
-  <script src="js/presentation/collaboration-ui.js?v=2.3.8" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
-  <script src="js/presentation/collaboration-review.js?v=2.3.8" integrity="sha384-cbND/rT26DaIY2hR++LBuByF9L/ACu5TDl0b85EN2zsk/sTapWGm2BPQqZgN6GzI"></script>
-  <script src="js/presentation/ui-actions.js?v=2.3.8" integrity="sha384-86E6+vWuYSS4ldFWIpwfcJMnPW2jUnvL9CJGWeJHDKHEXnQsNWTDB0skpvkRBm9K"></script>
-  <script src="js/presentation/shell-actions.js?v=2.3.8" integrity="sha384-wzlUrioKdC4ETwvPkI0303eRcUDtVNGW969W6mkvEBILLOPUt/PcRMPQ5gusqO/Q"></script>
-  <script src="js/presentation/activity-journal.js?v=2.3.8" integrity="sha384-pIE75Wl48pBQSm3Gf0aOpQfn0U8yfJK4yn3Nox4xVwTbGod18Ni/h2yb5GpEZ8Sd"></script>
-  <script src="js/presentation/moment-journal.js?v=2.3.8" integrity="sha384-FzrVRpAbQRCP/9/gQMMsXJFh+hZKZz1q9ZUwYKuawvGf0svu/KfQqyKFilZi+p8V"></script>
-  <script src="js/presentation/exchange-ui.js?v=2.3.8" integrity="sha384-21MA/m/6rg1LsIZFsoAuqvhmWN3Y8seM2ZdIZHKOGEZ70CAjaeulE8mmIbSKmb1h"></script>
-  <script src="js/presentation/plan-blocks.js?v=2.3.8" integrity="sha384-Oq2DXQTttjbb88xCeka+u6853K01qyJTrfIsIzuVGjJfyGzeeNaZWI/9IGge8nPc"></script>
-  <script src="js/presentation/plan-timeline.js?v=2.3.8" integrity="sha384-XccR9D5M8JUlh6XBhwvZKMhbTmNhj84+Ni21lw1rnzHWo5KkXzNYl7pynmxJtFVL"></script>
-  <script src="js/presentation/plan-map.js?v=2.3.8" integrity="sha384-moJ8fpaMtEe644aLUgtZGuvdUoG/ax/MK9VlZPw4TCtT/XomX3xjobLrKtRnm94d"></script>
-  <script src="js/presentation/route-map.js?v=2.3.8" integrity="sha384-j87WAiWOdi7HTCFWm0XWLG7jV7KT9R2JLOGoKKmEiPJh3CsZCYfDmI7hO896ksUY"></script>
-  <script src="js/presentation/lifetime-analytics.js?v=2.3.8" integrity="sha384-XnY1tdVYapJQw3lLhKkqDcKF3h6GAOG2reiPfz/1+IdqoKJb2YelleP4hY6p2SRK"></script>
-  <script src="js/presentation/hub-view.js?v=2.3.8" integrity="sha384-+vq3AZRVg4mRX44XKyWFn7MLDnNuZskoqGum7d4JdbvMdKJy3iarV81VN/dBUJgG"></script>
-  <script src="js/presentation/settings-ui.js?v=2.3.8" integrity="sha384-Q1Tkh0RkRZX57u6cdXCgU+s82Iku1KO9OD/BjN9s6Dg8OW3etymmGXXVsWbfbjcN"></script>
-  <script src="js/presentation/schedule-tuning-ui.js?v=2.3.8" integrity="sha384-RQiZEvwVmmk983usfJeM+nrNKzb8NosA7guahyBWOElWsg2NRWdd9vQsFrZlcKSJ"></script>
-  <script src="js/presentation/create-trip-ui.js?v=2.3.8" integrity="sha384-grGJopZB8QQaFNnR6pAIz8XfX5ryM2Wen2ZxGPvec7HgQwK4Ku5BW0nlZSe7YwIg"></script>
-  <script src="js/presentation/draft-studio-ui.js?v=2.3.8" integrity="sha384-FRYBodJrfRiQlWBAZS/twaoxaCxHUmjB77DVXvslmfQf8l9o3xu/cHPHO/dViDKZ"></script>
-  <script src="js/presentation/field-tools-ui.js?v=2.3.8" integrity="sha384-6hFyHsBDRisof8rW64wE6swEOs7uQBy7LwoUxkRviul9ps8dep80GVevprrZU/Mk"></script>
-  <script src="js/presentation/report-ui.js?v=2.3.8" integrity="sha384-mD+kK7LKx11U6I1RYb7/B+xCpsiyrqNEqaafGk7safVnyAdUKNDlDMLyzPJuQcAd"></script>
-  <script src="js/presentation/gist-sync-ui.js?v=2.3.8" integrity="sha384-TDkgCdrgsX6/2IizVyZOwC2kik/RKZyvJ/b6AUQXqfp05PsacI9ZznWjMrjUu+e4"></script>
-  <script src="js/presentation/ai-chat-ui.js?v=2.3.8" integrity="sha384-HE7Em3W+NDhx7gEsmrHSMnshy0Nhetk9gf1bBhlE52F5x+GgbL8JvU3YfeI3tQcz"></script>
-  <script src="js/presentation/quick-capsule-ui.js?v=2.3.8" integrity="sha384-tmRnt+93l8nVd11667pJDnLiBCdUpIVou8YgybyL1bYaJxnNifZI/xc0ry3b7Sbl"></script>
-  <script src="js/presentation/spot-cards.js?v=2.3.8" integrity="sha384-d+v8O/mjIy6dMqnLs4iVjScki1PBL83qYkrxeK3m+Ani5/ePgVBBbBHCi//uJbcj"></script>
-  <script src="js/presentation/today-view.js?v=2.3.8" integrity="sha384-VHCvHvOP+Lzuap4BI3yo4rmp1ngJCI64ubiHmSYgrcJpN04pYcWIa/0mv2N/kLMN"></script>
-  <script src="js/presentation/companion-modals-ui.js?v=2.3.8" integrity="sha384-DISNgsVLYyojGiQnXgHqUD8r6wTfQqYZMeq+GO7lfeIdYgYtfM3JLLvyrdF7zg6s"></script>
-  <script src="js/presentation/plan-guides.js?v=2.3.8" integrity="sha384-Eg0ooJHXflNMCbbk5sEJIg4VX2WigAkFB9GzPI7iT7q57s8L2TdNMYQxc9BWHb87"></script>
-  <script src="js/presentation/budget-ui.js?v=2.3.8" integrity="sha384-p+A7x64rZuPWhGaUzTMoNYo60aTQzp7UXhZzMfXABMyWqrG32b4LDPZ/SGwoEKjs"></script>
-  <script src="js/presentation/budget-pacing.js?v=2.3.8" integrity="sha384-fVS1gg9n3/v3MUf0Eu7EJEjXSo3OPtIkQVP4kjUrgo9CYY8Y6hMkqbHY213KInXr"></script>
-  <script src="js/presentation/expense-analytics.js?v=2.3.8" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
-  <script src="js/presentation/expenses-tab.js?v=2.3.8" integrity="sha384-yxeYyRwctcKW6zSRndur/rS8PdtQ1G9MuBBSIA23Ae9321Ap79TDEyA5deJFZUUI"></script>
-  <script src="js/presentation/journal-tab.js?v=2.3.8" integrity="sha384-wYGgHcCXYQ1gu1GC7aPEmaWfY9p2LtdIbY3seMd8Kyc0UncOzlN+RJSNguvZsEId"></script>
-  <script src="js/presentation/checklist-tab.js?v=2.3.8" integrity="sha384-ENgqtNcHd59KKTorCEZx/H/zUSfXi47RIM1X1F1E6tNPe5U4DKXginat44x1SDbL"></script>
-  <script src="js/presentation/expense-editor.js?v=2.3.8" integrity="sha384-PosLZVGcia3FlNTeQCWVw+mtgPsGaCJjpHKtrdFVXpaw5LYD+iQ/M5FYwMYy/HVY"></script>
-  <script src="js/presentation/receipt-scan.js?v=2.3.8" integrity="sha384-g2smr7J2vMmYh+ErD/cztTJsgwa/Eg3X48RpJcbcGZaXrAxwVtaogatnerIT5Cjc"></script>
-  <script src="js/application/ai-engine.js?v=2.3.8" integrity="sha384-OHIieWY9Vra+kfZErfUPB3nqJafYK0b0NRZFPFdTk8krexYHePkmShfc2vaykwJ2"></script>
-  <script src="js/presentation/ai-draft-ui.js?v=2.3.8" integrity="sha384-UhJa4TYOMF66rS9UhezsAJskHLDik72UB87UJtrb3hvA92xLUykyWywTJLacQe41"></script>
-  <script src="js/presentation/trip-actions.js?v=2.3.8" integrity="sha384-0ujmv4udD/dFBe5inb7Dg9S7+Nani54nJRG6VRlk0REvznikal1tmt9As4XCIQCO"></script>
+  <link rel="stylesheet" href="css/companion.css?v=2.3.9" integrity="sha384-Syant7HB0IYUZUU2saRSYUDkM71WKVuK2JtHM+kAluFdw3VvWv9gSglgJh4utHv/">
+  <link rel="stylesheet" href="css/companion-refresh.css?v=2.3.9" integrity="sha384-2KIp4VI8qsP6dGnz0cm/vehjLjr6GxpZ9yWTbbIXBPWi25XHg6XUOtNbp7W8KMd3">
+  <link rel="stylesheet" href="css/live-itinerary.css?v=2.3.9" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
+  <link rel="stylesheet" href="css/expense-mobile.css?v=2.3.9" integrity="sha384-QZFtKrU/YvkTaEKv0oJ2ZQi1Zry8RgEFaHzTckwuPFsMDDmadYBH7UuYgTVS7281">
+  <link rel="stylesheet" href="css/moment-journal.css?v=2.3.9" integrity="sha384-g1EihgfyPDJ5o5eWSsQgT1WDTRKDtUfzVatlx6T/t+DhApDBY8dznSrwmelasv91">
+  <script src="js/domain/trip-adapter.js?v=2.3.9" integrity="sha384-JHU/NkAlxwR9G9/49TaFK4sTvg9xKGsSVd3re8rLivtiXcSNdnQA9gRIfvVWUtG7"></script>
+  <script src="js/domain/ai-draft-validation.js?v=2.3.9" integrity="sha384-OTRAiX7YaOiiNrpMWDjkOyH0bTbbL3KrGwGp1RmIkgvd15pErNTTKVTJkoesmpfi"></script>
+  <script src="js/domain/live-itinerary.js?v=2.3.9" integrity="sha384-cwMH5i2F5Mve7Z9cKeWrP7uLU5plcu6c7xvTf4Lyz3Xkb6GlNCI14lnEWzw46cVg"></script>
+  <script src="js/presentation/live-itinerary-ui.js?v=2.3.9" integrity="sha384-o0/FMQJBgpZ6IjgCVORm7T9wuyP+FMXZBQWNpODWeV7EibRoxJXXvfpLYyRnZwJV"></script>
+  <script src="js/presentation/live-itinerary-bridge.js?v=2.3.9" integrity="sha384-lRoX8rvtVNC3rl6v9tCVjTLCSBjLmTH3EhNiq6OPizV+6GvspGEUIpH00HoPTgEn"></script>
+  <script src="js/domain/schedule-change.js?v=2.3.9" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
+  <script src="js/presentation/schedule-change-ui.js?v=2.3.9" integrity="sha384-/o64DP3fREiF6GLq76fUVLc7a0yqHmcXa7vYfKDJfvwz2C78WHFUeufRrmntmWOh"></script>
+  <script src="js/domain/spot-realignment.js?v=2.3.9" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
+  <script src="js/presentation/spot-realignment-ui.js?v=2.3.9" integrity="sha384-jWT6wnf+JNMMUy5EKNWgFFo+BobfaszTJWKTnUFRJg47I5bVjiHhBZcNT2HtR2qF"></script>
+  <script src="js/domain/travel-records.js?v=2.3.9" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
+  <script src="js/domain/travel-story.js?v=2.3.9" integrity="sha384-vjuGNDpytM6vG8SuZbKLW7qTTV1L33j48P1KSwNQnvca7uxo5EYkBM2X0IOdn/Qa"></script>
+  <script src="js/infrastructure/storage/photo-compression.js?v=2.3.9" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
+  <link rel="stylesheet" href="css/photo-optimization.css?v=2.3.9" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
+  <script src="js/domain/photo-optimization.js?v=2.3.9" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
+  <script src="js/infrastructure/storage/photo-cleanup.js?v=2.3.9" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
+  <script src="js/presentation/photo-optimization-ui.js?v=2.3.9" integrity="sha384-3hbyGaTEmmcJedqdlzMJs8SeGnYCFuuItyMz6MU2GqsZPt0F3lqhR6C3xfEjtztX"></script>
+  <script src="js/infrastructure/storage/media-repository.js?v=2.3.9" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
+  <script src="js/infrastructure/storage/record-media-store.js?v=2.3.9" integrity="sha384-vNu5tI/i1vWsxi2/3aQYW+9zYfivBNB2ewaUTRlwhnGwRbv9dpR4bu/sqzv1D2jm"></script>
+  <script src="js/infrastructure/storage/expense-photo-repository.js?v=2.3.9" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
+  <script src="js/presentation/companion-ui.js?v=2.3.9" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
+  <script src="js/domain/trip-transfer.js?v=2.3.9" integrity="sha384-VD9q1co1+bJzdS4i19rvfkQN/4KvzfnNdHUjbbucghcxzjmPim+kWF93qv5DaXSu"></script>
+  <script src="js/domain/travel-backup.js?v=2.3.9" integrity="sha384-4zE43uWlz5y3eP7g98tEL3HqAsw08/XvINQ+RhLLt4wz+cnySMWiy3Eu1m7BaBbK"></script>
+  <script src="js/presentation/travel-backup-ui.js?v=2.3.9" integrity="sha384-MTytnNuaclpRpJbyvgJzeS9gtrOk8VQUnFSGicvlLrQCd/DcDNdyx4OCf5CjPFwl"></script>
+  <script src="js/presentation/storage-health-ui.js?v=2.3.9" integrity="sha384-yhLee1WlZBu7vZL8qquRuBbYdW2RIBPIkjKQqjgT5iNw7FRWOlw7POGkpMar7IkT"></script>
+  <script src="js/presentation/mobile-navigation.js?v=2.3.9" integrity="sha384-kBt19zWZRJi5YikjblCgSn1Lvo3lYWKGTAr1wUWly83cD5FTjDSjryhWLx0D2Jl0"></script>
+  <script src="js/presentation/travel-story-ui.js?v=2.3.9" integrity="sha384-s9HZ4A1/X3tCfe4rBfB6nzEwAC7i2U1YVfradgxnQPX5X4tnFszIOPeMsLPfXnfq"></script>
+  <script src="js/config/collaboration-config.js?v=2.3.9" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
+  <script src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.3.9" integrity="sha384-+SDvVJ0CNqCMvFlOBOA+nfA1k6/sN6GlaKDhTQo4SgX8x3EwPXyJlvMfJj0D6Bt/"></script>
+  <script src="js/presentation/collaboration-ui.js?v=2.3.9" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
+  <script src="js/presentation/collaboration-review.js?v=2.3.9" integrity="sha384-cbND/rT26DaIY2hR++LBuByF9L/ACu5TDl0b85EN2zsk/sTapWGm2BPQqZgN6GzI"></script>
+  <script src="js/presentation/ui-actions.js?v=2.3.9" integrity="sha384-86E6+vWuYSS4ldFWIpwfcJMnPW2jUnvL9CJGWeJHDKHEXnQsNWTDB0skpvkRBm9K"></script>
+  <script src="js/presentation/trip-transfer-ui.js?v=2.3.9" integrity="sha384-evx6/VYiUd3hb7Z3jxnmga6CJm4Or/4eyGjYZiBiuIlks3SHvC0CCe9B5fuKhbCN"></script>
+  <script src="js/presentation/shell-actions.js?v=2.3.9" integrity="sha384-wzlUrioKdC4ETwvPkI0303eRcUDtVNGW969W6mkvEBILLOPUt/PcRMPQ5gusqO/Q"></script>
+  <script src="js/presentation/activity-journal.js?v=2.3.9" integrity="sha384-pIE75Wl48pBQSm3Gf0aOpQfn0U8yfJK4yn3Nox4xVwTbGod18Ni/h2yb5GpEZ8Sd"></script>
+  <script src="js/presentation/moment-journal.js?v=2.3.9" integrity="sha384-FzrVRpAbQRCP/9/gQMMsXJFh+hZKZz1q9ZUwYKuawvGf0svu/KfQqyKFilZi+p8V"></script>
+  <script src="js/presentation/exchange-ui.js?v=2.3.9" integrity="sha384-21MA/m/6rg1LsIZFsoAuqvhmWN3Y8seM2ZdIZHKOGEZ70CAjaeulE8mmIbSKmb1h"></script>
+  <script src="js/presentation/plan-blocks.js?v=2.3.9" integrity="sha384-Oq2DXQTttjbb88xCeka+u6853K01qyJTrfIsIzuVGjJfyGzeeNaZWI/9IGge8nPc"></script>
+  <script src="js/presentation/plan-timeline.js?v=2.3.9" integrity="sha384-XccR9D5M8JUlh6XBhwvZKMhbTmNhj84+Ni21lw1rnzHWo5KkXzNYl7pynmxJtFVL"></script>
+  <script src="js/presentation/plan-map.js?v=2.3.9" integrity="sha384-moJ8fpaMtEe644aLUgtZGuvdUoG/ax/MK9VlZPw4TCtT/XomX3xjobLrKtRnm94d"></script>
+  <script src="js/presentation/route-map.js?v=2.3.9" integrity="sha384-j87WAiWOdi7HTCFWm0XWLG7jV7KT9R2JLOGoKKmEiPJh3CsZCYfDmI7hO896ksUY"></script>
+  <script src="js/presentation/lifetime-analytics.js?v=2.3.9" integrity="sha384-XnY1tdVYapJQw3lLhKkqDcKF3h6GAOG2reiPfz/1+IdqoKJb2YelleP4hY6p2SRK"></script>
+  <script src="js/presentation/hub-view.js?v=2.3.9" integrity="sha384-+vq3AZRVg4mRX44XKyWFn7MLDnNuZskoqGum7d4JdbvMdKJy3iarV81VN/dBUJgG"></script>
+  <script src="js/presentation/settings-ui.js?v=2.3.9" integrity="sha384-Q1Tkh0RkRZX57u6cdXCgU+s82Iku1KO9OD/BjN9s6Dg8OW3etymmGXXVsWbfbjcN"></script>
+  <script src="js/presentation/schedule-tuning-ui.js?v=2.3.9" integrity="sha384-RQiZEvwVmmk983usfJeM+nrNKzb8NosA7guahyBWOElWsg2NRWdd9vQsFrZlcKSJ"></script>
+  <script src="js/presentation/create-trip-ui.js?v=2.3.9" integrity="sha384-grGJopZB8QQaFNnR6pAIz8XfX5ryM2Wen2ZxGPvec7HgQwK4Ku5BW0nlZSe7YwIg"></script>
+  <script src="js/presentation/draft-studio-ui.js?v=2.3.9" integrity="sha384-FRYBodJrfRiQlWBAZS/twaoxaCxHUmjB77DVXvslmfQf8l9o3xu/cHPHO/dViDKZ"></script>
+  <script src="js/presentation/field-tools-ui.js?v=2.3.9" integrity="sha384-6hFyHsBDRisof8rW64wE6swEOs7uQBy7LwoUxkRviul9ps8dep80GVevprrZU/Mk"></script>
+  <script src="js/presentation/report-ui.js?v=2.3.9" integrity="sha384-mD+kK7LKx11U6I1RYb7/B+xCpsiyrqNEqaafGk7safVnyAdUKNDlDMLyzPJuQcAd"></script>
+  <script src="js/presentation/gist-sync-ui.js?v=2.3.9" integrity="sha384-TDkgCdrgsX6/2IizVyZOwC2kik/RKZyvJ/b6AUQXqfp05PsacI9ZznWjMrjUu+e4"></script>
+  <script src="js/presentation/ai-chat-ui.js?v=2.3.9" integrity="sha384-HE7Em3W+NDhx7gEsmrHSMnshy0Nhetk9gf1bBhlE52F5x+GgbL8JvU3YfeI3tQcz"></script>
+  <script src="js/presentation/quick-capsule-ui.js?v=2.3.9" integrity="sha384-tmRnt+93l8nVd11667pJDnLiBCdUpIVou8YgybyL1bYaJxnNifZI/xc0ry3b7Sbl"></script>
+  <script src="js/presentation/spot-cards.js?v=2.3.9" integrity="sha384-d+v8O/mjIy6dMqnLs4iVjScki1PBL83qYkrxeK3m+Ani5/ePgVBBbBHCi//uJbcj"></script>
+  <script src="js/presentation/today-view.js?v=2.3.9" integrity="sha384-VHCvHvOP+Lzuap4BI3yo4rmp1ngJCI64ubiHmSYgrcJpN04pYcWIa/0mv2N/kLMN"></script>
+  <script src="js/presentation/companion-modals-ui.js?v=2.3.9" integrity="sha384-DISNgsVLYyojGiQnXgHqUD8r6wTfQqYZMeq+GO7lfeIdYgYtfM3JLLvyrdF7zg6s"></script>
+  <script src="js/presentation/plan-guides.js?v=2.3.9" integrity="sha384-Eg0ooJHXflNMCbbk5sEJIg4VX2WigAkFB9GzPI7iT7q57s8L2TdNMYQxc9BWHb87"></script>
+  <script src="js/presentation/budget-ui.js?v=2.3.9" integrity="sha384-p+A7x64rZuPWhGaUzTMoNYo60aTQzp7UXhZzMfXABMyWqrG32b4LDPZ/SGwoEKjs"></script>
+  <script src="js/presentation/budget-pacing.js?v=2.3.9" integrity="sha384-fVS1gg9n3/v3MUf0Eu7EJEjXSo3OPtIkQVP4kjUrgo9CYY8Y6hMkqbHY213KInXr"></script>
+  <script src="js/presentation/expense-analytics.js?v=2.3.9" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
+  <script src="js/presentation/expenses-tab.js?v=2.3.9" integrity="sha384-yxeYyRwctcKW6zSRndur/rS8PdtQ1G9MuBBSIA23Ae9321Ap79TDEyA5deJFZUUI"></script>
+  <script src="js/presentation/journal-tab.js?v=2.3.9" integrity="sha384-wYGgHcCXYQ1gu1GC7aPEmaWfY9p2LtdIbY3seMd8Kyc0UncOzlN+RJSNguvZsEId"></script>
+  <script src="js/presentation/checklist-tab.js?v=2.3.9" integrity="sha384-ENgqtNcHd59KKTorCEZx/H/zUSfXi47RIM1X1F1E6tNPe5U4DKXginat44x1SDbL"></script>
+  <script src="js/presentation/expense-editor.js?v=2.3.9" integrity="sha384-PosLZVGcia3FlNTeQCWVw+mtgPsGaCJjpHKtrdFVXpaw5LYD+iQ/M5FYwMYy/HVY"></script>
+  <script src="js/presentation/receipt-scan.js?v=2.3.9" integrity="sha384-g2smr7J2vMmYh+ErD/cztTJsgwa/Eg3X48RpJcbcGZaXrAxwVtaogatnerIT5Cjc"></script>
+  <script src="js/application/ai-engine.js?v=2.3.9" integrity="sha384-OHIieWY9Vra+kfZErfUPB3nqJafYK0b0NRZFPFdTk8krexYHePkmShfc2vaykwJ2"></script>
+  <script src="js/presentation/ai-draft-ui.js?v=2.3.9" integrity="sha384-UhJa4TYOMF66rS9UhezsAJskHLDik72UB87UJtrb3hvA92xLUykyWywTJLacQe41"></script>
+  <script src="js/presentation/trip-actions.js?v=2.3.9" integrity="sha384-0ujmv4udD/dFBe5inb7Dg9S7+Nani54nJRG6VRlk0REvznikal1tmt9As4XCIQCO"></script>
 
   <!-- Knowledge Base Seed & Destination Knowledge Packs (DKP) -->
-  <script src="kb-travel.js?v=2.3.8" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
+  <script src="kb-travel.js?v=2.3.9" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
   <script src="js/destinations/destination-registry.js" integrity="sha384-PV7EnpqZusutqYxhFc0vICq72coA/C+TMYaBkk+BFy52dmgfk/RDzf/DAgW7dmvC"></script>
   <script src="js/destinations/pack-default.js" integrity="sha384-mCe4oKfrN+8fbLFCJJexsHJXBZkw6b6q1bOg5skoupZ9hXUrhZ92sTRRTF831vDt"></script>
-  <script src="js/destinations/pack-south-america.js?v=2.3.8" integrity="sha384-p6i8pSXkYDEndehBEqNlXK7ZIZia6Tsxw4TD2LUf7TJPUSlPd2AzXbp3wyyAvDG7"></script>
+  <script src="js/destinations/pack-south-america.js?v=2.3.9" integrity="sha384-p6i8pSXkYDEndehBEqNlXK7ZIZia6Tsxw4TD2LUf7TJPUSlPd2AzXbp3wyyAvDG7"></script>
   <script src="js/destinations/pack-yunnan.js" integrity="sha384-MIgviqt+QV/b06eH6w7DO42JTPFr7Q2kFTi8TRQT4MCouBcFBGiC7x1jnKgVatOX"></script>
-  <script src="js/destinations/emergency-contacts.js?v=2.3.8" integrity="sha384-q3IUPhGWY99DNBNM269wiapa6eQYahcwaro/PvPILVtAgkUM0pE23GI5E63eMLlN"></script>
-  <script src="js/infrastructure/storage/legacy-trip-repository.js?v=2.3.8" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
-  <script src="js/infrastructure/storage/idb-trip-repository.js?v=2.3.8" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
-  <script src="js/infrastructure/storage/trip-store.js?v=2.3.8" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
-  <script src="js/infrastructure/storage/settings-repository.js?v=2.3.8" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
-  <script src="js/infrastructure/storage/journal-overflow-repository.js?v=2.3.8" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
+  <script src="js/destinations/emergency-contacts.js?v=2.3.9" integrity="sha384-q3IUPhGWY99DNBNM269wiapa6eQYahcwaro/PvPILVtAgkUM0pE23GI5E63eMLlN"></script>
+  <script src="js/infrastructure/storage/legacy-trip-repository.js?v=2.3.9" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
+  <script src="js/infrastructure/storage/idb-trip-repository.js?v=2.3.9" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
+  <script src="js/infrastructure/storage/trip-store.js?v=2.3.9" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
+  <script src="js/infrastructure/storage/settings-repository.js?v=2.3.9" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
+  <script src="js/infrastructure/storage/journal-overflow-repository.js?v=2.3.9" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-200">
 
@@ -1627,7 +1628,7 @@
       <div class="app-brand flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer select-none" data-on-click="shell.switchView" data-view="hub">
         <img src="icons/sulsul_bear_mascot.png" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#e6e2d8] dark:border-stone-800 shadow-sm shrink-0" alt="Sulsul Travel">
           <h1 class="font-brand-script text-xl sm:text-2xl md:text-3xl font-bold tracking-normal text-[#1E2B24] dark:text-[#ededed] whitespace-nowrap leading-tight">Sulsul Travel</h1>
-            <button id="app-ver-badge" type="button" data-on-click="settings.openVersionHistory" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.3.8</button>
+            <button id="app-ver-badge" type="button" data-on-click="settings.openVersionHistory" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.3.9</button>
             <p id="header-trip-name" class="sr-only">A Deep Life Essay</p>
       </div>
 
@@ -1654,7 +1655,7 @@
         <!-- 히든 보조 버튼들 (Mandatory IDs & 워크스페이스 상태 보존) -->
         <button id="header-btn-theme" type="button" data-on-click="settings.toggleTheme" class="hidden" title="테마 전환"><span id="header-theme-icon">🌙</span></button>
         <button id="btn-native-install" type="button" data-on-click="settings.installButton" class="hidden" title="PWA 설치"><span id="btn-native-install-txt">설치</span></button>
-        <button id="header-btn-share" onclick="openShareModal()" class="hidden" title="동행 공유"></button>
+        <button id="header-btn-share" data-on-click="share.open" class="hidden" title="동행 공유"></button>
       </div>
     </div>
   </header>
@@ -1883,7 +1884,7 @@
         <button id="ws-btn-header-map" onclick="navigateToInteractiveMap()" class="hidden" title="인터랙티브 지도 보기">
           <i id="ws-icon-header-map" class="fa-solid fa-map-location-dot text-sky-500 text-[11px]"></i>
         </button>
-        <button onclick="openShareModal()" class="px-2.5 sm:px-3 py-1.5 rounded-xl theme-card-subtle text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer" title="동행자 공유 링크 복사">
+        <button data-on-click="share.open" class="px-2.5 sm:px-3 py-1.5 rounded-xl theme-card-subtle text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer" title="동행자 공유 링크 복사">
           <i class="fa-solid fa-share-nodes text-emerald-600 dark:text-emerald-400 text-[12px]"></i>
           <span>공유</span>
         </button>
@@ -2454,7 +2455,7 @@
               <p class="text-xs text-slate-400 mt-0.5">공유 링크는 여행 사본입니다. 각자 수정한 내용은 자동으로 합쳐지지 않습니다.</p>
             </div>
           </div>
-          <button onclick="openShareModal()" class="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-lg text-xs shadow-md transition shrink-0">
+          <button data-on-click="share.open" class="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-lg text-xs shadow-md transition shrink-0">
             여행 사본 보내기
           </button>
         </div>
@@ -2465,10 +2466,10 @@
             <div id="sync-active-room-code" class="text-base font-black text-indigo-400 font-mono mt-0.5">이 브라우저</div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="saveCurrentTripToDevice()" class="px-3 py-1.5 bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-200 hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1">
+            <button data-on-click="share.saveToDevice" class="px-3 py-1.5 bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-200 hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1">
               <i class="fa-solid fa-hard-drive text-[11px] text-emerald-400"></i> 이 기기에 저장
             </button>
-            <button onclick="copyTripShareLink()" class="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black rounded-lg text-xs shadow transition flex items-center gap-1">
+            <button data-on-click="share.copyLink" class="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black rounded-lg text-xs shadow transition flex items-center gap-1">
               <i class="fa-solid fa-share-nodes text-[11px]"></i> 사본 링크 복사
             </button>
           </div>
@@ -2729,15 +2730,15 @@
       <p id="share-feedback" class="transfer-feedback" role="status" aria-live="polite"></p>
       <!-- 원클릭 복사 액션 -->
       <div class="space-y-2">
-        <button class="companion-button companion-primary w-full" onclick="sendTripSnapshotFile()">여행 파일 보내기 / 내려받기</button>
-        <button onclick="copyTripShareLink()" class="companion-button w-full">
+        <button class="companion-button companion-primary w-full" data-on-click="share.sendFile">여행 파일 보내기 / 내려받기</button>
+        <button data-on-click="share.copyLink" class="companion-button w-full">
           <i class="fa-solid fa-link text-xs"></i>
           <span>동행자에게 여행 사본 링크 복사</span>
         </button>
 
         <label class="companion-button w-full" for="trip-share-file">여행 파일 가져오기</label>
-        <input id="trip-share-file" type="file" accept=".json,application/json" class="hidden" onchange="importTravelSnapshotFile(event)">
-        <button class="companion-button w-full" onclick="checkUrlShareImportOnStartup()">받은 링크 다시 가져오기</button>
+        <input id="trip-share-file" type="file" accept=".json,application/json" class="hidden" data-on-change="share.importFile">
+        <button class="companion-button w-full" data-on-click="share.reimport">받은 링크 다시 가져오기</button>
       </div>
       <details class="companion-context"><summary>동행 초대 · 공동 계획 연결</summary><div id="travel-collaboration"></div></details>
 
@@ -4387,7 +4388,7 @@
             <p class="text-[11px] text-[#78716c] dark:text-stone-400 leading-relaxed">
               회원가입 없이 <b>URL 압축 링크</b>를 메신저로 전달하면 동행자 스마트폰에 동일한 여행 카드가 즉시 복제됩니다.
             </p>
-            <button onclick="exportActiveTripShareLink()" class="w-full py-2.5 rounded-xl btn-gold text-xs font-black flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+            <button data-on-click="share.copyLink" class="w-full py-2.5 rounded-xl btn-gold text-xs font-black flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
               <i class="fa-solid fa-share-nodes text-xs"></i>
               <span>현재 여행 공유 링크 복사 (URL 압축 패킹)</span>
             </button>
@@ -4832,7 +4833,10 @@
 
       <!-- 버전 목록 스크롤 영역 (독립 스크롤 컨테이너로 Flexbox 압축 버그 영구 척결) -->
       <div class="overflow-y-auto flex-1 min-h-0 space-y-3.5 pr-1.5 custom-scrollbar">
-        <!-- v2.3.8 (Current) -->
+        <!-- v2.3.9 (Current) -->
+        <section class="companion-context"><h3 class="font-bold">v2.3.9 · 공유 창 정리와 받은 링크 다시 가져오기 안내</h3><p class="text-xs">2026-12-04 · st-shell-v2.3.9</p><p class="text-xs leading-relaxed">여행 사본 공유 창의 동작을 한 화면 파일(trip-transfer-ui.js)로 모았습니다. '받은 링크 다시 가져오기'가 받은 링크가 없을 때 아무 반응이 없던 문제, 이미 가져온 링크를 다시 열면 링크가 주소에 남아 새로 고칠 때마다 같은 안내가 뜨던 문제, 클립보드 쓰기가 막히면 링크를 받을 길이 없던 문제를 고쳤습니다. 이제 이유를 알리고, 이미 가져온 여행을 열고, 링크를 직접 복사할 수 있게 보여 줍니다.</p></section>
+
+        <!-- v2.3.8 -->
         <section class="companion-context"><h3 class="font-bold">v2.3.8 · 삭제 확인 창 분리와 여행 사본의 되돌리기 복구</h3><p class="text-xs">2026-12-04 · st-shell-v2.3.8</p><p class="text-xs leading-relaxed">삭제 확인 창과 여행 삭제·복제, 일정·지출 삭제 요청을 별도 화면 파일(trip-actions.js)로 옮겼습니다. 복제한 여행에서 '마지막 일정 변경 되돌리기'가 늘 '변경할 일정이 이동되거나 없어졌습니다'로 실패하던 문제를 고쳤습니다. 이제 사본도 원본의 일정 ID를 그대로 써서 변경 기록이 제 일정을 찾습니다.</p></section>
 
         <!-- v2.3.7 -->
@@ -5845,7 +5849,7 @@
 
       <!-- 모달 푸터 -->
       <div class="pt-3 border-t border-[#e8e2d5] dark:border-stone-800 flex items-center justify-between shrink-0">
-        <span class="text-[11px] text-stone-400 dark:text-stone-500 font-mono">Sulsul Travel Engine v2.3.8</span>
+        <span class="text-[11px] text-stone-400 dark:text-stone-500 font-mono">Sulsul Travel Engine v2.3.9</span>
         <button type="button" data-on-click="shell.closeModal" data-modal="modal-version-history" class="px-4 py-2 rounded-xl bg-[#faf8f5] dark:bg-stone-800 hover:bg-[#f0ece1] dark:hover:bg-stone-700 border border-[#e8e2d5] dark:border-stone-700 text-[#1c1917] dark:text-[#ededed] text-xs font-bold transition cursor-pointer shadow-sm">
           닫기
         </button>
@@ -6441,7 +6445,7 @@
     window.showToast = showToast;
 
     // 앱 버전 및 글로벌 네임스페이스 (Sulsul-Travel Invariant Rule R-10, R-11, R-12, R-13, R-14, R-15, R-16)
-    const APP_VER = '2.3.8';
+    const APP_VER = '2.3.9';
 
     // 3-Way 테마 엔진(setTheme·toggleTheme·updateThemeUi)은 js/presentation/settings-ui.js(SulsulTravel.SettingsUI)로 옮겼다(v2.2.1, 4단계).
 
@@ -7982,61 +7986,14 @@
 
     // [9] PWA 네이티브 설치·시작 가이드 배너·설치 안내 모달은 js/presentation/settings-ui.js(SulsulTravel.SettingsUI)로 옮겼다(v2.2.1, 4단계).
 
-    // ==========================================
-    // [10] 동행자 여행 사본 공유와 로컬 저장
-    // ==========================================
-    function openShareModal() {
-      const trip = getActiveTrip();
-      if (!trip) return;
-      document.getElementById('share-include-journals').checked = false;
-      document.getElementById('share-include-finances').checked = false;
-      document.getElementById('share-feedback').textContent = '';
-      mountTravelCollaboration();
-      openModal('modal-share-room');
-    }
-
-    function copyTripShareLink() {
-      return exportActiveTripShareLink();
-    }
-
-    // ==========================================
-    // [10.5] 100% 서버리스 Zero-Backend URL 패킹 공유 시스템
-    // ==========================================
-    function exportTripAsShareUrl(tripId, options = {}) {
-      return buildTripShareUrl(tripId, options);
-    }
-
-    function exportActiveTripShareLink() { return copyTravelSnapshotLink(); }
-
-    function checkUrlShareImportOnStartup() { return importTravelSnapshotHash(); }
-
-    async function saveCurrentTripToDevice() {
-      const trip = getActiveTrip();
-      if (!trip) return;
-      if (!await commitTrip(trip.id, () => {})) return;
-      alert(`[💾 이 기기에 저장 완료]\n[${trip.title}]의 최신 일정과 기록을 현재 브라우저 저장소에 보관했습니다. 다른 기기와 실시간으로 합쳐지지는 않으므로 공유 링크 또는 JSON 백업을 함께 사용하세요.`);
-      renderActiveTripWorkspace();
-    }
-
-    function joinTripByRoomCode() {
-      alert('룸코드만으로 다른 기기의 여행에 접속할 수는 없습니다. 동행자가 보낸 여행 사본 링크를 열어 주세요.');
-    }
-
-    function checkUrlParamsForSharedRoom() {
-      const params = new URLSearchParams(window.location.search);
-      const roomParam = params.get('room');
-      if (roomParam) {
-        const code = roomParam.trim().toUpperCase();
-        let existing = State.trips.find(t => t.roomCode === code);
-        if (existing) {
-          State.activeTripId = existing.id;
-          switchView('workspace');
-        } else {
-          replaceAppUrl(window.location.pathname + window.location.hash);
-          showToast(`룸코드 ${code}만으로는 다른 기기의 여행을 불러올 수 없습니다. 여행 사본 링크를 요청해 주세요.`, 5000);
-        }
-      }
-    }
+    // [10]·[10.5] 여행 사본 공유 창(열기·링크 복사·파일 보내기와 가져오기·'이 기기에 저장'·?room= 안내)은
+    // js/presentation/trip-transfer-ui.js(SulsulTravel.TripShare)로 합쳤다(v2.3.9, 4단계). 아래는 부팅과 검사가 부르는 입구다.
+    function openShareModal() { return SulsulTravel.TripShare.open(); }
+    function copyTripShareLink() { return SulsulTravel.TripShare.copyLink(); }
+    function exportTripAsShareUrl(tripId, options = {}) { return SulsulTravel.TripShare.buildUrl(tripId, options); }
+    function exportActiveTripShareLink() { return SulsulTravel.TripShare.copyLink(); }
+    function checkUrlShareImportOnStartup() { return SulsulTravel.TripShare.importHash(); }
+    function checkUrlParamsForSharedRoom() { return SulsulTravel.TripShare.checkRoomParam(); }
 
     // ==========================================
     // [11] 신규 여행 생성 및 스팟/지출 폼 핸들러

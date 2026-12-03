@@ -1,0 +1,83 @@
+/* 여행 사본 공유 창(SulsulTravel.TripShare, v2.3.9)을 실제 버튼으로 검사한다. 배포 주소처럼 보이는 가상 주소(travel.test)에서
+ * 앱 파일만 내려주고 다른 외부 요청은 막는다. 사용자 데이터를 쓰지 않는다.
+ * - 모듈은 고정되어 있고 공유 창에는 인라인 처리기가 없다(share.* 동작). 예전 전역 이름은 그대로 불린다.
+ * - '받은 링크 다시 가져오기'는 주소에 받은 링크가 없으면 이유를 알린다. v2.3.8은 아무 반응이 없었다.
+ * - 링크로 가져온 사본을 같은 링크로 다시 열면 주소의 링크를 지우고 그 여행을 연다. v2.3.8은 링크가 주소에 남아
+ *   새로 고칠 때마다 '이미 가져온 여행 사본입니다'가 반복됐고 여행 목록에 머물렀다.
+ * - 클립보드 쓰기가 거절되면 링크를 직접 복사할 창을 띄운다. v2.3.8은 링크를 받을 길이 없었다.
+ * - 여행 파일 가져오기는 실제 파일 선택(share.importFile)으로 동작하고, ?room= 주소는 정리하고 안내한다. */
+const {chromium}=require('./helpers/playwright.cjs');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml'};
+const fixture=()=>({id:'share-src',title:'가상 공유 원본',startDate:'2030-05-01',endDate:'2030-05-01',countries:['대한민국'],cities:['서울'],currency:'KRW',revision:0,
+  days:[{id:'share-day',date:'2030-05-01',dayNum:1,city:'서울',title:'첫날',spots:[{id:'share-spot',title:'가상 장소',time:'10:00'}]}],expenses:[],journals:{},checklist:[]});
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});const result={};
+try{
+  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage(),errors=[],prompts=[];
+  await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.hostname!=='travel.test')return route.abort();
+    const file=path.resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+path.sep))return route.fulfill({status:403,body:''});
+    fs.readFile(file,(e,b)=>e?route.fulfill({status:404,body:''}):route.fulfill({status:200,contentType:types[path.extname(file)]||'application/octet-stream',body:b}));});
+  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text());});
+  page.on('dialog',d=>{if(d.type()==='prompt')prompts.push(d.defaultValue());d.accept();});
+  const boot=async url=>{await page.goto('about:blank');await page.goto(url,{waitUntil:'networkidle'});await page.waitForFunction(()=>window.SulsulShell?.started);await page.waitForTimeout(300);};
+  await boot('https://travel.test/');
+  await page.addStyleTag({content:'*,*::before,*::after{transition:none!important;animation:none!important}'});
+  const feedback=()=>page.textContent('#share-feedback');
+  const openShare=async()=>{await page.evaluate(()=>{State.activeTripId='share-src';switchView('workspace');openShareModal();});await page.waitForTimeout(400);};
+
+  // 1) 모양: 고정 모듈, 인라인 처리기 없음, 예전 전역 이름
+  await page.evaluate(async t=>{State.trips=await TripRepository.saveAll([t]);State.activeTripId=t.id;},fixture());
+  result.shape=await page.evaluate(()=>({frozen:Object.isFrozen(SulsulTravel.TripShare),
+    inline:document.querySelectorAll('#modal-share-room [onclick],#modal-share-room [onchange],[onclick*="openShareModal"],[onclick*="ShareLink"]').length,
+    actions:document.querySelectorAll('#modal-share-room [data-on-click^="share."],#modal-share-room [data-on-change^="share."]').length,
+    globals:['downloadTravelFile','acceptTravelSnapshot','importTravelSnapshotFile','copyTravelSnapshotLink','sendTripSnapshotFile','tripShareOptions','buildTripShareUrl','importTravelSnapshotHash'].every(n=>typeof window[n]==='function'),
+    oldJoin:typeof window.joinTripByRoomCode}));
+  assert.deepEqual(result.shape,{frozen:true,inline:0,actions:4,globals:true,oldJoin:'undefined'});
+
+  // 2) 받은 링크가 없을 때 '받은 링크 다시 가져오기'는 이유를 알린다.
+  await openShare();
+  await page.locator('#modal-share-room [data-on-click="share.reimport"]').click();
+  result.noLink=await feedback();assert.match(result.noLink,/주소에 받은 여행 사본 링크가 없습니다/);
+
+  // 3) 링크 복사: 클립보드가 받으면 복사, 거절하면 링크를 직접 복사할 창
+  await page.evaluate(()=>{window.__copied=null;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:v=>{window.__copied=v;return Promise.resolve();}}});});
+  await page.locator('#modal-share-room [data-on-click="share.copyLink"]').click();
+  await page.waitForFunction(()=>!!window.__copied);
+  const link=await page.evaluate(()=>window.__copied);assert.ok(link.startsWith('https://travel.test/#share='));
+  assert.match(await feedback(),/링크를 복사했습니다/);
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new DOMException('Document is not focused.','NotAllowedError'))}}));
+  await page.locator('#modal-share-room [data-on-click="share.copyLink"]').click();
+  await page.waitForFunction(()=>/자동 복사가 막혀/.test(document.getElementById('share-feedback').textContent));
+  result.clipboardRefused={prompted:String(prompts.at(-1)).startsWith('https://travel.test/#share=')};assert.deepEqual(result.clipboardRefused,{prompted:true});
+
+  // 4) 링크로 가져오기 → 같은 링크로 다시 열기: 주소를 정리하고 가져온 여행을 연다. 다시 새로 고쳐도 안내가 반복되지 않는다.
+  await boot(link);
+  result.imported=await page.evaluate(()=>({count:State.trips.length,hash:location.hash,active:getActiveTrip()?.title,view:State.currentView}));
+  assert.deepEqual(result.imported,{count:2,hash:'',active:'가상 공유 원본 (공유받음)',view:'workspace'});
+  const importedId=await page.evaluate(()=>State.activeTripId);
+  await page.evaluate(()=>{State.activeTripId='share-src';switchView('hub');});
+  await boot(link);
+  result.reopened=await page.evaluate(id=>({count:State.trips.length,hash:location.hash,active:State.activeTripId===id,view:State.currentView,feedback:document.getElementById('share-feedback').textContent}),importedId);
+  assert.deepEqual({...result.reopened,feedback:/이미 가져온 여행 사본입니다/.test(result.reopened.feedback)},{count:2,hash:'',active:true,view:'workspace',feedback:true});
+  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>window.SulsulShell?.started);await page.waitForTimeout(300);
+  result.afterReload=await page.evaluate(()=>({hash:location.hash,feedback:document.getElementById('share-feedback').textContent}));
+  assert.deepEqual(result.afterReload,{hash:'',feedback:''});
+
+  // 5) 여행 파일 가져오기: 실제 파일 선택이 share.importFile로 이어진다.
+  const fileJson=await page.evaluate(()=>{const t=structuredClone(State.trips.find(x=>x.id==='share-src'));t.title='가상 파일 여행';return JSON.stringify(SulsulTravel.TripTransfer.create(t,{},APP_VER));});
+  await openShare();
+  await page.locator('#trip-share-file').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(fileJson)});
+  await page.waitForFunction(()=>State.trips.length===3);
+  result.file=await page.evaluate(()=>({title:getActiveTrip().title,value:document.getElementById('trip-share-file').value}));
+  assert.deepEqual(result.file,{title:'가상 파일 여행 (공유받음)',value:''});
+
+  // 6) ?room= 주소는 정리하고 안내한다.
+  await boot('https://travel.test/?room=abc123');
+  result.room=await page.evaluate(()=>({search:location.search,toast:document.body.textContent.includes('룸코드 ABC123만으로는')}));
+  assert.deepEqual(result.room,{search:'',toast:true});
+
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({passed:true,checks:'고정 모듈·인라인 없음·예전 전역, 링크 없을 때 다시 가져오기 안내, 복사·클립보드 거절 시 직접 복사, 링크 가져오기·같은 링크 재열기·새로 고침, 파일 가져오기, ?room= 정리',...result}));
+}catch(error){console.error(error);console.log(JSON.stringify({passed:false,error:String(error.message||error).slice(0,600)}));process.exitCode=1;}
+finally{await browser.close();}})();
