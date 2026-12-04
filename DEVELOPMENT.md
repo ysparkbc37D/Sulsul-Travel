@@ -46,7 +46,7 @@
 | `js/presentation/mobile-navigation.js` | 사진·편집창·상세 복귀와 종료 확인의 단일 history 경계 |
 | `js/domain/trip-transfer.js` | 버전 있는 여행 사본 검증·내보내기 계약 |
 | `js/domain/travel-backup.js` | 전체 백업·구 파일 정규화·보조 일기 수집 계약 |
-| `js/presentation/travel-backup-ui.js` | 파일 준비·저장·복원 미리보기·승인·손상 원문 보존 |
+| `js/presentation/travel-backup-ui.js` | 여행 백업·불러오기 창(v2.4.2, `SulsulTravel.TravelBackupUI`): 파일 준비·저장·공유·복원 미리보기·승인·손상 원문 보존. 버튼은 `travelBackup.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
 | `js/presentation/activity-journal.js` | 일정별 기록 편집, 사진, AI 윤문 승인 |
 | `js/presentation/moment-journal.js` | 복수 순간 기록과 날짜별 피드, 저장/충돌/이탈 보호 |
 | `js/presentation/travel-story-ui.js` | 공통 이야기 선택·Markdown/텍스트 내보내기 |
@@ -162,6 +162,7 @@ node .\tests\trip-actions.browser.cjs
 node .\tests\trip-share.browser.cjs
 node .\tests\schedule-change-ui.browser.cjs
 node .\tests\photo-optimization-ui.browser.cjs
+node .\tests\travel-backup-ui.browser.cjs
 .\tools-verify.ps1
 ```
 

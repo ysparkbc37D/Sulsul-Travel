@@ -111,7 +111,7 @@ const photoFingerprint=page => page.evaluate(() => State.trips.flatMap(t => [...
       const fresh=await newContext(),{page:restore,errors:restoreErrors}=await open(fresh);
       await restore.evaluate(async json => {
         const input={files:[new File([json],'long-trip-backup.json',{type:'application/json'})],value:'long-trip-backup.json'};
-        await importDataFromJson({target:input});await applyTravelBackupRestore();
+        await importDataFromJson({target:input});await SulsulTravel.TravelBackupUI.apply();
       },backupJson);
       await restore.waitForFunction(() => State.trips.some(trip => trip.id==='long-trip'),null,{timeout:120000});
       const restored=await restore.evaluate(async () => ({raw:(await TripRepository.readRaw()).length,photos:SulsulTravel.TravelRecords.summary(State.trips.find(trip => trip.id==='long-trip')).photoCount}));

@@ -113,13 +113,13 @@ const server=http.createServer((req,res)=>{
   });assert.deepEqual(invalidCleanup,{failures:['INVALID_RETAINED_TRIPS','INVALID_MEDIA_TRIP_ID'],blob:true});
   await page.evaluate(async()=>{
    const copy=structuredClone(State.trips.find(trip=>trip.id==='media-cleanup-copy'));copy.journals[0].mediaIds=[];window.cleanupRestoreJson=JSON.stringify({trips:[copy]});window.cleanupRestoreBefore=JSON.stringify(State.trips);window.cleanupRestoreRaw=(await TripRepository.readRaw());window.cleanupOldSetItem=Storage.prototype.setItem;
-   Storage.prototype.setItem=function(key,value){if(key==='st_trips_v2')throw new DOMException('quota','QuotaExceededError');return cleanupOldSetItem.call(this,key,value);};window.cleanupRestoreInput={files:[new File([cleanupRestoreJson],'restore.json',{type:'application/json'})],value:'restore.json'};window.confirm=()=>true;await importDataFromJson({target:cleanupRestoreInput});await applyTravelBackupRestore();
+   Storage.prototype.setItem=function(key,value){if(key==='st_trips_v2')throw new DOMException('quota','QuotaExceededError');return cleanupOldSetItem.call(this,key,value);};window.cleanupRestoreInput={files:[new File([cleanupRestoreJson],'restore.json',{type:'application/json'})],value:'restore.json'};window.confirm=()=>true;await importDataFromJson({target:cleanupRestoreInput});await SulsulTravel.TravelBackupUI.apply();
   });
   await page.waitForFunction(()=>cleanupRestoreInput.value==='');
   const restoreStorageFailure=await page.evaluate(async()=>{
    Storage.prototype.setItem=cleanupOldSetItem;return {memory:JSON.stringify(State.trips)===cleanupRestoreBefore,persisted:(await TripRepository.readRaw())===cleanupRestoreRaw,calls:cleanupCalls.slice(),blobs:(await Promise.all([cleanupMedia.shared,cleanupMedia.other].map(id=>SulsulTravel.mediaRepository.get(id)))).every(Boolean)};
   });assert.deepEqual(restoreStorageFailure,{memory:true,persisted:true,calls:['media-cleanup-owner'],blobs:true});
-  await page.evaluate(async()=>{cleanupRestoreInput={files:[new File([cleanupRestoreJson],'restore.json',{type:'application/json'})],value:'restore.json'};await importDataFromJson({target:cleanupRestoreInput});await applyTravelBackupRestore();});
+  await page.evaluate(async()=>{cleanupRestoreInput={files:[new File([cleanupRestoreJson],'restore.json',{type:'application/json'})],value:'restore.json'};await importDataFromJson({target:cleanupRestoreInput});await SulsulTravel.TravelBackupUI.apply();});
   await page.waitForFunction(()=>cleanupRestoreInput.value==='');await page.waitForFunction(async()=>!(await SulsulTravel.mediaRepository.get(cleanupMedia.shared))&&!(await SulsulTravel.mediaRepository.get(cleanupMedia.other)));
   const fullCleanup=await page.evaluate(async()=>{
    const record=State.trips[0].journals[0],photo=await SulsulTravel.mediaRepository.resolve({...record,mediaIds:[cleanupMedia.shared]}),image=new Image();image.src=photo;await image.decode();return {trips:State.trips.map(trip=>trip.id),calls:cleanupCalls,source:photo===record.photos[0],size:[image.naturalWidth,image.naturalHeight],text:record.text,photoCount:record.photos.length};

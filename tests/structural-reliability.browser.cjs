@@ -127,9 +127,9 @@ const fixture=()=>({id:'structural-trip',title:'구조 검증 가상 여행',sta
       await api.gistSettings();await api.page.locator('#btn-gist-push').tap();await api.page.waitForFunction(()=>!document.getElementById('btn-gist-push').disabled);
       assert.ok(exported);assert.equal(exported.format,'sulsul-backup');assert.equal(exported.schemaVersion,1);assert.equal(exported.trips[0].journals[0].text,'IndexedDB 최신 <b>회고</b><br>x < y');assert.equal(exported.trips[0].journals[0].originalText,'처음 쓴 <b>원문</b>');assert.equal(exported.trips[0].journals[0].photos[0],image);assert.equal(exported.trips[0].expenses[0].photos[0],image);assert.equal(JSON.stringify(exported).includes('synthetic-test-token'),false);
       const current=fixture();current.id='current-before-gist';current.journals[0].text='Gist 검토 전에 지킬 글';await api.seed(current);const before=await api.state();
-      await api.gistSettings();await api.page.locator('#btn-gist-pull').tap();await api.page.waitForFunction(()=>!!TravelBackupUI.pending&&!document.getElementById('backup-restore-apply').disabled);
-      assert.deepEqual(await api.state(),before);assert.equal(api.dialogs.filter(dialog=>dialog.type==='confirm').length,0);assert.equal(await api.page.evaluate(()=>TravelBackupUI.pending.source),'gist');
-      await api.page.locator('#backup-restore-apply').tap();await api.page.waitForFunction(()=>!TravelBackupUI.busy&&State.trips[0]?.id==='structural-trip');
+      await api.gistSettings();await api.page.locator('#btn-gist-pull').tap();await api.page.waitForFunction(()=>!!SulsulTravel.TravelBackupUI.state.pending&&!document.getElementById('backup-restore-apply').disabled);
+      assert.deepEqual(await api.state(),before);assert.equal(api.dialogs.filter(dialog=>dialog.type==='confirm').length,0);assert.equal(await api.page.evaluate(()=>SulsulTravel.TravelBackupUI.state.pending.source),'gist');
+      await api.page.locator('#backup-restore-apply').tap();await api.page.waitForFunction(()=>!SulsulTravel.TravelBackupUI.state.busy&&State.trips[0]?.id==='structural-trip');
       const restored=(await api.state()).trips[0];assert.equal(restored.journals[0].text,exported.trips[0].journals[0].text);assert.equal(restored.journals[0].originalText,exported.trips[0].journals[0].originalText);assert.equal(restored.journals[0].photos[0],image);assert.equal(restored.expenses[0].photos[0],image);assert.equal(api.dialogs.filter(dialog=>dialog.type==='confirm').length,1);
       assert.equal(await api.page.evaluate(async()=>(await JournalOverflowRepository.loadAll()).length),0);await api.page.reload({waitUntil:'networkidle'});
       assert.equal((await api.state()).trips[0].journals[0].text,exported.trips[0].journals[0].text);const size=await api.page.evaluate(async()=>{const img=new Image();img.src=State.trips[0].journals[0].photos[0];await img.decode();return [img.naturalWidth,img.naturalHeight];});assert.deepEqual(size,[120,80]);
@@ -141,7 +141,7 @@ const fixture=()=>({id:'structural-trip',title:'구조 검증 가상 여행',sta
       await api.gistSettings();await api.page.evaluate(()=>{window.structuralPullResult=null;const btn=document.getElementById('btn-gist-pull');btn.removeAttribute('data-on-click');btn.onclick=()=>SulsulTravel.GistSync.pull().then(result=>{structuralPullResult=result;});});
       await api.page.locator('#btn-gist-pull').tap();await called;await api.page.evaluate(()=>closeModal('modal-settings',true));
       await api.saveJournal('원격 백업을 읽는 동안 새로 저장한 글');const changed=await api.state();release();await api.page.waitForFunction(()=>structuralPullResult!==null);
-      assert.equal(await api.page.evaluate(()=>structuralPullResult),false);assert.deepEqual(await api.state(),changed);assert.equal(await api.page.evaluate(()=>TravelBackupUI.pending),null);
+      assert.equal(await api.page.evaluate(()=>structuralPullResult),false);assert.deepEqual(await api.state(),changed);assert.equal(await api.page.evaluate(()=>SulsulTravel.TravelBackupUI.state.pending),null);
       assert.ok(api.dialogs.some(dialog=>dialog.type==='alert'&&dialog.message.includes('변경')));assert.equal(api.dialogs.filter(dialog=>dialog.type==='confirm').length,0);
       assert.equal(JSON.parse(changed.stored)[0].journals[0].text,'원격 백업을 읽는 동안 새로 저장한 글');return {fetchDelayed:true,newJournalSaved:true,staleRestoreRejected:true};
     });

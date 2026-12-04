@@ -97,12 +97,12 @@ const server=http.createServer((req,res)=>{
     });
     await check('백업 복원중 뒤로가기는 작업을 보존하고 취소시 검토 토큰을 폐기',async api=>{
       const {page}=api;await api.seed();
-      await page.evaluate(()=>{ensureTravelBackupModal();openModal('modal-travel-backup');TravelBackupUI.busy=true;});
-      const token=await page.evaluate(()=>TravelBackupUI.token);await api.back();
+      await page.evaluate(()=>{SulsulTravel.TravelBackupUI.ensureModal();openModal('modal-travel-backup');SulsulTravel.TravelBackupUI.state.busy=true;});
+      const token=await page.evaluate(()=>SulsulTravel.TravelBackupUI.state.token);await api.back();
       await page.waitForFunction(()=>history.state?.stAppNavigation?.kind==='guard');
       assert.equal(await page.locator('#modal-travel-backup').evaluate(e=>!e.classList.contains('sheet-closed')),true);
-      await page.evaluate(()=>{TravelBackupUI.busy=false;});await api.back();await api.closed('modal-travel-backup');
-      assert.equal(await page.evaluate(()=>TravelBackupUI.token),token+1);
+      await page.evaluate(()=>{SulsulTravel.TravelBackupUI.state.busy=false;});await api.back();await api.closed('modal-travel-backup');
+      assert.equal(await page.evaluate(()=>SulsulTravel.TravelBackupUI.state.token),token+1);
       return {busyRestoreProtected:true,reviewCancelledThroughOwnBoundary:true};
     });
     await check('새로고침도 작성중 지출과 저장중인 거래를 네이티브 확인으로 보호',async api=>{

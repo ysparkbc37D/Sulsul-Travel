@@ -1,168 +1,246 @@
-/* 파일 준비·저장·검토·적용을 구분한다. 취소와 실패는 기존 여행 문서를 유지한다. */
-const TravelBackupUI={token:0,file:null,url:null,pending:null,busy:false};
-function ensureTravelBackupModal(){
-  let modal=document.getElementById('modal-travel-backup');if(modal)return modal;
-  modal=document.createElement('div');modal.id='modal-travel-backup';modal.className='sheet-container sheet-closed';
-  modal.innerHTML=`<div class="sheet-scrim" onclick="closeTravelBackupModal()"></div>
+/* 여행 백업·불러오기 창 (v2.4.2, 계획 4단계 33차: SulsulTravel.TravelBackupUI).
+ * 파일 준비·저장·검토·적용을 구분한다. 취소와 실패는 기존 여행 문서를 유지한다.
+ * 창 안 버튼과 파일 선택은 data-on-click/data-on-change="travelBackup.*" 동작으로 잇는다. 그래서 ui-actions.js 뒤에 불러온다.
+ * 다른 화면이 부르는 이름(prepareTravelBackup·closeTravelBackupModal·openTravelBackupFilePicker·readTravelBackupFile·
+ * collectTravelBackup·previewTravelBackupText)은 전역으로 그대로 내보낸다.
+ * 앱 본문 스크립트가 window.SulsulTravel을 새 객체로 다시 만들므로 다른 모듈은 부를 때마다 root.SulsulTravel에서 찾는다(실록 146호).
+ * 셸의 State·TripRepository·JournalOverflowRepository·APP_VER·openModal·closeModal·switchView·acceptTravelSnapshot도 부를 때 찾는다. */
+(function (root) {
+  'use strict';
+  const T = root.SulsulTravel = root.SulsulTravel || {};
+  const ns = () => root.SulsulTravel;
+  const $ = id => document.getElementById(id);
+  // 저장을 누른 직후 내려받기가 시작되기 전에 주소를 없애지 않도록, 창을 닫은 뒤 잠시 두었다가 해제한다.
+  const REVOKE_DELAY_MS = 5000;
+  // state는 검사와 진단용으로 읽는다(고정하지 않는다).
+  const state = { token: 0, file: null, url: null, pending: null, busy: false, preparing: null, sharing: false };
+
+  function ensureModal() {
+    let modal = $('modal-travel-backup'); if (modal) return modal;
+    modal = document.createElement('div'); modal.id = 'modal-travel-backup'; modal.className = 'sheet-container sheet-closed';
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="travelBackup.close"></div>
     <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="backup-dialog-title">
-      <header class="activity-sheet-header"><div><h3 id="backup-dialog-title">여행 백업·불러오기</h3><p>일정·지출·글·사진을 이 기기의 파일로 보관합니다.</p></div><button type="button" class="companion-button" onclick="closeTravelBackupModal()" aria-label="백업 창 닫기">닫기</button></header>
+      <header class="activity-sheet-header"><div><h3 id="backup-dialog-title">여행 백업·불러오기</h3><p>일정·지출·글·사진을 이 기기의 파일로 보관합니다.</p></div><button type="button" class="companion-button" data-on-click="travelBackup.close" aria-label="백업 창 닫기">닫기</button></header>
       <div class="activity-sheet-body">
         <section id="backup-create-panel" class="companion-context"><h4>백업 파일 만들기</h4><p id="backup-file-feedback" role="status" aria-live="polite">파일을 준비한 뒤 저장 버튼을 눌러 주세요.</p><p id="backup-file-summary"></p>
-          <div class="demo-actions"><a id="backup-file-save" class="companion-button companion-primary" hidden onclick="travelBackupDownloadRequested()">파일 저장</a><button id="backup-file-share" type="button" class="companion-button" hidden onclick="sharePreparedTravelBackup()">휴대폰 저장·공유</button></div>
-          <button type="button" class="companion-button" onclick="prepareTravelBackup()">백업 다시 만들기</button>
+          <div class="demo-actions"><a id="backup-file-save" class="companion-button companion-primary" hidden data-on-click="travelBackup.downloaded">파일 저장</a><button id="backup-file-share" type="button" class="companion-button" hidden data-on-click="travelBackup.share">휴대폰 저장·공유</button></div>
+          <button id="backup-file-rebuild" type="button" class="companion-button" data-on-click="travelBackup.prepare">백업 다시 만들기</button>
           <small>API 키·인증 정보는 포함하지 않습니다. 공유 버튼을 누르면 기기의 저장·공유 대상을 직접 선택합니다.</small>
         </section>
-        <section id="backup-restore-panel" class="companion-context"><h4>백업 파일 불러오기</h4><button type="button" class="companion-button" onclick="openTravelBackupFilePicker()">JSON 파일 선택</button>
-          <input id="backup-json-input" type="file" accept=".json,application/json,text/plain" hidden onchange="importDataFromJson(event)">
+        <section id="backup-restore-panel" class="companion-context"><h4>백업 파일 불러오기</h4><button type="button" class="companion-button" data-on-click="travelBackup.pick">JSON 파일 선택</button>
+          <input id="backup-json-input" type="file" accept=".json,application/json,text/plain" hidden data-on-change="travelBackup.read">
           <p id="backup-restore-feedback" role="status" aria-live="polite">전체 백업은 50MB 이하입니다. 먼저 내용을 확인하고 복원을 적용하세요.</p><div id="backup-restore-summary"></div>
-          <button id="backup-restore-apply" type="button" class="companion-button companion-primary" disabled onclick="applyTravelBackupRestore()">확인한 백업으로 복원</button>
+          <button id="backup-restore-apply" type="button" class="companion-button companion-primary" disabled data-on-click="travelBackup.apply">확인한 백업으로 복원</button>
           <small>복원을 적용하면 현재 여행 목록이 교체됩니다. 필요한 여행은 먼저 백업하세요. 기기의 API 키와 설정은 유지됩니다.</small>
         </section>
       </div>
     </section>`;
-  document.body.append(modal);return modal;
-}
-function closeTravelBackupModal(){
-  if(TravelBackupUI.busy){travelBackupFeedback('backup-restore-feedback','복원 처리를 마치고 닫아 주세요.');return false;}
-  ++TravelBackupUI.token;TravelBackupUI.pending=null;
-  document.getElementById('backup-restore-apply').disabled=true;
-  closeModal('modal-travel-backup',true);return true;
-}
-function travelBackupFeedback(id,message){ensureTravelBackupModal();document.getElementById(id).textContent=message;}
-function openTravelBackupFilePicker(){
-  ensureTravelBackupModal();
-  if(TravelBackupUI.busy){travelBackupFeedback('backup-restore-feedback','복원 저장을 마칠 때까지 기다려 주세요.');return false;}
-  const input=document.getElementById('backup-json-input');input.value='';input.click();return true;
-}
-function travelBackupDownloadRequested(){
-  SulsulTravel.StorageHealth?.markBackup('file');
-  travelBackupFeedback('backup-file-feedback','파일 저장을 요청했습니다. 브라우저 다운로드 목록에서 파일을 확인해 주세요. 저장되지 않으면 휴대폰 저장·공유를 사용하세요.');
-}
-async function sharePreparedTravelBackup(){
-  const file=TravelBackupUI.file;if(!file)return false;
-  try{
-    // 비동기 파일 준비가 끝난 후 별도 버튼 클릭에서 공유를 요청한다.
-    if(!navigator.share||!navigator.canShare?.({files:[file]}))throw new Error('이 브라우저는 파일 공유를 지원하지 않습니다. 파일 저장을 눌러 주세요.');
-    await navigator.share({files:[file],title:'술술트래블 전체 백업'});
-    SulsulTravel.StorageHealth?.markBackup('share');
-    travelBackupFeedback('backup-file-feedback','기기의 저장·공유 창으로 백업을 전달했습니다. 선택한 위치에서 파일을 확인해 주세요.');return true;
-  }catch(error){travelBackupFeedback('backup-file-feedback',error.name==='AbortError'?'저장·공유를 취소했습니다. 준비된 파일은 다시 저장할 수 있습니다.':error.message||'저장·공유 창을 열지 못했습니다. 파일 저장을 사용해 주세요.');return false;}
-}
-async function loadTravelBackupOverflow(){return typeof indexedDB==='undefined'?[]:JournalOverflowRepository.loadAll();}
-async function hydrateTravelBackupPhotos(trips){
-  const asDataUrl=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('보관 사진을 읽지 못했습니다.'));reader.readAsDataURL(blob);});
-  for(const trip of trips)for(const record of SulsulTravel.TravelBackup.records(trip)){
-    for(let i=0;i<(record.mediaIds||[]).length;i++){
-      if(!record.mediaIds[i]||record.photos?.[i])continue;
-      const media=await SulsulTravel.mediaRepository.get(record.mediaIds[i]);
-      if(!media?.original||media.tripId!==trip.id)throw new Error('보관 사진 원본을 확인하지 못했습니다. 사진을 확인한 뒤 백업을 다시 만들어 주세요.');
-      record.photos=record.photos||[];record.photos[i]=await asDataUrl(media.original);
-      if(media.thumbnail){record.photoThumbnails=record.photoThumbnails||[];record.photoThumbnails[i]=await asDataUrl(media.thumbnail);}
-    }
+    document.body.append(modal); return modal;
   }
-  return trips;
-}
-function travelBackupSummaryText(trips){const s=SulsulTravel.TravelBackup.summary(trips);return `여행 ${s.trips}개 · 일정 ${s.days}일 · 글 ${s.records}편 · 사진 ${s.photos}장 · 지출 ${s.expenses}건`;}
-async function collectTravelBackup(){
-  if(State.storageRecovery)throw new Error('손상된 저장 문서를 정상 여행 백업으로 내보낼 수 없습니다. 기존 JSON 백업을 불러와 복구해 주세요. 손상 원문은 기기의 복구 보관본으로 유지됩니다.');
-  const snapshot=JSON.parse(JSON.stringify(State.trips)),entries=await loadTravelBackupOverflow();
-  const trips=await hydrateTravelBackupPhotos(SulsulTravel.TravelBackup.mergeOverflow(snapshot,entries));
-  return SulsulTravel.TravelBackup.create(trips,[],APP_VER);
-}
-async function prepareTravelBackup(){
-  ensureTravelBackupModal().dataset.mode='backup';openModal('modal-travel-backup');
-  const token=++TravelBackupUI.token;
-  const save=document.getElementById('backup-file-save'),share=document.getElementById('backup-file-share');save.hidden=true;share.hidden=true;
-  travelBackupFeedback('backup-file-feedback','글·사진과 보조 저장 기록을 모아 백업을 준비하고 있습니다…');document.getElementById('backup-file-summary').textContent='';
-  try{
-    const result=await collectTravelBackup();
-    if(token!==TravelBackupUI.token)return false;
-    const stamp=new Date(),pad=n=>String(n).padStart(2,'0');
-    const filename=`sulsul_travel_backup_v${APP_VER}_${stamp.getFullYear()}${pad(stamp.getMonth()+1)}${pad(stamp.getDate())}_${pad(stamp.getHours())}${pad(stamp.getMinutes())}${pad(stamp.getSeconds())}.json`;
-    const file=new File([result.json],filename,{type:'application/json'}),url=URL.createObjectURL(file);
-    if(TravelBackupUI.url)URL.revokeObjectURL(TravelBackupUI.url);
-    TravelBackupUI.file=file;TravelBackupUI.url=url;save.href=url;save.download=filename;save.hidden=false;
-    let canShare=false;try{canShare=!!(navigator.share&&navigator.canShare?.({files:[file]}));}catch(_){}
-    share.hidden=!canShare;
-    document.getElementById('backup-file-summary').textContent=`${filename}\n${travelBackupSummaryText(result.payload.trips)} · ${(file.size/1024/1024).toFixed(2)}MB`;
-    travelBackupFeedback('backup-file-feedback','백업 파일이 준비됐습니다. 파일 저장을 눌러 보관하세요.');return true;
-  }catch(error){if(token===TravelBackupUI.token){TravelBackupUI.file=null;travelBackupFeedback('backup-file-feedback',`백업을 준비하지 못했습니다. ${error.message||'다시 시도해 주세요.'}`);}return false;}
-}
-function readTravelBackupText(file){
-  if(typeof file.text==='function')return file.text();
-  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('파일을 읽지 못했습니다. 기기에 저장된 JSON 파일을 다시 선택해 주세요.'));reader.readAsText(file);});
-}
-async function readTravelBackupFile(event){
-  const input=event?.target,file=input?.files?.[0];if(!file)return false;
-  ensureTravelBackupModal().dataset.mode='restore';openModal('modal-travel-backup');
-  const token=++TravelBackupUI.token;TravelBackupUI.pending=null;document.getElementById('backup-restore-apply').disabled=true;document.getElementById('backup-restore-summary').replaceChildren();
-  travelBackupFeedback('backup-restore-feedback','파일을 읽고 복원할 내용을 확인하고 있습니다…');
-  // 기준은 저장소가 마지막으로 본 식별값(IndexedDB면 버전, 기기 문서면 원문)이다. 다른 창의 변경은 저장할 때 거절된다.
-  const baseRaw=TripRepository.token(),baseState=JSON.stringify(State.trips);
-  try{
-    if(file.size>SulsulTravel.TravelBackup.MAX_BYTES)throw new Error('전체 백업은 50MB 이하의 JSON 파일을 선택해 주세요.');
-    const text=await readTravelBackupText(file);
-    if(token!==TravelBackupUI.token)return false;
-    let raw;try{raw=JSON.parse(text.replace(/^\uFEFF/,''));}catch(_){}
-    if(raw?.trip){const applied=await acceptTravelSnapshot(raw);if(applied)closeModal('modal-travel-backup',true);else travelBackupFeedback('backup-restore-feedback','여행 사본 가져오기를 취소했거나 적용하지 못했습니다. 기존 여행은 유지됩니다.');return applied;}
-    return previewTravelBackupText(text,{filename:file.name,baseRaw,baseState});
-  }catch(error){if(token===TravelBackupUI.token)travelBackupFeedback('backup-restore-feedback',`불러오지 못했습니다. 기존 여행은 유지됩니다. ${error.message||'파일을 확인해 주세요.'}`);return false;}
-  finally{if(input)input.value='';}
-}
-function previewTravelBackupText(text,{filename='백업 파일',baseRaw=TripRepository.token(),baseState=JSON.stringify(State.trips),source='file'}={}){
-  ensureTravelBackupModal().dataset.mode='restore';openModal('modal-travel-backup');
-  TravelBackupUI.pending=null;document.getElementById('backup-restore-apply').disabled=true;
-  if(TripRepository.token()!==baseRaw||JSON.stringify(State.trips)!==baseState)throw new Error('백업을 읽는 동안 여행이 변경됐습니다. 백업을 다시 불러와 주세요.');
-  const imported=SulsulTravel.TravelBackup.parse(text);
-  TravelBackupUI.pending={imported,baseRaw,baseState,filename,source};
-  const summary=document.getElementById('backup-restore-summary');summary.replaceChildren();
-  const count=document.createElement('p');count.textContent=travelBackupSummaryText(imported.trips);summary.append(count);
-  for(const trip of imported.trips.slice(0,6)){const row=document.createElement('p');row.textContent=`${trip.title} · ${trip.days.length}일`;summary.append(row);}
-  if(imported.trips.length>6){const more=document.createElement('p');more.textContent=`외 ${imported.trips.length-6}개 여행`;summary.append(more);}
-  travelBackupFeedback('backup-restore-feedback',`${filename}을 읽었습니다. 현재 여행 ${State.trips.length}개는 아직 바뀌지 않았습니다. 내용을 확인하고 복원을 적용하세요.`);
-  document.getElementById('backup-restore-apply').disabled=false;return true;
-}
-async function applyTravelBackupRestore(){
-  const pending=TravelBackupUI.pending;if(!pending||TravelBackupUI.busy)return false;
-  const button=document.getElementById('backup-restore-apply');TravelBackupUI.busy=true;button.disabled=true;
-  let committed=false;
-  try{
-    const overflow=await loadTravelBackupOverflow();
-    if(TripRepository.token()!==pending.baseRaw||JSON.stringify(State.trips)!==pending.baseState)throw new Error('검토 중 여행 내용이 변경됐습니다. 백업 파일을 다시 선택해 주세요.');
-    if(!confirm(`백업의 여행 ${pending.imported.trips.length}개로 현재 여행 ${State.trips.length}개를 교체할까요?\n\n현재 여행의 글·사진·지출도 교체됩니다. 필요한 여행은 먼저 백업하세요. 취소하면 현재 여행이 유지됩니다.`)){travelBackupFeedback('backup-restore-feedback','복원을 취소했습니다. 기존 여행은 유지됩니다. 다시 적용하거나 다른 파일을 선택할 수 있습니다.');return false;}
-    // 손상 원문 승인은 기기 문서 저장소에서만 필요하다. IndexedDB 저장소는 손상 문서를 옮기지 않고 비워 둔 채 시작한다.
-    let recoveryRaw=null;
-    if(TripRepository.kind==='localStorage'&&pending.baseRaw!==null){
-      let healthy=false;try{healthy=Array.isArray(JSON.parse(pending.baseRaw));}catch(_){}
-      if(State.storageRecovery||!healthy){
-        const key=State.storageRecovery?.backupKey||`st_trips_v2_corrupt_restore_${Date.now()}`;
-        if(localStorage.getItem(key)!==pending.baseRaw)localStorage.setItem(key,pending.baseRaw);
-        if(localStorage.getItem(key)!==pending.baseRaw)throw new Error('손상 원문을 보존하지 못해 복원을 중단했습니다.');
-        recoveryRaw=pending.baseRaw;
+
+  function feedback(id, message) { ensureModal(); $(id).textContent = message; }
+
+  // 새 작업(준비·불러오기·닫기)이 시작되면 진행 중이던 백업 준비 결과는 버린다. 다시 만들기 버튼도 풀어 준다.
+  function nextToken() {
+    state.preparing = null; const rebuild = $('backup-file-rebuild'); if (rebuild) rebuild.disabled = false;
+    return ++state.token;
+  }
+
+  // 준비한 백업 파일(사진이 많으면 수십 MB)을 창을 닫은 뒤에도 붙잡지 않는다. v2.4.1은 닫은 뒤에도 주소가 살아 있었다.
+  function releaseFile() {
+    const url = state.url; state.file = null; state.url = null;
+    const save = $('backup-file-save'), share = $('backup-file-share');
+    if (save) { save.hidden = true; save.removeAttribute('href'); }
+    if (share) share.hidden = true;
+    if (url) setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+  }
+
+  function close() {
+    if (state.busy) { feedback('backup-restore-feedback', '복원 처리를 마치고 닫아 주세요.'); return false; }
+    nextToken(); state.pending = null; releaseFile();
+    $('backup-restore-apply').disabled = true;
+    root.closeModal('modal-travel-backup', true); return true;
+  }
+
+  function openFilePicker() {
+    ensureModal();
+    if (state.busy) { feedback('backup-restore-feedback', '복원 저장을 마칠 때까지 기다려 주세요.'); return false; }
+    const input = $('backup-json-input'); input.value = ''; input.click(); return true;
+  }
+
+  function downloadRequested() {
+    ns().StorageHealth?.markBackup('file');
+    feedback('backup-file-feedback', '파일 저장을 요청했습니다. 브라우저 다운로드 목록에서 파일을 확인해 주세요. 저장되지 않으면 휴대폰 저장·공유를 사용하세요.');
+  }
+
+  async function sharePrepared() {
+    const file = state.file; if (!file || state.sharing) return false;
+    // 공유 창이 떠 있는 동안 다시 누르면 같은 공유를 두 번 요청했다(v2.4.1).
+    const button = $('backup-file-share'); state.sharing = true; if (button) button.disabled = true;
+    try {
+      // 비동기 파일 준비가 끝난 후 별도 버튼 클릭에서 공유를 요청한다.
+      if (!navigator.share || !navigator.canShare?.({ files: [file] })) throw new Error('이 브라우저는 파일 공유를 지원하지 않습니다. 파일 저장을 눌러 주세요.');
+      await navigator.share({ files: [file], title: '술술트래블 전체 백업' });
+      ns().StorageHealth?.markBackup('share');
+      feedback('backup-file-feedback', '기기의 저장·공유 창으로 백업을 전달했습니다. 선택한 위치에서 파일을 확인해 주세요.'); return true;
+    } catch (error) { feedback('backup-file-feedback', error.name === 'AbortError' ? '저장·공유를 취소했습니다. 준비된 파일은 다시 저장할 수 있습니다.' : error.message || '저장·공유 창을 열지 못했습니다. 파일 저장을 사용해 주세요.'); return false; }
+    finally { state.sharing = false; if (button) button.disabled = false; }
+  }
+
+  async function loadOverflow() { return typeof indexedDB === 'undefined' ? [] : JournalOverflowRepository.loadAll(); }
+
+  async function hydratePhotos(trips) {
+    const asDataUrl = blob => new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('보관 사진을 읽지 못했습니다.')); reader.readAsDataURL(blob); });
+    for (const trip of trips) for (const record of ns().TravelBackup.records(trip)) {
+      for (let i = 0; i < (record.mediaIds || []).length; i++) {
+        if (!record.mediaIds[i] || record.photos?.[i]) continue;
+        const media = await ns().mediaRepository.get(record.mediaIds[i]);
+        if (!media?.original || media.tripId !== trip.id) throw new Error('보관 사진 원본을 확인하지 못했습니다. 사진을 확인한 뒤 백업을 다시 만들어 주세요.');
+        record.photos = record.photos || []; record.photos[i] = await asDataUrl(media.original);
+        if (media.thumbnail) { record.photoThumbnails = record.photoThumbnails || []; record.photoThumbnails[i] = await asDataUrl(media.thumbnail); }
       }
     }
-    let replacement=pending.imported.trips.map(trip=>{
-      const current=State.trips.find(item=>item.id===trip.id),old=overflow.filter(entry=>entry.tripId===trip.id).map(entry=>Number.isInteger(entry.revision)?entry.revision:0);
-      return {...trip,revision:Math.max(trip.revision||0,current?.revision||0,...old)+1};
-    });
-    try { replacement=await SulsulTravel.expensePhotoRepository.prepare(replacement); }
-    catch(error) { console.warn('[복원 지출 사진 보관본]',error?.message||error); }
-    // 기록 사진도 문서에 쓰기 전에 IDB에 보관하고 다시 읽어 대조한다. 사진이 많은 백업도 기기 문서 한도(약 5MB)에 걸리지 않는다.
-    // 실패한 사진은 문서에 그대로 남는다(지금까지와 같음).
-    try { const adopted=await SulsulTravel.recordMediaStore.adopt(replacement,{raw:pending.baseRaw}); replacement=SulsulTravel.recordMediaStore.applyPatches(replacement,adopted.archived).trips; }
-    catch(error) { console.warn('[복원 기록 사진 보관본]',error?.message||error); }
-    if(JSON.stringify(State.trips)!==pending.baseState)throw new Error('사진을 준비하는 동안 현재 여행이 변경되었습니다. 백업을 다시 검토해 주세요.');
-    const next=await TripRepository.saveAll(replacement,{approvedRecoveryRaw:recoveryRaw,expectedRaw:pending.baseRaw});
-    committed=true;State.activeTripId=next[0]?.id||null;State.storageRecovery=null;TravelBackupUI.pending=null;
-    if(pending.source==='gist'){
-      try{localStorage.setItem('st_github_last_sync',`${new Date().toLocaleString('ko-KR')} (복원)`);SulsulTravel.GistSync?.updateUi();}catch(_){}
-    }
-    let cleaned=true;
-    try{await JournalOverflowRepository.clearAll();}catch(_){cleaned=false;}
-    try{await SulsulTravel.mediaRepository.prune(next);}catch(_){cleaned=false;}
-    SulsulTravel.HubView.updateFilterDropdowns();switchView('hub');closeModal('modal-settings',true);
-    document.getElementById('backup-restore-summary').textContent=travelBackupSummaryText(next);
-    travelBackupFeedback('backup-restore-feedback',cleaned?'백업을 이 기기에 복원했습니다. 내 여행 목록에서 확인하세요.':'백업은 복원했습니다. 이전 보조 저장소 정리는 완료하지 못했지만 이전 일기가 복원 내용을 덮어쓰지 않도록 처리했습니다.');return true;
-  }catch(error){travelBackupFeedback('backup-restore-feedback',committed?`백업 저장은 완료됐습니다. 화면 갱신을 마치지 못했습니다. 새로고침해 내 여행을 확인하세요. ${error.message||''}`:`복원하지 못했습니다. 기존 여행은 유지됩니다. ${error.name==='QuotaExceededError'?'기기 저장 공간이 부족합니다. 기존 자료를 백업하고 사진·여행을 정리한 뒤 다시 시도해 주세요.':error.message||'다시 시도해 주세요.'}`);return false;}
-  finally{TravelBackupUI.busy=false;button.disabled=!TravelBackupUI.pending;}
-}
+    return trips;
+  }
+
+  function summaryText(trips) { const s = ns().TravelBackup.summary(trips); return `여행 ${s.trips}개 · 일정 ${s.days}일 · 글 ${s.records}편 · 사진 ${s.photos}장 · 지출 ${s.expenses}건`; }
+
+  async function collect() {
+    if (State.storageRecovery) throw new Error('손상된 저장 문서를 정상 여행 백업으로 내보낼 수 없습니다. 기존 JSON 백업을 불러와 복구해 주세요. 손상 원문은 기기의 복구 보관본으로 유지됩니다.');
+    const snapshot = JSON.parse(JSON.stringify(State.trips)), entries = await loadOverflow();
+    const trips = await hydratePhotos(ns().TravelBackup.mergeOverflow(snapshot, entries));
+    return ns().TravelBackup.create(trips, [], APP_VER);
+  }
+
+  function prepare() {
+    ensureModal().dataset.mode = 'backup'; root.openModal('modal-travel-backup');
+    // 준비하는 동안 다시 부르면(다시 만들기 두 번 누름, 다른 화면의 백업 버튼) 사진을 두 번 모으지 않고 진행 중인 준비를 돌려준다(v2.4.1은 두 번 모았다).
+    if (state.preparing) return state.preparing;
+    const token = nextToken();
+    const save = $('backup-file-save'), share = $('backup-file-share'), rebuild = $('backup-file-rebuild');
+    save.hidden = true; share.hidden = true; rebuild.disabled = true;
+    feedback('backup-file-feedback', '글·사진과 보조 저장 기록을 모아 백업을 준비하고 있습니다…'); $('backup-file-summary').textContent = '';
+    const run = (async () => {
+      try {
+        const result = await collect();
+        if (token !== state.token) return false;
+        const stamp = new Date(), pad = n => String(n).padStart(2, '0');
+        const filename = `sulsul_travel_backup_v${APP_VER}_${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}_${pad(stamp.getHours())}${pad(stamp.getMinutes())}${pad(stamp.getSeconds())}.json`;
+        const file = new File([result.json], filename, { type: 'application/json' }), url = URL.createObjectURL(file);
+        if (state.url) URL.revokeObjectURL(state.url);
+        state.file = file; state.url = url; save.href = url; save.download = filename; save.hidden = false;
+        let canShare = false; try { canShare = !!(navigator.share && navigator.canShare?.({ files: [file] })); } catch (_) {}
+        share.hidden = !canShare;
+        $('backup-file-summary').textContent = `${filename}\n${summaryText(result.payload.trips)} · ${(file.size / 1024 / 1024).toFixed(2)}MB`;
+        feedback('backup-file-feedback', '백업 파일이 준비됐습니다. 파일 저장을 눌러 보관하세요.'); return true;
+      } catch (error) { if (token === state.token) { state.file = null; feedback('backup-file-feedback', `백업을 준비하지 못했습니다. ${error.message || '다시 시도해 주세요.'}`); } return false; }
+    })();
+    state.preparing = run;
+    run.finally(() => { if (state.preparing === run) { state.preparing = null; rebuild.disabled = false; } });
+    return run;
+  }
+
+  function readText(file) {
+    if (typeof file.text === 'function') return file.text();
+    return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('파일을 읽지 못했습니다. 기기에 저장된 JSON 파일을 다시 선택해 주세요.')); reader.readAsText(file); });
+  }
+
+  async function readFile(event) {
+    const input = event?.target, file = input?.files?.[0]; if (!file) return false;
+    ensureModal().dataset.mode = 'restore'; root.openModal('modal-travel-backup');
+    const token = nextToken(); state.pending = null; $('backup-restore-apply').disabled = true; $('backup-restore-summary').replaceChildren();
+    feedback('backup-restore-feedback', '파일을 읽고 복원할 내용을 확인하고 있습니다…');
+    // 기준은 저장소가 마지막으로 본 식별값(IndexedDB면 버전, 기기 문서면 원문)이다. 다른 창의 변경은 저장할 때 거절된다.
+    const baseRaw = TripRepository.token(), baseState = JSON.stringify(State.trips);
+    try {
+      if (file.size > ns().TravelBackup.MAX_BYTES) throw new Error('전체 백업은 50MB 이하의 JSON 파일을 선택해 주세요.');
+      const text = await readText(file);
+      if (token !== state.token) return false;
+      let raw; try { raw = JSON.parse(text.replace(/^﻿/, '')); } catch (_) {}
+      if (raw?.trip) { const applied = await root.acceptTravelSnapshot(raw); if (applied) root.closeModal('modal-travel-backup', true); else feedback('backup-restore-feedback', '여행 사본 가져오기를 취소했거나 적용하지 못했습니다. 기존 여행은 유지됩니다.'); return applied; }
+      return previewText(text, { filename: file.name, baseRaw, baseState });
+    } catch (error) { if (token === state.token) feedback('backup-restore-feedback', `불러오지 못했습니다. 기존 여행은 유지됩니다. ${error.message || '파일을 확인해 주세요.'}`); return false; }
+    finally { if (input) input.value = ''; }
+  }
+
+  function previewText(text, { filename = '백업 파일', baseRaw = TripRepository.token(), baseState = JSON.stringify(State.trips), source = 'file' } = {}) {
+    ensureModal().dataset.mode = 'restore'; root.openModal('modal-travel-backup');
+    // 앞서 검토한 백업의 요약과 안내를 먼저 지운다. v2.4.1은 Gist 내용이 깨져 있으면 이전 파일의 요약과 '복원을 적용하세요'가 남았다.
+    state.pending = null; $('backup-restore-apply').disabled = true;
+    const summary = $('backup-restore-summary'); summary.replaceChildren();
+    try {
+      if (TripRepository.token() !== baseRaw || JSON.stringify(State.trips) !== baseState) throw new Error('백업을 읽는 동안 여행이 변경됐습니다. 백업을 다시 불러와 주세요.');
+      const imported = ns().TravelBackup.parse(text);
+      state.pending = { imported, baseRaw, baseState, filename, source };
+      const count = document.createElement('p'); count.textContent = summaryText(imported.trips); summary.append(count);
+      for (const trip of imported.trips.slice(0, 6)) { const row = document.createElement('p'); row.textContent = `${trip.title} · ${trip.days.length}일`; summary.append(row); }
+      if (imported.trips.length > 6) { const more = document.createElement('p'); more.textContent = `외 ${imported.trips.length - 6}개 여행`; summary.append(more); }
+      feedback('backup-restore-feedback', `${filename}을 읽었습니다. 현재 여행 ${State.trips.length}개는 아직 바뀌지 않았습니다. 내용을 확인하고 복원을 적용하세요.`);
+      $('backup-restore-apply').disabled = false; return true;
+    } catch (error) { feedback('backup-restore-feedback', `불러오지 못했습니다. 기존 여행은 유지됩니다. ${error.message || '파일을 확인해 주세요.'}`); throw error; }
+  }
+
+  async function applyTravelBackupRestore() {
+    const pending = state.pending; if (!pending || state.busy) return false;
+    const button = $('backup-restore-apply'); state.busy = true; button.disabled = true;
+    let committed = false;
+    try {
+      const overflow = await loadOverflow();
+      if (TripRepository.token() !== pending.baseRaw || JSON.stringify(State.trips) !== pending.baseState) throw new Error('검토 중 여행 내용이 변경됐습니다. 백업 파일을 다시 선택해 주세요.');
+      if (!confirm(`백업의 여행 ${pending.imported.trips.length}개로 현재 여행 ${State.trips.length}개를 교체할까요?\n\n현재 여행의 글·사진·지출도 교체됩니다. 필요한 여행은 먼저 백업하세요. 취소하면 현재 여행이 유지됩니다.`)) { feedback('backup-restore-feedback', '복원을 취소했습니다. 기존 여행은 유지됩니다. 다시 적용하거나 다른 파일을 선택할 수 있습니다.'); return false; }
+      // 손상 원문 승인은 기기 문서 저장소에서만 필요하다. IndexedDB 저장소는 손상 문서를 옮기지 않고 비워 둔 채 시작한다.
+      let recoveryRaw = null;
+      if (TripRepository.kind === 'localStorage' && pending.baseRaw !== null) {
+        let healthy = false; try { healthy = Array.isArray(JSON.parse(pending.baseRaw)); } catch (_) {}
+        if (State.storageRecovery || !healthy) {
+          const key = State.storageRecovery?.backupKey || `st_trips_v2_corrupt_restore_${Date.now()}`;
+          if (localStorage.getItem(key) !== pending.baseRaw) localStorage.setItem(key, pending.baseRaw);
+          if (localStorage.getItem(key) !== pending.baseRaw) throw new Error('손상 원문을 보존하지 못해 복원을 중단했습니다.');
+          recoveryRaw = pending.baseRaw;
+        }
+      }
+      let replacement = pending.imported.trips.map(trip => {
+        const current = State.trips.find(item => item.id === trip.id), old = overflow.filter(entry => entry.tripId === trip.id).map(entry => Number.isInteger(entry.revision) ? entry.revision : 0);
+        return { ...trip, revision: Math.max(trip.revision || 0, current?.revision || 0, ...old) + 1 };
+      });
+      try { replacement = await ns().expensePhotoRepository.prepare(replacement); }
+      catch (error) { console.warn('[복원 지출 사진 보관본]', error?.message || error); }
+      // 기록 사진도 문서에 쓰기 전에 IDB에 보관하고 다시 읽어 대조한다. 사진이 많은 백업도 기기 문서 한도(약 5MB)에 걸리지 않는다.
+      // 실패한 사진은 문서에 그대로 남는다(지금까지와 같음).
+      try { const adopted = await ns().recordMediaStore.adopt(replacement, { raw: pending.baseRaw }); replacement = ns().recordMediaStore.applyPatches(replacement, adopted.archived).trips; }
+      catch (error) { console.warn('[복원 기록 사진 보관본]', error?.message || error); }
+      if (JSON.stringify(State.trips) !== pending.baseState) throw new Error('사진을 준비하는 동안 현재 여행이 변경되었습니다. 백업을 다시 검토해 주세요.');
+      const next = await TripRepository.saveAll(replacement,{approvedRecoveryRaw:recoveryRaw,expectedRaw:pending.baseRaw});
+      committed = true; State.activeTripId = next[0]?.id || null; State.storageRecovery = null; state.pending = null;
+      if (pending.source === 'gist') {
+        try { localStorage.setItem('st_github_last_sync', `${new Date().toLocaleString('ko-KR')} (복원)`); ns().GistSync?.updateUi(); } catch (_) {}
+      }
+      let cleaned = true;
+      try { await JournalOverflowRepository.clearAll(); } catch (_) { cleaned = false; }
+      try { await ns().mediaRepository.prune(next); } catch (_) { cleaned = false; }
+      ns().HubView.updateFilterDropdowns(); root.switchView('hub'); root.closeModal('modal-settings', true);
+      $('backup-restore-summary').textContent = summaryText(next);
+      feedback('backup-restore-feedback', cleaned ? '백업을 이 기기에 복원했습니다. 내 여행 목록에서 확인하세요.' : '백업은 복원했습니다. 이전 보조 저장소 정리는 완료하지 못했지만 이전 일기가 복원 내용을 덮어쓰지 않도록 처리했습니다.'); return true;
+    } catch (error) { feedback('backup-restore-feedback', committed ? `백업 저장은 완료됐습니다. 화면 갱신을 마치지 못했습니다. 새로고침해 내 여행을 확인하세요. ${error.message || ''}` : `복원하지 못했습니다. 기존 여행은 유지됩니다. ${error.name === 'QuotaExceededError' ? '기기 저장 공간이 부족합니다. 기존 자료를 백업하고 사진·여행을 정리한 뒤 다시 시도해 주세요.' : error.message || '다시 시도해 주세요.'}`); return false; }
+    finally { state.busy = false; button.disabled = !state.pending; }
+  }
+
+  T.UiActions.define('travelBackup', {
+    close: () => close(),
+    downloaded: () => downloadRequested(),
+    share: () => sharePrepared(),
+    prepare: () => prepare(),
+    pick: () => openFilePicker(),
+    read: (element, event) => readFile(event),
+    apply: () => applyTravelBackupRestore()
+  });
+
+  T.TravelBackupUI = Object.freeze({ state, ensureModal, close, prepare, collect, readFile, previewText, apply: applyTravelBackupRestore, openFilePicker, share: sharePrepared, summaryText });
+  // 예전 전역 이름. 셸(index.html의 설정 버튼·exportAllDataAsJson·importDataFromJson), 모바일 뒤로 가기, Gist 복원, 사진 최적화 창이 부른다(경계 검사 UI02가 이 대입을 읽는다).
+  root.prepareTravelBackup = prepare;
+  root.closeTravelBackupModal = close;
+  root.openTravelBackupFilePicker = openFilePicker;
+  root.readTravelBackupFile = readFile;
+  root.collectTravelBackup = collect;
+  root.previewTravelBackupText = previewText;
+})(typeof window !== 'undefined' ? window : globalThis);

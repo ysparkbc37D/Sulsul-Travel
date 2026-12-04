@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 50. 4단계 진행 결과 (v2.4.2) — 화면 분리 33차: 여행 백업·불러오기 창
+
+- **옮긴 것**: 전역 함수 묶음이던 `js/presentation/travel-backup-ui.js`를 `SulsulTravel.TravelBackupUI`(고정)로 감쌌다. 버튼과 파일 선택 8곳을 `travelBackup.*` 동작으로 바꿨다(UI01 56 → 48, 이 파일 8 → 0). 셸·모바일 뒤로 가기·Gist 복원·사진 최적화 창이 부르는 여섯 이름만 전역으로 남기고, Gist 복원은 `SulsulTravel.TravelBackupUI.state`를 읽게 바꿨다. 복원 함수 이름(`applyTravelBackupRestore`)은 쓰기 허용 목록 키라 그대로 두었다.
+- **고친 것**(v2.4.1에서 재현, 실록 147호): 깨진 Gist 뒤 이전 요약이 남음, 공유 두 번 요청, 다시 만들기 두 번 수집, 닫은 뒤에도 백업 파일 주소가 살아 있음.
+- **검증**: `tests/travel-backup-ui.browser.cjs`(가상 주소 `travel.test`에서 실제 버튼과 파일 선택). 백업·복원을 부르던 기존 검사 여섯 개는 새 이름으로 고쳐 그대로 통과한다.
+- **다음**: 인라인 처리기가 남은 `live-itinerary-ui.js`(11), 또는 `index.html`의 남은 26곳.
+
 ## 49. 4단계 진행 결과 (v2.4.1) — 화면 분리 32차: 사진 용량 최적화 창
 
 - **옮긴 것**: 전역 함수 묶음이던 `js/presentation/photo-optimization-ui.js`(최적화 창·확대 비교 창)를 `SulsulTravel.PhotoOptimizationUI`(고정)로 감쌌다. 버튼·선택 상자 10곳을 `photoOptimization.*` 동작으로 바꿨다(UI01 66 → 56, 이 파일 10 → 0). `openPhotoOptimization`·`closePhotoOptimization`만 전역으로 남기고, 스크립트는 `ui-actions.js` 뒤로 옮겼다. 다른 모듈은 부를 때마다 `root.SulsulTravel`에서 찾는다(앱 본문이 이 객체를 다시 만든다).

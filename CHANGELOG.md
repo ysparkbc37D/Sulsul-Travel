@@ -26,6 +26,15 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.2] - 2026-12-04
+
+- 화면 분리(4단계) 33차입니다. 전역 함수 묶음이던 `js/presentation/travel-backup-ui.js`(여행 백업·불러오기 창)를 `SulsulTravel.TravelBackupUI`(고정)로 감쌌습니다. 창 안 버튼과 파일 선택 8곳을 `travelBackup.*` 동작으로 바꿔 인라인 처리기가 56곳에서 48곳으로 줄었습니다. 다른 화면이 부르는 `prepareTravelBackup`·`closeTravelBackupModal`·`openTravelBackupFilePicker`·`readTravelBackupFile`·`collectTravelBackup`·`previewTravelBackupText`는 그대로 내보내고, `TravelBackupUI`·`ensureTravelBackupModal`·`applyTravelBackupRestore` 같은 창 안 전역 이름은 없앴습니다. Gist 복원은 진행 상태를 `SulsulTravel.TravelBackupUI.state`에서 읽습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.
+- **깨진 Gist 백업을 불러오면 앞서 읽은 파일의 요약이 남던 문제 수정**: 파일을 검토한 뒤 Gist 내용이 깨져 있으면, 복원 버튼은 꺼졌는데 창에는 이전 파일의 여행 목록과 "…을 읽었습니다. 내용을 확인하고 복원을 적용하세요"가 그대로 남았습니다. 이제 요약을 지우고 불러오지 못한 이유를 창에도 보여 줍니다.
+- **'휴대폰 저장·공유'를 두 번 누르면 공유를 두 번 요청하던 문제 수정**: 이제 공유 창이 떠 있는 동안 버튼을 막습니다.
+- **'백업 다시 만들기'를 두 번 누르면 글·사진을 두 번 모으던 문제 수정**: 사진이 많으면 오래 걸리는 수집이 겹쳐 돌았습니다. 이제 준비하는 동안 버튼을 막고, 다른 화면에서 백업을 다시 불러도 진행 중인 준비를 이어 씁니다.
+- **창을 닫아도 준비한 백업 파일을 메모리에 붙잡던 문제 수정**: 사진을 포함한 백업 파일(수십 MB일 수 있음)의 주소가 창을 닫은 뒤에도 살아 있었습니다. 이제 닫으면 파일을 놓고, 내려받기가 시작될 시간을 두고 5초 뒤 주소를 해제합니다.
+- 위 네 가지는 v2.4.1에서 재현했습니다. 전용 브라우저 검사 `tests/travel-backup-ui.browser.cjs`(실제 공유·다시 만들기 두 번 누름, 닫은 뒤 주소 해제, 깨진 Gist 뒤 요약, 실제 파일 선택과 복원 적용)를 추가했습니다. 기존 검사(`backup-restore`·`mobile-navigation`·`moment-journal`·`record-media`·`reliability`·`structural-reliability`)는 새 이름으로 부르게 고쳤습니다.
+
 ## [v2.4.1] - 2026-12-04
 
 - 화면 분리(4단계) 32차입니다. 전역 함수 묶음이던 `js/presentation/photo-optimization-ui.js`(사진 용량 최적화 창과 확대 비교 창)를 `SulsulTravel.PhotoOptimizationUI`(고정)로 감쌌습니다. 창 안 버튼·선택 상자 10곳을 `photoOptimization.*` 동작으로 바꿔 인라인 처리기가 66곳에서 56곳으로 줄었습니다. 설정 화면과 셸이 부르는 `openPhotoOptimization`·`closePhotoOptimization`은 그대로 내보내고, `PhotoOptimizeUI`·`previewPhotoOptimization`·`applyPhotoOptimization` 같은 창 안 전역 이름은 없앴습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.

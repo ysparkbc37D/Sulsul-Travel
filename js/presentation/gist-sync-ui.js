@@ -1,7 +1,7 @@
 /* GitHub Gist 개인 스냅샷 백업 및 복원 (v2.2.7, 계획 4단계 18차).
  * index.html의 getGithubSyncConfig·saveGithubSyncConfig·updateGithubSyncUi·syncToGist·syncFromGist(약 160줄)을 옮겼다.
  * 셸 함수(collectTravelBackup·previewTravelBackupText·showToast·escapeHtml)와
- * 전역 State·TripRepository·TravelBackupUI·SulsulTravel.StorageHealth는 부를 때 찾는다.
+ * 전역 State·TripRepository·root.SulsulTravel.TravelBackupUI.state·SulsulTravel.StorageHealth는 부를 때 찾는다.
  * 모든 동작은 data-on-click="gistSync.*"로 잇고, 불러올 때는 등록만 하고 문서를 건드리지 않는다. */
 (function (root) {
   'use strict';
@@ -162,7 +162,7 @@
       alert('GitHub 토큰과 복원할 Gist ID를 입력해 주세요.');
       return false;
     }
-    if (TravelBackupUI.busy) {
+    if (root.SulsulTravel.TravelBackupUI.state.busy) {
       showToast('현재 복원 처리를 마친 뒤 다시 불러와 주세요.');
       return false;
     }
@@ -172,7 +172,7 @@
     const original = button?.innerHTML;
     const baseRaw = TripRepository.token();
     const baseState = JSON.stringify(State.trips);
-    const previewToken = TravelBackupUI.token;
+    const previewToken = root.SulsulTravel.TravelBackupUI.state.token;
     if (button) {
       button.disabled = true;
       button.textContent = '불러오는 중…';
@@ -199,7 +199,7 @@
         content = await raw.text();
       }
       if (typeof content !== 'string') throw new Error('Gist 파일 내용을 찾을 수 없습니다.');
-      if (previewToken !== TravelBackupUI.token) {
+      if (previewToken !== root.SulsulTravel.TravelBackupUI.state.token) {
         throw new Error('다른 백업 검토가 시작됐습니다. Gist를 다시 불러와 주세요.');
       }
       const ready = previewTravelBackupText(content,{filename:'GitHub Gist 백업',source:'gist',baseRaw,baseState});
