@@ -33,11 +33,11 @@ try{
     await duplicateTrip(t.id);const copy=State.trips.find(x=>x.id!==t.id);
     const ids=trip=>({spots:trip.days[0].spots.map(s=>s.id),expenses:trip.expenses.map(e=>e.id)});
     const sameIds=JSON.stringify(ids(copy))===JSON.stringify(ids(State.trips.find(x=>x.id===t.id)));
-    State.activeTripId=copy.id;const undo=await undoLiveSchedule();
+    State.activeTripId=copy.id;const undo=await SulsulTravel.LiveItineraryUI.undo();
     const copyAfter=State.trips.find(x=>x.id===copy.id),src=State.trips.find(x=>x.id===t.id);
     return {removed:!!removed,active:copy.id!==t.id&&!copy.isSample&&copy.title==='가상 복제 원본 (사본)',sameIds,undo,
       copyRestored:!copyAfter.days[0].spots.find(s=>s.id==='act-s2').removed,srcStillRemoved:!!src.days[0].spots.find(s=>s.id==='act-s2').removed,
-      srcUndoable:!!latestLiveScheduleChange(src),copyId:copy.id};
+      srcUndoable:!!SulsulTravel.LiveItineraryUI.latestChange(src),copyId:copy.id};
   },fixture());
   assert.deepEqual({...result.duplicate,copyId:undefined},{removed:true,active:true,sameIds:true,undo:true,copyRestored:true,srcStillRemoved:true,srcUndoable:true,copyId:undefined});
   await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>window.SulsulShell?.started);

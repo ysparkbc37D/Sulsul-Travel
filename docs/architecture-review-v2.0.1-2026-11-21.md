@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 51. 4단계 진행 결과 (v2.4.3) — 화면 분리 34차: 현장 일정 편집
+
+- **옮긴 것**: 전역 함수 묶음이던 `js/presentation/live-itinerary-ui.js`를 `SulsulTravel.LiveItineraryUI`(고정)로 감쌌다. 툴바·이동 창·이력 창의 11곳을 `liveEdit.*` 동작으로 바꿨다(UI01 48 → 37, 이 파일 11 → 0). 툴바 문자열의 escape하지 않은 삽입 3곳도 없애 HTML01 허용 목록에서 이 파일이 빠졌다. 일정 카드·거점 상세·오늘 화면이 부르는 일곱 이름만 전역으로 남겼다.
+- **고친 것**(v2.4.2에서 재현, 실록 148호): 이동 저장·되돌리기·순서 화살표·보류를 두 번 누르면 두 번째 저장이 자기 자신과 revision 충돌을 일으켜, 성공했는데도 충돌 안내가 7초 동안 떴다.
+- **검증**: `tests/live-itinerary-ui.browser.cjs`(가상 주소 `travel.test`의 오늘 화면에서 실제 버튼). `live-history-render` 단위 검사와 `trip-actions` 검사는 새 이름으로 고쳐 그대로 통과한다.
+- **다음**: 인라인 처리기가 남은 곳은 `index.html` 26, `collaboration-review.js` 4, `spot-realignment-ui.js` 4, `mobile-navigation.js` 3이다.
+
 ## 50. 4단계 진행 결과 (v2.4.2) — 화면 분리 33차: 여행 백업·불러오기 창
 
 - **옮긴 것**: 전역 함수 묶음이던 `js/presentation/travel-backup-ui.js`를 `SulsulTravel.TravelBackupUI`(고정)로 감쌌다. 버튼과 파일 선택 8곳을 `travelBackup.*` 동작으로 바꿨다(UI01 56 → 48, 이 파일 8 → 0). 셸·모바일 뒤로 가기·Gist 복원·사진 최적화 창이 부르는 여섯 이름만 전역으로 남기고, Gist 복원은 `SulsulTravel.TravelBackupUI.state`를 읽게 바꿨다. 복원 함수 이름(`applyTravelBackupRestore`)은 쓰기 허용 목록 키라 그대로 두었다.

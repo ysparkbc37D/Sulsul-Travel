@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.3] - 2026-12-05
+
+- 화면 분리(4단계) 34차입니다. 전역 함수 묶음이던 `js/presentation/live-itinerary-ui.js`(현장 일정 편집 도구, 일정 이동 창, 변경 이력 창)를 `SulsulTravel.LiveItineraryUI`(고정)로 감쌌습니다. 버튼과 날짜 선택 11곳을 `liveEdit.*` 동작으로 바꿔 인라인 처리기가 48곳에서 37곳으로 줄었고, 툴바의 escape하지 않은 HTML 삽입 3곳도 없앴습니다. 일정 카드와 화면이 부르는 `renderLiveToolbar`·`openLiveInsert`·`moveLiveItem`·`openLiveMove`·`deferLiveItem`·`removeLiveItem`·`restoreLiveItem`은 그대로 내보내고, `liveMoveSession`·`saveLiveMove`·`undoLiveSchedule`·`latestLiveScheduleChange` 같은 창 안 전역 이름은 없앴습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.
+- **현장 편집 버튼을 두 번 누르면 저장은 됐는데 '여행이 변경됐습니다' 안내가 뜨던 문제 수정**: '이 위치로 이동', '변경 되돌리기', 순서 화살표, 보류·제거·복구를 빠르게 두 번 누르면 두 번째 저장이 같은 기준으로 나가 거절됐습니다. 첫 저장은 성공했는데도 "편집을 시작한 뒤 여행이 변경됐습니다. 내용을 확인하고 다시 편집해 주세요."가 7초 동안 떠서, 다른 기기가 계획을 바꾼 것처럼 보였습니다. 이동 창에는 닫힌 뒤에도 "이동을 저장하지 못했습니다"가 남았습니다. 이제 이 화면의 저장은 한 번에 하나만 하고, 이동 중에는 '이 위치로 이동' 버튼을 막습니다.
+- 이동 창을 취소로 닫으면 이동 대상도 비웁니다.
+- 위 문제는 v2.4.2에서 재현했습니다. 전용 브라우저 검사 `tests/live-itinerary-ui.browser.cjs`(오늘 화면의 실제 화살표·이동·보류·되돌리기 두 번 누름, 이동 창 취소, 이력 창 되돌리기)를 추가했습니다. `tests/live-history-render.test.mjs`와 `tests/trip-actions.browser.cjs`는 새 이름으로 부르게 고쳤고, `tests/today-view.browser.cjs`는 오늘 화면에 인라인 처리기가 하나도 없음을 확인하게 바꿨습니다.
+
 ## [v2.4.2] - 2026-12-04
 
 - 화면 분리(4단계) 33차입니다. 전역 함수 묶음이던 `js/presentation/travel-backup-ui.js`(여행 백업·불러오기 창)를 `SulsulTravel.TravelBackupUI`(고정)로 감쌌습니다. 창 안 버튼과 파일 선택 8곳을 `travelBackup.*` 동작으로 바꿔 인라인 처리기가 56곳에서 48곳으로 줄었습니다. 다른 화면이 부르는 `prepareTravelBackup`·`closeTravelBackupModal`·`openTravelBackupFilePicker`·`readTravelBackupFile`·`collectTravelBackup`·`previewTravelBackupText`는 그대로 내보내고, `TravelBackupUI`·`ensureTravelBackupModal`·`applyTravelBackupRestore` 같은 창 안 전역 이름은 없앴습니다. Gist 복원은 진행 상태를 `SulsulTravel.TravelBackupUI.state`에서 읽습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.

@@ -23,7 +23,7 @@
 | `js/domain/spot-realignment.js` | 보호 일정·소요시간을 고려한 재정렬 미리보기 계산 |
 | `js/presentation/spot-realignment-ui.js` | 변경 미리보기, 충돌 확인, 단일 저장 명령 |
 | `js/presentation/live-itinerary-bridge.js` | 기존 폼과 저장 경계 연결·영향 범위 적용 |
-| `js/presentation/live-itinerary-ui.js` | 삽입·순서·날짜 이동·보류·복구·변경 이력 UI |
+| `js/presentation/live-itinerary-ui.js` | 현장 일정 편집(v2.4.3, `SulsulTravel.LiveItineraryUI`): 삽입·순서·날짜 이동·보류·복구·변경 이력. 저장은 한 번에 하나만 한다. 버튼은 `liveEdit.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
 | `js/domain/schedule-change.js` | 취소·보호 일정 판정, 시간 범위와 자정 지연 미리보기 |
 | `js/presentation/schedule-change-ui.js` | 현장 일정 변경 창(v2.4.0, `SulsulTravel.ScheduleChangeUI`): 수동 변경·취소·복구·대체·지연 검토와 긴 글 전문 보기. 버튼은 `scheduleChange.*` 동작이라 `ui-actions.js` 뒤에 불러온다. 저장하는 동안 취소·지연 적용 버튼을 막고, 지연 칸 Enter는 변경안 보기다. 전역 이름은 `openScheduleChange`·`openReadableText`·`refreshScheduleViews`만 남긴다 |
 | `js/domain/replan.mjs` | 보호 일정과 날짜/범위 RePlan 규칙 |
@@ -163,6 +163,7 @@ node .\tests\trip-share.browser.cjs
 node .\tests\schedule-change-ui.browser.cjs
 node .\tests\photo-optimization-ui.browser.cjs
 node .\tests\travel-backup-ui.browser.cjs
+node .\tests\live-itinerary-ui.browser.cjs
 .\tools-verify.ps1
 ```
 

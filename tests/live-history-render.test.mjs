@@ -11,11 +11,11 @@ test('손상 이력의 툴바와 상세 조회가 여행 화면을 멈추거나 
   for(const metadata of [{planHistory:{}},{planHistory:[null]},{planBaseline:{days:{}}},{planBaseline:{source:'captured-current',capturedAt:'2030-01-01',planRevision:0,days:[{id:'d1',spots:{}}]}}]) {
     const trip={id:'synthetic',days:[{id:'d1',spots:[]}],activityRecords:{r1:{text:'보존할 합성 기록',photos:[]}},...metadata};
     const body=element(),before=JSON.stringify(trip);
-    const context={getActiveTrip:()=>trip,State:{},document:{body:{classList:{toggle(){}}},getElementById:()=>body,createElement:element}};
+    const context={getActiveTrip:()=>trip,State:{},SulsulTravel:{UiActions:{define(){}}},escapeHtml:value=>String(value),document:{body:{classList:{toggle(){}}},getElementById:()=>body,createElement:element}};
     for(const file of ['js/domain/live-itinerary.js','js/presentation/live-itinerary-ui.js'])vm.runInNewContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),context,{filename:file});
-    assert.match(context.renderLiveToolbar(0),/onclick="undoLiveSchedule\(\)" disabled/);
-    assert.equal(context.latestLiveScheduleChange(trip),null);
-    assert.doesNotThrow(()=>context.renderLiveHistory());
+    assert.match(context.renderLiveToolbar(0),/data-on-click="liveEdit\.undo" disabled/);
+    assert.equal(context.SulsulTravel.LiveItineraryUI.latestChange(trip),null);
+    assert.doesNotThrow(()=>context.SulsulTravel.LiveItineraryUI.renderHistory());
     assert.ok(body.children.some(node=>node.textContent.includes('변경 이력을 확인할 수 없습니다')));
     assert.equal(JSON.stringify(trip),before);
   }
