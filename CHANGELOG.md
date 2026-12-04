@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.6] - 2026-12-05
+
+- 화면 분리(4단계) 37차입니다. `js/presentation/mobile-navigation.js`(뒤로가기와 앱 종료 확인)의 종료 확인 창 버튼 3곳(바깥 영역·계속 사용·앱 종료)을 `appExit.*` 동작으로 바꿔 인라인 처리기가 29곳에서 26곳으로 줄었습니다. 이제 인라인 처리기는 `index.html`에만 남았습니다. `SulsulTravel.MobileNavigation`은 고정 객체가 되었고, 셸·검사가 부르는 이름(`start`·`opened`·`closed`·`goBack`·`requestExit`·`cancelExit`·`confirmExit`·`pendingTravelRecords`·`replaceUrl`, 읽기 전용 `active`)은 그대로입니다. 스크립트는 `ui-actions.js` 뒤로 옮겼고, 경계 검사가 동작 등록을 읽을 수 있도록 문서·창 이벤트는 문서가 있을 때만 답니다.
+- **'앱 종료'를 눌렀는데 앱이 닫히지 않은 뒤, 뒤로가기 종료 확인과 저장하지 않은 기록 경고가 꺼진 채 남던 문제 수정**: 앱이 창을 직접 닫지 못하면 "종료를 확인했습니다" 안내가 뜹니다. 이 안내를 '계속 사용'이나 바깥 누름으로 닫을 때만 보호를 다시 켰기 때문에, Esc로 닫으면 뒤로가기 가드가 꺼진 채 남았고, 새로고침·탭 닫기 때 저장하지 않은 하루 회고가 경고 없이 사라졌습니다. 이제 안내 창이 어떤 방법으로 닫히든 보호를 다시 켭니다.
+- **종료하는 사이 앱이 백그라운드로 내려갔다 돌아왔을 때도 같은 보호가 꺼져 있던 문제 수정**: 그때는 안내를 띄우지 않고 그냥 넘어가, 다시 연 앱이 가드와 미저장 경고 없이 남았습니다. 이제 앱이 다시 보이면 안내 없이 보호를 다시 켭니다.
+- 위 문제는 v2.4.5에서 재현했습니다. 전용 브라우저 검사 `tests/mobile-navigation-ui.browser.cjs`(고정 모듈·인라인 없음·바깥 누름, 안내를 Esc로 닫은 뒤와 백그라운드에서 돌아온 뒤의 가드·미저장 경고·기록 수, 안내 바깥 누름)를 추가했습니다.
+
 ## [v2.4.5] - 2026-12-05
 
 - 화면 분리(4단계) 36차입니다. `js/presentation/collaboration-review.js`(공동 계획 비교·승인 창)를 `SulsulTravel.CollaborationReview`로 감싸고, 비교 창의 버튼 4곳(바깥 영역·닫기·새 사본으로 가져오기·내 여행 일정에 적용)을 `collabReview.*` 동작으로 바꿔 인라인 처리기가 33곳에서 29곳으로 줄었습니다. 셸·공유 창·일정 화면이 부르는 `guardSharedTravelWrite`·`mountTravelCollaboration`·`requireSharedPlanEdit`·`cancelRemoteTravelReview`는 전역 이름 그대로이고, 창 안에서만 쓰던 `reviewRemoteTravelPlan`·`applyRemoteTravelPlan` 전역은 없앴습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.

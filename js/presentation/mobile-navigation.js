@@ -1,9 +1,18 @@
-/* 뒤로가기는 사진·편집창·상세·내 여행 순서로 복귀하며 마지막 화면에서 종료를 확인한다. */
+/* 뒤로가기와 앱 종료 확인 (v2.4.6, 계획 4단계 37차: SulsulTravel.MobileNavigation).
+ * 뒤로가기는 사진·편집창·상세·내 여행 순서로 복귀하며 마지막 화면에서 종료를 확인한다.
+ * 종료 확인 창의 버튼은 data-on-click="appExit.*" 동작으로 잇는다. 그래서 ui-actions.js 뒤에 불러온다.
+ * 경계 검사(lint UI02)는 동작 등록을 읽으려고 이 파일을 문서 없는 Node vm에서 불러온다. 그래서 문서·창 이벤트는 문서가 있을 때만 단다.
+ * 종료를 눌렀는데 앱이 닫히지 않고 남으면, 안내 창을 어떤 방법으로 닫든(계속 사용·바깥·Esc) 앱이 가려졌다 다시 보이든
+ * 뒤로가기 가드와 미저장 기록 경고를 다시 켠다. v2.4.5는 '계속 사용'으로 닫을 때만 다시 켜서, Esc로 닫거나 백그라운드에서
+ * 돌아오면 가드가 꺼진 채 남고 새로고침·탭 닫기 때 미저장 회고를 경고 없이 잃었다.
+ * 셸의 State·openModal·closeModal·showToast 등은 부를 때 찾고, 다른 모듈은 부를 때마다 root.SulsulTravel에서 찾는다(실록 146호). */
 (function(root){
   'use strict';
-  let active=false,handling=false,departing=false,activated=false,refreshing=false,approvedExit=false,token='',exitTimer;
+  const T=root.SulsulTravel=root.SulsulTravel||{};
+  let active=false,handling=false,departing=false,activated=false,refreshing=false,approvedExit=false,resumeOnShow=false,token='',exitTimer;
   const modalOrder=[];
   const marker='stAppNavigation';
+  const EXIT_MODAL='modal-app-exit';
   const isOpen=id=>{const element=document.getElementById(id);return !!element&&!element.classList.contains('sheet-closed');};
   function state(kind){
     const next={...(root.history.state||{})};
@@ -28,7 +37,7 @@
   }
   function start(){
     if(active)return true;
-    clearTimeout(exitTimer);departing=false;approvedExit=false;
+    clearTimeout(exitTimer);departing=false;approvedExit=false;resumeOnShow=false;
     const existing=root.history.state?.[marker];
     token=existing?.token||root.crypto?.randomUUID?.()||String(Date.now());
     activated=Boolean(existing?.activated);
@@ -43,7 +52,11 @@
     const index=modalOrder.indexOf(id);if(index>=0)modalOrder.splice(index,1);
     modalOrder.push(id);
   }
-  function closed(id){const index=modalOrder.indexOf(id);if(index>=0)modalOrder.splice(index,1);}
+  function closed(id){
+    const index=modalOrder.indexOf(id);if(index>=0)modalOrder.splice(index,1);
+    // 종료하지 못했다는 안내를 '계속 사용' 말고 다른 길(Esc·셸의 closeModal)로 닫아도 앱에 남은 것이다. 가드와 미저장 경고를 다시 켠다.
+    if(id===EXIT_MODAL&&!active&&!departing)start();
+  }
   function topModal(){
     const tracked=[...modalOrder].reverse().find(isOpen);
     return tracked||[...document.querySelectorAll('.sheet-container:not(.sheet-closed)')].pop()?.id;
@@ -63,9 +76,9 @@
     return false;
   }
   function ensureExitModal(){
-    let modal=document.getElementById('modal-app-exit');if(modal)return modal;
-    modal=document.createElement('div');modal.id='modal-app-exit';modal.className='sheet-container sheet-closed';
-    modal.innerHTML='<div class="sheet-scrim" onclick="SulsulTravel.MobileNavigation.cancelExit()"></div><section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="app-exit-title"><header class="activity-sheet-header"><h3 id="app-exit-title">앱을 종료할까요?</h3></header><div class="activity-sheet-body"><p id="app-exit-description">저장된 여행 기록은 이 기기에 남습니다.</p></div><footer class="activity-sheet-footer"><button type="button" class="companion-button" id="app-exit-cancel" onclick="SulsulTravel.MobileNavigation.cancelExit()">계속 사용</button><button type="button" class="companion-button companion-primary" id="app-exit-confirm" onclick="SulsulTravel.MobileNavigation.confirmExit()">앱 종료</button></footer></section>';
+    let modal=document.getElementById(EXIT_MODAL);if(modal)return modal;
+    modal=document.createElement('div');modal.id=EXIT_MODAL;modal.className='sheet-container sheet-closed';
+    modal.innerHTML='<div class="sheet-scrim" data-on-click="appExit.cancel"></div><section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="app-exit-title"><header class="activity-sheet-header"><h3 id="app-exit-title">앱을 종료할까요?</h3></header><div class="activity-sheet-body"><p id="app-exit-description">저장된 여행 기록은 이 기기에 남습니다.</p></div><footer class="activity-sheet-footer"><button type="button" class="companion-button" id="app-exit-cancel" data-on-click="appExit.cancel">계속 사용</button><button type="button" class="companion-button companion-primary" id="app-exit-confirm" data-on-click="appExit.confirm">앱 종료</button></footer></section>';
     document.body.append(modal);return modal;
   }
   function requestExit(){
@@ -75,29 +88,31 @@
     document.getElementById('app-exit-description').textContent=pendingTravelRecords()?'아직 저장하지 않은 하루 기록·사진이 있습니다. 돌아가서 저장하거나 파일로 보관해 주세요. 종료하면 미저장 내용이 사라집니다.':'저장된 여행 기록은 이 기기에 남습니다.';
     document.getElementById('app-exit-confirm').hidden=false;
     document.getElementById('app-exit-confirm').style.display='';
-    root.openModal('modal-app-exit');
+    root.openModal(EXIT_MODAL);
     document.getElementById('app-exit-cancel').focus({preventScroll:true});
   }
   function cancelExit(){
     clearTimeout(exitTimer);
     approvedExit=false;
     if(!active)start();
-    root.closeModal('modal-app-exit',true);
+    root.closeModal(EXIT_MODAL,true);
     refreshGuardFromInteraction();
     return true;
   }
   function unavailableExit(){
-    if(document.visibilityState==='hidden')return;
+    // 앱이 가려진 채(백그라운드로 내려감)라면 안내를 띄우지 않는다. 다시 보일 때 가드와 미저장 경고를 다시 켠다.
+    // v2.4.5는 여기서 그냥 돌아가, 다시 연 앱이 가드 없이 남고 미저장 기록 경고도 꺼져 있었다.
+    if(document.visibilityState==='hidden'){resumeOnShow=true;return;}
     ensureExitModal();
     document.getElementById('app-exit-title').textContent='종료를 확인했습니다';
     document.getElementById('app-exit-description').textContent='이 브라우저는 앱에서 창을 직접 닫는 기능을 지원하지 않습니다. 휴대폰 뒤로가기 또는 브라우저의 탭 닫기로 종료해 주세요. 계속 사용하려면 아래 버튼을 누르세요.';
     document.getElementById('app-exit-confirm').hidden=true;
     document.getElementById('app-exit-confirm').style.display='none';
-    root.openModal('modal-app-exit');
+    root.openModal(EXIT_MODAL);
   }
   function confirmExit(){
     if(!active||departing)return false;
-    root.closeModal('modal-app-exit',true);
+    root.closeModal(EXIT_MODAL,true);
     departing=true;approvedExit=true;
     // 가드에서 원래 문서로 한 단계 돌아간 뒤, 이전 문서나 시스템 종료를 허용한다.
     root.history.back();
@@ -134,10 +149,8 @@
     // 건너뛰는 모바일 브라우저 정책에 대비하며, 화면 복귀나 이력 증가는 일으키지 않는다.
     activated=true;refreshing=true;root.history.back();
   }
-  function activateGuard(event){if(event.isTrusted&&!isOpen('modal-app-exit'))refreshGuardFromInteraction();}
-  root.addEventListener('pointerdown',activateGuard,true);
-  root.addEventListener('keydown',activateGuard,true);
-  root.addEventListener('popstate',event=>{
+  function activateGuard(event){if(event.isTrusted&&!isOpen(EXIT_MODAL))refreshGuardFromInteraction();}
+  function onPopState(event){
     if(!active)return;
     event.stopImmediatePropagation();
     if(!departing)syncUrl();
@@ -155,14 +168,30 @@
     if(handling)return;
     handling=true;
     Promise.resolve(goBack()).catch(error=>{console.warn('[뒤로가기]',error);root.showToast('이 화면에서 닫기 버튼을 눌러 주세요. 입력은 그대로 유지됩니다.');}).finally(()=>{handling=false;});
-  },true);
-  root.addEventListener('beforeunload',event=>{
+  }
+  function onBeforeUnload(event){
     if(approvedExit)return;
     const expenseForm=root.SulsulTravel?.ExpenseEditor?.state,expensePending=!!expenseForm&&(expenseForm.saving||isOpen('modal-expense')&&root.isModalFormDirty?.('modal-expense'));
     if(expensePending||pendingTravelRecords()){event.preventDefault();event.returnValue='';}
+  }
+  // 종료하지 못한 채 가려졌던 앱이 다시 보이면 가드와 미저장 경고를 다시 켠다.
+  function onVisibilityChange(){
+    if(document.visibilityState!=='visible'||!resumeOnShow)return;
+    resumeOnShow=false;
+    if(!active&&!departing)start();
+  }
+  if(root.document){
+    root.addEventListener('pointerdown',activateGuard,true);
+    root.addEventListener('keydown',activateGuard,true);
+    root.addEventListener('popstate',onPopState,true);
+    root.addEventListener('beforeunload',onBeforeUnload);
+    root.addEventListener('pagehide',()=>clearTimeout(exitTimer));
+    root.addEventListener('pageshow',event=>{if(event.persisted&&!active)start();});
+    root.document.addEventListener('visibilitychange',onVisibilityChange);
+  }
+  T.UiActions.define('appExit',{
+    cancel:()=>cancelExit(),
+    confirm:()=>confirmExit()
   });
-  root.addEventListener('pagehide',()=>clearTimeout(exitTimer));
-  root.addEventListener('pageshow',event=>{if(event.persisted&&!active)start();});
-  root.SulsulTravel=root.SulsulTravel||{};
-  root.SulsulTravel.MobileNavigation={get active(){return active;},start,opened,closed,goBack,requestExit,cancelExit,confirmExit,pendingTravelRecords,replaceUrl};
-})(window);
+  T.MobileNavigation=Object.freeze({get active(){return active;},start,opened,closed,goBack,requestExit,cancelExit,confirmExit,pendingTravelRecords,replaceUrl});
+})(typeof window!=='undefined'?window:globalThis);

@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 54. 4단계 진행 결과 (v2.4.6) — 화면 분리 37차: 앱 종료 확인 창
+
+- **옮긴 것**: `js/presentation/mobile-navigation.js`의 종료 확인 창 버튼 3곳을 `appExit.*` 동작으로 바꿨다(UI01 29 → 26, 이 파일 3 → 0). 이제 인라인 처리기는 `index.html`에만 남았다. `SulsulTravel.MobileNavigation`을 고정 객체로 바꾸고 이름은 그대로 두었다. 경계 검사가 동작 등록을 문서 없는 Node vm에서 읽으므로 문서·창 이벤트는 문서가 있을 때만 단다.
+- **고친 것**(v2.4.5에서 재현, 실록 151호): 앱이 닫히지 않은 뒤 안내를 Esc로 닫거나 백그라운드에서 돌아오면 뒤로가기 가드와 미저장 기록 경고가 꺼진 채 남던 문제.
+- **검증**: `tests/mobile-navigation-ui.browser.cjs`(새 프로필, 합성 여행, 기존 `mobile-navigation.browser.cjs`와 같은 종료 API 주입, 화면 가림 주입).
+- **다음**: 인라인 처리기가 남은 곳은 `index.html` 26이다. 실록 149호(`expectedRevision`을 누른 순간의 revision으로 정하는 버튼)와 실록 150호(닫을 때 결과를 알리는 창) 점검도 남아 있다.
+
 ## 53. 4단계 진행 결과 (v2.4.5) — 화면 분리 36차: 공동 계획 비교 창
 
 - **옮긴 것**: `js/presentation/collaboration-review.js`를 `SulsulTravel.CollaborationReview`(`review`·`apply`·`cancel`·`requireEdit`·`guardWrite`·`mount`)로 감싸고, 비교 창 버튼 4곳을 `collabReview.*` 동작으로 바꿨다(UI01 33 → 29, 이 파일 4 → 0). 다른 곳이 부르는 전역 넷은 남기고 창 안 전역 둘은 없앴다. 쓰기 허용 목록 키(`collaboration-review.js#applyRemoteTravelPlan#TripRepository.write`)는 함수 이름이 그대로라 바뀌지 않았다.

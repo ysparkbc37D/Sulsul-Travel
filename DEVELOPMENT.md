@@ -43,7 +43,7 @@
 | `js/infrastructure/storage/trip-store.js` | 여행 저장의 비동기 명령 경계. 저장을 한 줄로 차례대로 실행하고 성공한 작업 안에서 `State.trips`를 바꾼다. 백엔드(localStorage·IndexedDB)를 바꿔도 부르는 쪽은 같다 |
 | `js/infrastructure/storage/record-media-store.js` | 기록 사진을 IDB 보관본과 대조한 뒤 문서에서 빼기(project)·채우기(hydrate)·부팅 준비(prime)·옛 사진 보관(adopt), 첫 이전 전 원래 문서 보관 |
 | `js/presentation/storage-health-ui.js` | 설정 → 데이터의 저장 공간·사진 보관소·영구 보관·마지막 백업 표시와 하루 한 번 백업 알림 |
-| `js/presentation/mobile-navigation.js` | 사진·편집창·상세 복귀와 종료 확인의 단일 history 경계 |
+| `js/presentation/mobile-navigation.js` | 사진·편집창·상세 복귀와 종료 확인의 단일 history 경계(`SulsulTravel.MobileNavigation`, 고정). 종료 확인 창 버튼은 v2.4.6부터 `appExit.*` 동작이라 `ui-actions.js` 뒤에 불러온다. 종료하지 못하고 남으면(안내를 어떤 방법으로 닫든, 앱이 다시 보이든) 가드와 미저장 기록 경고를 다시 켠다. 문서·창 이벤트는 문서가 있을 때만 단다(경계 검사가 문서 없이 불러온다) |
 | `js/domain/trip-transfer.js` | 버전 있는 여행 사본 검증·내보내기 계약 |
 | `js/domain/travel-backup.js` | 전체 백업·구 파일 정규화·보조 일기 수집 계약 |
 | `js/presentation/travel-backup-ui.js` | 여행 백업·불러오기 창(v2.4.2, `SulsulTravel.TravelBackupUI`): 파일 준비·저장·공유·복원 미리보기·승인·손상 원문 보존. 버튼은 `travelBackup.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
@@ -167,6 +167,7 @@ node .\tests\travel-backup-ui.browser.cjs
 node .\tests\live-itinerary-ui.browser.cjs
 node .\tests\spot-realignment-ui.browser.cjs
 node .\tests\collaboration-review-ui.browser.cjs
+node .\tests\mobile-navigation-ui.browser.cjs
 .\tools-verify.ps1
 ```
 
