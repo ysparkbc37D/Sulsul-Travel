@@ -26,6 +26,12 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.4] - 2026-12-05
+
+- 화면 분리(4단계) 35차입니다. `js/presentation/spot-realignment-ui.js`(거점 상세의 순서 편집과 일정 시간 조정 미리보기 창)의 창 버튼 4곳을 `spotRealign.*` 동작으로 바꿔 인라인 처리기가 37곳에서 33곳으로 줄었습니다. 미리보기 대기값은 전역(`window.__spotRealignmentPending`) 대신 `SulsulTravel.SpotRealignmentUI.state.pending`에 두고, 창 안에서만 쓰던 `cancelSpotRealignment`·`applySpotRealignment` 전역은 없앴습니다. 일정 카드와 도구가 부르는 `moveCompanionSpotOrder`·`realignSpotSchedule`·`toggleSpotReorderMode`는 그대로입니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.
+- **'변경 적용'과 순서 편집의 위아래 버튼을 두 번 누르면 저장은 됐는데 '여행이 변경됐습니다' 안내가 뜨던 문제 수정**: v2.4.3에서 고친 현장 편집과 같은 자기 충돌이었습니다. 두 번째 저장이 같은 기준으로 나가 거절되어, 첫 저장이 성공했는데도 "편집을 시작한 뒤 여행이 변경됐습니다"가 7초 동안 떴고, '변경 적용'은 닫힌 창에 "저장하지 못했습니다"도 남겼습니다. 이제 저장은 한 번에 하나만 하고, 적용하는 동안 '변경 적용' 버튼을 막습니다.
+- 위 문제는 v2.4.3에서 재현했습니다. 전용 브라우저 검사 `tests/spot-realignment-ui.browser.cjs`(거점 상세의 실제 위로 화살표·30분 정렬 미리보기·취소·변경 적용 두 번 누름)를 추가했습니다.
+
 ## [v2.4.3] - 2026-12-05
 
 - 화면 분리(4단계) 34차입니다. 전역 함수 묶음이던 `js/presentation/live-itinerary-ui.js`(현장 일정 편집 도구, 일정 이동 창, 변경 이력 창)를 `SulsulTravel.LiveItineraryUI`(고정)로 감쌌습니다. 버튼과 날짜 선택 11곳을 `liveEdit.*` 동작으로 바꿔 인라인 처리기가 48곳에서 37곳으로 줄었고, 툴바의 escape하지 않은 HTML 삽입 3곳도 없앴습니다. 일정 카드와 화면이 부르는 `renderLiveToolbar`·`openLiveInsert`·`moveLiveItem`·`openLiveMove`·`deferLiveItem`·`removeLiveItem`·`restoreLiveItem`은 그대로 내보내고, `liveMoveSession`·`saveLiveMove`·`undoLiveSchedule`·`latestLiveScheduleChange` 같은 창 안 전역 이름은 없앴습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.

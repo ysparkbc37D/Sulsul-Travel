@@ -1,9 +1,22 @@
+/* 일정 순서 편집(위아래 이동)과 일정 시간 조정 미리보기 (SulsulTravel.SpotRealignmentUI).
+ * v2.4.4(4단계 35차): 미리보기 창의 버튼 4곳을 data-on-click="spotRealign.*" 동작으로 옮겼다. 그래서 ui-actions.js 뒤에 불러온다.
+ * 미리보기 대기값은 전역(window.__spotRealignmentPending) 대신 state.pending에 둔다.
+ * 저장(위아래 이동·변경 적용)은 한 번에 하나만 한다. v2.4.3은 두 번 누르면 두 번째 저장이 같은 revision으로 나가 거절되어,
+ * 첫 저장이 성공했는데도 '편집을 시작한 뒤 여행이 변경됐습니다'를 띄웠다(실록 148호와 같은 자기 충돌).
+ * 일정 카드(spot-cards)·검사가 부르는 moveCompanionSpotOrder·realignSpotSchedule·toggleSpotReorderMode는 전역으로 그대로 내보낸다. */
 (function (root) {
   'use strict';
 
   const modalId = 'modal-spot-realignment';
   let spotReorderModeActive = false;
-  root.__spotRealignmentPending = null;
+  // state는 검사와 진단용으로 읽는다(고정하지 않는다). pending은 미리보기 대기값, saving은 저장 중인지다.
+  const state = { pending: null, saving: false };
+
+  async function exclusive(run) {
+    if (state.saving) return false;
+    state.saving = true;
+    try { return await run(); } finally { state.saving = false; }
+  }
 
   function notify(message, duration) {
     if (typeof root.showToast === 'function') root.showToast(message, duration);
@@ -36,8 +49,12 @@
     notify(spotReorderModeActive ? '스팟 순서 편집 모드가 켜졌습니다.' : '스팟 순서 편집 모드가 종료되었습니다.');
   }
 
-  async function moveCompanionSpotOrder(dayIndex, spotIndex, direction, event) {
+  function moveCompanionSpotOrder(dayIndex, spotIndex, direction, event) {
     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    return exclusive(() => moveSpot(dayIndex, spotIndex, direction));
+  }
+
+  async function moveSpot(dayIndex, spotIndex, direction) {
     const trip = activeTrip();
     const day = trip?.days?.[dayIndex];
     const targetIndex = Number(spotIndex) + Number(direction);
@@ -87,14 +104,14 @@
     modal.id = modalId;
     modal.className = 'sheet-container sheet-closed';
     modal.innerHTML =
-      '<div class=\"sheet-scrim\" onclick=\"cancelSpotRealignment()\"></div>' +
+      '<div class=\"sheet-scrim\" data-on-click=\"spotRealign.cancel\"></div>' +
       '<section class=\"sheet-box activity-sheet\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"spot-realignment-title\">' +
         '<header class=\"activity-sheet-header\"><div><p>PLAN · TIME PREVIEW</p><h3 id=\"spot-realignment-title\">일정 시간 조정</h3><p id=\"spot-realignment-summary\"></p></div>' +
-          '<button class=\"companion-button\" type=\"button\" onclick=\"cancelSpotRealignment()\" aria-label=\"미리보기 닫기\">닫기</button></header>' +
+          '<button class=\"companion-button\" type=\"button\" data-on-click=\"spotRealign.cancel\" aria-label=\"미리보기 닫기\">닫기</button></header>' +
         '<div class=\"activity-sheet-body\"><p id=\"spot-realignment-guidance\" class=\"companion-context\" role=\"status\" aria-live=\"polite\"></p>' +
           '<ol id=\"spot-realignment-list\" class=\"spot-realignment-list\"></ol></div>' +
-        '<footer class=\"activity-sheet-footer\"><button class=\"companion-button\" type=\"button\" onclick=\"cancelSpotRealignment()\">취소</button>' +
-          '<button id=\"spot-realignment-apply\" class=\"companion-button companion-primary\" type=\"button\" onclick=\"applySpotRealignment()\">변경 적용</button></footer>' +
+        '<footer class=\"activity-sheet-footer\"><button class=\"companion-button\" type=\"button\" data-on-click=\"spotRealign.cancel\">취소</button>' +
+          '<button id=\"spot-realignment-apply\" class=\"companion-button companion-primary\" type=\"button\" data-on-click=\"spotRealign.apply\">변경 적용</button></footer>' +
       '</section>';
     root.document.body.appendChild(modal);
     return modal;
@@ -116,7 +133,7 @@
       intervalMinutes,
       changes: proposal.changes.map(item => ({...item}))
     };
-    root.__spotRealignmentPending = pending;
+    state.pending = pending;
 
     const changeCount = proposal.changes.length;
     setText('spot-realignment-summary',
@@ -172,7 +189,8 @@
   }
 
   function cancelSpotRealignment() {
-    root.__spotRealignmentPending = null;
+    if (state.saving) return false;
+    state.pending = null;
     root.closeModal?.(modalId, true);
   }
 
@@ -183,8 +201,12 @@
     return trip.days?.[pending.dayIndex] || null;
   }
 
-  async function applySpotRealignment() {
-    const pending = root.__spotRealignmentPending;
+  function applySpotRealignment() {
+    return exclusive(applyPending);
+  }
+
+  async function applyPending() {
+    const pending = state.pending;
     if (!pending || !pending.changes?.length) return false;
     const trip = appState()?.trips?.find(item => item.id === pending.tripId);
     const day = trip && findPendingDay(trip, pending);
@@ -208,6 +230,8 @@
       }
     }
 
+    const applyButton = root.document.getElementById('spot-realignment-apply');
+    if (applyButton) applyButton.disabled = true;
     const saved = typeof root.commitTripCommand === 'function' && await root.commitTripCommand({
       tripId: pending.tripId,
       expectedRevision: pending.baseRevision,
@@ -226,12 +250,13 @@
       }
     });
     if (!saved) {
+      if (applyButton) applyButton.disabled = false;
       setText('spot-realignment-guidance', '저장하지 못했습니다. 일정 초안은 유지했습니다. 최신 상태를 확인한 뒤 다시 시도해 주세요.');
       return false;
     }
 
     const dayIndex = pending.dayIndex;
-    root.__spotRealignmentPending = null;
+    state.pending = null;
     root.closeModal?.(modalId, true);
     renderPlanAfterChange(dayIndex);
     notify('일정 시간이 조정됐습니다. 완료·고정·기록 연결 일정은 보존했습니다.');
@@ -239,13 +264,21 @@
   }
 
   const T = root.SulsulTravel = root.SulsulTravel || {};
-  T.SpotRealignmentUI = Object.freeze({
-    isReorderMode: () => spotReorderModeActive,
-    toggleReorderMode: toggleSpotReorderMode
+  T.UiActions.define('spotRealign', {
+    cancel: () => cancelSpotRealignment(),
+    apply: () => applySpotRealignment()
   });
+  T.SpotRealignmentUI = Object.freeze({
+    state,
+    isReorderMode: () => spotReorderModeActive,
+    toggleReorderMode: toggleSpotReorderMode,
+    move: moveCompanionSpotOrder,
+    preview: realignSpotSchedule,
+    cancel: cancelSpotRealignment,
+    apply: applySpotRealignment
+  });
+  // 예전 전역 이름. 일정 카드(spot-cards)의 동작과 검사·도구 스크립트가 부른다(경계 검사 UI02가 이 대입을 읽는다).
   root.toggleSpotReorderMode = toggleSpotReorderMode;
   root.moveCompanionSpotOrder = moveCompanionSpotOrder;
   root.realignSpotSchedule = realignSpotSchedule;
-  root.cancelSpotRealignment = cancelSpotRealignment;
-  root.applySpotRealignment = applySpotRealignment;
 })(typeof window !== 'undefined' ? window : globalThis);

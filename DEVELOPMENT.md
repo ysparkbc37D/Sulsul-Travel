@@ -21,7 +21,7 @@
 | `js/domain/travel-story.js` | 날짜별 일정/실제 기록/원문·승인문과 출처 모델, 공통 비용 집계 |
 | `js/domain/live-itinerary.js` | 안정 ID 수동 명령·기준안·최근 이력·Undo·공통 시간 해석 |
 | `js/domain/spot-realignment.js` | 보호 일정·소요시간을 고려한 재정렬 미리보기 계산 |
-| `js/presentation/spot-realignment-ui.js` | 변경 미리보기, 충돌 확인, 단일 저장 명령 |
+| `js/presentation/spot-realignment-ui.js` | 순서 편집·일정 시간 조정 미리보기(`SulsulTravel.SpotRealignmentUI`): 변경 미리보기, 충돌 확인, 단일 저장 명령. 저장은 한 번에 하나만 한다. 창 버튼은 v2.4.4부터 `spotRealign.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
 | `js/presentation/live-itinerary-bridge.js` | 기존 폼과 저장 경계 연결·영향 범위 적용 |
 | `js/presentation/live-itinerary-ui.js` | 현장 일정 편집(v2.4.3, `SulsulTravel.LiveItineraryUI`): 삽입·순서·날짜 이동·보류·복구·변경 이력. 저장은 한 번에 하나만 한다. 버튼은 `liveEdit.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
 | `js/domain/schedule-change.js` | 취소·보호 일정 판정, 시간 범위와 자정 지연 미리보기 |
@@ -164,6 +164,7 @@ node .\tests\schedule-change-ui.browser.cjs
 node .\tests\photo-optimization-ui.browser.cjs
 node .\tests\travel-backup-ui.browser.cjs
 node .\tests\live-itinerary-ui.browser.cjs
+node .\tests\spot-realignment-ui.browser.cjs
 .\tools-verify.ps1
 ```
 
