@@ -52,6 +52,7 @@
 | `js/presentation/travel-story-ui.js` | 공통 이야기 선택·Markdown/텍스트 내보내기 |
 | `js/infrastructure/collaboration/` | 공개 키 REST 연결, 계획 전송·초대·권한·대기 변경 |
 | `js/presentation/collaboration-*.js` | 공동 계획 연결·비교·승인·보기 전용 저장 경계 |
+| `js/presentation/collaboration-review.js` | 공동 계획 비교·승인 창(v2.4.5, `SulsulTravel.CollaborationReview`): 비교, 사본 가져오기·적용, 보기 전용 저장 경계. 적용은 한 번에 하나만 하고, 저장 중에 창을 닫으면 결과는 저장이 끝난 뒤 알린다. 버튼은 `collabReview.*` 동작이라 `ui-actions.js` 뒤에 불러온다. 전역 이름은 `guardSharedTravelWrite`·`mountTravelCollaboration`·`requireSharedPlanEdit`·`cancelRemoteTravelReview`만 남긴다 |
 | `backend/supabase-travel.sql` | RLS 읽기와 권한 검증 RPC, 초대·변경 이력 |
 | `js/presentation/expense-editor.js` | 지출·수입 입력창 전체(v2.1.3, `SulsulTravel.ExpenseEditor`): 간편·상세, 카드·현금, 지출·수입, 카테고리, 통화 칩, 출금 지갑 카드, 사진, 편집·저장·초안 파일. 폼 상태는 `SulsulTravel.ExpenseEditor.state`. 얼리지 않으며 안에서도 `api.compressPhoto`를 불러 검사가 사진 준비를 바꿔 끼울 수 있다 |
 | `js/presentation/receipt-scan.js` | 영수증 사진 판독(v2.3.5, `SulsulTravel.ReceiptScan`): 입력 열기(`trigger`), 사진을 입력창에 붙이고 판독 초안 작업 시작(`handleFile`), 초안 생성(`readDraft`, `callGeminiApiWithFallback`에 `options.image`), 승인한 판독값을 입력창에 채우기(`applyDraft`, 세션·내용·수정 번호가 바뀌었으면 `conflict`). 동작은 `expenses-tab.js`의 `expenses.receipt*`가 잇는다 |
@@ -165,6 +166,7 @@ node .\tests\photo-optimization-ui.browser.cjs
 node .\tests\travel-backup-ui.browser.cjs
 node .\tests\live-itinerary-ui.browser.cjs
 node .\tests\spot-realignment-ui.browser.cjs
+node .\tests\collaboration-review-ui.browser.cjs
 .\tools-verify.ps1
 ```
 

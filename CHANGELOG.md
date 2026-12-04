@@ -26,6 +26,13 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.5] - 2026-12-05
+
+- 화면 분리(4단계) 36차입니다. `js/presentation/collaboration-review.js`(공동 계획 비교·승인 창)를 `SulsulTravel.CollaborationReview`로 감싸고, 비교 창의 버튼 4곳(바깥 영역·닫기·새 사본으로 가져오기·내 여행 일정에 적용)을 `collabReview.*` 동작으로 바꿔 인라인 처리기가 33곳에서 29곳으로 줄었습니다. 셸·공유 창·일정 화면이 부르는 `guardSharedTravelWrite`·`mountTravelCollaboration`·`requireSharedPlanEdit`·`cancelRemoteTravelReview`는 전역 이름 그대로이고, 창 안에서만 쓰던 `reviewRemoteTravelPlan`·`applyRemoteTravelPlan` 전역은 없앴습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.
+- **적용을 누르고 저장이 끝나기 전에 창을 닫으면, 여행은 서버 계획으로 바뀌었는데 공동 방에 연결되지 않던 문제 수정**: 창을 닫는 순간 '적용 안 함'을 알렸기 때문입니다. 이미 시작된 저장은 끝까지 진행되어 "검토한 공동 계획을 저장했습니다"가 떴지만, 결과를 기다리던 공유 창은 "적용을 완료하지 않았습니다. 서버 계획과 내 여행은 그대로 유지됩니다."를 띄우고 방을 잇지 않았습니다. 이제 저장 중에 닫으면 창만 닫고, 결과는 저장이 끝난 뒤 알립니다. 저장이 실패하면 '적용 안 함'과 함께 "공동 계획을 저장하지 못했습니다. 기존 여행은 유지됩니다."를 띄웁니다.
+- **'새 사본으로 가져오기'·'내 여행 일정에 적용'을 두 번 누르면 같은 계획을 두 번 저장하려던 문제 수정**: 두 번째 저장이 저장 충돌로 거절되어 데이터는 안전했지만, 닫힌 창에 "저장하지 못했습니다"가 남았습니다. 이제 적용은 한 번만 하고, 저장하는 동안 두 버튼을 막습니다. 저장이 실패해 창이 열려 있으면 안내를 남기고 버튼을 다시 풀어 다시 적용할 수 있습니다.
+- 위 문제는 v2.4.4에서 재현했습니다. 전용 브라우저 검사 `tests/collaboration-review-ui.browser.cjs`(닫기, 사본·적용 두 번 누름, 저장 중 닫기 뒤 성공·실패, 실패 뒤 다시 적용)를 추가했습니다. `tests/collaboration-review.browser.cjs`는 새 이름(`SulsulTravel.CollaborationReview.review`)으로 부르고, `tests/backup-recovery.test.mjs`는 동작 등록만 받는 빈 `UiActions`를 넣습니다.
+
 ## [v2.4.4] - 2026-12-05
 
 - 화면 분리(4단계) 35차입니다. `js/presentation/spot-realignment-ui.js`(거점 상세의 순서 편집과 일정 시간 조정 미리보기 창)의 창 버튼 4곳을 `spotRealign.*` 동작으로 바꿔 인라인 처리기가 37곳에서 33곳으로 줄었습니다. 미리보기 대기값은 전역(`window.__spotRealignmentPending`) 대신 `SulsulTravel.SpotRealignmentUI.state.pending`에 두고, 창 안에서만 쓰던 `cancelSpotRealignment`·`applySpotRealignment` 전역은 없앴습니다. 일정 카드와 도구가 부르는 `moveCompanionSpotOrder`·`realignSpotSchedule`·`toggleSpotReorderMode`는 그대로입니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.

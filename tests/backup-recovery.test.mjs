@@ -5,7 +5,8 @@ import vm from 'node:vm';
 
 // 실제 저장소·사용자 자료 없이 저장 경계와 공동 계획 보호를 함께 실행한다.
 function fixture(raw=null,{viewer=false,collaboration=true}={}) {
-  const context={TextEncoder,URL};
+  // collaboration-review.js는 불러올 때 화면 동작을 등록한다(v2.4.5). 등록만 받는 자리를 둔다.
+  const context={TextEncoder,URL,SulsulTravel:{UiActions:{define(){}}}};
   for(const file of ['js/domain/trip-adapter.js','js/domain/trip-transfer.js','js/infrastructure/collaboration/supabase-travel-service.js','js/infrastructure/storage/legacy-trip-repository.js','js/presentation/collaboration-review.js']) {
     vm.runInNewContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),context,{filename:file});
   }

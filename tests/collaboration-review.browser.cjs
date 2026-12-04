@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
       window.originalPrivate=JSON.stringify([getActiveTrip().journals,getActiveTrip().momentEntries,getActiveTrip().activityRecords,getActiveTrip().expenses]);
       window.startSharedReview=(role='editor',source='refresh')=>{
         const local=getActiveTrip(),body=SulsulTravel.Collaboration.sanitizePlan(local);body.title='서버에서 함께 다듬은 여행';body.days[0].spots[0].title='해변과 항구 산책';body.days[0].spots[0].time='10:30';
-        window.reviewResult=null;window.reviewPromise=reviewRemoteTravelPlan({remote:{id:'11111111-1111-4111-8111-111111111111',body,revision:2,role},localTrip:local,link:{documentId:'11111111-1111-4111-8111-111111111111',revision:2,role},source}).then(result=>window.reviewResult=result);
+        window.reviewResult=null;window.reviewPromise=SulsulTravel.CollaborationReview.review({remote:{id:'11111111-1111-4111-8111-111111111111',body,revision:2,role},localTrip:local,link:{documentId:'11111111-1111-4111-8111-111111111111',revision:2,role},source}).then(result=>window.reviewResult=result);
       };
     });
     assert.match(await page.locator('#travel-collaboration').innerText(),/서버 미연결/);

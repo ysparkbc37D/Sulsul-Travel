@@ -1,7 +1,7 @@
 {
   "name": "sulsul-travel",
   "private": true,
-  "version": "2.4.4",
+  "version": "2.4.5",
   "scripts": {
     "build:public": "node tools/build-public.cjs",
     "test:demo": "node tests/demo-onboarding.browser.cjs",
@@ -66,7 +66,8 @@
     "test:photo-optimization-ui": "node tests/photo-optimization-ui.browser.cjs",
     "test:travel-backup-ui": "node tests/travel-backup-ui.browser.cjs",
     "test:live-itinerary-ui": "node tests/live-itinerary-ui.browser.cjs",
-    "test:spot-realignment-ui": "node tests/spot-realignment-ui.browser.cjs"
+    "test:spot-realignment-ui": "node tests/spot-realignment-ui.browser.cjs",
+    "test:collaboration-review-ui": "node tests/collaboration-review-ui.browser.cjs"
   },
   "devDependencies": {
     "@fortawesome/fontawesome-free": "6.5.1",
