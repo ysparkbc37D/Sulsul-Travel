@@ -36,7 +36,7 @@
 | `js/infrastructure/storage/photo-compression.js` | 일반 사진·문서·썸네일의 용도별 압축과 자원 정리 |
 | `js/domain/photo-optimization.js` | 기존 사진 출처·식별자 검사와 복사본 교체 |
 | `js/infrastructure/storage/photo-cleanup.js` | 교체 후보 ID만 정리·모든 여행 참조 보호 |
-| `js/presentation/photo-optimization-ui.js` | 절감량·확대 미리보기·선택 적용·실패 재시도 |
+| `js/presentation/photo-optimization-ui.js` | 사진 용량 최적화 창(v2.4.1, `SulsulTravel.PhotoOptimizationUI`): 절감량·확대 미리보기·선택 적용·보관본 정리 재시도. 버튼은 `photoOptimization.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
 | `js/infrastructure/storage/media-repository.js` | 비율 유지 보관본, 썸네일, IndexedDB Blob과 JSON fallback |
 | `js/infrastructure/storage/expense-photo-repository.js` | 지출 사진 durable 보관·JSON projection·부팅 원본 복원 |
 | `js/infrastructure/storage/idb-trip-repository.js` | 여행 자료의 IndexedDB 저장소(`sulsul-travel-trips-v1`, 여행 하나 = 레코드 하나). 처음 열 때 기기 문서를 원문 보관 → 복사 → 대조 순서로 옮기고, 다른 창 충돌은 meta 버전으로 가른다 |
@@ -161,6 +161,7 @@ node .\tests\ai-engine.browser.cjs
 node .\tests\trip-actions.browser.cjs
 node .\tests\trip-share.browser.cjs
 node .\tests\schedule-change-ui.browser.cjs
+node .\tests\photo-optimization-ui.browser.cjs
 .\tools-verify.ps1
 ```
 

@@ -26,6 +26,15 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.1] - 2026-12-04
+
+- 화면 분리(4단계) 32차입니다. 전역 함수 묶음이던 `js/presentation/photo-optimization-ui.js`(사진 용량 최적화 창과 확대 비교 창)를 `SulsulTravel.PhotoOptimizationUI`(고정)로 감쌌습니다. 창 안 버튼·선택 상자 10곳을 `photoOptimization.*` 동작으로 바꿔 인라인 처리기가 66곳에서 56곳으로 줄었습니다. 설정 화면과 셸이 부르는 `openPhotoOptimization`·`closePhotoOptimization`은 그대로 내보내고, `PhotoOptimizeUI`·`previewPhotoOptimization`·`applyPhotoOptimization` 같은 창 안 전역 이름은 없앴습니다. 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.
+- **적용을 마친 뒤 '몇 장 선택 · 절감' 요약이 남던 문제 수정**: 최적화를 적용하면 후보 목록은 비었는데 요약 줄에는 "1장 선택 · 603.3KB → 16.4KB · 약 586.9KB 절감"이 그대로 남아, 아직 적용할 사진이 있는 것처럼 보였습니다. 이제 목록과 함께 요약 줄도 지웁니다.
+- **'이전 보관본 정리 다시 시도'를 두 번 누르면 정리가 두 번 돌던 문제 수정**: 정리하는 동안에도 버튼이 눌려 같은 정리가 겹쳐 돌았습니다. 이제 정리하는 동안 버튼을 막습니다.
+- **정리를 다시 시도해 성공해도 실패 안내가 남던 문제 수정**: 버튼은 사라졌지만 "이전 보관본 정리를 마치지 못했습니다" 안내가 그대로였습니다. 이제 "이전 보관본 정리를 마쳤습니다"로 바꿉니다.
+- **정리가 남은 채 창을 다시 열면 설명 없이 버튼만 보이던 문제 수정**: 이제 지난 최적화에서 정리가 남았다고 알려 줍니다.
+- 위 네 가지는 v2.4.0에서 재현했습니다. 전용 브라우저 검사 `tests/photo-optimization-ui.browser.cjs`(실제 확대 비교·닫기·기준 변경·적용 후 요약·정리 실패와 다시 열기·두 번 누른 다시 시도)를 추가했습니다. 기존 `tests/photo-optimization.browser.cjs`는 새 이름(`SulsulTravel.PhotoOptimizationUI`)으로 부르게 고쳤습니다.
+
 ## [v2.4.0] - 2026-12-04
 
 - 화면 분리(4단계) 31차입니다. 전역 함수 묶음이던 `js/presentation/schedule-change-ui.js`(현장 일정 변경 창과 긴 글 상세 창)를 `SulsulTravel.ScheduleChangeUI`(고정)로 감쌌습니다. 창 안 버튼·입력 11곳을 `scheduleChange.*` 동작으로 바꿔 인라인 처리기가 77곳에서 66곳으로 줄었습니다. 다른 화면이 부르는 `openScheduleChange`·`openReadableText`·`refreshScheduleViews`는 그대로 내보내고, 창 안에서만 쓰던 `editManagedSchedule`·`applyScheduleDelay` 같은 전역 이름은 없앴습니다. 화면 동작을 등록하므로 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.
