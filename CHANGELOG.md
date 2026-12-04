@@ -26,6 +26,14 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.0] - 2026-12-04
+
+- 화면 분리(4단계) 31차입니다. 전역 함수 묶음이던 `js/presentation/schedule-change-ui.js`(현장 일정 변경 창과 긴 글 상세 창)를 `SulsulTravel.ScheduleChangeUI`(고정)로 감쌌습니다. 창 안 버튼·입력 11곳을 `scheduleChange.*` 동작으로 바꿔 인라인 처리기가 77곳에서 66곳으로 줄었습니다. 다른 화면이 부르는 `openScheduleChange`·`openReadableText`·`refreshScheduleViews`는 그대로 내보내고, 창 안에서만 쓰던 `editManagedSchedule`·`applyScheduleDelay` 같은 전역 이름은 없앴습니다. 화면 동작을 등록하므로 스크립트는 `ui-actions.js` 뒤로 옮겼습니다.
+- **두 번 누르면 성공 직후 '여행이 변경됐습니다' 안내가 뜨던 문제 수정**: '이 일정 취소'·'예정 일정으로 복구'·'변경안 적용'을 빠르게 두 번 누르면 첫 번째는 저장되고, 두 번째는 낡은 revision으로 거절되어 "편집을 시작한 뒤 여행이 변경됐습니다" 안내가 성공 안내를 덮었습니다. 저장은 한 번만 됐지만 사용자는 실패로 읽었습니다. 이제 저장하는 동안 두 버튼을 막고, 저장에 실패하면 다시 누를 수 있게 돌려 놓습니다.
+- **지연 시간 칸에서 Enter가 아무 일도 하지 않던 문제 수정**: 숫자를 넣고 휴대폰 자판의 이동·완료(Enter)를 눌러도 변경안이 나오지 않았습니다. 이제 Enter는 '지연 변경안 보기'와 같습니다.
+- **예정으로 복구한 일정에 이전 취소 사유가 남던 문제 수정**: 사유를 적고 취소한 일정을 복구해도 `cancelReason`·`cancelledAt`이 남아, 예정 일정 카드에 "취소 사유: …"가 계속 보였습니다. 이제 복구가 두 값을 지우고(`js/domain/live-itinerary.js`), 되돌리기는 사유까지 되살립니다.
+- 위 세 가지는 v2.3.9에서 재현했습니다. 전용 브라우저 검사 `tests/schedule-change-ui.browser.cjs`(실제 두 번 누름·Enter·복구 후 카드·되돌리기·저장 실패 후 재시도)를 추가했습니다.
+
 ## [v2.3.9] - 2026-12-04
 
 - 화면 분리(4단계) 30차입니다. `index.html` 인라인 스크립트 `[10]`·`[10.5]`의 공유 창 열기·링크 복사·'이 기기에 저장'·`?room=` 안내와, 전역 함수 묶음이던 `js/presentation/trip-transfer-ui.js`를 `SulsulTravel.TripShare` 하나로 합쳤습니다. 공유 창과 여행 화면의 버튼 10곳을 `share.*` 동작으로 바꿔 인라인 처리기가 87곳에서 77곳으로 줄었습니다(`index.html` 36 → 26). 쓰이지 않던 `joinTripByRoomCode`는 지웠고, 다른 화면이 부르는 `downloadTravelFile`·`acceptTravelSnapshot` 같은 이름은 그대로 내보냅니다.

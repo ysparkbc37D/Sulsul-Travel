@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 48. 4단계 진행 결과 (v2.4.0) — 화면 분리 31차: 현장 일정 변경 창
+
+- **옮긴 것**: 전역 함수 묶음이던 `js/presentation/schedule-change-ui.js`(일정 변경 창·긴 글 상세 창)를 `SulsulTravel.ScheduleChangeUI`(고정)로 감쌌다. 버튼·입력 11곳을 `scheduleChange.*` 동작으로 바꿨다(UI01 77 → 66, 이 파일 11 → 0). 다른 화면이 부르는 `openScheduleChange`·`openReadableText`·`refreshScheduleViews`만 전역으로 남기고, 스크립트는 `ui-actions.js` 뒤로 옮겼다.
+- **고친 것**(v2.3.9에서 재현, 실록 145호): 취소·복구·지연 적용을 두 번 누르면 성공 뒤 '여행이 변경됐습니다' 안내가 덮어씀, 지연 칸 Enter 무반응, 복구한 일정에 이전 취소 사유가 남음(`live-itinerary.js` 복구 명령).
+- **검증**: `tests/schedule-change-ui.browser.cjs`(가상 주소 `travel.test`에서 실제 두 번 누름·Enter·복구 후 카드·되돌리기·저장 실패 후 재시도). 기존 `tests/schedule-change.browser.cjs`도 그대로 통과한다.
+- **다음**: 인라인 처리기가 많은 `live-itinerary-ui.js`(11), `photo-optimization-ui.js`(10), `travel-backup-ui.js`(8), 또는 `index.html`의 남은 26곳.
+
 ## 47. 4단계 진행 결과 (v2.3.9) — 화면 분리 30차: 여행 사본 공유 창
 
 - **옮긴 것**: `index.html` `[10]`·`[10.5]`(공유 창 열기·링크 복사·'이 기기에 저장'·`?room=` 안내)와 전역 함수 묶음이던 `js/presentation/trip-transfer-ui.js`를 `SulsulTravel.TripShare`(고정)로 합쳤다. 버튼 10곳을 `share.*` 동작으로 바꿨다(UI01 87 → 77, `index.html` 36 → 26). 다른 화면이 부르는 예전 전역 이름은 그대로 내보내고, 부팅·검사가 부르는 `openShareModal`·`checkUrlShareImportOnStartup` 등은 셸에 한 줄 입구로 남겼다. 쓰이지 않던 `joinTripByRoomCode`는 지웠다.

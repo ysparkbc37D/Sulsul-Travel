@@ -311,7 +311,8 @@
         }
         inverse.push(patch(itemId,before,keys,moved));
       } else if (['remove','defer','restore'].includes(command.type)) {
-        const changes = command.type === 'remove' ? {removed:true,removedAt:at} : command.type === 'defer' ? {deferred:true,deferredAt:at} : {removed:false,deferred:false,skipped:false,cancelled:false};
+        // 복구는 취소 사유·시각도 지운다(v2.4.0). 남기면 예정으로 돌아온 일정 카드에 '취소 사유'가 계속 보였다. 되돌리기는 before로 되살린다.
+        const changes = command.type === 'remove' ? {removed:true,removedAt:at} : command.type === 'defer' ? {deferred:true,deferredAt:at} : {removed:false,deferred:false,skipped:false,cancelled:false,cancelReason:undefined,cancelledAt:undefined};
         const keys = Object.keys(changes), before = capture(location,keys);
         modify(location,changes);
         inverse.push(patch(itemId,before,keys));

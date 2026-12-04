@@ -25,7 +25,7 @@
 | `js/presentation/live-itinerary-bridge.js` | 기존 폼과 저장 경계 연결·영향 범위 적용 |
 | `js/presentation/live-itinerary-ui.js` | 삽입·순서·날짜 이동·보류·복구·변경 이력 UI |
 | `js/domain/schedule-change.js` | 취소·보호 일정 판정, 시간 범위와 자정 지연 미리보기 |
-| `js/presentation/schedule-change-ui.js` | 수동 변경·취소·복구·대체·지연 검토, 긴 글 전문 보기(`openReadableText`) |
+| `js/presentation/schedule-change-ui.js` | 현장 일정 변경 창(v2.4.0, `SulsulTravel.ScheduleChangeUI`): 수동 변경·취소·복구·대체·지연 검토와 긴 글 전문 보기. 버튼은 `scheduleChange.*` 동작이라 `ui-actions.js` 뒤에 불러온다. 저장하는 동안 취소·지연 적용 버튼을 막고, 지연 칸 Enter는 변경안 보기다. 전역 이름은 `openScheduleChange`·`openReadableText`·`refreshScheduleViews`만 남긴다 |
 | `js/domain/replan.mjs` | 보호 일정과 날짜/범위 RePlan 규칙 |
 | `js/application/orchestration.mjs` | AI 작업 큐, 취소·재시도·승인 흐름 |
 | `js/application/ai-engine.js` | AI 다중 모델 호출·초안 생성·검증·적용 엔진(v2.3.7, `SulsulTravel.AiEngine`): 3단 Gemini 폴백(빈 `parts` 안전 폴백), `SulsulTravel.version` 기반 오케스트레이터 동적 로드(실패 시 재시도 허용), JSON 파싱·정규화·로컬 스마트 일정·일정/일기 적용 |
@@ -160,6 +160,7 @@ node .\tests\ai-draft-review.browser.cjs
 node .\tests\ai-engine.browser.cjs
 node .\tests\trip-actions.browser.cjs
 node .\tests\trip-share.browser.cjs
+node .\tests\schedule-change-ui.browser.cjs
 .\tools-verify.ps1
 ```
 
