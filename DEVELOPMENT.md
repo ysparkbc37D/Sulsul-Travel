@@ -44,6 +44,7 @@
 | `js/infrastructure/storage/record-media-store.js` | 기록 사진을 IDB 보관본과 대조한 뒤 문서에서 빼기(project)·채우기(hydrate)·부팅 준비(prime)·옛 사진 보관(adopt), 첫 이전 전 원래 문서 보관 |
 | `js/presentation/storage-health-ui.js` | 설정 → 데이터의 저장 공간·사진 보관소·영구 보관·마지막 백업 표시와 하루 한 번 백업 알림 |
 | `js/presentation/mobile-navigation.js` | 사진·편집창·상세 복귀와 종료 확인의 단일 history 경계(`SulsulTravel.MobileNavigation`, 고정). 종료 확인 창 버튼은 v2.4.6부터 `appExit.*` 동작이라 `ui-actions.js` 뒤에 불러온다. 종료하지 못하고 남으면(안내를 어떤 방법으로 닫든, 앱이 다시 보이든) 가드와 미저장 기록 경고를 다시 켠다. 문서·창 이벤트는 문서가 있을 때만 단다(경계 검사가 문서 없이 불러온다) |
+| `js/presentation/workspace-header.js` | 워크스페이스 머리글과 여행 도구 메뉴(v2.4.7, `SulsulTravel.WorkspaceHeader`, 고정): 여행 제목 전체 보기(`workspace.readTitle`)와 메뉴 닫기. 머리글의 내 여행 버튼·주요 탭·'준비'·'동행·백업'은 셸 동작(`shell.switchView`·`shell.switchTab`)이다. 메뉴는 이 파일 한곳에서 닫는다(도구를 고르면, 바깥을 누르면, 열린 창이 없을 때 Esc). 도구 처리기에서 따로 닫지 않는다. 문서 이벤트는 문서가 있을 때만 단다 |
 | `js/domain/trip-transfer.js` | 버전 있는 여행 사본 검증·내보내기 계약 |
 | `js/domain/travel-backup.js` | 전체 백업·구 파일 정규화·보조 일기 수집 계약 |
 | `js/presentation/travel-backup-ui.js` | 여행 백업·불러오기 창(v2.4.2, `SulsulTravel.TravelBackupUI`): 파일 준비·저장·공유·복원 미리보기·승인·손상 원문 보존. 버튼은 `travelBackup.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
@@ -61,7 +62,7 @@
 | `js/presentation/trip-transfer-ui.js` | 여행 사본 공유 창(v2.3.9, `SulsulTravel.TripShare`): 창 열기, 사본 링크 복사(클립보드가 거절하면 직접 복사할 창), 파일 보내기·가져오기, 앱을 열 때 받은 링크 가져오기(`importHash`, 링크가 없으면 조용히 끝남)와 '받은 링크 다시 가져오기'(`reimportLink`, 링크가 없으면 이유를 알림), 이미 가져온 링크는 주소를 지우고 그 여행을 연다, '이 기기에 저장', `?room=` 안내. 동작은 `share.*`이고 `ui-actions.js` 뒤에 불러온다. `downloadTravelFile`·`acceptTravelSnapshot` 같은 예전 전역 이름도 내보낸다 |
 | `js/destinations/` | 국가/도시 목적지 지식 팩과 레지스트리 |
 | `js/destinations/emergency-contacts.js` | 출처·확인일이 있는 국가별 긴급 번호와 오늘 도시 기준 국가 판별. 확인하지 못한 국가는 추정하지 않음 |
-| `js/presentation/ui-actions.js` | 화면 동작 위임(v2.0.9). `data-on-click`·`data-on-change`·`data-on-input`의 동작 이름을 문서 한 곳에서 받아 `UiActions.define`으로 등록된 처리기로 넘긴다. 등록되지 않은 이름은 오류 |
+| `js/presentation/ui-actions.js` | 화면 동작 위임(v2.0.9). `data-on-click`·`data-on-change`·`data-on-input`의 동작 이름을 문서 한 곳에서 받아 `UiActions.define`으로 등록된 처리기로 넘긴다. 등록되지 않은 이름은 오류. `role="button"`을 단 버튼 아닌 요소(여행 제목 h2)는 Enter·Space도 클릭으로 바꾼다(v2.4.7) |
 | `js/presentation/expenses-tab.js` | 가계부 탭 본문(v2.1.1): 지갑 보드, 빠른 환율 계산기, 지출·환전 목록과 보기 전환, 환전 기록 안전 삭제. 공용 환율 계산(`CURRENCY_INFO`·`getCurrencyRate`·`calculateTripWallets`)은 셸에 있다 |
 | `js/presentation/exchange-ui.js` | 환전 창과 환율 관리(v2.1.1): 금액·환율 계산과 저장, 실시간 환율 갱신(open.er-api.com), 맞춤 환율(`st_custom_rates`), 아르헨티나 MEP 스위치 |
 | `js/presentation/plan-blocks.js` | 계획 탭 큰 계획·구간 상세·서브탭(v2.1.8, `SulsulTravel.PlanBlocks`): 거점 추론(`inferPlace`), 블록 구조화(`buildBlocks`), 구간 상세 열기/닫기, 큰 계획 편집 모달(1일 구간 종료일 동기화·확정 상태 칩 `aria-pressed`·저장 후 워크스페이스 갱신), 보기 방식·4대 서브탭 전환(`planBlocks.*`). v2.3.3부터 큰 계획 화면(`render`)·거점 상세 본문(`renderDetail`)·날짜 고르기(`selectDetailDay`)·거점 바로가기(`jumpToBlock`, `planBlocks.jump`)도 여기에 있다. 기간 표기는 `periodText` 하나로 만든다 |
@@ -82,7 +83,7 @@
 | `js/presentation/plan-guides.js` | 계획 탭 예약 가이드·도시 가이드(v2.1.4, `SulsulTravel.PlanGuides`): 남미 팩 예약 체크리스트(팩 `bookings.items`, 완료는 `bookingStatuses`), 그 밖의 여행은 준비물 점검(`checklist.*` 동작), 남미·운남 거점 도시, 스팟 모아보기. 그리는 동안 여행 자료를 바꾸지 않고 모든 값을 escape한다 |
 | `js/presentation/budget-ui.js` | 초기 자산·예산 창과 전세계 통화 선택 창(v2.1.2). 창의 입력과 통화 목록은 파일 안의 초안에만 두고 저장 버튼의 `commitTrip` 한 번으로 쓴다. 통화 추가는 바로 저장하고 열린 초기 자산 창·지출 입력창을 갱신한다 |
 | `js/presentation/expense-analytics.js` | 사용내역 통계(v2.1.2): 카드·현금, 카테고리, 수지와 SVG 도넛 차트. 지출 카테고리 목록(`SulsulTravel.ExpenseAnalytics.CATEGORIES`)의 유일한 정의 |
-| `js/presentation/shell-actions.js` | 여러 화면이 함께 쓰는 셸 동작(v2.1.1, v2.2.1): `shell.closeModal`(`data-modal`), `shell.switchView`(`data-view`) |
+| `js/presentation/shell-actions.js` | 여러 화면이 함께 쓰는 셸 동작(v2.1.1, v2.2.1): `shell.closeModal`(`data-modal`), `shell.switchView`(`data-view`), `shell.switchTab`(`data-tab`, v2.3.0; 주요 탭은 v2.4.7부터) |
 | `js/presentation/journal-tab.js` | 기록 탭(v2.1.0): 날짜 고르기, 하루 회고 글·사진 저장, 사진 크게 보기·안전 삭제, 저장 대기 사진 재시도, 글·사진 초안 파일. 순간 기록 목록은 `moment-journal.js`(v2.3.4 `momentJournal.*` 위임·저장 잠금), 일정 기록은 `activity-journal.js`(v2.3.4 `activityJournal.*` 위임·저장 잠금)가 맡는다 |
 | `js/presentation/checklist-tab.js` | 준비물 화면(v2.0.9, 4단계 첫 분리): 분류·D-Day 보기, 체크·전체 완료, 추가·상세·안전 삭제, 예약 가이드의 준비물 체크 |
 | `js/presentation/companion-ui.js` | 동행 화면 공용 동작만 남았다: 모바일 키보드가 열릴 때 시트 높이(`--visual-height`), 헤더 높이(`--app-header-height`), 일정 카드 더보기의 바깥 클릭 닫기. 그리기는 모두 옮겼다: 큰 계획·거점 상세는 `plan-blocks.js`(v2.3.3), 일정 카드는 `spot-cards.js`(v2.3.2), 오늘 화면은 `today-view.js`(v2.3.0), 예산 소진 속도는 `budget-pacing.js`(v2.3.1), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9), 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8) |
@@ -168,6 +169,7 @@ node .\tests\live-itinerary-ui.browser.cjs
 node .\tests\spot-realignment-ui.browser.cjs
 node .\tests\collaboration-review-ui.browser.cjs
 node .\tests\mobile-navigation-ui.browser.cjs
+node .\tests\workspace-header.browser.cjs
 .\tools-verify.ps1
 ```
 

@@ -1,6 +1,6 @@
 /* 화면 동작 위임 (v2.0.9, 계획 4단계).
  * 인라인 onclick 문자열 대신 요소에 동작 이름을 적고, 문서에서 한 번만 이벤트를 받아 등록된 처리기로 넘긴다.
- *   data-on-click="이름공간.동작"   클릭(버튼의 Enter·Space, 체크박스의 Space 포함)
+ *   data-on-click="이름공간.동작"   클릭(버튼의 Enter·Space, 체크박스의 Space, role="button" 요소의 Enter·Space 포함)
  *   data-on-change="이름공간.동작"  change(선택 상자·파일·체크박스 값 확정)
  *   data-on-input="이름공간.동작"   input(입력 중)
  * data-action은 쓰지 않는다. 오늘 화면 버튼이 이미 CSS 순서 표식(data-action="complete" 등)으로 쓴다.
@@ -49,8 +49,21 @@
     if (result && typeof result.then === 'function') result.then(null, surface);
   }
 
+  // role="button"을 단 버튼 아닌 요소(예: 워크스페이스 여행 제목 h2)는 Enter·Space로도 누른다(v2.4.7).
+  // 진짜 버튼·링크·입력은 브라우저가 이미 click을 만들므로 건드리지 않는다. 초점이 그 요소 자체에 있을 때만 바꾼다.
+  const NATIVE = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY|OPTION)$/;
+  function activate(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const element = event.target;
+    if (!element || element.nodeType !== 1 || NATIVE.test(element.tagName)) return;
+    if (element.getAttribute('role') !== 'button' || !element.hasAttribute(ATTRIBUTES.click)) return;
+    event.preventDefault();
+    element.click();
+  }
+
   if (root.document && typeof root.document.addEventListener === 'function') {
     for (const type of Object.keys(ATTRIBUTES)) root.document.addEventListener(type, dispatch);
+    root.document.addEventListener('keydown', activate);
   }
   T.UiActions = Object.freeze({ define, has, names, dispatch, ATTRIBUTES });
 })(typeof window !== 'undefined' ? window : globalThis);

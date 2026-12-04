@@ -1,6 +1,6 @@
 # 술술트래블 (Sulsul Travel)
 
-> 현재 작업 버전: **v2.4.6** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리.
+> 현재 작업 버전: **v2.4.7** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리.
 
 술술트래블은 개인 브라우저에 여행 데이터를 저장하는 정적 웹 앱입니다. Gemini AI는 사용자가 요청할 때 계획·기록 초안을 돕고, 최종 일정과 기록은 사용자가 검토하고 저장합니다.
 
@@ -113,6 +113,7 @@ node tests/live-itinerary-ui.browser.cjs
 node tests/spot-realignment-ui.browser.cjs
 node tests/collaboration-review-ui.browser.cjs
 node tests/mobile-navigation-ui.browser.cjs
+node tests/workspace-header.browser.cjs
 .\tools-verify.ps1
 ```
 
