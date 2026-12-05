@@ -11,4 +11,11 @@
     // data-tab의 탭으로 옮긴다(오늘 화면의 지출·계획 바로가기, v2.3.0).
     switchTab: element => switchTab(element.dataset.tab)
   });
+  T.UiActions.define('demo', {
+    openBaseApp: () => openBaseTravelApp(),
+    openLegacyManager: () => openLegacyDemoManager(),
+    add: () => addDemoTrip(),
+    dismiss: () => dismissDemoOffer(),
+    remove: () => deleteDemoTrips()
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

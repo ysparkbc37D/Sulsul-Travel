@@ -26,6 +26,14 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.8] - 2026-12-05
+
+- 화면 분리(4단계) 39차입니다. `index.html`에 마지막으로 남아 있던 인라인 이벤트 처리기 15곳(부팅 감시 바 1, 허브·설정 가상 예제·기본 앱·이전 초안 7, 동행·설정 JSON 백업·저장 공간·사진 최적화 7)과 지출 요약 비이스케이프 HTML 삽입 4곳을 모두 정리해 **저장소 전체의 `UI01` 0곳(v2.0.9 658곳 → 0곳) 및 `HTML01` 0곳을 달성**했습니다.
+- `js/presentation/storage-health-ui.js`를 `ui-actions.js` 뒤로 옮겨 `storageHealth.requestPersist`·`storageHealth.refresh` 동작을 등록하고 `SulsulTravel.StorageHealth`를 고정 객체로 바꿨으며, `photo-optimization-ui.js`에 `photoOptimization.open`을, `shell-actions.js`에 `demo.*`(`openBaseApp`·`openLegacyManager`·`add`·`dismiss`·`remove`)를 등록했습니다.
+- **이미 가상 예제가 있는 상태에서 설정의 '가상 예제 추가'를 눌렀을 때 설정 창이 닫히지 않던 문제 수정**: `addDemoTrip()`이 기존 예제를 바로 여는 분기에서 `closeModal('modal-settings', true)`를 빼먹어 설정 창이 워크스페이스 위를 가린 채 남았습니다(v2.4.7에서 재현). 이제 설정 창을 닫고 워크스페이스를 엽니다.
+- **'영구 보관 요청' 연타 시 중복 요청 및 느린 응답 덮어쓰기 차단**: `StorageHealth.requestPersist()`에 진행 중 잠금(`requestingPersist`)과 버튼 비활성화를, `refresh()`에 요청 순번 가드(`refreshSeq`)를 더해 연타 시 `navigator.storage.persist()`가 2회 동시 호출되던 문제를(v2.4.7에서 재현) 막았습니다.
+- 회귀 검사: `tests/demo-onboarding.browser.cjs` 선택자를 `[data-on-click="demo.*"]`로 갱신하고, 전용 브라우저 검사 `tests/shell-zero-inline.browser.cjs`(문서 전체 인라인 이벤트 0·모든 `data-on-*` 등록, 기존 데모 설정 창 닫힘, 영구 보관 요청 연타 잠금·사진 최적화 위임)를 추가했습니다.
+
 ## [v2.4.7] - 2026-12-05
 
 - 화면 분리(4단계) 38차입니다. 워크스페이스 머리글(내 여행 버튼·여행 제목), 주요 탭 5개(일정·오늘·지출·기록·준비), '동행·백업' 탭, 여행 도구 메뉴의 '준비'를 화면 동작(`shell.switchView`·`shell.switchTab`·`workspace.readTitle`)으로 바꿔 `index.html`의 인라인 처리기가 26곳에서 15곳으로 줄었습니다. 새 `js/presentation/workspace-header.js`(`SulsulTravel.WorkspaceHeader`, 고정)가 여행 제목 전체 보기와 여행 도구 메뉴 닫기를 맡습니다. 늘 숨겨 두던 머리글 지도 버튼(일정 탭 '지도·가이드'와 중복)과 그 버튼만 고치던 코드를 지웠습니다.

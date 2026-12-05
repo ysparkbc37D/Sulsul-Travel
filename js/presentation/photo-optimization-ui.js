@@ -185,6 +185,7 @@
   }
 
   T.UiActions.define('photoOptimization', {
+    open: () => open(),
     close: () => close(),
     invalidate: () => invalidate(),
     preview: () => preview(),

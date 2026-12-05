@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 56. 4단계 진행 결과 (v2.4.8) — 화면 분리 39차: 전 저장소 UI01·HTML01 0곳 달성
+
+- **옮긴 것**: `index.html`에 마지막으로 남았던 인라인 처리기 15곳(부팅 감시 지연 바 1, 허브·설정 가상 예제·기본 앱·이전 초안 7 → `demo.*`, 동행·설정 JSON 백업·복원 4 → `travelBackup.*`, 저장 공간 2 → `storageHealth.*`, 사진 용량 최적화 1 → `photoOptimization.open`)과 외화 지출 요약의 비이스케이프 삽입 4곳(`escapeHtml`)을 모두 정리했다. 이로써 v2.0.9(658곳)부터 이어 온 `UI01`과 `HTML01`이 전 저장소에서 **0곳**이 됐다(`ASYNC01` 0, `HTML01` 0, `UI01` 0, `GLOBAL01` 2(부팅 전용), `WRITE01` 12(경계 허용 목록)).
+- **고친 것**(v2.4.7에서 재현, 실록 153호): 가상 예제가 이미 있는 상태에서 설정 → 데이터의 '가상 예제 추가'를 눌렀을 때 `addDemoTrip()`이 설정 창을 닫지 않아 모달이 워크스페이스를 가리던 문제, `StorageHealth.requestPersist()` 연타 시 `navigator.storage.persist()`가 2회 동시 호출되던 문제와 `refresh()` 느린 응답 역전 방지. `StorageHealth`를 고정 객체(`Object.freeze`)로 감싸고 `ui-actions.js` 뒤로 옮겼다.
+- **검증**: `tests/demo-onboarding.browser.cjs` 선택자를 `[data-on-click="demo.*"]`로 갱신하고 `tests/shell-zero-inline.browser.cjs`를 추가했다.
+- **다음**: Phase 4 화면 분리·경계 정화(UI01=0·HTML01=0·ASYNC01=0)의 핵심 목표를 달성했다. 후속으로는 실록 149호(`expectedRevision` 버튼 일괄 점검)·실록 150호(닫힘 알림 창 점검) 및 5단계 중복 UX 정리(일정 순서 변경 경로 단일화 등)로 넘어갈 수 있다.
+
 ## 55. 4단계 진행 결과 (v2.4.7) — 화면 분리 38차: 워크스페이스 머리글·주요 탭
 
 - **옮긴 것**: 머리글의 내 여행 버튼·여행 제목, 주요 탭 5개, '동행·백업' 탭, 여행 도구 메뉴의 '준비'를 화면 동작으로 바꿨다(UI01 `index.html` 26 → 15). 새 `js/presentation/workspace-header.js`(`SulsulTravel.WorkspaceHeader`, 고정)가 제목 보기(`workspace.readTitle`)와 메뉴 닫기를 맡는다. `ui-actions.js`는 `role="button"` 요소의 Enter·Space를 클릭으로 바꾼다. 늘 숨겨 둔 머리글 지도 버튼과 그 버튼만 고치던 코드를 지웠다.

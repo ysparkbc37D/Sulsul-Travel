@@ -102,13 +102,33 @@
       return true;
     } catch (error) { root.showToast?.(`이전 버전 자료를 내려받지 못했습니다. ${error.message || ''}`, 6000); return false; }
   }
-  async function refresh() { const health = await collect(); render(health); return health; }
+  let refreshSeq = 0;
+  let requestingPersist = false;
+  async function refresh() {
+    const seq = ++refreshSeq;
+    const health = await collect();
+    if (seq === refreshSeq) render(health);
+    return health;
+  }
   async function requestPersist() {
+    if (requestingPersist) return false;
+    requestingPersist = true;
+    const button = typeof document !== 'undefined' ? document.getElementById('storage-persist-btn') : null;
+    if (button) button.disabled = true;
     let granted = false;
-    try { granted = !!(await root.navigator.storage.persist()); } catch (_) {}
-    root.showToast?.(granted ? '이 기기의 브라우저가 여행 자료를 영구 보관하도록 허용했습니다.' : '브라우저가 영구 보관 요청을 받아들이지 않았습니다. 홈 화면에 앱을 추가하거나 백업을 자주 받아 두세요.', 6000);
-    await refresh();
-    return granted;
+    try {
+      if (root.navigator?.storage?.persist) granted = !!(await root.navigator.storage.persist());
+      root.showToast?.(granted ? '이 기기의 브라우저가 여행 자료를 영구 보관하도록 허용했습니다.' : '브라우저가 영구 보관 요청을 받아들이지 않았습니다. 홈 화면에 앱을 추가하거나 백업을 자주 받아 두세요.', 6000);
+      await refresh();
+      return granted;
+    } catch (_) {
+      root.showToast?.('브라우저가 영구 보관 요청을 받아들이지 않았습니다. 홈 화면에 앱을 추가하거나 백업을 자주 받아 두세요.', 6000);
+      await refresh();
+      return false;
+    } finally {
+      requestingPersist = false;
+      if (button) button.disabled = false;
+    }
   }
   // 부팅 뒤 하루 한 번만 알린다. 기록이 없거나 이미 오늘 알렸으면 조용히 지나간다.
   async function remind(now = new Date()) {
@@ -122,6 +142,12 @@
     return notes[0];
   }
   root.SulsulTravel = root.SulsulTravel || {};
-  root.SulsulTravel.StorageHealth = {collect, render, refresh, requestPersist, remind, markBackup, lastBackup, advice, downloadLegacySnapshot, LAST_BACKUP_KEY, REMINDER_KEY, LOCAL_LIMIT_CHARS};
+  root.SulsulTravel.StorageHealth = Object.freeze({collect, render, refresh, requestPersist, remind, markBackup, lastBackup, advice, downloadLegacySnapshot, LAST_BACKUP_KEY, REMINDER_KEY, LOCAL_LIMIT_CHARS});
+  if (root.SulsulTravel.UiActions) {
+    root.SulsulTravel.UiActions.define('storageHealth', {
+      requestPersist: () => requestPersist(),
+      refresh: () => refresh()
+    });
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SulsulTravel.StorageHealth;
 })(typeof window !== 'undefined' ? window : globalThis);
