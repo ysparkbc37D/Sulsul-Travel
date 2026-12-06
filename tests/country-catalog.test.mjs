@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import CountryCatalog from '../js/domain/country-catalog.js';
+
+const {
+  TRAVEL_CONCEPTS,
+  COUNTRY_DATABASE,
+  resolveCanonicalCountry,
+  resolveCountryInfo,
+  getCountryFlag,
+  getCountryCurrency,
+  normalizeTripDestinations
+} = CountryCatalog;
+
+test('CountryCatalog API와 TRAVEL_CONCEPTS는 고정이고 COUNTRY_DATABASE는 140개국 이상이며 확장 가능하다', () => {
+  assert.equal(Object.isFrozen(CountryCatalog), true);
+  assert.equal(Object.isFrozen(TRAVEL_CONCEPTS), true);
+  assert.equal(Object.isFrozen(TRAVEL_CONCEPTS[0]), true);
+  assert.ok(COUNTRY_DATABASE.length >= 140);
+  assert.equal(Object.isFrozen(COUNTRY_DATABASE), false);
+});
+
+test('resolveCanonicalCountry는 국가명·별칭·코드·대표도시·복합지명을 표준 국가와 도시로 분리한다', () => {
+  assert.equal(resolveCanonicalCountry('일본')?.canonicalName, '일본');
+  assert.equal(resolveCanonicalCountry('일본')?.extractedCity, null);
+
+  const yunnan = resolveCanonicalCountry('운남');
+  assert.equal(yunnan?.canonicalName, '중국');
+  assert.equal(yunnan?.extractedCity, '운남');
+
+  assert.equal(resolveCanonicalCountry('JPY')?.canonicalName, '일본');
+  assert.equal(resolveCanonicalCountry('ES')?.canonicalName, '스페인');
+
+  const osaka = resolveCanonicalCountry('오사카');
+  assert.equal(osaka?.canonicalName, '일본');
+  assert.equal(osaka?.extractedCity, '오사카');
+
+  const compound = resolveCanonicalCountry('스페인 바르셀로나');
+  assert.equal(compound?.canonicalName, '스페인');
+  assert.equal(compound?.extractedCity, '바르셀로나');
+});
+
+test('사용자 정의 국가명에 정규식 특수문자가 포함되어도 resolveCanonicalCountry가 예외를 던지지 않는다', () => {
+  const custom = {
+    name: '가상국(테스트+1)',
+    code: 'XT',
+    flag: '🏳️',
+    currency: 'USD',
+    currName: '달러',
+    symbol: '$',
+    region: 'east_asia',
+    popularCities: [],
+    aliases: []
+  };
+  COUNTRY_DATABASE.push(custom);
+  try {
+    const res = resolveCanonicalCountry('가상국(테스트+1) 남부');
+    assert.equal(res?.canonicalName, '가상국(테스트+1)');
+    assert.equal(res?.extractedCity, '남부');
+  } finally {
+    const idx = COUNTRY_DATABASE.indexOf(custom);
+    if (idx >= 0) COUNTRY_DATABASE.splice(idx, 1);
+  }
+});
+
+test('resolveCountryInfo·getCountryFlag·getCountryCurrency는 미지 입력에 안전한 기본값을 돌려준다', () => {
+  assert.equal(resolveCountryInfo('바르셀로나')?.code, 'ES');
+  assert.equal(getCountryFlag('일본'), '🇯🇵');
+  assert.equal(getCountryFlag('미지의행성'), '🌎');
+  assert.equal(getCountryCurrency('스위스'), 'CHF');
+  assert.equal(getCountryCurrency('미지의행성'), 'KRW');
+});
+
+test('normalizeTripDestinations는 복합 지명 분리·도시 역추적·제목 감지와 멱등성을 지킨다', () => {
+  const trip = {
+    title: '여름 스페인 투어',
+    countries: ['스페인 바르셀로나', '리장'],
+    cities: ['마드리드'],
+    days: [{ city: '세비야' }]
+  };
+  assert.equal(normalizeTripDestinations(trip), true);
+  assert.deepEqual(trip.countries, ['스페인', '중국']);
+  assert.deepEqual(trip.cities, ['마드리드', '바르셀로나', '리장', '세비야']);
+  // 이미 정규화된 여행에 다시 실행하면 false
+  assert.equal(normalizeTripDestinations(trip), false);
+
+  const fromTitle = { title: '도쿄 미식 주말', countries: [], cities: [], days: [] };
+  assert.equal(normalizeTripDestinations(fromTitle), true);
+  assert.deepEqual(fromTitle.countries, ['일본']);
+  assert.deepEqual(fromTitle.cities, ['도쿄']);
+});

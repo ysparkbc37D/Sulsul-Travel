@@ -30,6 +30,7 @@ const aiDraftUi = readFileSync(new URL('../js/presentation/ai-draft-ui.js', impo
 const fieldToolsUi = readFileSync(new URL('../js/presentation/field-tools-ui.js', import.meta.url), 'utf8');
 const gistSyncUi = readFileSync(new URL('../js/presentation/gist-sync-ui.js', import.meta.url), 'utf8');
 const packSa = readFileSync(new URL('../js/destinations/pack-south-america.js', import.meta.url), 'utf8');
+const countryCatalog = readFileSync(new URL('../js/domain/country-catalog.js', import.meta.url), 'utf8');
 const packageMetadata = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const backupUi = readFileSync(new URL('../js/presentation/travel-backup-ui.js', import.meta.url), 'utf8');
 const appVersion = html.match(/const APP_VER\s*=\s*'([^']+)'/)?.[1];
@@ -259,19 +260,19 @@ test('global country database expanded to 140+ countries and custom destination 
   assert.match(html, /id=["']tab-reg-oceania["']/);
   assert.match(html, /id=["']tab-reg-mideast_africa["']/);
 
-  // Representative newly added countries
-  assert.match(html, /name:\s*['"]인도['"]/);
-  assert.match(html, /name:\s*['"]네팔['"]/);
-  assert.match(html, /name:\s*['"]몰디브['"]/);
-  assert.match(html, /name:\s*['"]우즈베키스탄['"]/);
-  assert.match(html, /name:\s*['"]슬로베니아['"]/);
-  assert.match(html, /name:\s*['"]몰타['"]/);
-  assert.match(html, /name:\s*['"]에콰도르['"]/);
-  assert.match(html, /name:\s*['"]팔라우['"]/);
-  assert.match(html, /name:\s*['"]프렌치 폴리네시아['"]/);
-  assert.match(html, /name:\s*['"]사우디아라비아['"]/);
-  assert.match(html, /name:\s*['"]모리셔스['"]/);
-  assert.match(html, /name:\s*['"]나미비아['"]/);
+  // Representative newly added countries (moved to js/domain/country-catalog.js in v2.5.1)
+  assert.match(countryCatalog, /name:\s*['"]인도['"]/);
+  assert.match(countryCatalog, /name:\s*['"]네팔['"]/);
+  assert.match(countryCatalog, /name:\s*['"]몰디브['"]/);
+  assert.match(countryCatalog, /name:\s*['"]우즈베키스탄['"]/);
+  assert.match(countryCatalog, /name:\s*['"]슬로베니아['"]/);
+  assert.match(countryCatalog, /name:\s*['"]몰타['"]/);
+  assert.match(countryCatalog, /name:\s*['"]에콰도르['"]/);
+  assert.match(countryCatalog, /name:\s*['"]팔라우['"]/);
+  assert.match(countryCatalog, /name:\s*['"]프렌치 폴리네시아['"]/);
+  assert.match(countryCatalog, /name:\s*['"]사우디아라비아['"]/);
+  assert.match(countryCatalog, /name:\s*['"]모리셔스['"]/);
+  assert.match(countryCatalog, /name:\s*['"]나미비아['"]/);
 
   // Fallback custom addition function
   assert.match(createTripUi, /function addCustomCreateTripCountry\(/);

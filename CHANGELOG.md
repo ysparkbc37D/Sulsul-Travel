@@ -26,6 +26,16 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.1] - 2026-12-06
+### Changed
+- **5단계 2차(공용 국가·도시 지식 카탈로그 도메인 분리)**:
+  - `index.html`에 남아 있던 `TRAVEL_CONCEPTS`, `COUNTRY_DATABASE`(140+국가), `resolveCanonicalCountry`, `resolveCountryInfo`, `getCountryFlag`, `getCountryCurrency`, `cleanCityName`, `normalizeTripDestinations`(약 318줄)를 공용 도메인 모듈 `js/domain/country-catalog.js`(`SulsulTravel.CountryCatalog`)로 분리하고 `sw.js` 프리캐시에 추가.
+  - `index.html`에는 기존 호환 입구만 남겨 셸 스크립트를 약 305줄 줄임.
+### Fixed
+- **사용자 정의 국가명 정규식 특수문자 안전 처리**: `resolveCanonicalCountry()`가 복합 지명에서 국가명을 제거할 때 `new RegExp(c.name, 'gi')`를 그대로 써 괄호·`+` 등 특수문자가 포함된 사용자 정의 국가명에서 `SyntaxError`가 발생할 수 있던 문제를 정규식 이스케이프(`escapeRegex`)로 수정.
+### Verified
+- 신규 단위 테스트 `tests/country-catalog.test.mjs`(5건: 카탈로그 확장성·고정 API, 국가/별칭/코드/도시/복합지명 분리, 정규식 특수문자 안전성, 기본값, `normalizeTripDestinations` 멱등성) 추가 및 전체 단위(275개)·브라우저 회귀(68종)·`tools-verify.ps1` 통과.
+
 ## [v2.5.0] - 2026-12-06
 ### Changed
 - **5단계 1차(공용 환율·다통화 지갑 도메인 분리)**:

@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 59. 5단계 진행 결과 (v2.5.1) — 공용 국가·도시 지식 카탈로그 도메인 분리(2차)
+
+- **옮긴 것**: `index.html`에 남아 있던 `TRAVEL_CONCEPTS`, `COUNTRY_DATABASE`(140+국가), `resolveCanonicalCountry`, `resolveCountryInfo`, `getCountryFlag`, `getCountryCurrency`, `normalizeTripDestinations`(318줄)를 공용 도메인 모듈 `js/domain/country-catalog.js`(`SulsulTravel.CountryCatalog`)로 분리하고 `sw.js` 프리캐시에 추가했다. 셸에는 호환 입구만 남겼다.
+- **고친 것(실록 156호)**: `resolveCanonicalCountry()`의 복합 지명 분리에서 `new RegExp(c.name, 'gi')`에 정규식 이스케이프(`escapeRegex`)를 적용해 사용자 정의 국가명에 특수문자가 들어가도 `SyntaxError`가 나지 않게 했다. `create-trip-ui.js`의 사용자 정의 국가 `push` 계약을 유지하기 위해 `COUNTRY_DATABASE` 배열은 확장 가능하게 두고 API와 `TRAVEL_CONCEPTS`는 고정했다.
+- **검증**: `tests/country-catalog.test.mjs`(5개 단위 테스트) 추가, 전체 단위(275개)·브라우저 회귀(68종)·경계 린트(`UI01 0`, `HTML01 0`, `ASYNC01 0`, `GLOBAL01 2`, `WRITE01 12`)·`tools-verify.ps1` 통과.
+- **다음**: 5단계 3차 — 중복 UX(빠른 환율 계산기 단일화·현지어 카드) 점검 및 정리.
+
 ## 58. 5단계 진행 결과 (v2.5.0) — 공용 환율·다통화 지갑 도메인 분리(1차)
 
 - **옮긴 것**: `index.html` `[5]`에 남아 있던 `CURRENCY_INFO`(95개 통화)·`getCurrencyRate`·`getCurrencySymbol`·`calculateTripWallets`(301줄)를 순수 도메인 모듈 `js/domain/currency-wallets.js`(`SulsulTravel.CurrencyWallets`, 고정)로 옮기고 `sw.js` 프리캐시에 추가했다. 셸에는 호환 입구만 남겼다.
