@@ -19,6 +19,7 @@
 
   let replanDomainPromise = null;
   let applyingReplan = false;
+  let togglingSpot = false;
   let activeTuningPreset = '';
 
   function safeDayNum(day, idx) {
@@ -191,30 +192,42 @@
     return submitSpot();
   }
 
-  function toggleSpotFixed(dayIdx, spotIdx, evt) {
+  async function toggleSpotFixed(dayIdx, spotIdx, evt) {
     evt?.stopPropagation();
+    if (togglingSpot) return false;
     const trip = getActiveTrip(), day = trip?.days[dayIdx], spot = day?.spots[spotIdx];
-    if (!spot) return;
-    return commitLiveSchedule(
-      { type: 'update', tripId: trip.id, dayId: day.id, itemId: spot.id, changes: { fixed: !spot.fixed } },
-      trip.revision,
-      spot.fixed ? '일정 고정을 해제했습니다.' : 'AI 조정에서 보호할 고정 일정으로 저장했습니다.'
-    );
+    if (!spot) return false;
+    togglingSpot = true;
+    try {
+      return await commitLiveSchedule(
+        { type: 'update', tripId: trip.id, dayId: day.id, itemId: spot.id, changes: { fixed: !spot.fixed } },
+        trip.revision,
+        spot.fixed ? '일정 고정을 해제했습니다.' : 'AI 조정에서 보호할 고정 일정으로 저장했습니다.'
+      );
+    } finally {
+      togglingSpot = false;
+    }
   }
 
-  function toggleSpotCompleted(dayIdx, spotIdx, evt) {
+  async function toggleSpotCompleted(dayIdx, spotIdx, evt) {
     evt?.stopPropagation();
+    if (togglingSpot) return false;
     const trip = getActiveTrip(), day = trip?.days[dayIdx], spot = day?.spots[spotIdx];
-    if (!spot) return;
+    if (!spot) return false;
     if (!T.LiveItinerary.active(spot)) {
       showToast('보관한 일정을 먼저 복구한 뒤 완료해 주세요.');
       return false;
     }
-    return commitLiveSchedule(
-      { type: 'update', tripId: trip.id, dayId: day.id, itemId: spot.id, changes: { completed: !spot.completed } },
-      trip.revision,
-      spot.completed ? '방문 완료를 취소했습니다.' : '방문 완료로 기록했습니다.'
-    );
+    togglingSpot = true;
+    try {
+      return await commitLiveSchedule(
+        { type: 'update', tripId: trip.id, dayId: day.id, itemId: spot.id, changes: { completed: !spot.completed } },
+        trip.revision,
+        spot.completed ? '방문 완료를 취소했습니다.' : '방문 완료로 기록했습니다.'
+      );
+    } finally {
+      togglingSpot = false;
+    }
   }
 
   // ── 2. 실시간 변수 대응·일정 튜닝·RePlan ──
@@ -552,10 +565,27 @@ ${JSON.stringify(snapshotDays)}`;
   }
 
   function rejectPendingReplan() {
+    if (applyingReplan) {
+      showToast('일정 조정 적용을 마친 뒤 닫아 주세요.');
+      return false;
+    }
     State.pendingReplan = null;
     State.replanReturnBlockId = null;
     closeModal('modal-replan-review', true);
     showToast('기존 계획을 유지합니다.');
+    return true;
+  }
+
+  function isApplying() {
+    return applyingReplan;
+  }
+
+  // ✕·바깥 누르기·Esc로 닫혀도 대기 중이던 RePlan 제안과 복귀 블록을 남기지 않는다(실록 150호 점검, v2.4.9).
+  function dropClosedReview() {
+    if (applyingReplan || !State.pendingReplan) return false;
+    State.pendingReplan = null;
+    State.replanReturnBlockId = null;
+    return true;
   }
 
   T.UiActions.define('scheduleTuning', {
@@ -603,6 +633,8 @@ ${JSON.stringify(snapshotDays)}`;
     showHeuristicReplanReview,
     executeScheduleTuning,
     applyPendingReplan,
-    rejectPendingReplan
+    rejectPendingReplan,
+    isApplying,
+    dropClosedReview
   });
 })(typeof window !== 'undefined' ? window : globalThis);

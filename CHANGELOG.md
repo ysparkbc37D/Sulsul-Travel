@@ -26,6 +26,20 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.4.9] - 2026-12-06
+### Fixed
+- **실록 149호(`expectedRevision` 버튼 연타 자기 충돌) 일괄 수정**:
+  - `js/presentation/checklist-tab.js`: `toggleItem()`에서 서로 다른 준비물을 빠르게 연속 체크할 때 동일 `expectedRevision`으로 두 번째 체크가 `REVISION_CONFLICT`로 되돌아가던 문제를 저장 큐(`commitTrip` + 항목 식별 확인)로 전환하고, 같은 항목 중복 연타(`togglingKeys`) 및 `checkAll()` 중복 호출을 차단.
+  - `js/presentation/live-itinerary-bridge.js`: `submitLiveSpot()`에 진행 중 잠금(`submittingLiveSpot`)과 `#spot-form-submit-btn` 비활성화를 추가해 일정 추가·수정 연타 시 자기 충돌 방지.
+  - `js/presentation/schedule-tuning-ui.js`: `toggleSpotCompleted()`·`toggleSpotFixed()`에 진행 중 잠금(`togglingSpot`)을 추가해 완료·고정 연타 시 자기 충돌 방지.
+  - `js/presentation/quick-capsule-ui.js`: `remove()`에서 누락됐던 `editor.busy` 잠금을 추가해 캡슐 삭제 연타 시 자기 충돌과 "삭제하지 못했습니다" 거짓 실패 문구 방지.
+  - `js/presentation/draft-studio-ui.js`: `executeDraftStudioGeneration()`의 Gemini AI 분기 앞에서부터 `savingSettings` 잠금과 `#btn-generate-ai-itinerary`·`#btn-save-draft-settings` 동시 비활성화를 적용해 AI 생성 연타 및 설정 저장·생성 동시 클릭 자기 충돌 방지.
+- **실록 150호(닫힘 경로·진행 중 상태 정리) 일괄 수정**:
+  - `index.html`(`closeModal`): `modal-travel-backup` 비강제 닫기(Esc 등)를 `closeTravelBackupModal()`로 위임해 복원 진행 중 닫힘 차단 및 `state.url` Blob 메모리 누수 방지.
+  - `index.html`·`js/presentation/schedule-tuning-ui.js`: `modal-replan-review` 적용 중 닫힘 차단(`isApplying`) 및 Esc·바깥 닫힘 시 `State.pendingReplan`·`State.replanReturnBlockId` 정리(`dropClosedReview`), `modal-confirm-delete`·`modal-quick-capsule`·`modal-spot` 저장 중 닫힘 차단 추가.
+### Verified
+- `tests/commit-guards-modal-close.browser.cjs`(5개 시나리오) 추가 및 전체 단위·브라우저 회귀·`tools-verify.ps1` 통과.
+
 ## [v2.4.8] - 2026-12-05
 
 - 화면 분리(4단계) 39차입니다. `index.html`에 마지막으로 남아 있던 인라인 이벤트 처리기 15곳(부팅 감시 바 1, 허브·설정 가상 예제·기본 앱·이전 초안 7, 동행·설정 JSON 백업·저장 공간·사진 최적화 7)과 지출 요약 비이스케이프 HTML 삽입 4곳을 모두 정리해 **저장소 전체의 `UI01` 0곳(v2.0.9 658곳 → 0곳) 및 `HTML01` 0곳을 달성**했습니다.

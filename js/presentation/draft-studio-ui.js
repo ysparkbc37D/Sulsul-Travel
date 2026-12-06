@@ -674,7 +674,8 @@
   }
 
   async function saveDraftStudioSettingsOnly() {
-    if (savingSettings) return false;
+    const genBtn = $('btn-generate-ai-itinerary');
+    if (savingSettings || genBtn?.disabled) return false;
     const trip = getActiveTrip();
     if (!trip || !requireSharedPlanEdit()) return false;
     let settings;
@@ -687,6 +688,7 @@
     savingSettings = true;
     const btn = $('btn-save-draft-settings');
     if (btn) btn.disabled = true;
+    if (genBtn) genBtn.disabled = true;
     try {
       if (!await commitTripCommand({ tripId: trip.id, expectedRevision: trip.revision, change: target => Object.assign(target, settings) })) {
         return false;
@@ -698,18 +700,20 @@
     } finally {
       savingSettings = false;
       if (btn) btn.disabled = false;
+      if (genBtn) genBtn.disabled = false;
     }
   }
 
   async function executeDraftStudioGeneration() {
+    const button = $('btn-generate-ai-itinerary');
+    const saveBtn = $('btn-save-draft-settings');
+    if (savingSettings || button?.disabled) return false;
     const trip = getActiveTrip();
     if (!trip || !requireSharedPlanEdit()) return false;
     const tripId = trip.id;
     const revision = trip.revision;
     const engine = document.querySelector('input[name="draft-studio-engine"]:checked')?.value || 'smart_local';
-    const button = $('btn-generate-ai-itinerary');
     const loader = $('ai-trip-loading');
-    if (button?.disabled) return false;
     let settings;
     try {
       settings = captureDraftStudioSettings(trip);
@@ -717,14 +721,24 @@
       showToast(error.message);
       return false;
     }
-    if (engine !== 'smart_local') {
-      if (!await commitTripCommand({ tripId, expectedRevision: revision, change: target => Object.assign(target, settings) })) {
-        return false;
-      }
-      await generateAiItinerary();
-      return true;
-    }
+    savingSettings = true;
     if (button) button.disabled = true;
+    if (saveBtn) saveBtn.disabled = true;
+    if (engine !== 'smart_local') {
+      try {
+        if (!await commitTripCommand({ tripId, expectedRevision: revision, change: target => Object.assign(target, settings) })) {
+          return false;
+        }
+        // generateAiItinerary()는 button.disabled를 자체 중복 실행 가드로 확인하므로 호출 직전에 풀어 준다.
+        if (button) button.disabled = false;
+        await generateAiItinerary();
+        return true;
+      } finally {
+        savingSettings = false;
+        if (button) button.disabled = false;
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    }
     if (loader) loader.classList.remove('hidden');
     try {
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -770,7 +784,9 @@
       showToast('초안을 생성하지 못했습니다. 기존 일정은 유지됩니다. ' + error.message, 6000);
       return false;
     } finally {
+      savingSettings = false;
       if (button) button.disabled = false;
+      if (saveBtn) saveBtn.disabled = false;
       if (loader) loader.classList.add('hidden');
     }
   }

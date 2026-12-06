@@ -222,9 +222,13 @@
     if (!editor || editor.busy || !trip) return false;
     if (!momentEntries(trip).some(entry => entry.id === entryId)) return false;
     if (!confirm('이 캡슐의 글과 사진을 삭제할까요? 다른 기록은 그대로이며 되돌릴 수 없습니다.')) return false;
-    const saved = await commitTripCommand({ tripId: trip.id, expectedRevision: trip.revision, change: copy => {
-      copy.momentEntries = momentEntries(copy).filter(entry => entry.id !== entryId);
-    } });
+    editor.busy = true;
+    let saved;
+    try {
+      saved = await commitTripCommand({ tripId: trip.id, expectedRevision: trip.revision, change: copy => {
+        copy.momentEntries = momentEntries(copy).filter(entry => entry.id !== entryId);
+      } });
+    } finally { editor.busy = false; }
     if (!saved) { setFeedback('삭제하지 못했습니다. 캡슐은 그대로 남아 있습니다.'); return false; }
     render(true);
     refreshMomentSurfaces();

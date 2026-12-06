@@ -196,6 +196,14 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 57. 후속 경계 점검 결과 (v2.4.9) — 실록 149호(`expectedRevision` 연타)·150호(모달 Esc 닫힘) 일괄 수정
+
+- **점검·수정한 것(v2.4.8 실재현, 실록 154호)**:
+  - **149호(연타 자기 충돌 5곳)**: `checklist-tab.js`(`toggleItem` 연속 체크 시 `REVISION_CONFLICT` → 항목별 중복 차단 `togglingKeys` + `commitTrip` 직렬화 + `checkAll` 잠금), `live-itinerary-bridge.js`(`submitLiveSpot` 잠금 + `#spot-form-submit-btn` 비활성화), `schedule-tuning-ui.js`(`toggleSpotCompleted`·`toggleSpotFixed` 잠금 `togglingSpot`), `quick-capsule-ui.js`(`remove`에 누락됐던 `editor.busy` 잠금), `draft-studio-ui.js`(`gemini` 엔진 분기 앞 `savingSettings` 상호 잠금 및 두 버튼 동시 비활성화).
+  - **150호(닫힘 경로·진행 중 보호)**: `index.html`의 `closeModal`이 `modal-travel-backup`을 `closeTravelBackupModal()`로 위임해 Esc 닫힘에서도 복원 중 차단과 `state.url` Blob 해제를 보장하고, `modal-replan-review`(적용 중 차단 + `dropClosedReview`로 `pendingReplan`·`replanReturnBlockId` 정리), `modal-confirm-delete`, `modal-quick-capsule`, `modal-spot`의 저장 중 닫힘 차단을 추가했다.
+- **검증**: `tests/commit-guards-modal-close.browser.cjs`(5개 시나리오) 추가, 경계 린트(`UI01 0`, `HTML01 0`, `ASYNC01 0`, `GLOBAL01 2`, `WRITE01 12`)·단위·전체 브라우저 회귀·`tools-verify.ps1` 통과.
+- **다음**: 5단계 중복 UX 정리(공용 환율 계산기/현지어 카드 단일화, 셸 공용 환율 도메인 분리) 또는 `index.html` 잔여 셸 스크립트 정리.
+
 ## 56. 4단계 진행 결과 (v2.4.8) — 화면 분리 39차: 전 저장소 UI01·HTML01 0곳 달성
 
 - **옮긴 것**: `index.html`에 마지막으로 남았던 인라인 처리기 15곳(부팅 감시 지연 바 1, 허브·설정 가상 예제·기본 앱·이전 초안 7 → `demo.*`, 동행·설정 JSON 백업·복원 4 → `travelBackup.*`, 저장 공간 2 → `storageHealth.*`, 사진 용량 최적화 1 → `photoOptimization.open`)과 외화 지출 요약의 비이스케이프 삽입 4곳(`escapeHtml`)을 모두 정리했다. 이로써 v2.0.9(658곳)부터 이어 온 `UI01`과 `HTML01`이 전 저장소에서 **0곳**이 됐다(`ASYNC01` 0, `HTML01` 0, `UI01` 0, `GLOBAL01` 2(부팅 전용), `WRITE01` 12(경계 허용 목록)).

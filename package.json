@@ -1,7 +1,7 @@
 {
   "name": "sulsul-travel",
   "private": true,
-  "version": "2.4.8",
+  "version": "2.4.9",
   "scripts": {
     "build:public": "node tools/build-public.cjs",
     "test:demo": "node tests/demo-onboarding.browser.cjs",
@@ -70,7 +70,8 @@
     "test:collaboration-review-ui": "node tests/collaboration-review-ui.browser.cjs",
     "test:mobile-navigation-ui": "node tests/mobile-navigation-ui.browser.cjs",
     "test:workspace-header": "node tests/workspace-header.browser.cjs",
-    "test:shell-zero-inline": "node tests/shell-zero-inline.browser.cjs"
+    "test:shell-zero-inline": "node tests/shell-zero-inline.browser.cjs",
+    "test:commit-guards": "node tests/commit-guards-modal-close.browser.cjs"
   },
   "devDependencies": {
     "@fortawesome/fontawesome-free": "6.5.1",

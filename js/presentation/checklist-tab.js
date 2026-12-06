@@ -169,25 +169,51 @@
     render();
   }
 
+  let checkingAll = false;
+  const togglingKeys = new Set();
+
   async function checkAll(isComplete = true) {
+    if (checkingAll) return false;
     const trip = getActiveTrip();
     if (!trip || !trip.checklist) return false;
     if (!requireSharedPlanEdit()) { refreshViews(); return false; }
-    const saved = await commitTrip(trip.id, target => {
-      (target.checklist || []).forEach(item => { item.checked = Boolean(isComplete); });
-    });
-    refreshViews();
-    return saved;
+    checkingAll = true;
+    try {
+      const saved = await commitTrip(trip.id, target => {
+        (target.checklist || []).forEach(item => { item.checked = Boolean(isComplete); });
+      });
+      refreshViews();
+      return saved;
+    } finally {
+      checkingAll = false;
+    }
   }
 
   // 체크 상자는 누르는 순간 모양이 바뀐다. 저장하지 못했거나 권한이 없으면 다시 그려 저장된 상태로 되돌린다.
+  // 서로 다른 항목을 연달아 체크할 때는 저장 큐(commitTrip)로 차례대로 반영해 자기 충돌(REVISION_CONFLICT)을 막고,
+  // 같은 항목의 중복 연타는 togglingKeys로 한 번만 보낸다(실록 149호 점검, v2.4.9).
   async function toggleItem(index) {
     const trip = getActiveTrip(), item = trip?.checklist?.[index];
     if (!item || !requireSharedPlanEdit()) { refreshViews(); return false; }
+    const key = item.id || `${trip.id}:${index}`;
+    if (togglingKeys.has(key)) return false;
     const next = !item.checked;
-    const saved = await commitTripCommand({ tripId: trip.id, expectedRevision: trip.revision, change: draft => { draft.checklist[index].checked = next; } });
-    refreshViews();
-    return saved;
+    const itemId = item.id || null;
+    const itemText = item.text;
+    togglingKeys.add(key);
+    try {
+      const saved = await commitTrip(trip.id, draft => {
+        const target = itemId ? draft.checklist?.find(c => c.id === itemId) : draft.checklist?.[index];
+        if (!target || (!itemId && target.text !== itemText)) {
+          throw conflict('준비물 목록이 바뀌었습니다. 다시 확인해 주세요.');
+        }
+        target.checked = next;
+      });
+      refreshViews();
+      return saved;
+    } finally {
+      togglingKeys.delete(key);
+    }
   }
 
   // ---- 준비물 추가·상세·삭제 창 ----

@@ -35,7 +35,9 @@ function liveSpotPlacement(day,position,anchorId,itemTime,excludeId){
   }
   return {position,anchorId:['before','after'].includes(position)?anchorId:undefined};
 }
+let submittingLiveSpot=false;
 async function submitLiveSpot(){
+  if(submittingLiveSpot)return false;
   const trip=getActiveTrip(),session=document.getElementById('modal-spot').dataset;
   if(!trip||trip.id!==session.tripId){showToast('편집하던 여행으로 돌아가 다시 저장해 주세요.');return false;}
   const day=trip.days[Number(document.getElementById('spot-form-day').value)],title=document.getElementById('spot-form-title').value.trim();
@@ -50,7 +52,15 @@ async function submitLiveSpot(){
   const command={tripId:trip.id,type:replacement?'replace':editing?'update':'insert',dayId:session.sourceDayId||day.id,targetDayId:day.id,itemId:session.editSpotId||undefined,...placement};
   if(editing&&!replacement)command.changes=changes;
   else command.item={...changes,completed:false};
-  if(!await commitLiveSchedule(command,Number(session.baseRevision),''))return false;
+  const submitBtn=document.getElementById('spot-form-submit-btn');
+  submittingLiveSpot=true;
+  if(submitBtn)submitBtn.disabled=true;
+  try{
+    if(!await commitLiveSchedule(command,Number(session.baseRevision),''))return false;
+  }finally{
+    submittingLiveSpot=false;
+    if(submitBtn)submitBtn.disabled=false;
+  }
   closeModal('modal-spot',true);
   showToast(replacement?'대체 일정을 저장했습니다. 원래 기록은 그대로 남습니다.':editing?'일정을 수정했습니다. 기존 순서와 다른 날짜는 유지합니다.':'새 일정을 넣었습니다. 되돌리기에서 취소할 수 있습니다.');
   return true;
