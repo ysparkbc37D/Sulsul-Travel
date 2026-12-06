@@ -26,6 +26,15 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.5] - 2026-12-06
+### Added
+- **여행 레벨 시스템 (`SulsulTravel.TravelLevel` · `SulsulTravel.TravelLevelUI`)**:
+  - 술술다이어리(`SulsulMastery`)의 1~1000+ XP 성장 곡선·티어 칭호 구조와 술술패밀리의 컴팩트 레벨 배지 감성을 차용한 순수 도메인 모듈 `js/domain/travel-level.js` 추가.
+  - 7단계 여행가 등급(`여행 입문자` → `길 위 탐험가` → `여권 수집가` → `대륙 항해사` → `지구별 기록가` → `그랜드 보야저` → `전설의 방랑자`), 6대 여행 활동 XP(여정 개척·세계 탐험·여정 체류·여행 기록·가계부 정산·준비물 완료, 가상 예제 제외), 8종 여행 업적 배지 제공.
+  - `js/presentation/travel-level-ui.js`: 허브 최상단(`#hub-level-banner`)에 클릭 가능한 컴팩트 레벨 배지 바를 표시하고, 클릭 시 `#modal-travel-level`(히어로 진행도·XP 6대 내역·업적 배지 8종·등급 로드맵) 모달을 제공(`data-on-click="travelLevel.open|travelLevel.close"`).
+### Verified
+- 단위 테스트 `tests/travel-level.test.mjs`(3건) 및 브라우저 회귀 테스트 `tests/travel-level.browser.cjs`(2건, 320×568·3종 테마·가상 예제 제외·Esc 닫힘) 추가, 전체 단위(279개)·브라우저 회귀(70종)·`tools-verify.ps1` 통과.
+
 ## [v2.5.4] - 2026-12-06
 ### Fixed
 - **320×568 초소형 모바일 워스트 케이스 레이아웃 잘림 3건 수정**:

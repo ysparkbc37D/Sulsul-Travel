@@ -55,6 +55,7 @@
 
   function render() {
     renderDemoOnboarding();
+    T.TravelLevelUI?.renderBadge?.();
     T.LifetimeAnalytics.render();
     renderCards();
   }
