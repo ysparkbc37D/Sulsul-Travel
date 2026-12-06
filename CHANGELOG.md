@@ -26,6 +26,16 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.0] - 2026-12-06
+### Changed
+- **5단계 1차(공용 환율·다통화 지갑 도메인 분리)**:
+  - `index.html` `[5]`에 남아 있던 95개 통화 표(`CURRENCY_INFO`)와 환율·지갑 정산 엔진(`getCurrencyRate`, `getCurrencySymbol`, `calculateTripWallets`, 약 301줄)을 순수 도메인 모듈 `js/domain/currency-wallets.js`(`SulsulTravel.CurrencyWallets`, `Object.freeze`)로 분리하고 `sw.js` 프리캐시에 추가.
+  - `index.html`에는 셸 호환 입구(`CURRENCY_INFO`, `getCurrencyRate`, `getCurrencySymbol`, `calculateTripWallets`)만 남김.
+### Fixed
+- **읽기 도중 여행 문서 변형 제거**: 기존 `calculateTripWallets(trip)`가 렌더 중 `trip.activeCurrencies`와 구버전 외화 수입의 `exp.paymentSource`·`exp.walletCurr`를 직접 수정하던 부작용을 없애고 순수 계산으로 전환, 비정상 숫자 입력 시 `NaN` 전파 방지.
+### Verified
+- 신규 단위 테스트 `tests/currency-wallets.test.mjs`(6개: 고정 카탈로그, 환율 우선순위, ARS MEP R-6, 지갑 정산, 비파괴 순수성, 소수점·NaN 방어) 추가 및 전체 단위(270개)·브라우저 회귀(68종)·`tools-verify.ps1` 통과.
+
 ## [v2.4.9] - 2026-12-06
 ### Fixed
 - **실록 149호(`expectedRevision` 버튼 연타 자기 충돌) 일괄 수정**:

@@ -18,6 +18,7 @@
 | --- | --- |
 | `index.html` | 앱 셸, 주요 화면, 전역 상태, 일부 레거시 기능 |
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
+| `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0, `SulsulTravel.CurrencyWallets`, 고정): 95개 통화 표(`CURRENCY_INFO`), 환율 우선순위·ARS MEP(R-6), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
 | `js/domain/travel-story.js` | 날짜별 일정/실제 기록/원문·승인문과 출처 모델, 공통 비용 집계 |
 | `js/domain/live-itinerary.js` | 안정 ID 수동 명령·기준안·최근 이력·Undo·공통 시간 해석 |
 | `js/domain/spot-realignment.js` | 보호 일정·소요시간을 고려한 재정렬 미리보기 계산 |

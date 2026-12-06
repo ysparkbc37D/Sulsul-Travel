@@ -196,6 +196,13 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 58. 5단계 진행 결과 (v2.5.0) — 공용 환율·다통화 지갑 도메인 분리(1차)
+
+- **옮긴 것**: `index.html` `[5]`에 남아 있던 `CURRENCY_INFO`(95개 통화)·`getCurrencyRate`·`getCurrencySymbol`·`calculateTripWallets`(301줄)를 순수 도메인 모듈 `js/domain/currency-wallets.js`(`SulsulTravel.CurrencyWallets`, 고정)로 옮기고 `sw.js` 프리캐시에 추가했다. 셸에는 호환 입구만 남겼다.
+- **고친 것(실록 155호)**: `calculateTripWallets(trip)`가 읽기·렌더 도중 `trip.activeCurrencies`와 구버전 외화 수입의 `exp.paymentSource`·`exp.walletCurr`를 직접 변형하던 부작용을 없애 순수 함수로 바꾸고, 비정상 숫자 입력 시 `NaN` 전파를 막았다.
+- **검증**: `tests/currency-wallets.test.mjs`(6개 단위 테스트: R-6 MEP, 우선순위, 지갑 정산, 비파괴 순수성, 소수점·NaN 방어) 추가, 전체 단위(270개)·브라우저 회귀(68종)·경계 린트(`UI01 0`, `HTML01 0`, `ASYNC01 0`, `GLOBAL01 2`, `WRITE01 12`)·`tools-verify.ps1` 통과.
+- **다음**: 5단계 2차 — 국가·도시 지식(`COUNTRY_DATABASE`·`resolveCountryInfo`·`normalizeTripDestinations`)의 도메인 분리 및 중복 UX(환율 계산기·현지어 카드) 정리.
+
 ## 57. 후속 경계 점검 결과 (v2.4.9) — 실록 149호(`expectedRevision` 연타)·150호(모달 Esc 닫힘) 일괄 수정
 
 - **점검·수정한 것(v2.4.8 실재현, 실록 154호)**:

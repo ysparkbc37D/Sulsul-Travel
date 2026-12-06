@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import CurrencyWallets from '../js/domain/currency-wallets.js';
+
+const { CURRENCY_INFO, getRate, getSymbol, calculate } = CurrencyWallets;
+
+test('CURRENCY_INFO와 CurrencyWallets API는 고정되어 있고 기호 기본값을 안전하게 돌려준다', () => {
+  assert.equal(Object.isFrozen(CurrencyWallets), true);
+  assert.equal(Object.isFrozen(CURRENCY_INFO), true);
+  assert.equal(Object.isFrozen(CURRENCY_INFO.USD), true);
+  assert.ok(Object.keys(CURRENCY_INFO).length >= 90);
+  assert.equal(getSymbol('KRW'), '₩');
+  assert.equal(getSymbol('USD'), '$');
+  assert.equal(getSymbol('JPY'), '¥');
+  assert.equal(getSymbol(''), '₩');
+  assert.equal(getSymbol('UNKNOWN'), 'UNKNOWN');
+});
+
+test('getRate는 맞춤 환율 > 실시간 환율 > 기본 환율 순서를 따르고 KRW는 항상 1이다', () => {
+  assert.equal(getRate('KRW', { customRates: { KRW: 999 } }), 1);
+  assert.equal(getRate('USD', { customRates: { USD: 1410 }, liveRates: { USD: 1380 } }), 1410);
+  assert.equal(getRate('USD', { customRates: { USD: 0 }, liveRates: { USD: 1380 } }), 1380);
+  assert.equal(getRate('USD', { customRates: {}, liveRates: {} }), CURRENCY_INFO.USD.rate);
+  assert.equal(getRate('NO_SUCH_CURR', {}), 1);
+});
+
+test('아르헨티나 페소(ARS) MEP 우대 환율 불변식(R-6)을 정확히 계산한다', () => {
+  assert.equal(getRate('ARS', { isMepEnabled: true, customRates: { ARS_MEP: 0.88 }, liveRates: { ARS: 1.5 } }), 0.88);
+  assert.equal(getRate('ARS', { isMepEnabled: true, liveRates: { ARS: 1.5 } }), 1.05);
+  assert.equal(getRate('ARS', { isMepEnabled: true }), 0.95);
+  assert.equal(getRate('ARS', { isMepEnabled: false, liveRates: { ARS: 1.5 } }), 1.5);
+});
+
+test('calculate는 초기자금·환전·지출·수입·지갑 미반영(none)을 정확히 정산한다', () => {
+  const trip = {
+    id: 't1',
+    currency: 'KRW',
+    budget: 1000000,
+    activeCurrencies: ['KRW', 'JPY'],
+    initialBalances: { KRW: 1000000, JPY: 10000 },
+    exchanges: [
+      { fromCurr: 'KRW', toCurr: 'JPY', fromAmount: 92000, toAmount: 10000 }
+    ],
+    expenses: [
+      { id: 'e1', curr: 'JPY', amount: 5000, krw: 46000, paymentSource: 'wallet_curr', walletCurr: 'JPY' },
+      { id: 'e2', curr: 'JPY', amount: 1000, krw: 9200, paymentSource: 'wallet_krw', walletCurr: 'KRW' },
+      { id: 'e3', curr: 'JPY', amount: 2000, krw: 18400, paymentSource: 'none' },
+      { id: 'e4', type: 'income', curr: 'JPY', amount: 3000, krw: 27600, paymentSource: 'wallet_curr', walletCurr: 'JPY' }
+    ]
+  };
+  const result = calculate(trip, { rateState: { liveRates: { JPY: 9.2 } } });
+  assert.equal(result.baseCurrency, 'KRW');
+  assert.equal(result.wallets.KRW.balance, 1000000 - 92000 - 9200);
+  assert.equal(result.wallets.JPY.balance, 10000 + 10000 + 3000 - 5000);
+  assert.equal(result.wallets.JPY.krwValue, Math.round(18000 * 9.2));
+  assert.equal(result.totalAssetKrw, result.wallets.KRW.krwValue + result.wallets.JPY.krwValue);
+  assert.equal(result.totalAssetBase, result.totalAssetKrw);
+});
+
+test('calculate는 읽기 전용 순수 함수이며 trip.activeCurrencies와 구버전 외화 수입 객체를 변형하지 않는다', () => {
+  const trip = {
+    id: 't-pure',
+    currency: 'USD',
+    budget: 500,
+    countries: ['미국'],
+    expenses: [
+      { id: 'inc-legacy', type: 'income', curr: 'USD', amount: 100, krw: 135000 }
+    ]
+  };
+  const snapshotBefore = JSON.stringify(trip);
+  const result = calculate(trip, {
+    rateState: { liveRates: { USD: 1350 } },
+    resolveCountryCurrency: () => 'USD'
+  });
+  assert.equal(JSON.stringify(trip), snapshotBefore, '입력 trip과 expense 객체가 변형되지 않아야 한다');
+  assert.equal(Object.hasOwn(trip, 'activeCurrencies'), false);
+  assert.equal(trip.expenses[0].paymentSource, undefined);
+  assert.equal(result.wallets.USD.income, 100);
+  assert.equal(result.wallets.USD.balance, 600);
+  assert.equal(result.totalAssetBase, 600);
+});
+
+test('기준 통화별 소수점 반올림과 비정상 숫자 입력에서도 NaN이 나오지 않는다', () => {
+  const trip = {
+    id: 't-nan',
+    currency: 'EUR',
+    budget: 'not-a-number',
+    activeCurrencies: ['EUR', 'KRW'],
+    initialBalances: { EUR: 100.5, KRW: 10000 },
+    expenses: [
+      { id: 'e-bad', curr: 'EUR', amount: 'oops', krw: NaN, paymentSource: 'wallet_curr', walletCurr: 'EUR' }
+    ]
+  };
+  const result = calculate(trip, { rateState: { liveRates: { EUR: 1500 } } });
+  assert.equal(Number.isFinite(result.totalAssetKrw), true);
+  assert.equal(Number.isFinite(result.totalAssetBase), true);
+  // EUR 100.5 * 1500 = 150750 + KRW 10000 = 160750 -> / 1500 = 107.1666... -> 107.17
+  assert.equal(result.totalAssetKrw, 160750);
+  assert.equal(result.totalAssetBase, 107.17);
+});
