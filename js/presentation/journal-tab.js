@@ -55,17 +55,17 @@
     cardContainer.innerHTML = `
       <div id="journal-moments-feed" class="journal-moments-mount"></div>
       <h4 class="journal-reflection-label">하루 회고</h4>
-      <div class="flex items-center justify-between border-b border-[#1a2236] pb-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-black text-amber-400">Day ${Number(activeDay.dayNum || dayIndex + 1)}</span>
-            <h4 class="text-sm font-black text-white">${escapeHtml(activeDay.title || '')}</h4>
+      <div class="flex items-start justify-between gap-2 border-b border-[#1a2236] pb-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center flex-wrap gap-2">
+            <span class="text-xs font-black text-amber-400 shrink-0">Day ${Number(activeDay.dayNum || dayIndex + 1)}</span>
+            <h4 class="text-sm font-black text-white min-w-0 break-words" style="overflow-wrap:anywhere">${escapeHtml(activeDay.title || '')}</h4>
           </div>
-          <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(activeDay.date || '')} · ${escapeHtml(activeDay.city || '')}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5 break-words" style="overflow-wrap:anywhere">${escapeHtml(activeDay.date || '')} · ${escapeHtml(activeDay.city || '')}</p>
           ${movedDate ? `<p class="text-[11px] text-slate-400">기록한 원래 날짜: ${escapeHtml(movedDate)}</p>` : ''}
         </div>
 
-        <label class="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black rounded-lg text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+        <label class="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black rounded-lg text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0">
           <i class="fa-solid fa-camera text-[10px]"></i>
           <span>사진 추가</span>
           <input type="file" accept="image/*" data-on-change="journal.photoUpload" class="hidden">

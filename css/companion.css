@@ -158,8 +158,8 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline:3px solid
 .companion-day-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:15px 0 6px; }
 .companion-day-heading > div { min-width:0; }
 .companion-day-heading h3 { font-size:21px; font-weight:800; letter-spacing:-.03em; line-height:1.4; margin-bottom:5px; }
-.companion-timeline { display:grid; gap:12px; }
-.companion-spot { position:relative; background:var(--surface); border:1px solid var(--line); border-radius:15px; padding:16px 16px 0; }
+.companion-timeline { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.companion-spot { position:relative; min-width:0; max-width:100%; overflow-wrap:anywhere; background:var(--surface); border:1px solid var(--line); border-radius:15px; padding:16px 16px 0; }
 .companion-spot-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; position:relative; }
 .companion-spot-header .companion-spot-time { margin-bottom:0; flex:1; min-width:0; }
 .companion-spot-time { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
@@ -172,8 +172,8 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline:3px solid
 .companion-spot-more .companion-spot-edit-actions { position:absolute; top:38px; right:0; z-index:25; min-width:160px; background:var(--surface, #0f172a); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 25px -5px rgba(0,0,0,0.5); padding:6px !important; display:flex !important; flex-direction:column !important; gap:4px; }
 .companion-spot-more .companion-spot-edit-actions button { width:100% !important; min-height:40px !important; padding:8px 10px !important; text-align:left; font-size:12px !important; font-weight:700; color:var(--ink); background:transparent; border:0; border-radius:8px; display:flex; align-items:center; gap:8px; transition:background .15s ease; white-space:nowrap !important; }
 .companion-spot-more .companion-spot-edit-actions button:hover { background:var(--surface2, #1e293b); color:var(--accent); }
-.companion-spot h4 { font-size:17px; line-height:1.45; font-weight:750; letter-spacing:-.02em; }
-.companion-spot > p, .companion-tip p { font-size:14px; color:var(--ink2); line-height:1.65; padding:6px 0 12px; white-space:pre-wrap; }
+.companion-spot h4 { font-size:17px; line-height:1.45; font-weight:750; letter-spacing:-.02em; overflow-wrap:anywhere; word-break:break-word; }
+.companion-spot > p, .companion-tip p { font-size:14px; color:var(--ink2); line-height:1.65; padding:6px 0 12px; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
 .companion-spot.is-completed h4 { color:var(--ink3); text-decoration:line-through; }
 .companion-spot-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; border-top:1px solid var(--line); margin-top:12px; }
 .companion-spot-actions button { min-height:44px; min-width:0; font-size:11px; font-weight:700; color:var(--ink2); padding:6px 2px; display:flex; align-items:center; justify-content:center; gap:3px; border-radius:8px; background:transparent; border:0; transition:all .15s ease; white-space:nowrap; }

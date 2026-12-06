@@ -26,6 +26,15 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.4] - 2026-12-06
+### Fixed
+- **320×568 초소형 모바일 워스트 케이스 레이아웃 잘림 3건 수정**:
+  - `css/companion.css`: `.companion-timeline`에 `grid-template-columns: minmax(0, 1fr)`을, `.companion-spot` 및 제목·본문·팁에 `min-width: 0`·`overflow-wrap: anywhere`를 추가해 공백 없는 초장문/URL에서 오늘 탭 일정 카드가 `831px`까지 늘어나 오른쪽 버튼이 잘리던 문제 해결.
+  - `js/presentation/journal-tab.js`: 기록 탭 하루 회고 헤더 왼쪽 래퍼에 `min-w-0 flex-1`·`overflow-wrap: anywhere`, '사진 추가' 버튼에 `shrink-0`을 적용해 긴 일차 제목·도시명에서 헤더가 `407px`로 늘어나며 버튼이 잘리던 문제 해결.
+  - `index.html`: `#tab-content-sync`(동행·백업 탭)의 공유·저장·백업 버튼 바 3곳에 `flex-wrap`과 `min-w-0 flex-1`을 적용해 320px 화면에서 '백업 파일 복원 (JSON)' 버튼이 `338px`로 잘리던 문제 해결.
+### Verified
+- 신규 워스트 케이스 회귀 테스트 `tests/ux-worst-case.browser.cjs`(320×568, 초장문/URL, 25일·8통화, 0일 빈 여행, 3종 테마 포함 36개 화면·모달 검증) 추가 및 전체 단위(276개)·브라우저 회귀(69종)·`tools-verify.ps1` 통과.
+
 ## [v2.5.3] - 2026-12-06
 ### Changed
 - **5단계 4차(목적지 기반 현지어 판별 단일화 및 서바이벌 회화 다국어 연계)**:
