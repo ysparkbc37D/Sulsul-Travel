@@ -26,6 +26,14 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.3] - 2026-12-06
+### Changed
+- **5단계 4차(목적지 기반 현지어 판별 단일화 및 서바이벌 회화 다국어 연계)**:
+  - `js/presentation/companion-modals-ui.js`: 기사님 카드(`detectTaxiLanguagePhrases`)가 `trip.countries`·`trip.cities` 전체 문자열 정규식 대신 `EmergencyContacts.resolve(trip, dayIndex, CountryCatalog.resolveCanonicalCountry)` 일차별 국가 판별을 우선 사용하도록 통일해 다국가 여행(예: 일본+태국 여행의 방콕 일차)과 볼리비아(우유니)·중국(간체)/대만(번체) 구분을 정확히 처리.
+  - `js/presentation/field-tools-ui.js`: 서바이벌 회화 모달(`#modal-survival-spanish`)이 여행 목적지 언어를 자동 선택(7개 언어: 스페인어·일본어·중국어·프랑스어·태국어·베트남어·영어)하고 원터치 언어 전환(`fieldTools.setPhraseLang`)과 복사(`fieldTools.copyPhrase`)를 제공하도록 확장.
+### Verified
+- `tests/companion-modals.browser.cjs`(다국가 방콕 태국어·볼리비아 스페인어 검증 추가) 및 `tests/field-tools.browser.cjs`(도쿄 여행 일본어 자동 선택·스페인어 10문장 전환 검증 추가) 포함 전체 단위(276개)·브라우저 회귀(68종)·`tools-verify.ps1` 통과.
+
 ## [v2.5.2] - 2026-12-06
 ### Fixed
 - **5단계 3차(빠른 환율 계산기 2벌 계산 원천 단일화 및 MEP 동기화)**:

@@ -165,10 +165,21 @@ async function openPage(browser, origin) {
         await page.click('#modal-quick-currency [data-on-click="shell.closeModal"] >> nth=1');
         await page.waitForFunction(() => document.getElementById('modal-quick-currency').classList.contains('sheet-closed'));
 
-        // 서바이벌 스페인어 모달 열기 + 문장 복사 버튼 클릭 + 토스트 HTML XSS 차단
+        // 서바이벌 회화 모달 열기(도쿄 여행 -> 일본어 자동 선택 + 스페인어 전환) + 문장 복사 버튼 클릭 + 토스트 HTML XSS 차단
         await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate(() => window.SulsulTravel.FieldTools.openSurvivalSpanishModal());
         await page.waitForSelector('#modal-survival-spanish:not(.sheet-closed)');
+        const phraseLangAuto = await page.evaluate(() => ({
+          title: document.querySelector('#modal-survival-spanish h3 span:first-child')?.textContent || '',
+          jaPressed: document.querySelector('#survival-spanish-cards [data-on-click="fieldTools.setPhraseLang"][data-lang="ja"]')?.getAttribute('aria-pressed'),
+          firstPhrase: document.querySelector('#survival-spanish-cards [data-on-click="fieldTools.copyPhrase"]')?.dataset.phrase || ''
+        }));
+        assert.ok(phraseLangAuto.title.includes('일본어'));
+        assert.equal(phraseLangAuto.jaPressed, 'true');
+        assert.ok(phraseLangAuto.firstPhrase.includes('クレジットカード'));
+        await page.click('#survival-spanish-cards [data-on-click="fieldTools.setPhraseLang"][data-lang="es"]');
+        const esCount = await page.locator('#survival-spanish-cards [data-on-click="fieldTools.copyPhrase"]').count();
+        assert.equal(esCount, 10);
         await page.click('#survival-spanish-cards [data-on-click="fieldTools.copyPhrase"] >> nth=0');
         await page.evaluate(() => window.SulsulTravel.FieldTools.copySpanishText('<img id="spxss" src=x>'));
         await page.waitForTimeout(100);

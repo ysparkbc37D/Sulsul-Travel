@@ -203,6 +203,40 @@ function makeSeedTrip() {
       assert.match(taxiEmptyCheck.text, /찾을 수 없어요/);
       await page.waitForTimeout(400);
       await page.locator('#modal-taxi-card button[data-on-click="shell.closeModal"]').first().click();
+
+      // 다국가(일본+태국) 여행의 방콕 일차는 태국어를, 볼리비아(우유니)는 스페인어를 선택한다(v2.5.3)
+      const multiLangCheck = await page.evaluate(() => {
+        const multiTrip = {
+          id: 'multi-lang',
+          countries: ['일본', '태국'],
+          cities: ['도쿄', '방콕'],
+          days: [
+            { id: 'd0', dayNum: 1, city: '도쿄', spots: [{ id: 's0', title: '시부야' }] },
+            { id: 'd1', dayNum: 2, city: '방콕', spots: [{ id: 's1', title: '왓 아룬' }] }
+          ]
+        };
+        const boliviaTrip = {
+          id: 'bolivia-lang',
+          countries: ['볼리비아'],
+          cities: ['우유니'],
+          days: [{ id: 'b0', dayNum: 1, city: '우유니', spots: [{ id: 'bs0', title: '소금사막' }] }]
+        };
+        const origTrips = window.SulsulTravel.State.trips;
+        const origActive = window.SulsulTravel.State.activeTripId;
+        window.SulsulTravel.State.trips = [multiTrip, boliviaTrip];
+        window.SulsulTravel.State.activeTripId = 'multi-lang';
+        window.SulsulTravel.CompanionModals.openTaxi(1, 0);
+        const bangkokPhrase = document.querySelector('#modal-taxi-card .taxi-card-phrase')?.textContent || '';
+        window.SulsulTravel.State.activeTripId = 'bolivia-lang';
+        window.SulsulTravel.CompanionModals.openTaxi(0, 0);
+        const uyuniPhrase = document.querySelector('#modal-taxi-card .taxi-card-phrase')?.textContent || '';
+        window.closeModal('modal-taxi-card', true);
+        window.SulsulTravel.State.trips = origTrips;
+        window.SulsulTravel.State.activeTripId = origActive;
+        return { bangkokPhrase, uyuniPhrase };
+      });
+      assert.match(multiLangCheck.bangkokPhrase, /กรุณาพาฉันไปที่นี่/);
+      assert.match(multiLangCheck.uyuniPhrase, /Por favor, lléveme/);
       results.push({ name: 'taxi_card_xss_and_empty_day_guard', passed: true });
     }
 

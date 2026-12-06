@@ -56,50 +56,67 @@
     }
   }
 
+  const TAXI_PHRASE_BY_LANG = Object.freeze({
+    ja: Object.freeze({ name: '일본어', phrase: '運転手さん、ここまでお願いします。' }),
+    zh_cn: Object.freeze({ name: '중국어(간체)', phrase: '司机师傅，请带我去这里。' }),
+    zh: Object.freeze({ name: '중국어/대만', phrase: '司機先生，請帶我到這裡。' }),
+    es: Object.freeze({ name: '스페인어', phrase: 'Por favor, lléveme a este lugar.' }),
+    fr: Object.freeze({ name: '프랑스어', phrase: "S'il vous plaît, emmenez-moi ici." }),
+    th: Object.freeze({ name: '태국어', phrase: 'กรุณาพาฉันไปที่นี่ครับ/ค่ะ' }),
+    vi: Object.freeze({ name: '베트남어', phrase: 'Làm ơn đưa tôi đến địa chỉ này.' }),
+    ko: Object.freeze({ name: '한국어', phrase: '기사님, 여기(목적지)로 가주세요.' }),
+    en: Object.freeze({ name: '현지어', phrase: 'Driver, please take me to this location.' })
+  });
+
   // ── 1. 현지어 기사님 카드 (#modal-taxi-card) ──
-  function detectTaxiLanguagePhrases(trip, spot, day) {
-    const textToScan = [
-      ...(trip?.countries || []),
-      ...(trip?.cities || []),
-      spot?.title || '',
-      spot?.name || '',
-      spot?.address || '',
-      day?.city || '',
-      day?.loc || ''
-    ].join(' ');
+  // 일차별 목적지 국가(EmergencyContacts.resolve + CountryCatalog)를 우선 사용해 다국가 여행이나 미등록 도시 오판을 막는다(v2.5.3).
+  function detectTaxiLanguagePhrases(trip, spot, day, dayIndex) {
+    let localEntry = null;
+    const contacts = root.SulsulTravel?.EmergencyContacts;
+    const lookup = typeof root.resolveCanonicalCountry === 'function'
+      ? root.resolveCanonicalCountry
+      : (root.SulsulTravel?.CountryCatalog?.resolveCanonicalCountry || null);
+    if (contacts && typeof contacts.resolve === 'function' && trip) {
+      const resolved = contacts.resolve(trip, dayIndex, lookup);
+      if (resolved?.code && contacts.DATA?.[resolved.code]) {
+        const lang = contacts.DATA[resolved.code].lang || 'en';
+        localEntry = (lang === 'zh' && resolved.code === 'CN')
+          ? TAXI_PHRASE_BY_LANG.zh_cn
+          : (TAXI_PHRASE_BY_LANG[lang] || TAXI_PHRASE_BY_LANG.en);
+      }
+    }
 
-    const isJapanese = /[\u3040-\u309F\u30A0-\u30FF]/.test(textToScan) || /(일본|도쿄|오사카|교토|후쿠오카|삿포로|오키나와|Japan|Tokyo|Osaka|Kyoto)/i.test(textToScan);
-    const isChinese = /(대만|타이완|중국|홍콩|마카오|타이베이|가오슝|베이징|상하이|Taiwan|Taipei|China|Hong Kong)/i.test(textToScan) || /[\u4E00-\u9FFF]/.test(spot?.title || '');
-    const isSpanish = /(스페인|아르헨티나|멕시코|페루|칠레|콜롬비아|마드리드|바르셀로나|부에노스|Spain|Argentina|Mexico|Peru|Chile)/i.test(textToScan);
-    const isFrench = /(프랑스|파리|니스|리옹|France|Paris|Nice)/i.test(textToScan);
-    const isThai = /[\u0E00-\u0E7F]/.test(textToScan) || /(태국|방콕|푸켓|Thailand|Bangkok)/i.test(textToScan);
-    const isVietnamese = /(베트남|다낭|하노이|호치민|Vietnam|Danang|Hanoi)/i.test(textToScan);
-
-    let localPhrase = 'Driver, please take me to this location.';
-    let localLangName = '현지어';
-
-    if (isJapanese) {
-      localPhrase = '運転手さん、ここまでお願いします。';
-      localLangName = '일본어';
-    } else if (isChinese) {
-      localPhrase = '司機先生，請帶我到這裡。';
-      localLangName = '중국어/대만';
-    } else if (isSpanish) {
-      localPhrase = 'Por favor, lléveme a este lugar.';
-      localLangName = '스페인어';
-    } else if (isFrench) {
-      localPhrase = "S'il vous plaît, emmenez-moi ici.";
-      localLangName = '프랑스어';
-    } else if (isThai) {
-      localPhrase = 'กรุณาพาฉันไปที่นี่ครับ/ค่ะ';
-      localLangName = '태국어';
-    } else if (isVietnamese) {
-      localPhrase = 'Làm ơn đưa tôi đến địa chỉ này.';
-      localLangName = '베트남어';
+    if (!localEntry) {
+      // 표에 없는 국가·모호한 다국가 일정은 해당 일차·스팟 텍스트만 보조 스캔한다.
+      const dayText = [
+        day?.city || '',
+        day?.loc || '',
+        spot?.title || '',
+        spot?.name || '',
+        spot?.address || ''
+      ].join(' ');
+      const fallbackText = dayText.trim() ? dayText : [...(trip?.countries || []), ...(trip?.cities || [])].join(' ');
+      if (/[\u3040-\u309F\u30A0-\u30FF]/.test(fallbackText) || /(일본|도쿄|오사카|교토|후쿠오카|삿포로|오키나와|Japan|Tokyo|Osaka|Kyoto)/i.test(fallbackText)) {
+        localEntry = TAXI_PHRASE_BY_LANG.ja;
+      } else if (/(대만|타이완|홍콩|마카오|타이베이|가오슝|Taiwan|Taipei|Hong Kong)/i.test(fallbackText)) {
+        localEntry = TAXI_PHRASE_BY_LANG.zh;
+      } else if (/(중국|베이징|상하이|쿤밍|리장|따리|China)/i.test(fallbackText) || /[\u4E00-\u9FFF]/.test(spot?.title || '')) {
+        localEntry = TAXI_PHRASE_BY_LANG.zh_cn;
+      } else if (/(스페인|아르헨티나|멕시코|페루|칠레|볼리비아|콜롬비아|마드리드|바르셀로나|부에노스|Spain|Argentina|Mexico|Peru|Chile|Bolivia)/i.test(fallbackText)) {
+        localEntry = TAXI_PHRASE_BY_LANG.es;
+      } else if (/(프랑스|파리|니스|리옹|France|Paris|Nice)/i.test(fallbackText)) {
+        localEntry = TAXI_PHRASE_BY_LANG.fr;
+      } else if (/[\u0E00-\u0E7F]/.test(fallbackText) || /(태국|방콕|푸켓|치앙마이|Thailand|Bangkok)/i.test(fallbackText)) {
+        localEntry = TAXI_PHRASE_BY_LANG.th;
+      } else if (/(베트남|다낭|하노이|호치민|나트랑|Vietnam|Danang|Hanoi)/i.test(fallbackText)) {
+        localEntry = TAXI_PHRASE_BY_LANG.vi;
+      } else {
+        localEntry = TAXI_PHRASE_BY_LANG.en;
+      }
     }
 
     return {
-      local: { name: localLangName, phrase: localPhrase },
+      local: { name: localEntry.name, phrase: localEntry.phrase },
       en: { name: 'English', phrase: 'Driver, please take me to this location.' },
       ko: { name: '한국어', phrase: '기사님, 여기(목적지)로 가주세요.' }
     };
@@ -140,7 +157,7 @@
       return;
     }
 
-    const phrases = detectTaxiLanguagePhrases(trip, spot, day);
+    const phrases = detectTaxiLanguagePhrases(trip, spot, day, dIdx);
     const activePhrase = (phrases[langKey] || phrases.local).phrase;
 
     const title = spot.title || spot.name || '목적지 미정';

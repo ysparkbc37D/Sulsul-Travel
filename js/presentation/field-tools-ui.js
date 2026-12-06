@@ -391,8 +391,131 @@
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  // ── 2. 서바이벌 스페인어 모달 & 안전 복사 ──
-  function openSurvivalSpanishModal() {
+  // ── 2. 목적지 기반 현지 서바이벌 회화 모달 & 안전 복사 (v2.5.3, 5단계 4차) ──
+  const SURVIVAL_LANG_ORDER = Object.freeze(['es', 'ja', 'zh', 'fr', 'th', 'vi', 'en']);
+  const SURVIVAL_LANG_LABELS = Object.freeze({
+    es: '스페인어',
+    ja: '일본어',
+    zh: '중국어',
+    fr: '프랑스어',
+    th: '태국어',
+    vi: '베트남어',
+    en: '영어'
+  });
+  const SURVIVAL_PHRASES = Object.freeze({
+    es: Object.freeze([
+      { cat: '약국 / 건강', phrase: '¿Tiene pastillas para el soroche?', read: '띠에네 빠스띠야스 빠라 엘 소로체?', meaning: '고산병약(소로체) 있나요?', tip: '현지 약국 구매 시 활용' },
+      { cat: '결제 / 카드', phrase: '¿Aceptan tarjeta de crédito?', read: '아셉딴 따르헤따 데 끄레디또?', meaning: '신용카드 결제 되나요?', tip: '결제 전 확인' },
+      { cat: '식당 / 계산', phrase: 'La cuenta, por favor.', read: '라 꾸엔따, 뽀르 파보르.', meaning: '계산서 부탁드립니다.', tip: '자리에서 직원 호출' },
+      { cat: '식당 / 요청', phrase: 'Sin cilantro / sin picante, por favor.', read: '신 실란뜨로 / 신 삐깐떼, 뽀르 파보르.', meaning: '고수 빼주세요 / 맵지 않게 해주세요.', tip: '주문 시 요청' },
+      { cat: '길찾기 / 화장실', phrase: '¿Dónde está el baño?', read: '돈데 에스따 엘 바뇨?', meaning: '화장실이 어디인가요?', tip: '기본 필수 질문' },
+      { cat: '교통 / 택시', phrase: 'Por favor, lléveme a esta dirección.', read: '뽀르 파보르, 예베메 아 에스따 디렉씨온.', meaning: '이 주소로 가주세요.', tip: '지도·기사님 카드와 함께 제시' },
+      { cat: '쇼핑 / 가격', phrase: '¿Cuánto cuesta esto?', read: '꾸안또 꾸에스따 에스또?', meaning: '이거 얼마인가요?', tip: '시장·상점 흥정' },
+      { cat: '숙소 / 짐 보관', phrase: '¿Puedo dejar mi equipaje aquí?', read: '뿌에도 데하르 미 에끼빠헤 아끼?', meaning: '여기에 짐을 맡겨도 될까요?', tip: '체크인 전후 보관' },
+      { cat: '사진 부탁', phrase: '¿Puede tomarnos una foto, por favor?', read: '뿌에데 또마르노스 우나 포또, 뽀르 파보르?', meaning: '사진 한 장 찍어주실 수 있나요?', tip: '관광지 요청' },
+      { cat: '긴급 / 도움', phrase: '¡Ayuda, por favor! Necesito un médico.', read: '아유다, 뽀르 파보르! 네세시또 운 메디꼬.', meaning: '도와주세요! 의사가 필요합니다.', tip: '응급 상황 시 즉시 제시' }
+    ]),
+    ja: Object.freeze([
+      { cat: '결제 / 카드', phrase: 'クレジットカードは使えますか？', read: '쿠레짓토 카-도와 츠카에마스카?', meaning: '신용카드 사용할 수 있나요?', tip: '소규모 식당은 현금만 받는 경우가 많음' },
+      { cat: '식당 / 계산', phrase: 'お会計をお願いします。', read: '오카이케-오 오네가이시마스.', meaning: '계산 부탁드립니다.', tip: '자리 또는 카운터에서 사용' },
+      { cat: '식당 / 주문', phrase: 'おすすめは何ですか？', read: '오스스메와 난데스카?', meaning: '추천 메뉴가 무엇인가요?', tip: '메뉴판이 일본어일 때 유용' },
+      { cat: '길찾기 / 화장실', phrase: 'トイレはどこですか？', read: '토이레와 도코데스카?', meaning: '화장실이 어디인가요?', tip: '역·상가 기본 질문' },
+      { cat: '교통 / 택시', phrase: 'この住所までお願いします。', read: '코노 쥬-쇼마데 오네가이시마스.', meaning: '이 주소로 가주세요.', tip: '기사님 카드와 함께 제시' },
+      { cat: '숙소 / 짐 보관', phrase: '荷物を預けられますか？', read: '니모츠오 아즈케라레마스카?', meaning: '짐을 맡길 수 있나요?', tip: '체크인 전·체크아웃 후' },
+      { cat: '약국 / 건강', phrase: '風邪薬と胃薬はありますか？', read: '카제구스리토 이구스리와 아리마스카?', meaning: '감기약과 소화제 있나요?', tip: '드럭스토어에서 제시' },
+      { cat: '긴급 / 도움', phrase: '助けてください！病院に行きたいです。', read: '타스케테 쿠다사이! 뵤-인니 이키타이데스.', meaning: '도와주세요! 병원에 가고 싶습니다.', tip: '응급 상황 시 즉시 제시' }
+    ]),
+    zh: Object.freeze([
+      { cat: '결제 / 카드', phrase: '可以刷卡或用支付宝吗？', read: '커이 솨카 훠 용 즈푸바오 마?', meaning: '카드나 알리페이 결제 되나요?', tip: '모바일 결제 가능 여부 확인' },
+      { cat: '식당 / 계산', phrase: '服务员，买单！', read: '푸우위엔, 마이단!', meaning: '직원분, 계산해 주세요!', tip: '식당 계산 기본 표현' },
+      { cat: '식당 / 요청', phrase: '不要香菜，不要太辣。', read: '부야오 샹차이, 부야오 타이 라.', meaning: '고수 빼주시고 너무 맵지 않게 해주세요.', tip: '향신료·매운맛 조절' },
+      { cat: '길찾기 / 화장실', phrase: '请问洗手间在哪里？', read: '칭원 시서우지엔 짜이 날리?', meaning: '실례지만 화장실이 어디인가요?', tip: '기본 필수 질문' },
+      { cat: '교통 / 택시', phrase: '师傅，请带我去这个地址。', read: '스푸, 칭 다이 워 취 저거 띠즈.', meaning: '기사님, 이 주소로 가주세요.', tip: '기사님 카드와 함께 제시' },
+      { cat: '숙소 / 짐 보관', phrase: '可以寄存行李吗？', read: '커이 지춘 싱리 마?', meaning: '짐을 보관할 수 있나요?', tip: '체크인 전후 활용' },
+      { cat: '약국 / 건강', phrase: '请问有感冒药和肠胃药吗？', read: '칭원 여우 간마오야오 허 창웨이야오 마?', meaning: '감기약과 소화제 있나요?', tip: '현지 약국 방문 시' },
+      { cat: '긴급 / 도움', phrase: '请帮帮我！我需要去医院。', read: '칭 방방 워! 워 쉬야오 취 이위엔.', meaning: '도와주세요! 병원에 가야 합니다.', tip: '응급 상황 시 즉시 제시' }
+    ]),
+    fr: Object.freeze([
+      { cat: '인사 / 기본', phrase: 'Bonjour, excusez-moi.', read: '봉주르, 엑스뀌제 무아.', meaning: '안녕하세요, 실례합니다.', tip: '질문 전 인사를 먼저 건네면 친절함' },
+      { cat: '결제 / 카드', phrase: 'Acceptez-vous la carte bancaire ?', read: '악셉떼 부 라 까르뜨 방께르?', meaning: '신용카드 결제 되나요?', tip: '소액 결제 전 확인' },
+      { cat: '식당 / 계산', phrase: "L'addition, s'il vous plaît.", read: '라디씨옹, 실 부 쁠레.', meaning: '계산서 부탁드립니다.', tip: '자리에서 직원에게 요청' },
+      { cat: '길찾기 / 화장실', phrase: 'Où sont les toilettes, s’il vous plaît ?', read: '우 송 레 뚜알레뜨, 실 부 쁠레?', meaning: '화장실이 어디인가요?', tip: '기본 필수 질문' },
+      { cat: '교통 / 택시', phrase: "Pouvez-vous m'emmener à cette adresse ?", read: '뿌베 부 망므네 아 세뜨 아드레스?', meaning: '이 주소로 가주실 수 있나요?', tip: '기사님 카드와 함께 제시' },
+      { cat: '긴급 / 도움', phrase: "Au secours ! J'ai besoin d'un médecin.", read: '오 스꾸르! 제 브주앙 덩 메드쌍.', meaning: '도와주세요! 의사가 필요합니다.', tip: '응급 상황 시 즉시 제시' }
+    ]),
+    th: Object.freeze([
+      { cat: '식당 / 계산', phrase: 'เช็คบิลด้วยครับ/ค่ะ', read: '첵빈 두아이 크랍/카', meaning: '계산해 주세요.', tip: '남성 크랍 / 여성 카' },
+      { cat: '식당 / 요청', phrase: 'ไม่ใส่ผักชี ไม่เผ็ดครับ/ค่ะ', read: '마이 싸이 팍치, 마이 펫 크랍/카', meaning: '고수 빼주시고 맵지 않게 해주세요.', tip: '주문 시 요청' },
+      { cat: '쇼핑 / 가격', phrase: 'อันนี้เท่าไหร่ครับ/ค่ะ', read: '안니 타오라이 크랍/카', meaning: '이거 얼마인가요?', tip: '야시장·상점 활용' },
+      { cat: '길찾기 / 화장실', phrase: 'ห้องน้ำอยู่ที่ไหนครับ/ค่ะ', read: '홍남 유 티나이 크랍/카', meaning: '화장실이 어디인가요?', tip: '기본 필수 질문' },
+      { cat: '교통 / 택시', phrase: 'กรุณาไปที่อยู่ตามนี้ครับ/ค่ะ', read: '까루나 빠이 티유 땀니 크랍/카', meaning: '이 주소로 가주세요.', tip: '기사님 카드와 함께 제시' },
+      { cat: '긴급 / 도움', phrase: 'ช่วยด้วย! ต้องการไปโรงพยาบาล', read: '추아이 두아이! 똥깐 빠이 롱파야반', meaning: '도와주세요! 병원에 가야 합니다.', tip: '응급 상황 시 즉시 제시' }
+    ]),
+    vi: Object.freeze([
+      { cat: '식당 / 계산', phrase: 'Tính tiền giúp tôi nhé.', read: '띤 띠엔 줍 또이 녜.', meaning: '계산 부탁드립니다.', tip: '식당 기본 표현' },
+      { cat: '식당 / 요청', phrase: 'Không rau mùi, không cay nhé.', read: '콤 자우 무이, 콤 까이 녜.', meaning: '고수 빼주시고 맵지 않게 해주세요.', tip: '주문 시 요청' },
+      { cat: '쇼핑 / 가격', phrase: 'Cái này bao nhiêu tiền?', read: '까이 나이 바오 니에우 띠엔?', meaning: '이거 얼마인가요?', tip: '시장·상점 활용' },
+      { cat: '길찾기 / 화장실', phrase: 'Nhà vệ sinh ở đâu ạ?', read: '냐 베 신 어 더우 아?', meaning: '화장실이 어디인가요?', tip: '기본 필수 질문' },
+      { cat: '교통 / 택시', phrase: 'Làm ơn đưa tôi đến địa chỉ này.', read: '람 언 드어 또이 덴 디아 치 나이.', meaning: '이 주소로 가주세요.', tip: '기사님 카드와 함께 제시' },
+      { cat: '긴급 / 도움', phrase: 'Cứu tôi với! Tôi cần đi bệnh viện.', read: '끄우 또이 버이! 또이 껀 디 벤 비엔.', meaning: '도와주세요! 병원에 가야 합니다.', tip: '응급 상황 시 즉시 제시' }
+    ]),
+    en: Object.freeze([
+      { cat: '결제 / 카드', phrase: 'Do you accept credit cards?', read: '두 유 억셉트 크레딧 카즈?', meaning: '신용카드 결제 되나요?', tip: '결제 전 확인' },
+      { cat: '식당 / 계산', phrase: 'Could I have the check, please?', read: '쿠드 아이 해브 더 체크, 플리즈?', meaning: '계산서 부탁드립니다.', tip: '식당 기본 표현' },
+      { cat: '길찾기 / 화장실', phrase: 'Excuse me, where is the restroom?', read: '익스큐즈 미, 웨어 이즈 더 레스트룸?', meaning: '실례지만 화장실이 어디인가요?', tip: '기본 필수 질문' },
+      { cat: '교통 / 택시', phrase: 'Could you take me to this address, please?', read: '쿠드 유 테이크 미 투 디스 어드레스, 플리즈?', meaning: '이 주소로 가주시겠어요?', tip: '기사님 카드와 함께 제시' },
+      { cat: '숙소 / 짐 보관', phrase: 'Could I leave my luggage here for a few hours?', read: '쿠드 아이 리브 마이 러기지 히어 포 어 퓨 아워즈?', meaning: '몇 시간 동안 짐을 맡겨도 될까요?', tip: '체크인 전후 보관' },
+      { cat: '긴급 / 도움', phrase: 'Help! I need a doctor right away.', read: '헬프! 아이 니드 어 닥터 라이트 어웨이.', meaning: '도와주세요! 지금 당장 의사가 필요합니다.', tip: '응급 상황 시 즉시 제시' }
+    ])
+  });
+
+  function resolveSurvivalLang(langOverride) {
+    if (langOverride && SURVIVAL_PHRASES[langOverride]) return langOverride;
+    const trip = typeof getActiveTrip === 'function' ? getActiveTrip() : null;
+    const contacts = root.SulsulTravel?.EmergencyContacts;
+    const lookup = typeof root.resolveCanonicalCountry === 'function'
+      ? root.resolveCanonicalCountry
+      : (root.SulsulTravel?.CountryCatalog?.resolveCanonicalCountry || null);
+    if (trip && contacts && typeof contacts.resolve === 'function') {
+      const todayIdx = typeof resolveTodayDayIndex === 'function' ? resolveTodayDayIndex(trip) : 0;
+      const resolved = contacts.resolve(trip, todayIdx, lookup);
+      const lang = resolved?.code ? contacts.DATA?.[resolved.code]?.lang : null;
+      if (lang && SURVIVAL_PHRASES[lang]) return lang;
+    }
+    return 'es';
+  }
+
+  function renderSurvivalPhrases(langCode) {
+    const lang = SURVIVAL_PHRASES[langCode] ? langCode : resolveSurvivalLang();
+    const container = $('survival-spanish-cards');
+    if (!container) return lang;
+    const titleSpan = document.querySelector('#modal-survival-spanish h3 span:first-child');
+    if (titleSpan) {
+      titleSpan.textContent = lang === 'es'
+        ? '서바이벌 스페인어 필수 10문장'
+        : `현지 서바이벌 회화 · ${SURVIVAL_LANG_LABELS[lang] || lang}`;
+    }
+    const chipsHtml = `<div class="flex flex-wrap gap-1.5 pb-1" role="group" aria-label="회화 언어 선택">${SURVIVAL_LANG_ORDER.map(code => {
+      const active = code === lang;
+      return `<button type="button" data-on-click="fieldTools.setPhraseLang" data-lang="${escapeHtml(code)}" aria-pressed="${active ? 'true' : 'false'}" class="${active ? 'px-2.5 py-1 rounded-xl text-[11px] font-black bg-indigo-600 text-white cursor-pointer' : 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#faf8f5] dark:bg-[#1e2028] text-stone-600 dark:text-stone-300 border border-[#e8e2d5] dark:border-stone-700 cursor-pointer'}">${escapeHtml(SURVIVAL_LANG_LABELS[code])}</button>`;
+    }).join('')}</div>`;
+    const cardsHtml = SURVIVAL_PHRASES[lang].map(item => [
+      '<div class="p-3 rounded-2xl bg-[#faf8f5] dark:bg-[#1e2028] border border-[#e8e2d5] dark:border-stone-800 space-y-1.5">',
+      '  <div class="flex items-center justify-between">',
+      `    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">${escapeHtml(item.cat)}</span>`,
+      `    <button type="button" data-on-click="fieldTools.copyPhrase" data-phrase="${escapeHtml(item.phrase)}" class="text-[11px] text-stone-500 hover:text-indigo-600 dark:hover:text-indigo-400 font-bold flex items-center gap-1 cursor-pointer"><i class="fa-regular fa-copy"></i> 복사</button>`,
+      '  </div>',
+      `  <div class="text-sm font-extrabold text-indigo-600 dark:text-indigo-300 tracking-wide font-sans select-all">${escapeHtml(item.phrase)}</div>`,
+      `  <div class="text-xs font-semibold text-stone-700 dark:text-stone-300">${escapeHtml(item.read)}</div>`,
+      `  <div class="text-[11px] text-stone-500 dark:text-stone-400 flex items-center gap-1 flex-wrap"><span class="font-bold text-[#1c1917] dark:text-white">의미:</span> ${escapeHtml(item.meaning)} · <span class="text-amber-600 dark:text-amber-400">Tip: ${escapeHtml(item.tip)}</span></div>`,
+      '</div>'
+    ].join('')).join('');
+    container.innerHTML = chipsHtml + cardsHtml;
+    return lang;
+  }
+
+  function openSurvivalSpanishModal(langOverride) {
+    renderSurvivalPhrases(resolveSurvivalLang(langOverride));
     openModal('modal-survival-spanish');
   }
 
@@ -584,6 +707,7 @@
     clearCurrency: () => clearQuickCalcInput(),
     addCurrencyAmount: el => addQuickCalcAmount(Number(el.dataset.delta)),
     openSpanish: () => openSurvivalSpanishModal(),
+    setPhraseLang: el => renderSurvivalPhrases(el.dataset.lang || ''),
     copyPhrase: el => copySpanishText(el.dataset.phrase || ''),
     requestGps: () => requestCurrentGpsLocation(),
     simulateGps: el => simulateGpsLocation(el.value),
@@ -610,6 +734,8 @@
     addGpsSpotToActiveDay,
     openGpsSpotInGoogleMaps,
     openSurvivalSpanishModal,
+    renderSurvivalPhrases,
+    resolveSurvivalLang,
     copySpanishText,
     openQuickCurrencyCalc,
     renderQuickCalcCurrencyChips,
