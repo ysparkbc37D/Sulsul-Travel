@@ -72,11 +72,9 @@
     const badgeEl = document.getElementById('quick-calc-rate-badge');
     if (!currSelect) return;
     const curr = currSelect.value || 'USD';
-    const rate = getCurrencyRate(curr);
-    const formattedRate = rate.toLocaleString(undefined, { minimumFractionDigits: rate < 10 ? 2 : (curr === 'ARS' ? 2 : 0), maximumFractionDigits: 2 });
-    if (badgeEl) badgeEl.innerText = `1 ${curr} = ₩${formattedRate}${curr === 'ARS' && State.isMepEnabled ? ' (MEP)' : ''}`;
-    const krw = Math.round((parseFloat(input?.value) || 0) * rate);
-    if (resultEl) resultEl.innerText = `≈ ₩${krw.toLocaleString()}`;
+    const converted = T.CurrencyWallets.convert(parseFloat(input?.value) || 0, curr, State);
+    if (badgeEl) badgeEl.innerText = `1 ${curr} = ₩${converted.formattedRate}${converted.isMep ? ' (MEP)' : ''}`;
+    if (resultEl) resultEl.innerText = `≈ ₩${converted.krw.toLocaleString()}`;
   }
 
   function setQuickCalcAmount(amount) {

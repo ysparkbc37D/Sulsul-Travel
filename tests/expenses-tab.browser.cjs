@@ -142,7 +142,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       const off=await page.evaluate(async id=>({enabled:State.isMepEnabled,checked:document.getElementById('chk-mep-rate').checked,krw:JSON.parse(await TripRepository.readRaw()).find(t=>t.id===id).expenses.find(e=>e.curr==='ARS').krw}),TRIP_ID);
       await page.locator('#chk-mep-rate').evaluate(element=>element.click());await page.evaluate(()=>TripRepository.idle());
       const on=await page.evaluate(async id=>({enabled:State.isMepEnabled,krw:JSON.parse(await TripRepository.readRaw()).find(t=>t.id===id).expenses.find(e=>e.curr==='ARS').krw}),TRIP_ID);
-      assert.deepEqual([off.checked,off.enabled,off.krw],[false,false,1380],'MEP 끄면 1.38 환산 저장');assert.deepEqual([on.enabled,on.krw],[true,950],'켜면 0.95 환산 저장');
+      assert.deepEqual([off.checked,off.enabled,off.krw],[false,false,1400],'MEP 끄면 실시간 ARS 1.40 환산 저장');assert.deepEqual([on.enabled,on.krw],[true,980],'켜면 실시간 ARS MEP(0.98) 환산 저장');
       await page.waitForTimeout(400);
       await page.click('#modal-rates-manager [data-on-click="shell.closeModal"][aria-label="환율 관리 닫기"]');
       assert.equal(await isOpen('modal-rates-manager'),false,'닫기');

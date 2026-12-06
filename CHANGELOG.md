@@ -26,6 +26,16 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.2] - 2026-12-06
+### Fixed
+- **5단계 3차(빠른 환율 계산기 2벌 계산 원천 단일화 및 MEP 동기화)**:
+  - `js/domain/currency-wallets.js`: `formatRate(rate, curr)`와 `convert(amount, curr, rateState)`를 추가해 모든 환율 계산기의 단일 도메인 원천으로 통합.
+  - `js/presentation/field-tools-ui.js`: 빠른 환율 계산기 모달이 ARS·CLP·PEN에 대해 맞춤·실시간 환율을 무시하고 구버전 고정 상수(`1200 ARS`·`980 ARS`·`940 CLP`·`3.75 PEN`)를 쓰던 문제를 `CurrencyWallets.convert()` 호출로 교체해 가계부 지갑판 계산기와 동일한 원화 금액을 산출하도록 통일. `toggleQuickCalcMep()`이 가계부 계산기(`ExpensesTab.updateQuickCalc`)도 즉시 동기화하도록 보강.
+  - `js/presentation/expenses-tab.js`: 지갑판 빠른 계산기(`updateQuickCalc`)도 `CurrencyWallets.convert()`를 사용하도록 통일.
+  - `js/presentation/exchange-ui.js`: `toggleMep()`이 ARS 지출 재계산 시 하드코딩 `0.95`/`1.38` 대신 `CurrencyWallets.getRate('ARS', ...)`(맞춤·실시간·기본 우선순위)를 쓰도록 수정.
+### Verified
+- `tests/currency-wallets.test.mjs`(신규 `convert` 단위 테스트 추가, 총 276개) 및 `tests/field-tools.browser.cjs`(두 계산기 동일 원화·MEP 동기화 검증 추가) 포함 전체 브라우저 회귀(68종)·`tools-verify.ps1` 통과.
+
 ## [v2.5.1] - 2026-12-06
 ### Changed
 - **5단계 2차(공용 국가·도시 지식 카탈로그 도메인 분리)**:

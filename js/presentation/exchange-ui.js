@@ -142,8 +142,9 @@
     const enabled = checkbox.checked;
     const trip = getActiveTrip();
     if (trip && trip.expenses) {
+      const arsRate = T.CurrencyWallets.getRate('ARS', { ...State, isMepEnabled: enabled });
       const saved = await commitTrip(trip.id, target => {
-        (target.expenses || []).forEach(e => { if (e.curr === 'ARS') e.krw = enabled ? Math.round(e.amount * 0.95) : Math.round(e.amount * 1.38); });
+        (target.expenses || []).forEach(e => { if (e.curr === 'ARS') e.krw = Math.round(e.amount * arsRate); });
       });
       if (!saved) { checkbox.checked = !enabled; return false; }
       State.isMepEnabled = enabled;

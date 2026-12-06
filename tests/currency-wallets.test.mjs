@@ -98,3 +98,23 @@ test('기준 통화별 소수점 반올림과 비정상 숫자 입력에서도 N
   assert.equal(result.totalAssetKrw, 160750);
   assert.equal(result.totalAssetBase, 107.17);
 });
+
+test('convert는 맞춤·실시간·MEP 환율을 단일 원천으로 계산하고 음수·NaN을 0으로 막는다', () => {
+  const mepCustom = CurrencyWallets.convert(10000, 'ARS', { isMepEnabled: true, customRates: { ARS_MEP: 0.80 }, liveRates: { USD: 1400 } });
+  assert.equal(mepCustom.krw, 8000);
+  assert.equal(mepCustom.isMep, true);
+  assert.match(mepCustom.rateLabel, /MEP 환율/);
+  assert.equal(Number(mepCustom.usd.toFixed(2)), Number((8000 / 1400).toFixed(2)));
+
+  const official = CurrencyWallets.convert(10000, 'ARS', { isMepEnabled: false });
+  assert.equal(official.krw, 13800);
+  assert.equal(official.isMep, false);
+  assert.match(official.rateLabel, /공식 환율/);
+
+  const clpCustom = CurrencyWallets.convert(10000, 'CLP', { customRates: { CLP: 1.6 } });
+  assert.equal(clpCustom.krw, 16000);
+
+  const clamped = CurrencyWallets.convert(-5000, 'USD', {});
+  assert.equal(clamped.krw, 0);
+  assert.equal(clamped.usd, 0);
+});

@@ -123,6 +123,33 @@ async function openPage(browser, origin) {
         assert.equal(arsState.chkChecked, false, 'MEP checkbox must match State.isMepEnabled=false');
         assert.ok(arsState.rateText.includes('공식 환율'));
 
+        // 맞춤 MEP 환율(0.80) 적용 시 모달 계산기와 가계부 지갑판 계산기가 동일한 원화 금액(8,000원)을 계산한다(v2.5.2)
+        const parity = await page.evaluate(() => {
+          window.SulsulTravel.State.customRates = { ARS_MEP: 0.80 };
+          const chk = document.getElementById('quick-calc-chk-mep');
+          chk.checked = true;
+          window.SulsulTravel.FieldTools.toggleQuickCalcMep();
+          window.SulsulTravel.FieldTools.handleQuickCalcInput('10000');
+          const modalKrw = document.getElementById('quick-calc-result-krw')?.textContent || '';
+          const modalRate = document.getElementById('quick-calc-rate-info')?.textContent || '';
+          const currSel = document.getElementById('quick-calc-curr');
+          if (currSel) {
+            currSel.innerHTML = '<option value="ARS" selected>ARS</option>';
+            currSel.value = 'ARS';
+          }
+          const expInput = document.getElementById('quick-calc-input');
+          if (expInput) expInput.value = '10000';
+          window.SulsulTravel.ExpensesTab.updateQuickCalc();
+          const tabKrw = document.getElementById('quick-calc-result')?.innerText || '';
+          const tabBadge = document.getElementById('quick-calc-rate-badge')?.innerText || '';
+          window.SulsulTravel.State.customRates = {};
+          return { modalKrw, modalRate, tabKrw, tabBadge };
+        });
+        assert.equal(parity.modalKrw, '약 8,000 원');
+        assert.equal(parity.tabKrw, '≈ ₩8,000');
+        assert.ok(parity.modalRate.includes('MEP 환율'));
+        assert.ok(parity.tabBadge.includes('(MEP)'));
+
         // 음수 입력 차단 (0원으로 클램프) + 빠른 금액 더하기 + C 초기화
         await page.fill('#quick-calc-input-amount', '-50000');
         assert.equal(await page.textContent('#quick-calc-result-krw'), '약 0 원');

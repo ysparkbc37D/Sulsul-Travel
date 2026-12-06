@@ -519,6 +519,7 @@
       if (globalChk) globalChk.checked = chk.checked;
     }
     updateQuickCalcUI();
+    T.ExpensesTab?.updateQuickCalc?.();
   }
 
   function handleQuickCalcInput(val) {
@@ -566,45 +567,13 @@
       inputLabel.textContent = `${found ? found.name : curr} 금액 입력`;
     }
 
-    const USD_KRW = (typeof getCurrencyRate === 'function' && Number(getCurrencyRate('USD')) > 0)
-      ? Number(getCurrencyRate('USD'))
-      : 1380;
-    let usdVal = 0;
-    let krwVal = 0;
-    let rateDesc = '';
-
-    if (curr === 'ARS') {
-      const isMep = State.isMepEnabled !== false;
-      const ratePerUsd = isMep ? 1200 : 980;
-      usdVal = amt / ratePerUsd;
-      krwVal = usdVal * USD_KRW;
-      rateDesc = isMep ? '1 USD = 1,200 ARS (MEP 환율)' : '1 USD = 980 ARS (공식 환율)';
-    } else if (curr === 'CLP') {
-      const ratePerUsd = 940;
-      usdVal = amt / ratePerUsd;
-      krwVal = usdVal * USD_KRW;
-      rateDesc = '1 USD = 940 CLP';
-    } else if (curr === 'PEN') {
-      const ratePerUsd = 3.75;
-      usdVal = amt / ratePerUsd;
-      krwVal = usdVal * USD_KRW;
-      rateDesc = '1 USD = 3.75 PEN';
-    } else if (curr === 'USD') {
-      usdVal = amt;
-      krwVal = amt * USD_KRW;
-      rateDesc = `1 USD = ${Math.round(USD_KRW).toLocaleString()} KRW`;
-    } else {
-      const unitKrw = (typeof getCurrencyRate === 'function' && Number(getCurrencyRate(curr)) > 0)
-        ? Number(getCurrencyRate(curr))
-        : (curr === 'CAD' ? 1020 : curr === 'EUR' ? 1500 : USD_KRW);
-      krwVal = amt * unitKrw;
-      usdVal = krwVal / USD_KRW;
-      rateDesc = `1 ${curr} = 약 ${unitKrw >= 100 ? Math.round(unitKrw).toLocaleString() : unitKrw.toFixed(2)} KRW`;
-    }
-
-    if (rateInfo) rateInfo.textContent = rateDesc;
-    if (resultKrw) resultKrw.textContent = `약 ${Math.round(krwVal).toLocaleString()} 원`;
-    if (resultUsd) resultUsd.textContent = `약 $${usdVal.toFixed(2)}`;
+    const converted = T.CurrencyWallets.convert(amt, curr, {
+      ...State,
+      isMepEnabled: State.isMepEnabled !== false
+    });
+    if (rateInfo) rateInfo.textContent = converted.rateLabel;
+    if (resultKrw) resultKrw.textContent = `약 ${converted.krw.toLocaleString()} 원`;
+    if (resultUsd) resultUsd.textContent = `약 $${converted.usd.toFixed(2)}`;
   }
 
   T.UiActions.define('fieldTools', {

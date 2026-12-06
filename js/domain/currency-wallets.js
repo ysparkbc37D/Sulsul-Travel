@@ -168,6 +168,30 @@
     return CURRENCY_INFO[curr]?.symbol || curr;
   }
 
+  function formatRate(rate, curr) {
+    const safe = finiteNumber(rate);
+    return safe.toLocaleString(undefined, {
+      minimumFractionDigits: safe < 10 ? 2 : (curr === 'ARS' ? 2 : 0),
+      maximumFractionDigits: 2
+    });
+  }
+
+  // 두 빠른 환율 계산기(가계부 지갑판·현장 도구 모달)가 공통으로 쓰는 단일 환율 변환 계산(v2.5.2, 5단계 3차).
+  function convert(amount, curr, rateState = {}) {
+    const code = curr || 'KRW';
+    const amt = Math.max(0, finiteNumber(amount));
+    const rate = getRate(code, rateState);
+    const usdRate = getRate('USD', rateState);
+    const krw = Math.round(amt * rate);
+    const usd = code === 'USD' ? amt : (usdRate > 0 ? (amt * rate) / usdRate : 0);
+    const formattedRate = formatRate(rate, code);
+    const isMep = code === 'ARS' && Boolean(rateState?.isMepEnabled);
+    const rateLabel = code === 'ARS'
+      ? `1 ARS = ₩${formattedRate} (${isMep ? 'MEP 환율' : '공식 환율'})`
+      : `1 ${code} = ₩${formattedRate}`;
+    return { curr: code, amount: amt, rate, usdRate, krw, usd, isMep, formattedRate, rateLabel };
+  }
+
   function resolveActiveCurrencies(trip, baseCurr, options = {}) {
     if (Array.isArray(trip.activeCurrencies) && trip.activeCurrencies.length > 0) {
       const set = new Set(trip.activeCurrencies.filter(c => CURRENCY_INFO[c]));
@@ -293,6 +317,8 @@
     CURRENCY_INFO,
     getRate,
     getSymbol,
+    formatRate,
+    convert,
     calculate,
     resolveActiveCurrencies
   });
