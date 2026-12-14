@@ -72,6 +72,50 @@ try{
   result.file=await page.evaluate(()=>({title:getActiveTrip().title,value:document.getElementById('trip-share-file').value}));
   assert.deepEqual(result.file,{title:'가상 파일 여행 (공유받음)',value:''});
 
+  // 5-B) 사진이 많은 공유 사본 파일 가져오기: 기록 사진·지출 사진 모두 IDB 보관소를 거쳐 저장 문서에서 분리되고,
+  // 송신 기기의 옛 mediaIds와 충돌 없이 새 여행 ID로 보관되어 새로고침과 전체 백업에서도 복원된다(v2.5.6).
+  const photoFileJson=await page.evaluate(()=>{
+    const px='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
+    const t=structuredClone(State.trips.find(x=>x.id==='share-src'));
+    t.title='가상 사진 공유 여행';
+    t.journals={'2030-05-01':{text:'사진 포함 회고',photos:[px],mediaIds:['stale-sender-media-id']}};
+    t.momentEntries=[{id:'m-photo-1',date:'2030-05-01',time:'12:30',text:'순간 사진',photos:[px],coverIndex:0,mediaIds:['stale-sender-moment-id']}];
+    t.expenses=[{id:'exp-photo-1',cat:'meal',curr:'KRW',amount:15000,krw:15000,memo:'영수증',photos:[px],primaryPhotoIndex:0}];
+    return JSON.stringify(SulsulTravel.TripTransfer.create(t,{journals:true,finances:true},APP_VER));
+  });
+  await openShare();
+  await page.locator('#trip-share-file').setInputFiles({name:'trip-photos.json',mimeType:'application/json',buffer:Buffer.from(photoFileJson)});
+  await page.waitForFunction(()=>State.trips.length===4);
+  const photoTripId=await page.evaluate(()=>State.activeTripId);
+  result.photoImportRaw=await page.evaluate(async id=>{
+    const rawTrips=JSON.parse(await TripRepository.readRaw());
+    const stored=rawTrips.find(t=>t.id===id);
+    const j=Object.values(stored.journals||{})[0], m=stored.momentEntries?.[0], e=stored.expenses?.[0];
+    const jMedia=j?.mediaIds?.[0] ? await SulsulTravel.mediaRepository.get(j.mediaIds[0]) : null;
+    const backup=await SulsulTravel.TravelBackupUI.collect();
+    const backedTrip=backup.payload.trips.find(t=>t.id===id);
+    const backedJ=Object.values(backedTrip?.journals||{})[0];
+    return {
+      journalProjected:j?.photos?.[0]==='' && !!j?.mediaIds?.[0] && j.mediaIds[0]!=='stale-sender-media-id',
+      momentProjected:m?.photos?.[0]==='' && !!m?.mediaIds?.[0] && m.mediaIds[0]!=='stale-sender-moment-id',
+      expenseProjected:Array.isArray(e?.photos) && e.photos.length===0 && !!e.expensePhotoArchive?.id,
+      mediaOwnedByImportedTrip:jMedia?.tripId===id,
+      backupHydrated:backedJ?.photos?.[0]?.startsWith('data:image/png;base64,') && backedTrip?.expenses?.[0]?.photos?.[0]?.startsWith('data:image/png;base64,')
+    };
+  },photoTripId);
+  assert.deepEqual(result.photoImportRaw,{journalProjected:true,momentProjected:true,expenseProjected:true,mediaOwnedByImportedTrip:true,backupHydrated:true});
+  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>window.SulsulShell?.started);await page.waitForTimeout(300);
+  result.photoImportAfterReload=await page.evaluate(id=>{
+    const t=State.trips.find(x=>x.id===id);
+    const j=Object.values(t?.journals||{})[0];
+    return {
+      journalPhoto:j?.photos?.[0]?.startsWith('data:image/png;base64,'),
+      momentPhoto:t?.momentEntries?.[0]?.photos?.[0]?.startsWith('data:image/png;base64,'),
+      expensePhoto:t?.expenses?.[0]?.photos?.[0]?.startsWith('data:image/png;base64,')
+    };
+  },photoTripId);
+  assert.deepEqual(result.photoImportAfterReload,{journalPhoto:true,momentPhoto:true,expensePhoto:true});
+
   // 6) ?room= 주소는 정리하고 안내한다.
   await boot('https://travel.test/?room=abc123');
   result.room=await page.evaluate(()=>({search:location.search,toast:document.body.textContent.includes('룸코드 ABC123만으로는')}));

@@ -26,6 +26,15 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.6] - 2026-12-15
+### Improved & Fixed
+- **사진 많은 공유 사본 가져오기의 IndexedDB 사진 보관소 경유 (`js/presentation/trip-transfer-ui.js`)**:
+  - `acceptTravelSnapshot()`이 기록 사진(`journals`·`activityRecords`·`momentEntries`)은 `RecordMediaStore.adopt()` + `applyPatches()`로, 지출 사진(`expenses`)은 `ExpensePhotoRepository.prepare()`로 먼저 보관한 뒤 저장하도록 개선했습니다. 사진이 많은 공유 사본도 첫 저장부터 여행 JSON에서 사진 원문이 분리되어 문서 용량 한도(5MB)에 걸리지 않습니다.
+  - 새 여행 ID(`trip_imp_...`)를 부여받은 사본이 송신 기기의 옛 `mediaIds`를 재사용해 동일 기기 재가져오기·전체 백업(`TravelBackupUI.hydratePhotos`)에서 `tripId` 불일치 오류를 일으키지 않도록 송신 `mediaIds`를 정리(`stripStaleMediaIds`)하고 중복 실행 가드(`acceptingSnapshot`)를 추가했습니다.
+- **회귀 검증 보강 (`tests/trip-share.browser.cjs`)**:
+  - 기록 사진·순간 사진·지출 사진과 송신 기기 옛 `mediaIds`가 포함된 공유 파일 가져오기 → 저장 원문 분리(`photos: [""]`/`photos: []`) → 새 `tripId` 소유권 → 전체 백업 수집(`TravelBackupUI.collect`) → 새로고침 복원 전 과정을 브라우저 E2E 검사로 추가했습니다.
+- **문서 현행화**: `DEVELOPMENT.md`의 구버전(`2.0.8`) 표기를 최신 버전(`v2.5.6`)으로 정비했습니다.
+
 ## [v2.5.5] - 2026-12-06
 ### Added
 - **여행 레벨 시스템 (`SulsulTravel.TravelLevel` · `SulsulTravel.TravelLevelUI`)**:

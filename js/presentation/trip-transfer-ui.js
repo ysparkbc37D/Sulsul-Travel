@@ -98,26 +98,59 @@
     shareFeedback(`이미 가져온 여행 사본입니다. [${existing.title}]을 열었습니다.`);
     return false;
   }
+  let acceptingSnapshot = false;
+
+  function stripStaleMediaIds(trip) {
+    const clean = entry => { if (entry && typeof entry === 'object' && 'mediaIds' in entry) delete entry.mediaIds; };
+    Object.values(trip.journals || {}).forEach(clean);
+    Object.values(trip.activityRecords || {}).forEach(clean);
+    (trip.momentEntries || []).forEach(clean);
+  }
+
+  async function archiveIncomingPhotos(incoming) {
+    let prepared = [incoming];
+    try {
+      if (T.expensePhotoRepository?.prepare) prepared = await T.expensePhotoRepository.prepare(prepared);
+    } catch (error) { console.warn('[공유 사본 지출 사진 보관본]', error?.message || error); }
+    try {
+      if (T.recordMediaStore?.adopt) {
+        const raw = typeof TripRepository?.readRaw === 'function' ? await TripRepository.readRaw() : null;
+        const adopted = await T.recordMediaStore.adopt(prepared, { raw });
+        prepared = T.recordMediaStore.applyPatches(prepared, adopted.archived).trips;
+      }
+    } catch (error) { console.warn('[공유 사본 기록 사진 보관본]', error?.message || error); }
+    return prepared[0] || incoming;
+  }
+
   async function acceptTravelSnapshot(payload, {fromUrl = false} = {}) {
-    const transfer = T.TripTransfer;
-    const parsed = transfer.parse(JSON.stringify(payload));
-    const existing = parsed.shareId && State.trips.find(t => t.importedShareId === parsed.shareId);
-    if (existing) return openAlreadyImported(existing, fromUrl);
-    const incoming = parsed.trip;
-    // 순간 기록까지 같은 기록 모델로 센다.
-    const incomingRecords = T.TravelRecords.summary(incoming);
-    if (!confirm(`공유 당시의 여행 사본을 내 기기에 추가할까요?\n\n${incoming.title}\n${incoming.days.length}일 · 기록 ${incomingRecords.count}편 · 사진 ${incomingRecords.photoCount}장 · 지출 ${(incoming.expenses || []).length}건\n\n앱 업데이트는 링크 안의 일정을 바꾸지 않습니다. 기존 여행은 유지됩니다. 이후 동료의 수정은 자동 반영되지 않습니다.`)) return false;
-    incoming.id = `trip_imp_${crypto.randomUUID()}`;
-    incoming.title += ' (공유받음)';
-    if (parsed.shareId) incoming.importedShareId = parsed.shareId;
-    incoming.revision = 0;
-    try { await TripRepository.saveAll(current => [incoming,...current],{bumpTripId:incoming.id}); }
-    catch (_) { shareFeedback('저장하지 못했습니다. 기존 여행과 원본 링크는 유지됩니다. 공간 확보 후 다시 가져와 주세요.'); return false; }
-    State.activeTripId = incoming.id;
-    if (fromUrl) replaceAppUrl(location.pathname+location.search);
-    T.HubView.updateFilterDropdowns(); switchView('workspace');
-    closeModal('modal-share-room',true);
-    showToast('여행 사본을 이 기기에 저장했습니다.'); return true;
+    if (acceptingSnapshot) return false;
+    acceptingSnapshot = true;
+    try {
+      const transfer = T.TripTransfer;
+      const parsed = transfer.parse(JSON.stringify(payload));
+      const existing = parsed.shareId && State.trips.find(t => t.importedShareId === parsed.shareId);
+      if (existing) return openAlreadyImported(existing, fromUrl);
+      const incoming = parsed.trip;
+      // 순간 기록까지 같은 기록 모델로 센다.
+      const incomingRecords = T.TravelRecords.summary(incoming);
+      if (!confirm(`공유 당시의 여행 사본을 내 기기에 추가할까요?\n\n${incoming.title}\n${incoming.days.length}일 · 기록 ${incomingRecords.count}편 · 사진 ${incomingRecords.photoCount}장 · 지출 ${(incoming.expenses || []).length}건\n\n앱 업데이트는 링크 안의 일정을 바꾸지 않습니다. 기존 여행은 유지됩니다. 이후 동료의 수정은 자동 반영되지 않습니다.`)) return false;
+      incoming.id = `trip_imp_${crypto.randomUUID()}`;
+      incoming.title += ' (공유받음)';
+      if (parsed.shareId) incoming.importedShareId = parsed.shareId;
+      incoming.revision = 0;
+      // 공유 사본은 새 여행 ID를 받으므로 송신 기기의 mediaIds를 비운 뒤 이 기기의 IDB 사진 보관소에 새 보관본으로 저장한다.
+      stripStaleMediaIds(incoming);
+      const readyTrip = await archiveIncomingPhotos(incoming);
+      try { await TripRepository.saveAll(current => [readyTrip,...current],{bumpTripId:readyTrip.id}); }
+      catch (_) { shareFeedback('저장하지 못했습니다. 기존 여행과 원본 링크는 유지됩니다. 공간 확보 후 다시 가져와 주세요.'); return false; }
+      State.activeTripId = readyTrip.id;
+      if (fromUrl) replaceAppUrl(location.pathname+location.search);
+      T.HubView.updateFilterDropdowns(); switchView('workspace');
+      closeModal('modal-share-room',true);
+      showToast('여행 사본을 이 기기에 저장했습니다.'); return true;
+    } finally {
+      acceptingSnapshot = false;
+    }
   }
   // 앱을 열 때 부른다. 주소에 받은 링크가 없으면 조용히 끝낸다.
   async function importTravelSnapshotHash() {
