@@ -196,6 +196,11 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 65. 스타일 모듈화 및 중복 정리 (v2.5.7) — `css/app-theme.css` 분리와 중복 `!important` 115개 제거
+
+- **정리한 것(실록 162호)**: `index.html`에 인라인으로 남아 있던 1,330줄(약 70KB) `<style>`을 외부 `css/app-theme.css`로 분리해 서비스워커 프리캐시·SRI 무결성 보호 대상에 편입했다(`index.html` 7,883줄 → 6,554줄, 인라인 `<style>` 0개). 직후 로드되는 `css/companion.css`와 100% 중복되던 `.sulsul-badge-*`·`.sulsul-chip*` 블록 238줄(중복 `!important` 115개)을 제거해 단일 원천(`css/companion.css`)으로 통일했다.
+- **검증**: `tests/index-static.test.mjs`를 `css/app-theme.css`·단일 원천 기준으로 갱신하고 전체 단위(279개)·브라우저 회귀(70종)·경계 린트(`UI01 0`, `HTML01 0`, `ASYNC01 0`, `GLOBAL01 2`, `WRITE01 12`)·`tools-verify.ps1` 통과.
+
 ## 64. 잔여 과제 해소 (v2.5.6) — 사진 많은 공유 사본 가져오기의 IDB 사진 보관소 경유
 
 - **고친 것(§14·§16 잔여 과제, 실록 161호)**: `js/presentation/trip-transfer-ui.js`의 `acceptTravelSnapshot()`이 기록 사진(`journals`·`activityRecords`·`momentEntries`)과 지출 사진(`expenses`)을 `RecordMediaStore.adopt()` + `applyPatches()` 및 `ExpensePhotoRepository.prepare()`로 먼저 보관한 뒤 저장하도록 개선했다. 새 여행 ID(`trip_imp_...`)와 송신 기기의 옛 `mediaIds`가 충돌해 전체 백업(`TravelBackupUI.hydratePhotos`)에서 `tripId` 불일치 오류를 일으키지 않도록 `stripStaleMediaIds()`와 중복 실행 가드(`acceptingSnapshot`)를 추가했다.

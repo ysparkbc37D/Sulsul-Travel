@@ -26,6 +26,14 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.7] - 2026-12-15
+### Refactored
+- **`index.html` 인라인 `<style>` 외부 스타일시트 분리 및 중복 CSS 제거 (`css/app-theme.css`)**:
+  - `index.html`에 인라인으로 들어 있던 1,330줄(약 70KB)의 3-Way 테마·디자인 토큰·고대비 가드·카드/인쇄 스타일을 `css/app-theme.css`로 분리해 서비스워커 프리캐시(`sw.js`)와 SRI 무결성 검증 대상에 편입했습니다(`index.html` 7,883줄 → 6,554줄, 인라인 `<style>` 0개).
+  - 직후에 로드되는 `css/companion.css`와 100% 중복되던 `.sulsul-badge-*`·`.sulsul-chip*` 블록 238줄(중복 `!important` 115개)을 제거해 단일 원천(`css/companion.css`)으로 정리했습니다.
+- **정적 회귀 검증 갱신 (`tests/index-static.test.mjs`)**:
+  - `css/app-theme.css` 링크·프리캐시 존재, `index.html` 인라인 `<style>` 0개, `.sulsul-chip`·`.sulsul-badge-*` 단일 원천 계약을 검증하도록 갱신했습니다.
+
 ## [v2.5.6] - 2026-12-15
 ### Improved & Fixed
 - **사진 많은 공유 사본 가져오기의 IndexedDB 사진 보관소 경유 (`js/presentation/trip-transfer-ui.js`)**:

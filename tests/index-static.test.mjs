@@ -12,6 +12,7 @@ const budgetPacing = readFileSync(new URL('../js/presentation/budget-pacing.js',
 const spotCards = readFileSync(new URL('../js/presentation/spot-cards.js', import.meta.url), 'utf8');
 const spotRealignmentUi = readFileSync(new URL('../js/presentation/spot-realignment-ui.js', import.meta.url), 'utf8');
 const companionCss = readFileSync(new URL('../css/companion.css', import.meta.url), 'utf8');
+const appThemeCss = readFileSync(new URL('../css/app-theme.css', import.meta.url), 'utf8');
 const utilitiesCss = readFileSync(new URL('../css/utilities.css', import.meta.url), 'utf8');
 const kbTravel = readFileSync(new URL('../kb-travel.js', import.meta.url), 'utf8');
 const checklistTab = readFileSync(new URL('../js/presentation/checklist-tab.js', import.meta.url), 'utf8');
@@ -179,6 +180,7 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.match(utilitiesCss, /\.flex/);
   for (const asset of [
     `css/utilities.css?v=${appVersion}`,
+    `css/app-theme.css?v=${appVersion}`,
     `css/companion.css?v=${appVersion}`,
     `js/presentation/companion-ui.js?v=${appVersion}`,
     'vendor/fontawesome/css/all.min.css',
@@ -220,24 +222,26 @@ test('pwa manifest and safe-zone icon assets are wired with cache-busting', () =
 });
 
 test('modern theme yellow/amber text has high-contrast override and theme buttons have explicit active styles (v1.7.1)', () => {
-  // WCAG AAA contrast overrides for non-dark / modern / light themes
-  assert.match(html, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)\s*\.text-amber-400/);
-  assert.match(html, /color:\s*#854d0e\s*!important/);
-  assert.match(html, /color:\s*#92400e\s*!important/);
+  // WCAG AAA contrast overrides for non-dark / modern / light themes (moved to css/app-theme.css in v2.5.7)
+  assert.doesNotMatch(html, /<style\b/i);
+  assert.match(html, new RegExp(`css/app-theme\\.css\\?v=${appVersion.replace(/\./g, '\\.')}`));
+  assert.match(appThemeCss, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)\s*\.text-amber-400/);
+  assert.match(appThemeCss, /color:\s*#854d0e\s*!important/);
+  assert.match(appThemeCss, /color:\s*#92400e\s*!important/);
 
   // Modern theme selection button active styling
-  assert.match(html, /#btn-theme-modern\.is-theme-active/);
-  assert.match(html, /:root\[data-theme="modern"\]\s*#btn-theme-modern/);
-  assert.match(html, /#btn-theme-modern\.is-theme-active\s*\*\s*,\s*:root\[data-theme="modern"\]\s*#btn-theme-modern\s*\*\s*\{\s*color:\s*#ffffff\s*!important/);
+  assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active/);
+  assert.match(appThemeCss, /:root\[data-theme="modern"\]\s*#btn-theme-modern/);
+  assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active\s*\*\s*,\s*:root\[data-theme="modern"\]\s*#btn-theme-modern\s*\*\s*\{\s*color:\s*#ffffff\s*!important/);
 });
 
 test('sulsul-diary card status gradients and bottom progress bar are wired (v1.7.2)', () => {
-  assert.match(html, /\.trip-st-card/);
-  assert.match(html, /\.trip-st-ongoing/);
-  assert.match(html, /\.trip-st-planned/);
-  assert.match(html, /\.trip-st-completed/);
-  assert.match(html, /\.trip-st-bucket/);
-  assert.match(html, /\.trip-bottom-bar/);
+  assert.match(appThemeCss, /\.trip-st-card/);
+  assert.match(appThemeCss, /\.trip-st-ongoing/);
+  assert.match(appThemeCss, /\.trip-st-planned/);
+  assert.match(appThemeCss, /\.trip-st-completed/);
+  assert.match(appThemeCss, /\.trip-st-bucket/);
+  assert.match(appThemeCss, /\.trip-bottom-bar/);
   assert.match(hubView, /class="trip-bottom-bar"/);
 });
 
@@ -280,8 +284,8 @@ test('global country database expanded to 140+ countries and custom destination 
 });
 
 test('footer nav gap spacing, multi-country hub allocation & trip draft studio supported (v1.7.4)', () => {
-  // 1. Sulsul diary style editorial footer gap spacing
-  assert.match(html, /#hub-sulsul-footer nav\s*\{[^}]*gap:\s*8px 18px !important;/);
+  // 1. Sulsul diary style editorial footer gap spacing (moved to css/app-theme.css in v2.5.7)
+  assert.match(appThemeCss, /#hub-sulsul-footer nav\s*\{[^}]*gap:\s*8px 18px !important;/);
 
   // 2. Macro hub allocation engine
   assert.match(createTripUi, /function allocateTripHubs\(/);
@@ -294,12 +298,12 @@ test('footer nav gap spacing, multi-country hub allocation & trip draft studio s
 });
 
 test('unified sulsul-chip design system & high contrast WCAG AAA compliance supported (v1.7.5)', () => {
-  // 1. Unified .sulsul-chip CSS in index.html and companion.css
-  assert.match(html, /\.sulsul-chip\s*\{/);
+  // 1. Unified .sulsul-chip CSS consolidated in companion.css (v2.5.7 single source of truth)
   assert.match(companionCss, /\.sulsul-chip\s*\{/);
+  assert.doesNotMatch(appThemeCss, /\.sulsul-chip\s*\{/);
 
   // 2. Wildcard selector properly scoped to prevent dark/hover hijacking in light mode
-  assert.match(html, /\[class\*="bg-amber-"\]:not\(\[class\*="dark:"\]\):not\(\[class\*="hover:"\]\)/);
+  assert.match(appThemeCss, /\[class\*="bg-amber-"\]:not\(\[class\*="dark:"\]\):not\(\[class\*="hover:"\]\)/);
 
   // 3. Region filter tabs use sulsul-chip
   assert.match(html, /id=["']tab-reg-east_asia["'][^>]*class=["']sulsul-chip/);
@@ -346,26 +350,21 @@ test('draft studio destination editor & receipt camera capture supported (v1.7.6
 });
 
 test('semantic badges & high-contrast safeguards supported (v1.7.7)', () => {
-  // 1. Semantic badge classes defined in companion.css and index.html
+  // 1. Semantic badge classes defined in companion.css (v2.5.7 single source of truth)
   assert.match(companionCss, /\.sulsul-badge-rose/);
   assert.match(companionCss, /\.sulsul-badge-emerald/);
   assert.match(companionCss, /\.sulsul-badge-amber/);
   assert.match(companionCss, /\.sulsul-badge-indigo/);
   assert.match(companionCss, /\.sulsul-badge-sky/);
-
-  assert.match(html, /\.sulsul-badge-rose/);
-  assert.match(html, /\.sulsul-badge-emerald/);
-  assert.match(html, /\.sulsul-badge-amber/);
-  assert.match(html, /\.sulsul-badge-indigo/);
-  assert.match(html, /\.sulsul-badge-sky/);
+  assert.doesNotMatch(appThemeCss, /\.sulsul-badge-rose/);
 
   // 2. Checklist urgent [필수] badge uses high-contrast tokens
   assert.match(html, /sulsul-badge-rose/);
   assert.match(html, /checklist-progress-badge/);
 
   // 3. CSS safety guard prevents pastel washed-out text in light mode
-  assert.match(html, /System-wide High Contrast Safety Guard/);
-  assert.match(html, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)/);
+  assert.match(appThemeCss, /System-wide High Contrast Safety Guard/);
+  assert.match(appThemeCss, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)/);
 });
 
 test('global geocoding engine and Spain Toledo precision mapping are supported (v1.7.8)', () => {
