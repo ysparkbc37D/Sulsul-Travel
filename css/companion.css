@@ -1471,6 +1471,13 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
 /* 계획 탭 시간표 툴바·일차 헤더 모바일 터치 타깃 최소 크기 보장(v2.6.1). */
 #plan-timeline-actions button { min-height:38px; }
 .plan-day-header-actions button { min-width:36px; min-height:36px; }
+/* 기록·오늘 탭 라이트/모던 테마 버튼 고대비(WCAG AA+) 및 동행·가계부 터치 타깃 보강(v2.6.2). */
+:root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) #journal-open-expenses-btn { color:#065f46 !important; }
+:root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [data-on-click="journal.saveText"] { color:#92400e !important; }
+:root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [data-on-click="companionModals.openTaxi"],
+:root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [data-on-click="spotCard.taxi"] { color:#92400e !important; }
+#tab-content-sync button, #tab-content-sync a[href] { min-height:36px; }
+#btn-refresh-rates, #tab-content-expenses [data-on-click="budget.open"] { min-height:34px; }
 .capsule-list { max-height:12rem; overflow-y:auto; padding-right:4px; }
 .capsule-photo-remove { background:rgba(15,23,42,.8); }
 .capsule-feedback { min-height:1rem; }
@@ -1675,18 +1682,18 @@ h1, h2, h3, h4, h5, h6,
   color: var(--accent);
 }
 .bento-action-pill.pill-sos {
-  border-color: rgba(244,63,94,.4);
-  background: rgba(244,63,94,.08);
-  color: #e11d48;
+  border-color: rgba(190,18,60,.4);
+  background: rgba(244,63,94,.1);
+  color: #be123c;
 }
 :root[data-theme="deepblack"] .bento-action-pill.pill-sos,
 :root[data-theme="dark"] .bento-action-pill.pill-sos {
   color: #fb7185;
 }
 .bento-action-pill.pill-capsule {
-  border-color: rgba(245,158,11,.4);
-  background: rgba(245,158,11,.08);
-  color: #d97706;
+  border-color: rgba(180,83,9,.4);
+  background: rgba(245,158,11,.12);
+  color: #92400e;
 }
 :root[data-theme="deepblack"] .bento-action-pill.pill-capsule,
 :root[data-theme="dark"] .bento-action-pill.pill-capsule {

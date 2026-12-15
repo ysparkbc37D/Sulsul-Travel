@@ -26,6 +26,15 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v2.6.2] - 2026-12-16
+### Fixed (UI/UX Audit 2nd Pass)
+- **기록·오늘 탭 라이트/모던 테마 버튼 고대비(WCAG AA+) 수정 (`css/companion.css`)**:
+  - 기록 탭의 `#journal-open-expenses-btn`(`가계부 열기`, 기존 `1.54:1`)과 `일기 저장`(`1.34:1`)이 라이트/모던 테마의 밝은 배경 위에서 밝은 민트/노란 글씨로 렌더링되던 시인성 결함을 각각 `#065f46`(Emerald 800)·`#92400e`(Amber 800) 고대비로 수정했습니다.
+  - 오늘 탭의 `긴급 SOS`(`4.12:1` → `#be123c` Rose 700), `퀵 캡슐`(`2.80:1` → `#92400e` Amber 800), `기사님` 버튼(`2.11:1` → `#92400e` Amber 800)을 라이트/모던 테마에서 WCAG AA 이상으로 강화했습니다(딥블랙 테마 색상 유지).
+- **동행·백업 및 가계부 주요 버튼 터치 타깃 보강 (`css/companion.css`)**:
+  - `#tab-content-sync button, a[href]`(`min-height: 36px`)와 `#btn-refresh-rates`·`예산 변경`(`min-height: 34px`)의 모바일 터치 영역을 확대했습니다.
+- **회귀 테스트 보강 (`tests/ux-worst-case.browser.cjs`)**: 모던·라이트그레이 테마의 기록·오늘 탭 버튼 고대비 및 동행·백업 탭 최소 터치 높이(`>= 36px`) 검증을 추가했습니다(총 42개 워스트 케이스 점검).
+
 ## [v2.6.1] - 2026-12-15
 ### Fixed (UI/UX Audit)
 - **계획 탭 시간표 모바일 터치 타깃 확대 (`index.html` · `js/presentation/plan-timeline.js` · `css/companion.css`)**:

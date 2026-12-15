@@ -200,6 +200,27 @@ const emptyTrip = {
         inspectScreen(`empty-tab-${tab}`); totalChecked++;
       }
 
+      // v2.6.2: 모던·라이트그레이 테마의 기록·오늘 탭 버튼 고대비 및 동행 탭 터치 타깃 검증
+      openTripWorkspace('wc-extreme');
+      for (const theme of ['modern', 'lightgray']) {
+        SulsulTravel.SettingsUI.setTheme(theme);
+        switchTab('journal');
+        const expColor = getComputedStyle(document.getElementById('journal-open-expenses-btn')).color;
+        const saveBtn = document.querySelector('#tab-content-journal [data-on-click="journal.saveText"]');
+        const saveColor = saveBtn ? getComputedStyle(saveBtn).color : '';
+        if (expColor !== 'rgb(6, 95, 70)') issues.push({ label: `${theme}:journal-open-expenses-btn`, expColor });
+        if (saveColor !== 'rgb(146, 64, 14)') issues.push({ label: `${theme}:journal-save-btn`, saveColor });
+        switchTab('today');
+        const capPill = document.querySelector('.bento-action-pill.pill-capsule');
+        const sosPill = document.querySelector('.bento-action-pill.pill-sos');
+        if (capPill && getComputedStyle(capPill).color !== 'rgb(146, 64, 14)') issues.push({ label: `${theme}:pill-capsule`, color: getComputedStyle(capPill).color });
+        if (sosPill && getComputedStyle(sosPill).color !== 'rgb(190, 18, 60)') issues.push({ label: `${theme}:pill-sos`, color: getComputedStyle(sosPill).color });
+        switchTab('sync');
+        const syncMinH = Math.min(...[...document.querySelectorAll('#tab-content-sync button')].filter(b => b.getBoundingClientRect().height > 0).map(b => Math.round(b.getBoundingClientRect().height)));
+        if (syncMinH < 36) issues.push({ label: `${theme}:sync-btn-min-h`, syncMinH });
+        totalChecked += 3;
+      }
+
       return { totalChecked, issues };
     });
 
