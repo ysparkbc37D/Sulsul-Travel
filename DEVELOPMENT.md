@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.5.7`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.5.8`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -17,7 +17,7 @@
 | 파일 | 책임 |
 | --- | --- |
 | `index.html` | 앱 셸, 주요 화면 마크업, 부팅·저장 경계·모달 제어 (인라인 `<style>` 0개, 인라인 이벤트 처리기 0곳) |
-| `css/app-theme.css` | 3-Way 테마(모던·라이트그레이·딥블랙) 디자인 토큰·고대비 가드·카드/인쇄 스타일(v2.5.7, `index.html`에서 분리·SRI/SW 보호) |
+| `css/app-theme.css` | 3-Way 테마(모던·라이트그레이·딥블랙) 디자인 토큰 단일 원천·고대비 가드·카드/인쇄 스타일(v2.5.7~v2.5.8, `index.html`·`companion.css` 중복 통합·SRI/SW 보호) |
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
 | `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 95개 통화 표(`CURRENCY_INFO`), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
 | `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`) |
@@ -112,7 +112,7 @@
 
 ## 운영 배포
 
-운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전 `v2.5.7`의 push와 운영 반영 여부는 이 문서 갱신만으로 확인되지 않습니다.
+운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전 `v2.5.8`의 push와 운영 반영 여부는 이 문서 갱신만으로 확인되지 않습니다.
 
 ## 검증
 

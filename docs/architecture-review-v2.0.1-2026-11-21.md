@@ -196,6 +196,11 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 66. 디자인 토큰 단일 원천 통합 및 부팅 사진 준비 최적화 (v2.5.8)
+
+- **정리한 것(실록 163호)**: `css/app-theme.css`와 `css/companion.css`에 이중 선언되어 덮어쓰이던 3-Way 테마 디자인 토큰(`--bg`, `--surface`, `--ink`, `--accent` 등)을 `css/app-theme.css` 단일 원천으로 통합하고 `css/companion.css` 중복 50줄을 제거했다. 또한 `RecordMediaStore.prime()`이 인라인 사진 수(`inline`)를 반환하도록 확장해 이미 IDB로 분리된 정상 부팅(`primed.inline === 0`)에서는 `prepareRecordMediaAtBoot()`의 중복 `JSON.parse` + 전체 `hydrate` + `adopt` 순회를 생략하도록 최적화했다.
+- **검증**: `tests/record-media-store.test.mjs`(단위 280개)·`tests/index-static.test.mjs` 추가 검증 포함 전체 단위(280개)·브라우저 회귀(70종)·경계 린트(`UI01 0`, `HTML01 0`, `ASYNC01 0`, `GLOBAL01 2`, `WRITE01 12`)·`tools-verify.ps1` 통과.
+
 ## 65. 스타일 모듈화 및 중복 정리 (v2.5.7) — `css/app-theme.css` 분리와 중복 `!important` 115개 제거
 
 - **정리한 것(실록 162호)**: `index.html`에 인라인으로 남아 있던 1,330줄(약 70KB) `<style>`을 외부 `css/app-theme.css`로 분리해 서비스워커 프리캐시·SRI 무결성 보호 대상에 편입했다(`index.html` 7,883줄 → 6,554줄, 인라인 `<style>` 0개). 직후 로드되는 `css/companion.css`와 100% 중복되던 `.sulsul-badge-*`·`.sulsul-chip*` 블록 238줄(중복 `!important` 115개)을 제거해 단일 원천(`css/companion.css`)으로 통일했다.

@@ -225,6 +225,9 @@ test('modern theme yellow/amber text has high-contrast override and theme button
   // WCAG AAA contrast overrides for non-dark / modern / light themes (moved to css/app-theme.css in v2.5.7)
   assert.doesNotMatch(html, /<style\b/i);
   assert.match(html, new RegExp(`css/app-theme\\.css\\?v=${appVersion.replace(/\./g, '\\.')}`));
+  // 3-Way design tokens consolidated in css/app-theme.css (v2.5.8 single source of truth)
+  assert.match(appThemeCss, /--bg:\s*#F5EFEB/);
+  assert.doesNotMatch(companionCss, /--bg:\s*#F5EFEB/);
   assert.match(appThemeCss, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)\s*\.text-amber-400/);
   assert.match(appThemeCss, /color:\s*#854d0e\s*!important/);
   assert.match(appThemeCss, /color:\s*#92400e\s*!important/);

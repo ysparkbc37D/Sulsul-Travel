@@ -122,3 +122,18 @@ test('원래 문서 보관은 한 번만 하고 덮어쓰지 않는다', async (
   assert.equal(second.snapshot, 'exists');
   assert.equal(indexedDb.rows.get('before-record-media').raw, first);
 });
+
+test('prime은 문서 내 인라인 사진 수(inline)를 반환해 이미 분리된 문서는 부팅 adopt를 생략할 수 있다', async () => {
+  const media = mediaRepo({'m-a': row('m-a', photoA, thumbA), 'm-b': row('m-b', photoB, thumbA)});
+  const s = store({media, indexedDb: snapshotDb()});
+  const withInline = trips();
+  const first = await s.prime(JSON.stringify(withInline));
+  assert.equal(first.inline, 2);
+  const allProjected = trips();
+  allProjected[0].journals[0].photos[0] = '';
+  allProjected[0].activityRecords.r.photos[0] = '';
+  allProjected[0].activityRecords.r.mediaIds = ['m-b'];
+  const second = await store({media, indexedDb: snapshotDb()}).prime(JSON.stringify(allProjected));
+  assert.equal(second.inline, 0);
+  assert.equal(second.loaded, 2);
+});

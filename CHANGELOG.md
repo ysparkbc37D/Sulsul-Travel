@@ -26,6 +26,14 @@
 - [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
 
+## [v2.5.8] - 2026-12-15
+### Refactored & Perf
+- **3-Way 디자인 시스템 토큰 단일 원천 통합 (`css/app-theme.css` · `css/companion.css`)**:
+  - `css/app-theme.css`(v1.6.5)와 `css/companion.css`(v2.0.2)에 이중 선언되어 덮어쓰이던 3-Way 테마 토큰(`--bg`, `--surface`, `--ink`, `--accent`, `--serif` 등)을 `css/app-theme.css` 단일 원천으로 통합하고 `css/companion.css`의 중복 50줄을 제거했습니다.
+- **부팅 시 기록 사진 중복 파싱·순회 생략 (`js/infrastructure/storage/record-media-store.js` · `index.html`)**:
+  - `RecordMediaStore.prime()`이 문서 내 인라인 사진 수(`inline`)를 함께 반환하도록 개선하고, 이미 모든 기록 사진이 IDB 보관소로 분리된 정상 부팅(`primed.inline === 0`)에서는 `prepareRecordMediaAtBoot()`의 중복 `JSON.parse` + 전체 `hydrate` + `adopt` 순회를 생략하도록 최적화했습니다.
+- **단위·정적 테스트 보강**: `tests/record-media-store.test.mjs`(총 280개)와 `tests/index-static.test.mjs`에 `prime().inline` 및 디자인 토큰 단일 원천 검증을 추가했습니다.
+
 ## [v2.5.7] - 2026-12-15
 ### Refactored
 - **`index.html` 인라인 `<style>` 외부 스타일시트 분리 및 중복 CSS 제거 (`css/app-theme.css`)**:

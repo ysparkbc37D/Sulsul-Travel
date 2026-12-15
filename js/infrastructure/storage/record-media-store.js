@@ -172,7 +172,7 @@
     async prime(rawOrTrips) {
       let trips;
       try { trips = typeof rawOrTrips === 'string' ? JSON.parse(rawOrTrips) : rawOrTrips == null ? [] : rawOrTrips; }
-      catch (error) { return {loaded: 0, missing: [], error: '여행 문서를 읽지 못했습니다.'}; }
+      catch (error) { return {loaded: 0, inline: 0, projectable: 0, missing: [], error: '여행 문서를 읽지 못했습니다.'}; }
       const ids = [];
       let inline = 0, anyInline = 0;
       forEachPhoto(trips, (entry, index) => {
@@ -190,7 +190,7 @@
       // 새로 찍은 사진은 저장 뒤 대조를 거쳐 옮기므로(지출 사진과 같음) 문서에 사진이 없던 기기는 보관할 원문이 없다.
       this.ready = anyInline ? await this.ensureSnapshot(typeof rawOrTrips === 'string' ? rawOrTrips : JSON.stringify(trips)) : true;
       this.hydrate(trips);
-      return {loaded: this.cache.size, projectable: this.ready ? inline : 0, missing: this.missingReferences(), snapshot: this.snapshot, ...(error ? {error} : {})};
+      return {loaded: this.cache.size, inline: anyInline, projectable: this.ready ? inline : 0, missing: this.missingReferences(), snapshot: this.snapshot, ...(error ? {error} : {})};
     }
     // 저장 뒤: 문서에 남은 사진을 보관본과 대조하거나 새로 보관한다. 문서에 쓸 mediaId 변경(patches)을 돌려준다.
     async adopt(trips, {raw} = {}) {
