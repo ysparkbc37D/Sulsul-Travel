@@ -24,7 +24,15 @@
 ## [Unreleased]
 ### Planned
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
-- [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
+- [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
+
+## [v2.6.0] - 2026-12-15
+### Improved & Fixed
+- **여행 동행자 실시간 음성 메모·AI 다이어리 변환 고도화 (`js/presentation/quick-capsule-ui.js` · `js/application/ai-engine.js`)**:
+  - **연속 음성 인식 다문장 누락 수정**: `SpeechRecognition`을 `continuous = true`로 전환하고, `onresult`가 `event.resultIndex`가 아닌 `0`번 인덱스부터 모든 발화 결과를 누적하도록 고쳐 여러 문장을 이어 말할 때 앞 문장이 덮어쓰이던 결함을 해결했습니다.
+  - **동행자 화자(`speaker`) 태그 지원**: 퀵 캡슐에 선택형 화자 입력(`#capsule-speaker-input`, 최대 24자)을 추가해 캡슐 카드(`🗣️ 화자`)와 `diarySource` 프롬프트에 화자별 발화가 구분되어 담기도록 했습니다.
+  - **오프라인·무키 캡슐 일기 로컬 초안 폴백**: Gemini API 키가 없거나 오프라인일 때도 `capsule-diary` 작업이 현장 메모 원문만 정리한 로컬 초안(`smart_local_engine`)을 생성해 동일한 검토·승인 창(`#modal-ai-draft-review`)으로 연결되도록 보강했습니다.
+- **회귀 테스트 보강 (`tests/quick-capsule.browser.cjs`)**: `resultIndex: 1` 다문장 누적, 동행자 화자 저장·표시, 무키/오프라인 캡슐 일기 검토 창 열림·거절 회귀를 추가했습니다.
 
 ## [v2.5.9] - 2026-12-15
 ### Added

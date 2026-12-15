@@ -324,7 +324,23 @@
       const fallbackDays = normalizeDays(createLocalItinerary(trip, job.input), job);
       return { days: fallbackDays, source: 'smart_local_engine' };
     }
-    if (job.kind === 'journal' || job.kind === 'activity-journal' || job.kind === 'moment-journal' || job.kind === 'capsule-diary') {
+    if (job.kind === 'capsule-diary') {
+      try {
+        const text = await callGeminiApiWithFallback(job.input.prompt, { signal });
+        return { text: String(text || '').trim(), source: 'gemini' };
+      } catch (error) {
+        if (error?.name === 'AbortError' || signal?.aborted) throw error;
+        const msg = String(error?.message || error || '');
+        if (!/API|키|key|오프라인|offline|Failed to fetch|NetworkError/i.test(msg)) throw error;
+        // API 키가 없거나 오프라인이면 현장 메모 원문만 정리해 로컬 초안으로 제안한다(지어내기 금지, 승인 필수).
+        const lines = String(job.input?.sourceText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const header = [job.input?.date, job.input?.city].filter(Boolean).join(' ');
+        const body = lines.map(line => `• ${line}`).join('\n');
+        const localText = header ? `${header} 현장 기록 요약\n\n${body}` : body;
+        return { text: localText.trim(), source: 'smart_local_engine' };
+      }
+    }
+    if (job.kind === 'journal' || job.kind === 'activity-journal' || job.kind === 'moment-journal') {
       const text = await callGeminiApiWithFallback(job.input.prompt, { signal });
       return { text: String(text || '').trim(), source: 'gemini' };
     }

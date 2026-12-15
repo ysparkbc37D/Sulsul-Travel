@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.5.9`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.6.0`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -97,7 +97,7 @@
 | `js/presentation/spot-cards.js` | 일정 카드·하루 일정 줄·날짜 고르기 줄(v2.3.2, `SulsulTravel.SpotCards`): `spotHtml`·`timelineHtml`·`dayPickerHtml`·`date`·`kind`·`bridgeHtml`·`mapQuery`·`openDirections`. 거점 상세와 오늘 화면이 함께 쓴다. 버튼은 `spotCard.*` 동작이며, 순서 편집·이동·정렬 뒤 화면은 `spot-realignment-ui.js`가 `refreshScheduleViews()`로 다시 그린다. `ui-actions.js` 뒤에 불러온다 |
 | `js/presentation/budget-pacing.js` | 일일 예산 소진 속도(v2.3.1, `SulsulTravel.BudgetPacing`): `calculate(trip, now)`·`expenseKrw(expense)`·가계부 HUD `renderHud(trip)`·오늘 화면 미니 배지 `miniHtml(trip)`. 예산은 `trip.budget`(기준 통화)을 `LifetimeAnalytics.tripBudgetKrw`로 원화로 바꾸고, 지출은 저장된 `krw`(없으면 `curr` 환율)로 세며 수입은 뺀다. 며칠째인지는 여행지 현지 날짜로 센다 |
 | `js/presentation/today-view.js` | 오늘 화면과 현장 HUD(v2.3.0, `SulsulTravel.TodayView`): 다음 일정·남은 시간 배지, 빠른 액션, 현지 시각·시차(분 단위)·그날 지출·완주율, 상황별 일정 조정, 하루의 흐름. 분이 바뀌면 `tick()`이 시각·시차·배지만 바꾸고(화면 전체를 다시 그리지 않음), 여행지 날짜가 바뀌면 다시 그린다. 일정 카드는 `companion-ui.js`의 `companionTimeline`·`companionSpot`을 부른다 |
-| `js/presentation/quick-capsule-ui.js` | 현장 퀵 캡슐(v2.2.9, `SulsulTravel.QuickCapsule`): 순간 기록의 빠른 입력(날짜·무드·관련 일정·음성·사진 1장), 보관·삭제, AI 일기 초안과 승인 반영. 창 상태는 `State.capsuleEditor`. 셸 `closeModal`이 닫힐 때 `stopVoice({ discard: true })`로 음성 인식을 끊는다 |
+| `js/presentation/quick-capsule-ui.js` | 현장 퀵 캡슐(v2.2.9·v2.6.0, `SulsulTravel.QuickCapsule`): 순간 기록의 빠른 입력(날짜·무드·관련 일정·동행자 화자 `speaker`·연속 다문장 음성·사진 1장), 보관·삭제, AI/오프라인 로컬 일기 초안과 승인 반영. 창 상태는 `State.capsuleEditor`. 셸 `closeModal`이 닫힐 때 `stopVoice({ discard: true })`로 음성 인식을 끊는다 |
 | `sw.js` | 앱 셸 및 오프라인 에셋 캐시 |
 
 새 도메인 규칙은 DOM과 저장소에서 분리합니다. 기존 기능을 옮길 때는 데이터 계약과 오류 경계를 먼저 만든 뒤 화면 연결을 바꿉니다. 모든 화면을 한 번에 재작성하지 않습니다.
@@ -114,7 +114,7 @@
 
 ## 운영 배포
 
-운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전 `v2.5.9`의 push와 운영 반영 여부는 이 문서 갱신만으로 확인되지 않습니다.
+운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전 `v2.6.0`의 push와 운영 반영 여부는 이 문서 갱신만으로 확인되지 않습니다.
 
 ## 검증
 

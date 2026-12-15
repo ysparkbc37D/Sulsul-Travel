@@ -117,6 +117,31 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       return {id:saved.id};
     });
 
+    await check('연속 다문장 음성 인식·동행자 화자 태그·오프라인 캡슐 일기 초안 검토(v2.6.0)',async()=>{
+      await page.selectOption('#capsule-day-select','1');
+      await page.fill('#capsule-speaker-input','동행자 민수');
+      await page.click('#capsule-mic-btn');
+      await page.waitForFunction(()=>document.getElementById('capsule-mic-btn').getAttribute('aria-pressed')==='true');
+      await page.evaluate(()=>{
+        const r=window.fakeSpeech.instances.at(-1);
+        r?.onresult?.({resultIndex:1,results:[[{transcript:'첫 번째 문장'}],[{transcript:'두 번째 문장'}]]});
+      });
+      assert.equal(await page.inputValue('#capsule-text-input'),'첫 번째 문장 두 번째 문장','resultIndex=1이어도 앞 문장을 잃지 않는다');
+      await page.click('#capsule-save-btn');
+      const saved=(await stored()).momentEntries.find(entry=>entry.text==='첫 번째 문장 두 번째 문장');
+      assert.equal(saved?.speaker,'동행자 민수');
+      assert.match(await page.textContent('#quick-capsule-content'),/동행자 민수/);
+      // API 키 없이 오프라인 상태에서도 로컬 초안 검토 창이 열린다
+      await page.click('#btn-ai-synthesize-diary');
+      await page.waitForFunction(()=>!document.getElementById('modal-ai-draft-review')?.classList.contains('sheet-closed'));
+      const reviewText=await page.textContent('#modal-ai-draft-review');
+      assert.match(reviewText,/화자:동행자 민수/);
+      assert.match(reviewText,/첫 번째 문장 두 번째 문장/);
+      await page.click('#modal-ai-draft-review [data-on-click="aiDraft.reject"]');
+      await page.waitForFunction(()=>document.getElementById('modal-ai-draft-review')?.classList.contains('sheet-closed'));
+      return {speaker:saved.speaker};
+    });
+
     await check('화면의 모든 data-on-* 이름이 등록되어 있고, 320px에서 가로로 넘치지 않는다',async()=>{
       await page.setViewportSize({width:320,height:740});
       await page.selectOption('#capsule-day-select','0');

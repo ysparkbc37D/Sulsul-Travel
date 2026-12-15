@@ -89,7 +89,7 @@
     }
     try {
       const recognition = new SpeechRec();
-      recognition.lang = 'ko-KR'; recognition.continuous = false; recognition.interimResults = true;
+      recognition.lang = 'ko-KR'; recognition.continuous = true; recognition.interimResults = true;
       const before = $('capsule-text-input')?.value || '';
       editor.voiceDiscarded = false;
       // 이 인식이 아직 이 창의 것인지: 창이 열려 있고, 같은 편집이며, 닫으며 버리지 않았을 때만 결과를 쓴다.
@@ -97,12 +97,17 @@
       recognition.onstart = () => {
         if (!live()) return;
         editor.recording = true; micButton?.classList.add('is-recording'); micButton?.setAttribute('aria-pressed', 'true');
-        if (status) status.textContent = '🎙️ 듣고 있어요. 말씀해 주세요.';
+        if (status) status.textContent = '🎙️ 듣고 있어요. 여러 문장을 이어서 말씀해 주세요.';
       };
       recognition.onresult = event => {
         if (!live()) return;
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) transcript += event.results[i][0].transcript;
+        // 0번 인덱스부터 모든 결과를 합쳐 연속 발화에서 앞 문장이 잘리지 않게 한다(v2.6.0).
+        const chunks = [];
+        for (let i = 0; i < event.results.length; ++i) {
+          const piece = String(event.results[i]?.[0]?.transcript || '').trim();
+          if (piece) chunks.push(piece);
+        }
+        const transcript = chunks.join(' ');
         const target = $('capsule-text-input');
         // 이미 적은 메모 뒤에 이어 붙인다. 덮어쓰지 않는다.
         if (target && transcript) { target.value = before ? `${before} ${transcript}` : transcript; editor.usedVoice = true; }
@@ -173,9 +178,11 @@
     const spotIndex = spotId ? (day.spots || []).findIndex(spot => spot.id === spotId) : -1;
     const spot = spotIndex >= 0 ? day.spots[spotIndex] : null;
     const photo = editor.photo;
+    const speaker = String($('capsule-speaker-input')?.value || '').trim().slice(0, 24);
     return {
       id: `moment_${crypto.randomUUID()}`,
       source: 'capsule', capture: editor.usedVoice ? 'voice' : 'text',
+      ...(speaker ? { speaker } : {}),
       date: day.date, dayIndex: editor.dayIndex,
       // 다른 날을 골랐으면 지금 시각을 그 날의 기록 시각으로 쓰지 않는다.
       time: day.date === local ? T.TripAdapter.localTimeKey(new Date(), trip.timeZone) : '',
@@ -237,7 +244,7 @@
   }
 
   function diarySource(capsules) {
-    return capsules.map(entry => `[${[entry.time || '시각 미상', entry.activityLink?.title, moodLabel(entry.mood)].filter(Boolean).join(' · ')}] ${entry.text || '(사진만 남김)'}`).join('\n');
+    return capsules.map(entry => `[${[entry.time || '시각 미상', entry.speaker ? `화자:${entry.speaker}` : '', entry.activityLink?.title, moodLabel(entry.mood)].filter(Boolean).join(' · ')}] ${entry.text || '(사진만 남김)'}`).join('\n');
   }
 
   // AI는 캡슐 메모를 하루 기록 초안으로 엮기만 한다. 승인 전에는 아무것도 저장하지 않는다.
@@ -292,7 +299,7 @@ ${sourceText}`;
 
   function capsuleItemHtml(entry) {
     const photo = T.MediaRepository.photoSource(entry, entry.coverIndex || 0, { thumbnail: true });
-    const label = [entry.time || '시각 미상', entry.activityLink?.title || '길거리', moodLabel(entry.mood)].filter(Boolean).join(' · ');
+    const label = [entry.time || '시각 미상', entry.speaker ? `🗣️ ${entry.speaker}` : '', entry.activityLink?.title || '길거리', moodLabel(entry.mood)].filter(Boolean).join(' · ');
     return `<div class="capsule-list-item">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[10px] text-amber-400 font-mono font-bold">${escapeHtml(label)}</span>
@@ -311,6 +318,7 @@ ${sourceText}`;
     const day = trip.days[editor.dayIndex] || trip.days[0];
     const spots = (day.spots || []).filter(spot => T.LiveItinerary.active(spot));
     const existingText = preserveText ? ($('capsule-text-input')?.value || '') : '';
+    const existingSpeaker = preserveText ? ($('capsule-speaker-input')?.value || '') : '';
     const selectedSpot = preserveText ? ($('capsule-spot-select')?.value || '') : '';
     const dayCapsules = entries(trip, day.date);
     const today = T.TripAdapter.localDateKey(new Date(), trip.timeZone);
@@ -333,7 +341,10 @@ ${sourceText}`;
       </div>
 
       <div class="space-y-1.5">
-        <label for="capsule-text-input" class="text-xs font-bold text-slate-300">현장 메모 / 음성 변환 내용</label>
+        <div class="flex items-center justify-between gap-2">
+          <label for="capsule-text-input" class="text-xs font-bold text-slate-300">현장 메모 / 음성 변환 내용</label>
+          <input type="text" id="capsule-speaker-input" maxlength="24" value="${escapeHtml(existingSpeaker)}" placeholder="화자 (선택: 나·동행자)" aria-label="동행자 화자 이름" class="w-36 sm:w-40 px-2.5 py-1 rounded-lg bg-[#141c2e] border border-[#23304c] text-white text-[11px] placeholder-slate-500 focus:outline-none focus:border-amber-500">
+        </div>
         <textarea id="capsule-text-input" rows="3" placeholder="걷거나 구경하며 느낀 감상, 꿀팁, 가게 이름을 남겨보세요..." class="w-full p-3 rounded-xl bg-[#141c2e] border border-[#23304c] text-white text-base sm:text-xs placeholder-slate-500 focus:outline-none focus:border-amber-500 leading-relaxed">${escapeHtml(existingText)}</textarea>
       </div>
 
