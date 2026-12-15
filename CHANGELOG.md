@@ -23,8 +23,15 @@
 
 ## [Unreleased]
 ### Planned
-- [ ] 항공권/호텔 예약 바우처 PDF 자동 파싱 일정 등록
+- [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [ ] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환
+
+## [v2.5.9] - 2026-12-15
+### Added
+- **항공권·숙소·교통·투어 예약 바우처 자동 파싱 일정 등록 (`js/domain/voucher-parser.js` · `js/presentation/voucher-import-ui.js`)**:
+  - 순수 도메인 파서 `SulsulTravel.VoucherParser`(`Object.freeze`)를 추가해 API 키나 네트워크 없이 오프라인에서 항공편명·IATA 노선·체크인/체크아웃·영문/한글/ISO 날짜·시각·예약번호(PNR/Confirmation)를 추출하고 여행 일차에 자동 매핑합니다.
+  - 계획 탭 도구 바의 `바우처 등록` 버튼으로 `#modal-voucher-import`를 열고, 텍스트 붙여넣기·`.txt`/`.eml` 파일(오프라인) 및 PDF·이미지 파일(Gemini API 키 설정 시 멀티모달 분석)을 검토·일차 조정 후 `commitTripCommand` 경계로 고정(`fixed: true`) 일정에 추가합니다(`voucher.*` 7개 동작 등록, `UI01=0`, `HTML01=0`).
+- **테스트 추가**: 단위 테스트 `tests/voucher-parser.test.mjs`(4건, 총 284개)와 브라우저 E2E `tests/voucher-import.browser.cjs`(총 71종, 320×568 가로 잘림 0·고정 일정 저장·Escape 닫힘 검증)를 추가했습니다.
 
 ## [v2.5.8] - 2026-12-15
 ### Refactored & Perf

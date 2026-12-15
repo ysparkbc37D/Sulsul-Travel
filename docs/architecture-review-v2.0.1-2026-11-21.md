@@ -196,6 +196,11 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 67. 기능 확장 (v2.5.9) — 항공권·숙소 예약 바우처 오프라인 파싱 일정 등록
+
+- **추가한 것(실록 164호)**: 순수 도메인 `js/domain/voucher-parser.js`(`SulsulTravel.VoucherParser`, 고정)와 UI `js/presentation/voucher-import-ui.js`(`SulsulTravel.VoucherImportUI`, `voucher.*` 7개 동작 → 화면 동작 362개)를 추가했다. API 키 없이 오프라인 텍스트·`.txt`/`.eml` 파일에서 항공편·숙소·교통·투어 예약을 추출하고(PDF·이미지는 Gemini 키 설정 시 선택 분석), 사용자 검토·일차 확인 후 `commitTripCommand`로 고정(`fixed: true`) 일정에 추가한다.
+- **검증**: `tests/voucher-parser.test.mjs`(4건, 총 284개)·`tests/voucher-import.browser.cjs`(총 71종, 320×568 무잘림·Escape 닫힘·저장 원문 검증) 추가, 전체 단위(284개)·브라우저 회귀(71종)·경계 린트(`UI01 0`, `HTML01 0`, `ASYNC01 0`, `GLOBAL01 2`, `WRITE01 12`)·`tools-verify.ps1` 통과.
+
 ## 66. 디자인 토큰 단일 원천 통합 및 부팅 사진 준비 최적화 (v2.5.8)
 
 - **정리한 것(실록 163호)**: `css/app-theme.css`와 `css/companion.css`에 이중 선언되어 덮어쓰이던 3-Way 테마 디자인 토큰(`--bg`, `--surface`, `--ink`, `--accent` 등)을 `css/app-theme.css` 단일 원천으로 통합하고 `css/companion.css` 중복 50줄을 제거했다. 또한 `RecordMediaStore.prime()`이 인라인 사진 수(`inline`)를 반환하도록 확장해 이미 IDB로 분리된 정상 부팅(`primed.inline === 0`)에서는 `prepareRecordMediaAtBoot()`의 중복 `JSON.parse` + 전체 `hydrate` + `adopt` 순회를 생략하도록 최적화했다.
