@@ -213,14 +213,14 @@
               <p class="text-[11px] text-slate-400 mt-0.5 truncate max-w-xs sm:max-w-md">${escapeHtml(day.route || day.city || '')}</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" data-on-click="timeline.tune" data-day="${Number(dayIdx)}" class="sulsul-badge-amber px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:border-amber-500/30 dark:text-amber-300 dark:hover:text-amber-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer" title="Day ${labelHtml} 변수 대응 & 일정 튜닝" aria-label="Day ${labelHtml} 일정 튜닝">
+          <div class="plan-day-header-actions flex items-center gap-1.5 shrink-0">
+            <button type="button" data-on-click="timeline.tune" data-day="${Number(dayIdx)}" class="sulsul-badge-amber px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:border-amber-500/30 dark:text-amber-300 dark:hover:text-amber-200 text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer" title="Day ${labelHtml} 변수 대응 & 일정 튜닝" aria-label="Day ${labelHtml} 일정 튜닝">
               <i class="fa-solid fa-bolt text-[9px]" aria-hidden="true"></i><span class="hidden sm:inline">일정 튜닝</span>
             </button>
-            <button type="button" data-on-click="timeline.addSpot" data-day="${Number(dayIdx)}" class="px-2 py-1 rounded-lg bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-300 hover:text-white text-[11px] font-bold transition flex items-center gap-1 cursor-pointer" aria-label="Day ${labelHtml}에 스팟 추가">
+            <button type="button" data-on-click="timeline.addSpot" data-day="${Number(dayIdx)}" class="px-2 py-1 rounded-lg bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-300 hover:text-white text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer" aria-label="Day ${labelHtml}에 스팟 추가">
               <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i><span class="hidden sm:inline">스팟</span>
             </button>
-            <button type="button" id="day-chevron-${Number(dayIdx)}" data-on-click="timeline.toggleDay" data-day="${Number(dayIdx)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="day-body-${Number(dayIdx)}" aria-label="Day ${labelHtml} 일정 ${expanded ? '접기' : '펼치기'}" class="text-slate-400 text-xs transition-transform duration-200 ${expanded ? 'rotate-180' : ''}">
+            <button type="button" id="day-chevron-${Number(dayIdx)}" data-on-click="timeline.toggleDay" data-day="${Number(dayIdx)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="day-body-${Number(dayIdx)}" aria-label="Day ${labelHtml} 일정 ${expanded ? '접기' : '펼치기'}" class="flex items-center justify-center text-slate-400 text-xs transition-transform duration-200 ${expanded ? 'rotate-180' : ''}">
               <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
             </button>
           </div>

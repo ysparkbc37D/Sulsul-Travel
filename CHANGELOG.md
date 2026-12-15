@@ -26,6 +26,14 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v2.6.1] - 2026-12-15
+### Fixed (UI/UX Audit)
+- **계획 탭 시간표 모바일 터치 타깃 확대 (`index.html` · `js/presentation/plan-timeline.js` · `css/companion.css`)**:
+  - 3종 테마·320×568 실측 점검에서 드러난 계획 탭 상단 툴바 4개 버튼(`일정 튜닝`·`바우처 등록`·`전체 펼치기`·`스팟 추가`, 기존 `28~30px`)을 `min-height: 38px`로, 일차 헤더 버튼(`Day N 일정 튜닝`·`스팟 추가`·`펼치기`, 기존 `16~19px`)을 `min-width: 36px; min-height: 36px`로 확대했습니다.
+- **퀵 캡슐 삭제(`✕`) 버튼 라이트/모던 테마 저대비 수정 (`css/companion.css`)**:
+  - 어두운 캡슐 카드(`.capsule-list-item`, `#141c2e`) 위 삭제 버튼이 라이트/모던 테마의 `.text-slate-500` 매핑에 묻혀 대비가 `1.98:1`(모던)·`2.25:1`(라이트그레이)로 떨어지던 결함을 `#cbd5e1` 고대비(`11.5:1` WCAG AAA)로 수정했습니다.
+- **회귀 테스트 추가**: `tests/plan-timeline.browser.cjs`(터치 타깃 최소 높이 검증)와 `tests/quick-capsule.browser.cjs`(모던 테마 삭제 버튼 고대비 검증)에 회귀 단언을 추가했습니다.
+
 ## [v2.6.0] - 2026-12-15
 ### Improved & Fixed
 - **여행 동행자 실시간 음성 메모·AI 다이어리 변환 고도화 (`js/presentation/quick-capsule-ui.js` · `js/application/ai-engine.js`)**:

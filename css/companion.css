@@ -1465,6 +1465,12 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
 .capsule-mood-chip { font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; background:#1e293b; color:#cbd5e1; border:1px solid #334155; cursor:pointer; transition:all .15s ease; }
 .capsule-mood-chip.is-active { background:#f59e0b; color:#0f172a; border-color:#f59e0b; font-weight:800; box-shadow:0 2px 8px rgba(245,158,11,.3); }
 .capsule-list-item { background:#141c2e; border:1px solid #23304c; border-radius:12px; padding:10px 12px; font-size:12px; display:flex; flex-direction:column; gap:4px; }
+/* 어두운 캡슐 카드 위 삭제 버튼은 라이트/모던 테마의 .text-slate-500 매핑에 묻히지 않도록 고대비 유지(v2.6.1). */
+.capsule-list-item [data-on-click="capsule.remove"] { color:#cbd5e1 !important; }
+.capsule-list-item [data-on-click="capsule.remove"]:hover { color:#fda4af !important; }
+/* 계획 탭 시간표 툴바·일차 헤더 모바일 터치 타깃 최소 크기 보장(v2.6.1). */
+#plan-timeline-actions button { min-height:38px; }
+.plan-day-header-actions button { min-width:36px; min-height:36px; }
 .capsule-list { max-height:12rem; overflow-y:auto; padding-right:4px; }
 .capsule-photo-remove { background:rgba(15,23,42,.8); }
 .capsule-feedback { min-height:1rem; }

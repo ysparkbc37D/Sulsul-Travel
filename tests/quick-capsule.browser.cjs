@@ -139,6 +139,13 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.match(reviewText,/첫 번째 문장 두 번째 문장/);
       await page.click('#modal-ai-draft-review [data-on-click="aiDraft.reject"]');
       await page.waitForFunction(()=>document.getElementById('modal-ai-draft-review')?.classList.contains('sheet-closed'));
+      // v2.6.1 라이트/모던 테마에서 어두운 캡슐 카드 위 삭제(✕) 버튼 고대비 검증
+      const removeColor=await page.evaluate(()=>{
+        SulsulTravel.SettingsUI.setTheme('modern');
+        const btn=document.querySelector('.capsule-list-item [data-on-click="capsule.remove"]');
+        return btn ? getComputedStyle(btn).color : '';
+      });
+      assert.equal(removeColor,'rgb(203, 213, 225)','어두운 캡슐 카드 위 삭제 버튼은 고대비(#cbd5e1)를 유지한다');
       return {speaker:saved.speaker};
     });
 

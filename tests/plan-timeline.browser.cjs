@@ -118,6 +118,15 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.click('#banner-ai-recommend [data-on-click="timeline.aiTrip"]');opened.aiTrip=await isOpen('modal-ai-trip');await closeAll();
       assert.deepEqual(opened,{edit:true,remove:true,tune:true,addSpot:true,tuneAll:true,addSpotTop:true,aiTrip:true});
       await page.evaluate(()=>{State.allTimelinesExpanded=false;});
+      // v2.6.1 모바일 터치 타깃 최소 높이 검증 (툴바 >=38px, 일차 헤더 >=36px)
+      await show('tl-plain');
+      const touchMetrics=await page.evaluate(()=>{
+        const topBtns=[...document.querySelectorAll('#plan-timeline-actions button')].map(b=>Math.round(b.getBoundingClientRect().height));
+        const dayBtns=[...document.querySelectorAll('.plan-day-header-actions button')].map(b=>Math.round(b.getBoundingClientRect().height));
+        return {topMin:Math.min(...topBtns),dayMin:Math.min(...dayBtns)};
+      });
+      assert.ok(touchMetrics.topMin>=38,`툴바 버튼 최소 높이 부족: ${touchMetrics.topMin}`);
+      assert.ok(touchMetrics.dayMin>=36,`일차 헤더 버튼 최소 높이 부족: ${touchMetrics.dayMin}`);
       return opened;
     });
 
