@@ -160,6 +160,30 @@
         </div>
       </div>` : '';
     const checklist = Array.isArray(trip.checklist) ? trip.checklist : [];
+    const doneCount = checklist.filter(item => item.checked).length;
+    const totalCount = checklist.length;
+    const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+    // P1-2: 비남미 여행에서도 상단 D-Day 배지와 원형 진행률을 실제 준비물 항목과 일치시킨다(v2.6.3).
+    const ddayBadge = $('booking-dday-badge');
+    if (ddayBadge) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const start = trip.startDate ? new Date(trip.startDate) : null;
+      if (start && !isNaN(start.getTime())) {
+        start.setHours(0, 0, 0, 0);
+        const diffDays = Math.ceil((start.getTime() - today.getTime()) / 86400000);
+        ddayBadge.textContent = diffDays > 0 ? `출발 D-${diffDays}일` : diffDays === 0 ? '오늘 출발 (D-Day)!' : `출발 D+${Math.abs(diffDays)}일`;
+      } else {
+        ddayBadge.textContent = '출발일 미정';
+      }
+    }
+    const progressBadge = $('booking-progress-badge');
+    if (progressBadge) progressBadge.textContent = `${doneCount}/${totalCount} 완료 (${pct}%)`;
+    const progressBar = $('booking-progress-bar');
+    if (progressBar) progressBar.style.width = `${pct}%`;
+    const allButton = $('btn-booking-filter-all');
+    if (allButton) allButton.textContent = `전체 (${totalCount})`;
+
     const rowsHtml = checklist.map((item, index) => `
       <div class="p-3.5 rounded-xl theme-card-subtle flex items-center justify-between gap-3 hover:border-amber-500/40 transition">
         <div class="flex items-center gap-2.5 flex-1 min-w-0">
@@ -168,11 +192,10 @@
         </div>
         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${item.urgent ? 'sulsul-badge-rose' : 'bg-stone-100 text-stone-700 border border-stone-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'}">${item.urgent ? '🚨 필수' : '일반'}</span>
       </div>`).join('');
-    const doneCount = checklist.filter(item => item.checked).length;
     container.innerHTML = `
       ${noticeHtml}
       <div class="col-span-1 md:col-span-2 flex items-center justify-between pt-1">
-        <span id="booking-checklist-count" class="text-xs font-bold text-[#1c1917] dark:text-slate-300">📋 준비 항목 점검 (${doneCount}/${checklist.length} 완료)</span>
+        <span id="booking-checklist-count" class="text-xs font-bold text-[#1c1917] dark:text-slate-300">📋 준비 항목 점검 (${doneCount}/${totalCount} 완료)</span>
         <button type="button" data-on-click="checklist.add" class="sulsul-badge-amber px-2.5 py-1 text-xs font-bold rounded-lg transition flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i> 준비물 추가</button>
       </div>
       ${rowsHtml || '<div class="col-span-2 text-xs text-stone-400 dark:text-slate-500 py-4 text-center">등록된 사전 예약/준비물이 없습니다.</div>'}`;

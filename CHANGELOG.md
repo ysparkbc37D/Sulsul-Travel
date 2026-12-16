@@ -26,6 +26,23 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v2.6.3] - 2026-12-16
+### Fixed (QA Report P1 4건 + 핵심 P2 일괄 개선)
+- **P1-1 모바일 워크스페이스 헤더 제목 잘림 해소 (`css/companion-refresh.css`)**:
+  - `.companion-trip-bar`에 `flex-wrap: wrap`과 모바일(`<=640px`) 1행 전체 폭(`flex: 1 0 100%`)을 복원해 `#ws-trip-sub-title`이 123px 폭에 갇혀 잘리던 결함과 `여행 도구 …` 말줄임을 해결했습니다.
+- **P1-2 예약 체크/진행률·D-Day 모순 해결 (`js/presentation/plan-guides.js`)**:
+  - 비남미 여행(`renderTripChecklist`)에서도 `#booking-dday-badge`(기존 `D-Day 계산 중` 영구 고정), `#booking-progress-badge`(기존 `0/0` vs 목록 `0/2`), `#booking-progress-bar`, `#btn-booking-filter-all`을 실제 준비물 항목과 출발일 기준으로 정확히 갱신합니다.
+- **P1-3 전역 토스트 모달 가림 및 다크 대비 개선 (`index.html`)**:
+  - 모달이 열려 있을 때 `#sulsul-global-toast`를 상단(`top: 12px`)으로 이동해 모달 하단 입력창·안내문을 가리지 않도록 수정하고, 고대비 배경(`#1e293b` / `#f8fafc`)과 즉시 닫기(`✕`) 버튼, 최대 8초 자동 종료 캡을 추가했습니다.
+- **P1-4 화면별 예산·권장 한도 환산 환율 동기화 (`index.html` · `js/presentation/exchange-ui.js`)**:
+  - 오늘 탭 진입 시에도 `ExchangeUI.refreshLiveRates(false)`를 연동하고, 실시간 환율 갱신 시 열린 `#modal-analytics`(생애통계)까지 즉시 재렌더해 오늘·가계부·생애통계 간 금액 불일치를 없앴습니다.
+- **핵심 P2 일괄 개선**:
+  - 지도/예약/도시 가이드 서브탭에서 시간표 전용 툴바(`#plan-timeline-actions`) 숨김 (`js/presentation/plan-blocks.js`)
+  - AI 여행 비서 인사말(`#ai-chat-welcome-msg`)을 현재 여행의 국가·도시 기반으로 동적 생성하고 오프라인 안내를 목적지 중립으로 정비 (`js/presentation/ai-chat-ui.js` · `index.html`)
+  - 오늘 탭 퀵칩 5개(`.today-bento-actions-deck`)를 `flex-wrap: wrap`으로 전환해 5번째 칩(`환율·지출`) 숨김 해소 (`css/companion.css`)
+  - 시간표 한글 스팟 제목(`.timeline-spot-title`)을 `13px`·`letter-spacing: 0`으로 개선해 글자 뭉침 완화 (`js/presentation/plan-timeline.js` · `css/companion.css`)
+- **회귀 테스트 추가**: `tests/ux-worst-case.browser.cjs`(총 46개 점검)에 P1-2·P1-3·P2-4·P2-6 회귀 단언을 추가했습니다.
+
 ## [v2.6.2] - 2026-12-16
 ### Fixed (UI/UX Audit 2nd Pass)
 - **기록·오늘 탭 라이트/모던 테마 버튼 고대비(WCAG AA+) 수정 (`css/companion.css`)**:

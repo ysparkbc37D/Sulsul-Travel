@@ -160,6 +160,9 @@
       if (view) view.classList.toggle('hidden', !isActive);
     });
 
+    const timelineActions = $('plan-timeline-actions');
+    if (timelineActions) timelineActions.classList.toggle('hidden', active !== 'timeline');
+
     if (active === 'timeline') T.PlanTimeline.render();
     if (active === 'map') T.PlanMap.render();
     else if (active === 'booking') T.PlanGuides.renderBookings();

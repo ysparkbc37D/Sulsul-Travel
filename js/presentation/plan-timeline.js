@@ -150,7 +150,7 @@
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-mono text-xs text-amber-400 font-bold">${escapeHtml(spot.time || '')}</span>
-            <span class="font-bold ${done ? 'line-through text-slate-400' : 'text-slate-200'} text-xs">${escapeHtml(spot.title || '')}</span>
+            <span class="timeline-spot-title font-bold ${done ? 'line-through text-slate-400' : 'text-slate-200'}">${escapeHtml(spot.title || '')}</span>
             ${badgesHtml(spot)}
           </div>
           ${notesHtml(spot, 'mt-1')}

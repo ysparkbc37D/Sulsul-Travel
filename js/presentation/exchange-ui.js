@@ -193,6 +193,10 @@
       localStorage.setItem('st_live_rates', JSON.stringify(State.liveRates));
       localStorage.setItem('st_rates_last_updated', State.ratesLastUpdated);
       renderActiveTripWorkspace();
+      const analyticsModal = document.getElementById('modal-analytics');
+      if (analyticsModal && !analyticsModal.classList.contains('sheet-closed') && SulsulTravel.LifetimeAnalytics?.render) {
+        SulsulTravel.LifetimeAnalytics.render();
+      }
       const manager = document.getElementById('modal-rates-manager');
       if (manager && !manager.classList.contains('sheet-closed')) renderRatesManager();
       if (manual) showToast(`🎉 실시간 시장 환율 갱신 완료! (1 USD = ₩${(State.liveRates.USD || CURRENCY_INFO.USD.rate).toLocaleString()})`);

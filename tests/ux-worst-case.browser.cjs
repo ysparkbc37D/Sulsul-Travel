@@ -221,6 +221,28 @@ const emptyTrip = {
         totalChecked += 3;
       }
 
+      // v2.6.3: QA P1-1..3 & P2-4/P2-6 회귀 검증
+      switchTab('plan');
+      SulsulTravel.PlanBlocks.switchSubTab('booking');
+      const bProgress = document.getElementById('booking-progress-badge')?.textContent || '';
+      const bDday = document.getElementById('booking-dday-badge')?.textContent || '';
+      if (bProgress.includes('0/0')) issues.push({ label: 'v263:booking-progress-mismatch', bProgress });
+      if (bDday.includes('계산 중')) issues.push({ label: 'v263:booking-dday-stuck', bDday });
+      SulsulTravel.PlanBlocks.switchSubTab('map');
+      if (!document.getElementById('plan-timeline-actions')?.classList.contains('hidden')) {
+        issues.push({ label: 'v263:map-shows-timeline-actions' });
+      }
+      openModal('modal-ai-chat');
+      const aiWelcome = document.getElementById('ai-chat-welcome-msg')?.textContent || '';
+      if (aiWelcome.includes('페루의 세비체')) issues.push({ label: 'v263:ai-chat-hardcoded-peru', aiWelcome });
+      showToast('테스트 알림', 5000);
+      const toastEl = document.getElementById('sulsul-global-toast');
+      if (!toastEl || toastEl.style.top !== '12px' || !toastEl.querySelector('button[aria-label="알림 닫기"]')) {
+        issues.push({ label: 'v263:toast-modal-position-or-close' });
+      }
+      closeModal('modal-ai-chat', true);
+      totalChecked += 4;
+
       return { totalChecked, issues };
     });
 

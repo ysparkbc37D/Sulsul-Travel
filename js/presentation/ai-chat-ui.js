@@ -24,6 +24,23 @@
     chatKeyBound = true;
   }
 
+  function buildWelcomeText() {
+    const trip = typeof getActiveTrip === 'function' ? getActiveTrip() : null;
+    const countries = Array.isArray(trip?.countries) ? trip.countries.filter(Boolean) : [];
+    const cities = Array.isArray(trip?.cities) ? trip.cities.filter(Boolean) : [];
+    const place = [countries.slice(0, 2).join('·'), cities.slice(0, 2).join('·')].filter(Boolean).join(' (');
+    const placeLabel = place ? (place.includes('(') ? `${place})` : place) : '';
+    if (placeLabel) {
+      return `안녕하세요! 술술 AI 여행 비서입니다. 현재 여행(${placeLabel})의 맛집·교통·환전·동선 조정 등 궁금하신 점을 편하게 물어보세요!`;
+    }
+    return '안녕하세요! 술술 AI 여행 비서입니다. 여행지 맛집·교통·환전·동선 조정 등 궁금하신 점을 편하게 물어보세요!';
+  }
+
+  function syncWelcome() {
+    const el = $('ai-chat-welcome-msg');
+    if (el) el.textContent = buildWelcomeText();
+  }
+
   function buildErrorHtml(err) {
     if (err?.code === 'GEMINI_KEY_MISSING' || err?.message === 'GEMINI_KEY_MISSING') {
       return [
@@ -31,7 +48,7 @@
         '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-key"></i> Gemini API 키가 아직 설정되지 않았습니다</div>',
         '  <p class="text-slate-300 leading-relaxed">실시간 맞춤형 AI 여행 비서를 사용하시려면 상단 [⚙️ 설정]에서 개인 Google Gemini API 키를 등록해 주세요.</p>',
         '  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1 transition shadow cursor-pointer"><i class="fa-solid fa-gear text-[10px]"></i> API 키 등록하러 가기</button></div>',
-        '  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">💡 <strong>오프라인 기본 가이드:</strong> 아르헨티나에서는 MEP 우대 신용카드 결제를 이용하시고, 쿠스코(3,400m)에서는 첫날 3시간 휴식을 잊지 마세요!</div>',
+        '  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">💡 <strong>키 없이도 되는 기능:</strong> 일정 수동 편집, 오프라인 환율 계산, 바우처 텍스트 파싱, 퀵 캡슐 기록은 API 키 없이 바로 사용할 수 있습니다.</div>',
         '</div>'
       ].join('');
     }
@@ -49,7 +66,7 @@
         '<div class="space-y-2">',
         '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-hourglass-half"></i> 일일 무료 할당량 초과 (429)</div>',
         '  <p class="text-slate-300 leading-relaxed">구글 Gemini API의 무료 일일 호출 한도가 일시적으로 초과되었습니다. 잠시 후 다시 질문해 주세요.</p>',
-        '  <div class="text-[11px] text-slate-400 pt-1 border-t border-[#23304c]">💡 <strong>오프라인 비상 팁:</strong> 남미 고산지대에서는 소로체필(Sorojchi Pills)을 상비하시고 물을 충분히 섭취하세요.</div>',
+        '  <div class="text-[11px] text-slate-400 pt-1 border-t border-[#23304c]">💡 <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크와 무관하게 계속 이용할 수 있습니다.</div>',
         '</div>'
       ].join('');
     }
@@ -57,7 +74,7 @@
       '<div class="space-y-2">',
       '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-wifi"></i> 일시적 연결 오류 / 오프라인 전환</div>',
       `  <p class="text-slate-300 leading-relaxed">${escapeHtml(err?.userMessage || '네트워크 연결이 불안정하여 오프라인 모드로 자동 전환되었습니다.')}</p>`,
-      '  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">💡 <strong>오프라인 추천 팁:</strong> 아르헨티나에서는 MEP 우대 신용카드 결제를 이용하시고, 쿠스코(3,400m)에서는 첫날 3시간 휴식을 잊지 마세요!</div>',
+      '  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">💡 <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크 없이 바로 확인할 수 있습니다.</div>',
       '  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-2.5 py-1 rounded bg-[#080b12] border border-[#23304c] text-amber-300 hover:text-white text-[11px] font-bold cursor-pointer">⚙️ API 키 연결 상태 점검</button></div>',
       '</div>'
     ].join('');
@@ -141,6 +158,7 @@
 
   T.AiChat = Object.freeze({
     bindInput: bindInputEnterKey,
-    send: sendAiChatMessage
+    send: sendAiChatMessage,
+    syncWelcome
   });
 })(typeof window !== 'undefined' ? window : globalThis);
