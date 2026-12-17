@@ -26,6 +26,22 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v2.6.4] - 2026-12-17
+### Added (술술트래블 확장 1단계: 지역 객체 + 방문 지도 + 10초 기록)
+- **지역 객체 및 국내 250 시·군·구 정적 지도 자산 (`js/domain/korea-map-data.js` · `js/domain/travel-places.js`)**:
+  - 계층 구조(`국가 > 시·도/도시 > 시·군·구/장소`)와 12종 성격 태그(바다·산·도시·음식·온천·섬·역사·자연·골목·야경·힐링·카페), 사용자 직접 지역 추가를 도입했습니다.
+  - `statgarten/maps`(MIT License, 원천: 통계청 SGIS 2020 행정경계) 기반 대한민국 전국 17개 시·도 및 전체 250개 시·군·구 경계 SVG 데이터를 무의존성 로컬 정적 모듈(340.8 KB)로 내장했습니다(`tools/build-korea-map-data.cjs`).
+- **10초 빠른 방문 기록 & 끌림 신호 (`js/presentation/visit-map-ui.js` · `css/visit-map.css`)**:
+  - 빈 상태 허브 배너(`#hub-visit-map-banner`)에서 5탭(실측 224ms) 이내로 지역 선택·오늘 날짜·한 줄·끌림 신호 3종(`또 가고 싶다`·`추천한다`·`찜`)을 바로 기록할 수 있으며, 사진·동행·기분·기존 여행 연결은 선택 항목으로 분리했습니다.
+  - 방문 지역(농도 3단계)과 찜한 지역(점선+별색)을 명확히 구분해 채우는 국내 시·도 → 시·군·구 드릴다운 지도, 해외 국가·도시 보기, 지역 상세 타임라인을 구현했습니다.
+- **완료 여행 읽기 전용 도출 · 중복 통합 · 예시 분리**:
+  - 기존 완료 여행(비예시)의 국가·도시에서 방문 지역을 원본 수정 없이 자동 도출하고, 같은 지역/기간에 수동 기록이 있으면 수동 우선 중복 통합(`dedupedDerivedCount`)합니다.
+  - 예시 미리보기 데이터는 `'예시'` 표기를 강제하고 지도 색칠·개수·통계에서 100% 제외했습니다.
+- **독립 로컬 저장소 · 백업 호환 · 누적 통계 확장 (`js/infrastructure/storage/place-store.js` · `travel-backup.js` · `lifetime-analytics.js`)**:
+  - 기존 여행 저장소(`sulsul-travel-trips-v1`)와 분리된 IndexedDB `sulsul-travel-places-v1`(`localStorage['st_places_v1']` 폴백)을 구축하고, `TravelBackup` `schemaVersion: 1`에 선택적 `places` 필드를 하위 호환 확장했습니다.
+  - `#modal-analytics`에 방문 지역 수, 국내 시군구(X/250), 해외, 찜, 종류 태그 분포, 끌림 신호 상위 지역과 집계 기준 표기(`#stat-lt-places-section`)를 추가했습니다.
+- **회귀 테스트**: `tests/travel-places.test.mjs`(6건)와 `tests/visit-map.browser.cjs`(6개 시나리오: 5탭·224ms 실측, 17시도/250시군구 SVG 채우기, 예시 제외, 도출 무손실/중복 통합, 오프라인 새로고침·백업 왕복, 320px/3종 테마)를 추가했습니다.
+
 ## [v2.6.3] - 2026-12-16
 ### Fixed (QA Report P1 4건 + 핵심 P2 일괄 개선)
 - **P1-1 모바일 워크스페이스 헤더 제목 잘림 해소 (`css/companion-refresh.css`)**:

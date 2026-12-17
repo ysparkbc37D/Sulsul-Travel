@@ -1,10 +1,12 @@
 # 술술트래블 (Sulsul Travel)
 
-> 현재 작업 버전: **v2.6.3** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리.
+> 현재 작업 버전: **v2.6.4** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리 & 취향 아카이브.
 
 술술트래블은 개인 브라우저에 여행 데이터를 저장하는 정적 웹 앱입니다. Gemini AI는 사용자가 요청할 때 계획·기록 초안을 돕고, 최종 일정과 기록은 사용자가 검토하고 저장합니다.
 
 ## 지금 할 수 있는 일
+
+- **방문 지도 · 10초 지역 기록 (확장 1단계, v2.6.4)**: 일정 없이도 다녀온 국내 17개 시·도 / 250개 시·군·구와 해외 국가·도시를 5탭 10초 흐름으로 기록하고, 방문(녹색 농도)과 찜(노란 점선)을 구분해 지도로 채웁니다. 완료된 비예시 여행에서는 방문 지역을 읽기 전용으로 자동 도출(수동 기록 우선 중복 통합)하며, 평생 통계에서 종류 태그 분포와 끌림 신호 상위 지역·집계 기준을 함께 확인합니다. 지도 경계는 통계청 SGIS(2020) · `statgarten/maps`(MIT) 로컬 번들을 사용합니다.
 
 - **선택형 가상 예제**: 첫 방문은 빈 내 여행에서 시작합니다. 가상 타이베이·타이중 5일 예제를 선택해 일정·기록·출력을 살펴볼 수 있으며 설정에서 예제 초안을 삭제하면 다시 자동 등록되지 않습니다. 기존 개인 여행과 별도 사본은 유지합니다.
 
@@ -112,8 +114,9 @@ node tests/travel-backup-ui.browser.cjs
 node tests/live-itinerary-ui.browser.cjs
 node tests/spot-realignment-ui.browser.cjs
 node tests/collaboration-review-ui.browser.cjs
-node tests/mobile-navigation-ui.browser.cjs
-node tests/workspace-header.browser.cjs
+node tests/travel-level.browser.cjs
+node tests/voucher-import.browser.cjs
+node tests/visit-map.browser.cjs
 .\tools-verify.ps1
 ```
 

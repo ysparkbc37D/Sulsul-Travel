@@ -56,6 +56,7 @@
   function render() {
     renderDemoOnboarding();
     T.TravelLevelUI?.renderBadge?.();
+    T.VisitMapUI?.renderHubBanner?.();
     T.LifetimeAnalytics.render();
     renderCards();
   }

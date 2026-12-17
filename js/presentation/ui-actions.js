@@ -58,7 +58,8 @@
     if (!element || element.nodeType !== 1 || NATIVE.test(element.tagName)) return;
     if (element.getAttribute('role') !== 'button' || !element.hasAttribute(ATTRIBUTES.click)) return;
     event.preventDefault();
-    element.click();
+    if (typeof element.click === 'function') element.click();
+    else if (typeof root.MouseEvent === 'function') element.dispatchEvent(new root.MouseEvent('click', { bubbles: true, cancelable: true }));
   }
 
   if (root.document && typeof root.document.addEventListener === 'function') {

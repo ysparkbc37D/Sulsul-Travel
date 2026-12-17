@@ -334,6 +334,8 @@
       }
     }
 
+    T.VisitMapUI?.renderAnalyticsSection?.();
+
     if (currentDrilldownMetric) {
       renderDrilldown(currentDrilldownMetric);
     }

@@ -76,8 +76,17 @@
     next.forEach(trip=>adapter.remapJournals(trip));
     return next;
   }
-  function create(trips,entries=[],version=''){
+  function placesModel(){return root.SulsulTravel?.TravelPlaces||(typeof require==='function'?require('./travel-places.js'):null);}
+  function normalizePlaces(places,{checkMarkup=true}={}){
+    if(places==null)return null;
+    if(typeof places!=='object'||Array.isArray(places))throw new Error('지역 기록 데이터 형식을 확인해 주세요.');
+    const safeCopy=validationCopy(places,{checkMarkup});
+    const model=placesModel();
+    return model?model.normalizePlaceState(safeCopy):safeCopy;
+  }
+  function create(trips,entries=[],version='',places=null){
     const payload={format:'sulsul-backup',schemaVersion:1,version,exportedAt:new Date().toISOString(),trips:normalize(mergeOverflow(trips,entries),{checkMarkup:false})};
+    if(places&&typeof places==='object')payload.places=normalizePlaces(places,{checkMarkup:false});
     const json=JSON.stringify(payload,null,2);
     if(bytes(json)>MAX_BYTES)throw new Error('전체 백업이 50MB를 넘습니다. 여행 사본 파일로 나누어 보관해 주세요.');
     return {payload,json,size:bytes(json)};
@@ -89,7 +98,9 @@
     if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('전체 백업 파일 형식이 아닙니다.');
     if(payload.format&&payload.format!=='sulsul-backup')throw new Error('전체 백업 형식이 아닙니다. 여행 사본은 공유 화면에서 가져오세요.');
     if(payload.schemaVersion!=null&&payload.schemaVersion!==1)throw new Error('지원하지 않는 새 백업 형식입니다. 앱을 업데이트해 주세요.');
-    return {...payload,trips:normalize(payload.trips)};
+    const result={...payload,trips:normalize(payload.trips)};
+    if(payload.places!=null)result.places=normalizePlaces(payload.places,{checkMarkup:true});
+    return result;
   }
   function records(trip){return [...Object.values(trip.journals||{}),...Object.values(trip.activityRecords||{}),...(trip.momentEntries||[]),...(trip.expenses||[])];}
   // 글 수와 사진 수는 화면·공유와 같은 공통 기록 모델(TravelRecords)로 센다. 빈 항목은 기록이 아니다.

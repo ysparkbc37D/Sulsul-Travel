@@ -1,0 +1,537 @@
+/* 방문 지도 · 10초 방문 기록 · 지역 상세 · 통계 확장 스타일 (v2.6.4, 확장 1단계).
+ * 3-Way 테마(modern · lightgray · deepblack) 디자인 토큰을 그대로 따르며,
+ * 320px 모바일 가로 넘침 0과 최소 44px 터치 경계를 보장한다. */
+
+:root,
+:root[data-theme="light"],
+:root[data-theme="modern"] {
+  --vm-visited-1: #95d5b2;
+  --vm-visited-2: #52b788;
+  --vm-visited-3: #2d6a4f;
+  --vm-visited-stroke: #1b4332;
+  --vm-wish-fill: #fef3c7;
+  --vm-wish-stroke: #b45309;
+  --vm-none-fill: #ede5da;
+  --vm-none-stroke: #c4b5a2;
+  --vm-hover-fill: #d8c8b6;
+  --vm-map-bg: #faf6f0;
+  --vm-badge-sample-bg: #fef3c7;
+  --vm-badge-sample-ink: #78350f;
+}
+
+:root[data-theme="lightgray"] {
+  --vm-visited-1: #93c5fd;
+  --vm-visited-2: #3b82f6;
+  --vm-visited-3: #1d4ed8;
+  --vm-visited-stroke: #1e3a8a;
+  --vm-wish-fill: #fde68a;
+  --vm-wish-stroke: #92400e;
+  --vm-none-fill: #e5e7eb;
+  --vm-none-stroke: #cbd5e1;
+  --vm-hover-fill: #dbeafe;
+  --vm-map-bg: #f8fafc;
+  --vm-badge-sample-bg: #fef3c7;
+  --vm-badge-sample-ink: #78350f;
+}
+
+:root[data-theme="dark"],
+:root[data-theme="deepblack"],
+:root.dark {
+  --vm-visited-1: #1b4332;
+  --vm-visited-2: #2d6a4f;
+  --vm-visited-3: #40916c;
+  --vm-visited-stroke: #95d5b2;
+  --vm-wish-fill: #5c3d0e;
+  --vm-wish-stroke: #fbbf24;
+  --vm-none-fill: #1f2430;
+  --vm-none-stroke: #3f4656;
+  --vm-hover-fill: #2f3747;
+  --vm-map-bg: #0f131b;
+  --vm-badge-sample-bg: rgba(251, 191, 36, 0.2);
+  --vm-badge-sample-ink: #fde68a;
+}
+
+/* 허브 진입 배너 (#hub-visit-map-banner) */
+#modal-visit-map {
+  z-index: 55;
+}
+
+#modal-quick-visit {
+  z-index: 65;
+}
+
+.vm-hub-banner {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.vm-hub-meta {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.vm-hub-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vm-hub-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.vm-hub-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
+}
+
+.vm-hub-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--ink2);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.vm-hub-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.vm-btn,
+.vm-chip,
+.vm-tab-btn,
+.vm-signal-btn,
+.vm-tag-btn {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+  text-align: center;
+}
+
+.vm-btn:hover,
+.vm-chip:hover,
+.vm-tab-btn:hover,
+.vm-signal-btn:hover,
+.vm-tag-btn:hover {
+  border-color: var(--accent);
+}
+
+.vm-btn-primary {
+  background: var(--tab-active-bg);
+  color: var(--tab-active-text);
+  border-color: var(--tab-active-bg);
+  font-weight: 800;
+}
+
+.vm-btn-ghost {
+  background: var(--surface2);
+  color: var(--ink);
+}
+
+.vm-btn-sm {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.vm-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.vm-basis-note {
+  font-size: 11px;
+  color: var(--ink2);
+  line-height: 1.45;
+}
+
+.vm-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+
+.vm-tab-btn {
+  padding: 8px 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.vm-tab-btn[aria-pressed="true"] {
+  background: var(--tab-active-bg);
+  color: var(--tab-active-text);
+  font-weight: 800;
+}
+
+/* SVG 방문 지도 */
+.vm-map-stage {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--vm-map-bg);
+  padding: 10px;
+  position: relative;
+}
+
+.vm-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.vm-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vm-legend-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.vm-legend-visited {
+  background: var(--vm-visited-2);
+  border: 1px solid var(--vm-visited-stroke);
+}
+
+.vm-legend-wish {
+  background: var(--vm-wish-fill);
+  border: 1.5px dashed var(--vm-wish-stroke);
+}
+
+.vm-legend-none {
+  background: var(--vm-none-fill);
+  border: 1px solid var(--vm-none-stroke);
+}
+
+.vm-svg-wrap {
+  width: 100%;
+  max-height: 360px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.vm-svg-map {
+  width: 100%;
+  height: auto;
+  max-height: 350px;
+  display: block;
+}
+
+.vm-region-path {
+  cursor: pointer;
+  transition: fill 0.15s ease, stroke-width 0.15s ease, opacity 0.15s ease;
+  vector-effect: non-scaling-stroke;
+}
+
+.vm-region-path[data-state="none"] {
+  fill: var(--vm-none-fill);
+  stroke: var(--vm-none-stroke);
+  stroke-width: 1;
+}
+
+.vm-region-path[data-state="wishlist"] {
+  fill: var(--vm-wish-fill);
+  stroke: var(--vm-wish-stroke);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 2;
+}
+
+.vm-region-path[data-state="visited"] {
+  fill: var(--vm-visited-2);
+  stroke: var(--vm-visited-stroke);
+  stroke-width: 1.3;
+}
+
+.vm-region-path[data-state="visited"][data-level="1"] {
+  fill: var(--vm-visited-1);
+}
+
+.vm-region-path[data-state="visited"][data-level="2"] {
+  fill: var(--vm-visited-2);
+}
+
+.vm-region-path[data-state="visited"][data-level="3"] {
+  fill: var(--vm-visited-3);
+}
+
+.vm-region-path:hover,
+.vm-region-path:focus-visible {
+  opacity: 0.88;
+  stroke-width: 2.2;
+  outline: none;
+}
+
+.vm-map-label {
+  font-size: 16px;
+  font-weight: 800;
+  fill: var(--ink);
+  pointer-events: none;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.vm-credit {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink2);
+  text-align: right;
+}
+
+/* 시·도 / 시군구 / 빠른 선택 칩 그리드 */
+.vm-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vm-chip {
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 12px;
+  max-width: 100%;
+}
+
+.vm-chip[data-state="visited"] {
+  background: var(--vm-visited-1);
+  border-color: var(--vm-visited-stroke);
+  color: var(--ink);
+}
+
+:root[data-theme="deepblack"] .vm-chip[data-state="visited"],
+:root.dark .vm-chip[data-state="visited"] {
+  background: var(--vm-visited-2);
+  color: #ffffff;
+}
+
+.vm-chip[data-state="wishlist"] {
+  background: var(--vm-wish-fill);
+  border-color: var(--vm-wish-stroke);
+  border-style: dashed;
+  color: var(--ink);
+}
+
+.vm-chip[aria-pressed="true"],
+.vm-signal-btn[aria-pressed="true"],
+.vm-tag-btn[aria-pressed="true"] {
+  background: var(--tab-active-bg);
+  color: var(--tab-active-text);
+  border-color: var(--tab-active-bg);
+  font-weight: 800;
+}
+
+.vm-signal-row,
+.vm-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vm-tag-btn {
+  padding: 6px 10px;
+  border-radius: 9999px;
+}
+
+.vm-signal-btn {
+  flex: 1 1 110px;
+}
+
+.vm-sample-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--vm-badge-sample-bg);
+  color: var(--vm-badge-sample-ink);
+  border: 1px solid var(--vm-wish-stroke);
+}
+
+.vm-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.vm-field:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.vm-visit-card {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vm-visit-photo {
+  max-width: 100%;
+  max-height: 180px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.vm-analytics-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vm-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .vm-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.vm-stat-cell {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.vm-stat-label {
+  font-size: 11px;
+  color: var(--ink2);
+  font-weight: 700;
+}
+
+.vm-stat-val {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.vm-search-results {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vm-search-item {
+  min-height: 44px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.vm-search-item:hover {
+  border-color: var(--accent);
+  background: var(--surface2);
+}
+
+@media (max-width: 359px) {
+  .vm-hub-banner {
+    padding: 10px 11px;
+  }
+  .vm-hub-actions {
+    width: 100%;
+  }
+  .vm-hub-actions .vm-btn {
+    flex: 1 1 0;
+    padding: 8px;
+  }
+}

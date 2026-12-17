@@ -1,0 +1,278 @@
+/* 확장 1단계 브라우저 E2E 검증 (v2.6.4):
+ * 1) 빈 상태에서 첫 지역 기록까지 30초 · 5탭 이내 실측 기록
+ * 2) 국내 17개 시·도 / 250개 시·군·구 SVG 지도 채우기 및 찜 색 구분
+ * 3) 예시 데이터('예시' 표기, 지도 색·개수·통계 제외) 검증
+ * 4) 기존 완료 여행 읽기 전용 도출(원본 무수정) · 중복 통합 · 통계 확장 확인
+ * 5) 오프라인(외부 요청 차단) 재접속 영속성 및 TravelBackup 왕복 확인
+ * 6) 320px/390px/1280px × 3-Way 테마 가로 넘침 0 및 44px 터치 경계 확인
+ * Run: PLAYWRIGHT_MODULE=<optional> CHROME_PATH=<optional> node tests/visit-map.browser.cjs */
+const { chromium } = require('./helpers/playwright.cjs');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+
+const root = path.resolve(__dirname, '..');
+const mime = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'application/javascript',
+  '.mjs': 'application/javascript',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json'
+};
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+  if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+  fs.readFile(file, (error, content) => {
+    if (error) { res.writeHead(404).end(); return; }
+    res.setHeader('Content-Type', (mime[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8');
+    res.end(content);
+  });
+});
+
+async function clearDeviceStorage(page) {
+  await page.evaluate(async () => {
+    localStorage.clear();
+    const drop = name => new Promise(resolve => {
+      try {
+        const req = indexedDB.deleteDatabase(name);
+        req.onsuccess = req.onerror = req.onblocked = resolve;
+      } catch (_) { resolve(); }
+    });
+    await drop('sulsul-travel-trips-v1');
+    await drop('sulsul-travel-places-v1');
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.SulsulShell?.started && SulsulTravel.PlaceStore?.isLoaded?.());
+}
+
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
+  });
+  const errors = [];
+  const results = [];
+  const check = async (name, fn) => {
+    try {
+      results.push({ name, passed: true, details: await fn() });
+    } catch (error) {
+      results.push({ name, passed: false, error: error.stack || error.message });
+    }
+  };
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Seoul', serviceWorkers: 'block' });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', msg => {
+      if (msg.type() === 'error' && !/Failed to load resource/.test(msg.text())) errors.push(msg.text());
+    });
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.SulsulShell?.started && SulsulTravel.PlaceStore?.isLoaded?.());
+    await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}' });
+
+    // 1. 빈 상태에서 첫 지역 기록까지 30초 · 5탭 이내 실측 + 오프라인 재접속 유지 + 백업 왕복
+    await check('1. 빈 상태 첫 지역 10초 기록 실측(<=5탭, <30초) + 오프라인 유지 + 백업 왕복', async () => {
+      await clearDeviceStorage(page);
+      assert.match(await page.locator('#hub-visit-map-banner').textContent(), /방문 0곳/);
+
+      let taps = 0;
+      const t0 = Date.now();
+      await page.locator('#btn-hub-quick-visit').click(); taps++; // 1탭: 10초 기록 열기
+      await page.locator('#qv-quick-chips button', { hasText: '강릉시' }).click(); taps++; // 2탭: 지역 선택
+      await page.locator('#qv-one-line').fill('경포 해변 아침 파도'); taps++; // 3탭: 한 줄 입력
+      await page.locator('#qv-sig-revisit').click(); taps++; // 4탭: 또 가고 싶다 토글
+      await page.locator('#qv-submit-btn').click(); taps++; // 5탭: 저장
+      await page.waitForFunction(() => document.getElementById('modal-quick-visit')?.classList.contains('sheet-closed'));
+      const elapsedMs = Date.now() - t0;
+
+      assert.ok(taps <= 5, `탭 수 초과: ${taps}`);
+      assert.ok(elapsedMs < 30000, `소요 시간 초과: ${elapsedMs}ms`);
+      assert.match(await page.locator('#hub-visit-map-banner').textContent(), /방문 1곳/);
+
+      // 오프라인 새로고침 후 IndexedDB 데이터 유지
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForFunction(() => window.SulsulShell?.started && SulsulTravel.PlaceStore?.isLoaded?.());
+      assert.match(await page.locator('#hub-visit-map-banner').textContent(), /방문 1곳/);
+
+      // 백업 생성 및 파싱 검증
+      const backupCheck = await page.evaluate(async () => {
+        const res = await SulsulTravel.TravelBackupUI.collect();
+        const parsed = SulsulTravel.TravelBackup.parse(res.json);
+        return { visitCount: parsed.places?.visits?.length || 0, regionId: parsed.places?.visits?.[0]?.regionId };
+      });
+      assert.deepEqual(backupCheck, { visitCount: 1, regionId: 'kr-32-01' });
+
+      return { taps, elapsedMs, persistedAfterReload: true, backupRoundtrip: backupCheck };
+    });
+
+    // 2. 국내 시군구 SVG 지도 채우기 & 찜 색 구분
+    await check('2. 국내 17개 시·도 -> 250개 시·군·구 SVG 지도 채우기 및 찜 색 구분', async () => {
+      await page.locator('#btn-hub-open-visit-map').click();
+      await page.waitForFunction(() => !document.getElementById('modal-visit-map')?.classList.contains('sheet-closed'));
+      const nationalCount = await page.locator('#modal-visit-map svg[data-map-level="national"] path.vm-region-path').count();
+      assert.equal(nationalCount, 17);
+      assert.equal(await page.locator('#modal-visit-map svg[data-map-level="national"] path[data-sido-id="kr-32"]').getAttribute('data-state'), 'visited');
+
+      await page.locator('#modal-visit-map svg[data-map-level="national"] path[data-sido-id="kr-32"]').click();
+      const sigunguCount = await page.locator('#modal-visit-map svg[data-map-level="sido"] path.vm-region-path').count();
+      assert.equal(sigunguCount, 18);
+      assert.equal(await page.locator('#modal-visit-map svg[data-map-level="sido"] path[data-region-id="kr-32-01"]').getAttribute('data-state'), 'visited');
+
+      // 속초시(kr-32-05)를 눌러 찜하기
+      await page.locator('#modal-visit-map svg[data-map-level="sido"] path[data-region-id="kr-32-05"]').click();
+      assert.match(await page.locator('#vm-detail-region-name').textContent(), /속초시/);
+      await page.locator('#vm-detail-wishlist-btn').click();
+      await page.waitForFunction(() => document.getElementById('vm-detail-wishlist-btn')?.getAttribute('aria-pressed') === 'true');
+      await page.locator('#vm-detail-back').click();
+
+      const visitedState = await page.locator('#modal-visit-map svg[data-map-level="sido"] path[data-region-id="kr-32-01"]').getAttribute('data-state');
+      const wishState = await page.locator('#modal-visit-map svg[data-map-level="sido"] path[data-region-id="kr-32-05"]').getAttribute('data-state');
+      const styles = await page.evaluate(() => ({
+        visitedFill: getComputedStyle(document.querySelector('path[data-region-id="kr-32-01"]')).fill,
+        wishFill: getComputedStyle(document.querySelector('path[data-region-id="kr-32-05"]')).fill
+      }));
+      assert.equal(visitedState, 'visited');
+      assert.equal(wishState, 'wishlist');
+      assert.notEqual(styles.visitedFill, styles.wishFill, '방문 지역과 찜 지역 색상이 명확히 달라야 함');
+      await page.locator('#modal-visit-map button[aria-label="방문 지도 창 닫기"]').click();
+      return { nationalCount, sigunguCount, styles };
+    });
+
+    // 3. 예시 데이터는 '예시'로 표기하고 지도 색·개수·통계에서 제외
+    await check('3. 예시 데이터 미리보기: 예시 표기 및 지도 채우기·통계 제외 확인', async () => {
+      await clearDeviceStorage(page);
+      await page.locator('#btn-hub-open-visit-map').click();
+      await page.locator('#vm-toggle-sample').click();
+      assert.ok((await page.locator('#vm-sample-preview-box .vm-sample-pill').count()) >= 1);
+      assert.match(await page.locator('#vm-sample-preview-box').textContent(), /예시/);
+      assert.equal(await page.locator('#modal-visit-map path.vm-region-path[data-state="visited"]').count(), 0);
+      assert.match(await page.locator('#vm-summary-counts').textContent(), /방문 지역 0곳/);
+      await page.locator('#modal-visit-map button[aria-label="방문 지도 창 닫기"]').click();
+
+      await page.locator('#header-btn-analytics').click();
+      assert.equal(await page.locator('#stat-lt-places-total').textContent(), '0곳');
+      await page.evaluate(() => closeModal('modal-analytics', true));
+      return { sampleBadged: true, excludedFromMapAndStats: true };
+    });
+
+    // 4. 기존 완료 여행 읽기 전용 도출 · 중복 통합 · 누적 통계 확장
+    await check('4. 완료 여행 도출(원본 무수정) · 수동 중복 통합 · 통계 확장 확인', async () => {
+      await clearDeviceStorage(page);
+      const beforeJson = await page.evaluate(async () => {
+        const trips = [
+          {
+            id: 'cmp-kr',
+            title: '경주 강릉 완료 여행',
+            status: 'completed',
+            startDate: '2023-10-10',
+            endDate: '2023-10-12',
+            countries: ['대한민국'],
+            cities: ['강릉', '경주'],
+            days: [{ id: 'd1', date: '2023-10-10', city: '강릉', spots: [] }]
+          },
+          {
+            id: 'cmp-jp',
+            title: '도쿄 가을 완료 여행',
+            status: 'completed',
+            startDate: '2024-11-01',
+            endDate: '2024-11-04',
+            countries: ['일본'],
+            cities: ['도쿄'],
+            days: [{ id: 'd2', date: '2024-11-01', city: '도쿄', spots: [] }]
+          },
+          {
+            id: 'demo-ex',
+            title: '가상 예제 타이베이',
+            status: 'completed',
+            isSample: true,
+            startDate: '2020-01-01',
+            endDate: '2020-01-02',
+            countries: ['대만'],
+            cities: ['타이베이'],
+            days: []
+          }
+        ];
+        State.trips = await TripRepository.saveAll(trips);
+        State.activeTripId = State.trips[0].id;
+        SulsulTravel.HubView.render();
+        return JSON.stringify(State.trips);
+      });
+
+      // 도출 결과 확인: 강릉시, 경주시, 일본 도쿄 = 3곳 (예시 제외)
+      assert.match(await page.locator('#hub-visit-map-banner').textContent(), /방문 3곳/);
+
+      // 동일 기간 강릉시 수동 방문 기록 추가 -> 중복 통합되어 여전히 방문 3곳 유지
+      await page.evaluate(async () => {
+        await SulsulTravel.PlaceStore.mutate(draft => SulsulTravel.TravelPlaces.createVisit(draft, {
+          regionId: 'kr-32-01',
+          date: '2023-10-11',
+          oneLine: '강릉 수동 추가',
+          revisit: true,
+          tags: ['바다', '카페']
+        }).state);
+        SulsulTravel.VisitMapUI.refreshAllViews();
+      });
+      assert.match(await page.locator('#hub-visit-map-banner').textContent(), /방문 3곳/);
+      assert.equal(await page.evaluate(() => JSON.stringify(State.trips)), beforeJson, '원본 여행 무수정 보장');
+
+      // 누적 통계 모달 확인
+      await page.locator('#header-btn-analytics').click();
+      assert.equal(await page.locator('#stat-lt-places-total').textContent(), '3곳');
+      assert.equal(await page.locator('#stat-lt-places-sigungu').textContent(), '2/250');
+      assert.equal(await page.locator('#stat-lt-places-overseas').textContent(), '1곳');
+      assert.match(await page.locator('#stat-lt-places-section').textContent(), /중복 통합 1건/);
+      assert.match(await page.locator('#stat-lt-place-tags').textContent(), /바다/);
+      assert.match(await page.locator('#stat-lt-place-attractions').textContent(), /강릉시/);
+      await page.evaluate(() => closeModal('modal-analytics', true));
+      return { totalRegions: 3, sigungu: '2/250', overseas: 1, originalTripsUntouched: true };
+    });
+
+    // 5. 반응형 320px/390px/1280px × 3-Way 테마 가로 넘침 0 및 44px 터치 경계
+    await check('5. 반응형 320px~1280px × 3-Way 테마 가로 넘침 0 및 44px 터치 경계', async () => {
+      const matrix = [];
+      for (const theme of ['modern', 'deepblack', 'lightgray']) {
+        for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) {
+          await page.setViewportSize({ width: w, height: h });
+          await page.evaluate(t => { SulsulTravel.SettingsUI.setTheme(t); switchView('hub'); }, theme);
+          const geom = await page.evaluate(() => {
+            const b1 = document.getElementById('btn-hub-open-visit-map')?.getBoundingClientRect();
+            const b2 = document.getElementById('btn-hub-quick-visit')?.getBoundingClientRect();
+            return {
+              overflow: document.documentElement.scrollWidth > innerWidth,
+              b1h: b1 ? Math.round(b1.height) : 0,
+              b2h: b2 ? Math.round(b2.height) : 0
+            };
+          });
+          assert.equal(geom.overflow, false, `${theme} ${w}x${h} 가로 넘침 발생`);
+          assert.ok(geom.b1h >= 44 && geom.b2h >= 44, `${theme} ${w}x${h} 버튼 높이 44px 미만: ${JSON.stringify(geom)}`);
+          matrix.push({ theme, w, ...geom });
+        }
+      }
+      return matrix;
+    });
+
+    await check('6. 페이지 JavaScript 오류 0건', async () => {
+      assert.deepEqual(errors, []);
+      return errors;
+    });
+
+    const summary = { passed: results.every(r => r.passed), results };
+    console.log(JSON.stringify(summary, null, 2));
+    if (!summary.passed) process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(() => server.close());
