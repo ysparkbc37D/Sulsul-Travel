@@ -77,6 +77,7 @@
     return next;
   }
   function placesModel(){return root.SulsulTravel?.TravelPlaces||(typeof require==='function'?require('./travel-places.js'):null);}
+  function essaysModel(){return root.SulsulTravel?.TravelEssays||(typeof require==='function'?require('./travel-essays.js'):null);}
   function normalizePlaces(places,{checkMarkup=true}={}){
     if(places==null)return null;
     if(typeof places!=='object'||Array.isArray(places))throw new Error('지역 기록 데이터 형식을 확인해 주세요.');
@@ -84,9 +85,17 @@
     const model=placesModel();
     return model?model.normalizePlaceState(safeCopy):safeCopy;
   }
-  function create(trips,entries=[],version='',places=null){
+  function normalizeEssays(essays,{checkMarkup=true}={}){
+    if(essays==null)return null;
+    if(typeof essays!=='object'||Array.isArray(essays))throw new Error('에세이 데이터 형식을 확인해 주세요.');
+    const safeCopy=validationCopy(essays,{checkMarkup});
+    const model=essaysModel();
+    return model?model.normalizeEssayState(safeCopy):safeCopy;
+  }
+  function create(trips,entries=[],version='',places=null,essays=null){
     const payload={format:'sulsul-backup',schemaVersion:1,version,exportedAt:new Date().toISOString(),trips:normalize(mergeOverflow(trips,entries),{checkMarkup:false})};
     if(places&&typeof places==='object')payload.places=normalizePlaces(places,{checkMarkup:false});
+    if(essays&&typeof essays==='object')payload.essays=normalizeEssays(essays,{checkMarkup:false});
     const json=JSON.stringify(payload,null,2);
     if(bytes(json)>MAX_BYTES)throw new Error('전체 백업이 50MB를 넘습니다. 여행 사본 파일로 나누어 보관해 주세요.');
     return {payload,json,size:bytes(json)};
@@ -100,6 +109,7 @@
     if(payload.schemaVersion!=null&&payload.schemaVersion!==1)throw new Error('지원하지 않는 새 백업 형식입니다. 앱을 업데이트해 주세요.');
     const result={...payload,trips:normalize(payload.trips)};
     if(payload.places!=null)result.places=normalizePlaces(payload.places,{checkMarkup:true});
+    if(payload.essays!=null)result.essays=normalizeEssays(payload.essays,{checkMarkup:true});
     return result;
   }
   function records(trip){return [...Object.values(trip.journals||{}),...Object.values(trip.activityRecords||{}),...(trip.momentEntries||[]),...(trip.expenses||[])];}

@@ -11,10 +11,12 @@
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const $ = id => document.getElementById(id);
-  const TEXT_KINDS = ['journal', 'activity-journal', 'moment-journal', 'capsule-diary'];
+  const TEXT_KINDS = ['journal', 'activity-journal', 'moment-journal', 'capsule-diary', 'essay-draft', 'essay-polish'];
   const TITLES = {
     replan: 'AI RePlan 제안 검토', itinerary: 'AI 일정 제안 검토', 'moment-journal': 'AI 순간 기록 다듬기',
-    'capsule-diary': 'AI 캡슐 일기 초안 검토', 'activity-journal': 'AI 일정 기록 다듬기', journal: 'AI 여행기 초안 검토', receipt: '영수증 판독 결과 검토'
+    'capsule-diary': 'AI 캡슐 일기 초안 검토', 'activity-journal': 'AI 일정 기록 다듬기', journal: 'AI 여행기 초안 검토',
+    'essay-draft': 'AI 여행 에세이 초안 검토', 'essay-polish': 'AI 여행 에세이 다듬기 검토',
+    receipt: '영수증 판독 결과 검토'
   };
   const FAILURES = {
     GEMINI_KEY_MISSING: 'Gemini API 키를 먼저 등록해 주세요. (설정에서 등록 가능)',
@@ -48,7 +50,10 @@
     const trip = State.trips.find(item => item.id === job.tripId);
     const title = $('ai-draft-review-title'), original = $('ai-draft-review-original'), proposal = $('ai-draft-review-proposal'), status = $('ai-draft-review-status');
     title.textContent = TITLES[job.kind] || TITLES.receipt;
-    $('ai-draft-review-subtitle').textContent = `${trip?.title || '여행'} · 승인 전에는 원본이 바뀌지 않습니다.`;
+    const subtitleTarget = (job.kind === 'essay-draft' || job.kind === 'essay-polish')
+      ? (job.input?.regionName || trip?.title || '독립 여행 에세이')
+      : (trip?.title || '여행');
+    $('ai-draft-review-subtitle').textContent = `${subtitleTarget} · 승인 전에는 원본이 바뀌지 않습니다.`;
     if (job.kind === 'itinerary' || job.kind === 'replan') {
       original.textContent = describeItinerary(trip?.days || []);
       proposal.textContent = describeItinerary(job.draft.days);
@@ -67,7 +72,15 @@
     } else if (TEXT_KINDS.includes(job.kind)) {
       original.textContent = job.input.sourceText;
       proposal.textContent = job.draft.text;
-      status.textContent = job.kind === 'capsule-diary' ? '승인하면 이 날의 새 순간 기록으로 저장합니다. 캡슐 메모는 그대로 남고 원문으로 함께 보관됩니다.' : '원문은 따로 보존하고 검토 후 승인한 문장만 기록에 적용합니다.';
+      if (job.kind === 'capsule-diary') {
+        status.textContent = '승인하면 이 날의 새 순간 기록으로 저장합니다. 캡슐 메모는 그대로 남고 원문으로 함께 보관됩니다.';
+      } else if (job.kind === 'essay-draft' || job.kind === 'essay-polish') {
+        status.textContent = job.draft?.source === 'smart_local_engine'
+          ? 'AI 키가 없거나 오프라인 상태여서 남긴 한 줄·메모 사실만 정리한 로컬 초안을 제안합니다. 지어낸 내용 없이 승인 후 에세이 편집기에 채워집니다.'
+          : '원문은 따로 보존하고 검토 후 승인한 문장만 에세이 편집기에 반영합니다.';
+      } else {
+        status.textContent = '원문은 따로 보존하고 검토 후 승인한 문장만 기록에 적용합니다.';
+      }
     } else {
       original.textContent = '현재 입력 폼은 변경되지 않았습니다.';
       // 입력창에 실제로 들어갈 값과 같은 글자로 보인다(예전에는 분류를 food·flight 그대로, 품목은 빼고 보였다).
@@ -114,6 +127,7 @@
     if (kind === 'replan') return '✅ AI RePlan을 적용했습니다. 완료·고정·기록 연결 일정은 유지됩니다.';
     if (kind === 'itinerary') return '✅ 기존 일정을 보존하고 AI 제안을 추가했습니다.';
     if (kind === 'capsule-diary') return '✅ 승인한 AI 일기를 순간 기록으로 저장했습니다. 캡슐 메모는 그대로입니다.';
+    if (kind === 'essay-draft' || kind === 'essay-polish') return '✅ 승인한 문장을 에세이 본문에 채웠습니다. 저장 버튼을 누르면 기기에 보관됩니다.';
     if (TEXT_KINDS.includes(kind)) return '✅ 원문을 보존하고 여행기 초안을 적용했습니다.';
     return '✅ 판독값을 입력 폼에 적용했습니다.';
   }
@@ -131,6 +145,7 @@
       closeModal('modal-ai-draft-review', true);
       let refreshed = true;
       if (result.kind === 'receipt') openModal('modal-expense');
+      else if (result.kind === 'essay-draft' || result.kind === 'essay-polish') refreshed = true;
       else if (TEXT_KINDS.includes(result.kind)) refreshed = refreshActivitySurfaces();
       else {
         try { renderActiveTripWorkspace(); } catch (error) { refreshed = false; console.warn('[AI 적용 후 화면 갱신]', error); }

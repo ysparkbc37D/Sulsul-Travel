@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.6.5`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.6.6`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -24,7 +24,10 @@
 | `js/domain/korea-map-data.js` | 대한민국 17개 시·도 및 250개 시·군·구 SVG 지도 경계 정적 번들(v2.6.4, `SulsulTravel.KoreaMapData`, 고정): `tools/build-korea-map-data.cjs`로 `statgarten/maps`(MIT · 통계청 SGIS 2020) `svg/simple/` 18개 파일을 정수 좌표·연속 중복 제거해 내장 |
 | `js/domain/travel-places.js` | 지역 객체·10초 방문 기록·찜·완료 여행 도출·중복 통합 통계 순수 도메인(v2.6.4, `SulsulTravel.TravelPlaces`, 고정): `국가 > 시·도/도시 > 시·군·구/장소` 계층, 12종 태그, 완료 비예시 여행 읽기 전용 도출, 수동 우선 중복 통합, 예시 데이터 100% 제외 및 기준 메타 반환 |
 | `js/infrastructure/storage/place-store.js` | 지역·방문·찜 전용 독립 IndexedDB 저장소(`sulsul-travel-places-v1`, `localStorage['st_places_v1']` 폴백, v2.6.4, `SulsulTravel.PlaceStore`, 고정): `TripRepository`와 완전 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
-| `js/presentation/visit-map-ui.js` | 허브 진입 배너(`#hub-visit-map-banner`), 국내 250 시군구/해외 방문 지도 모달(`#modal-visit-map`), 5탭 10초 빠른 방문 기록 시트(`#modal-quick-visit`), 통계 지역 아카이브(`#stat-lt-places-section`, v2.6.4, `SulsulTravel.VisitMapUI`, 고정): `visitMap.*` 동작 등록 |
+| `js/presentation/visit-map-ui.js` | 허브 진입 배너(`#hub-visit-map-banner`), 국내 250 시군구/해외 방문 지도 모달(`#modal-visit-map`), 5탭 10초 빠른 방문 기록 시트(`#modal-quick-visit`), 통계 지역·에세이 아카이브(`#stat-lt-places-section`, v2.6.4·v2.6.6, `SulsulTravel.VisitMapUI`, 고정): `visitMap.*` 동작 등록 |
+| `js/domain/travel-essays.js` | 독립 여행 에세이·공개 범위(기본 비공개/링크/공개)·방문 한 줄/비공개 일기 변환·엽서 지도/텍스트 데이터 추출·AI 프롬프트/로컬 정리 제안 순수 도메인(v2.6.6, `SulsulTravel.TravelEssays`, 고정): `isSample` 예시 데이터 100% 제외 및 원문 보존 계약 |
+| `js/infrastructure/storage/essay-store.js` | 독립 에세이 전용 IndexedDB 저장소(`sulsul-travel-essays-v1`, `localStorage['st_essays_v1']` 폴백, v2.6.6, `SulsulTravel.EssayStore`, 고정): `TripRepository`와 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
+| `js/presentation/essay-ui.js` | 독립 에세이 목록·상세(`#modal-essays`), 에세이 작성기·방문 한 줄 키우기·AI 초안/다듬기(`#modal-essay-editor`), 캔버스 `1080×1350` 여행 엽서 카드 2탭 공유(`#modal-essay-postcard`, v2.6.6, `SulsulTravel.EssayUI`, 고정): `essay.*` 동작 등록 |
 | `js/domain/travel-level.js` | 여행 레벨·XP·칭호·업적 순수 도메인(v2.5.5, `SulsulTravel.TravelLevel`, 고정): 1~1000+ XP 곡선, 7단계 여행가 칭호, 6대 활동 XP(가상 예제 제외), 8종 여행 업적 배지 |
 | `js/domain/voucher-parser.js` | 항공권·숙소·교통·투어 예약 바우처 오프라인 파서·일차 매핑 순수 도메인(v2.5.9, `SulsulTravel.VoucherParser`, 고정): ISO/한글/영문 날짜·시각·편명·IATA·PNR 추출, HTML 정제, 고정 일정 생성 |
 | `js/presentation/travel-level-ui.js` | 허브 상단 여행 레벨 배지 바(`#hub-level-banner`)와 도감 모달(`#modal-travel-level`, v2.5.5, `SulsulTravel.TravelLevelUI`, 고정): `travelLevel.open`·`travelLevel.close` 동작 등록 |
@@ -182,6 +185,7 @@ node .\tests\collaboration-review-ui.browser.cjs
 node .\tests\mobile-navigation-ui.browser.cjs
 node .\tests\workspace-header.browser.cjs
 node .\tests\visit-map.browser.cjs
+node .\tests\travel-essays.browser.cjs
 .\tools-verify.ps1
 ```
 

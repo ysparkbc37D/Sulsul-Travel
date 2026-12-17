@@ -26,6 +26,20 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v2.6.6] - 2026-12-17
+### Added (술술트래블 확장 2단계: 에세이 분리 · AI 초안/다듬기 · 여행 엽서 카드)
+- **독립 에세이 도메인 및 저장소 (`js/domain/travel-essays.js` · `js/infrastructure/storage/essay-store.js`)**:
+  - 비공개 일기(`State.trips[].journals`) 및 방문 기록과 분리된 독립 에세이 모델(`SulsulTravel.TravelEssays`, `Object.freeze`)과 IndexedDB `sulsul-travel-essays-v1`(`localStorage['st_essays_v1']` 폴백) 저장소를 구축했습니다.
+  - 공개 범위(`🔒 비공개` / `🔗 링크 공유` / `🌍 공개`)의 기본값을 항상 `'private'`으로 강제하고, 예시 에세이(`isSample: true`)는 `'예시'` 표기와 함께 모든 편수·통계·집계·백업에서 100% 제외했습니다.
+- **방문 한 줄 키우기 · 비공개 일기 옮겨쓰기 · 지역별 모아보기 (`js/presentation/essay-ui.js` · `visit-map-ui.js` · `journal-tab.js` · `css/essay.css`)**:
+  - 허브 배너(`#btn-hub-open-essays`), 방문 지도 지역 상세(`✍️ 에세이로 키우기` · `이 지역의 내 에세이`), 평생 통계(`#stat-lt-essays-total`), 기록 탭(`🔒 비공개 일기 · 이 기기 전용` 배지 및 `✍️ 에세이로 옮겨 쓰기` 원본 무수정 변환)을 연동했습니다.
+- **AI 초안·다듬기 검토 자산 재사용 (`js/domain/ai-draft-validation.js` · `js/application/ai-engine.js` · `js/presentation/ai-draft-ui.js`)**:
+  - `essay-draft`(한 줄에서 초안) · `essay-polish`(원문 보존 다듬기)를 기존 `#modal-ai-draft-review` 승인 흐름에 연결하고, API 키 미등록·오프라인 환경에서는 사실 창작 없는 정직한 로컬 정리 제안(`buildLocalDraftProposal`)으로 폴백합니다(`#modal-ai-draft-review` `z-index: 80` 계층 정비).
+- **여행 엽서 카드 2탭 공유 · 백업 하위 호환 (`js/domain/travel-backup.js` · `js/presentation/travel-backup-ui.js`)**:
+  - `<canvas width="1080" height="1350">`로 국내 17개 시·도/250개 시·군·구(SGIS SVG `Path2D` 윤곽 강조)·사진·한 줄·앱 주소(`https://sulsul-travel.vercel.app`)를 합성해 2탭(엽서 열기 → 공유)으로 전달합니다.
+  - `TravelBackup` `schemaVersion: 1`에 선택 필드 `essays`를 하위 호환 확장했습니다.
+- **회귀 테스트**: `tests/travel-essays.test.mjs`(4건)와 `tests/travel-essays.browser.cjs`(7개 시나리오: 예시 제외, 방문 한 줄→AI 초안 승인→지역 상세 모아보기, 공개 범위 전환·AI 원문 보존, 엽서 2탭 공유, 비공개 일기 분리·원본 무수정, 오프라인 새로고침·백업 왕복·320~1280px 3종 테마)를 추가했습니다.
+
 ## [v2.6.5] - 2026-12-17
 ### Fixed (모바일 워크스페이스 헤더 배치 · 전역 토스트 세로 늘림 수정)
 - **워크스페이스 상단 바 정렬 복구 (`css/companion-refresh.css`)**:

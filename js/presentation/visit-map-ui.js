@@ -187,21 +187,25 @@
     const snap = snapshot();
     if (!snap) return null;
     const c = snap.counts;
-    const subText = c.totalRegions === 0 && c.wishlistCount === 0
-      ? '일정 없이도 다녀온 지역과 끌림을 10초 만에 기록해 보세요 (예시 제외 기준)'
-      : `국내 시군구 ${c.domesticSigunguVisited}/${c.domesticSigunguTotal} · 해외 ${c.overseasRegions}곳 · 찜 ${c.wishlistCount}곳 (예시 제외)`;
+    const essaySummary = ns().TravelEssays && ns().EssayStore
+      ? ns().TravelEssays.summarizeEssays(ns().EssayStore.getState())
+      : { total: 0 };
+    const subText = c.totalRegions === 0 && c.wishlistCount === 0 && essaySummary.total === 0
+      ? '일정 없이도 다녀온 지역·끌림과 에세이를 10초 만에 기록해 보세요 (예시 제외 기준)'
+      : `국내 시군구 ${c.domesticSigunguVisited}/${c.domesticSigunguTotal} · 해외 ${c.overseasRegions}곳 · 찜 ${c.wishlistCount}곳 · 에세이 ${essaySummary.total}편 (예시 제외)`;
 
     slot.innerHTML = [
-      '<section class="vm-hub-banner" aria-label="방문 지도 및 10초 기록">',
+      '<section class="vm-hub-banner" aria-label="방문 지도 · 에세이 및 10초 기록">',
       '  <div class="vm-hub-meta">',
       '    <div class="vm-hub-title-row">',
       '      <h2 class="vm-hub-title">🗺️ 내 방문 지도</h2>',
-      `      <span class="vm-hub-badge">방문 ${Number(c.totalRegions)}곳 · 찜 ${Number(c.wishlistCount)}곳</span>`,
+      `      <span class="vm-hub-badge">방문 ${Number(c.totalRegions)}곳 · 찜 ${Number(c.wishlistCount)}곳 · 에세이 ${Number(essaySummary.total)}편</span>`,
       '    </div>',
       `    <p class="vm-hub-sub">${escapeHtml(subText)}</p>`,
       '  </div>',
       '  <div class="vm-hub-actions">',
       '    <button type="button" id="btn-hub-open-visit-map" data-on-click="visitMap.open" class="vm-btn vm-btn-ghost"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span>지도 보기</span></button>',
+      '    <button type="button" id="btn-hub-open-essays" data-on-click="essay.open" class="vm-btn vm-btn-ghost"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><span>에세이</span></button>',
       '    <button type="button" id="btn-hub-quick-visit" data-on-click="visitMap.openQuick" class="vm-btn vm-btn-primary"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>10초 기록</span></button>',
       '  </div>',
       '</section>'
@@ -483,8 +487,51 @@
     ].join('');
   }
 
+  function visitEssayActionHtml(visit, regionId, essayDomain, essayState) {
+    if (!essayDomain) return '';
+    const linked = essayState ? essayDomain.findEssayByVisitId(essayState, visit.id) : null;
+    if (linked) {
+      return `<button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(linked.id)}" class="vm-btn vm-btn-sm">📖 연결된 에세이</button>`;
+    }
+    return `<button type="button" data-on-click="essay.growFromVisit" data-visit-id="${escapeHtml(visit.id)}" data-region-id="${escapeHtml(regionId)}" class="vm-btn vm-btn-sm">✍️ 에세이로 키우기</button>`;
+  }
+
+  function regionEssaysSectionHtml(regionId, essayDomain, essayState) {
+    if (!essayDomain) return '';
+    const items = essayDomain.getEssaysByRegion(essayState, regionId);
+    const visModes = essayDomain.VISIBILITY_MODES || {};
+    const listHtml = items.map(item => {
+      const v = visModes[item.visibility] || visModes.private || { icon: '🔒', label: '비공개' };
+      return [
+        '<article class="es-card">',
+        '  <div class="flex items-center justify-between gap-2 flex-wrap">',
+        `    <div class="flex items-center gap-1.5 flex-wrap"><span class="es-vis-pill" data-vis="${escapeHtml(item.visibility)}">${escapeHtml(v.icon)} ${escapeHtml(v.label)}</span><span class="text-[11px] font-mono text-[var(--ink2)]">${escapeHtml(item.date)}</span></div>`,
+        '    <div class="flex items-center gap-1.5">',
+        `      <button type="button" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(item.id)}" class="vm-btn vm-btn-sm">📮 엽서</button>`,
+        `      <button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(item.id)}" class="vm-btn vm-btn-sm">읽기</button>`,
+        '    </div>',
+        '  </div>',
+        `  <strong class="text-xs font-black text-[var(--ink)]">${escapeHtml(item.title)}</strong>`,
+        item.oneLine ? `<p class="text-xs text-[var(--ink2)] leading-relaxed">“${escapeHtml(item.oneLine)}”</p>` : '',
+        '</article>'
+      ].join('');
+    }).join('');
+
+    return [
+      '<section id="vm-detail-essays-section" class="es-region-section">',
+      '  <div class="flex items-center justify-between gap-2 flex-wrap">',
+      `    <div class="text-xs font-extrabold text-[var(--ink)]">이 지역의 내 에세이 (${Number(items.length)}편 · 예시 제외)</div>`,
+      `    <button type="button" id="vm-detail-write-essay" data-on-click="essay.openNew" data-region-id="${escapeHtml(regionId)}" class="vm-btn vm-btn-sm">+ 이 지역 에세이</button>`,
+      '  </div>',
+      `  <div class="space-y-2">${listHtml || '<p class="text-xs text-[var(--ink2)]">아직 이 지역에 모인 에세이가 없습니다. 위 방문 기록의 “에세이로 키우기”나 우측 버튼으로 써 보세요.</p>'}</div>`,
+      '</section>'
+    ].join('');
+  }
+
   function regionDetailHtml(snap, regionId) {
     const domain = ns().TravelPlaces;
+    const essayDomain = ns().TravelEssays;
+    const essayState = ns().EssayStore?.getState?.() || null;
     const reg = snap.catalog.byId.get(regionId) || { id: regionId, name: regionId, pathLabel: regionId, flag: '📍', level: 'district', tags: [] };
     const entry = snap.regionStates.get(regionId) || { visited: false, wishlisted: false, wishlistReason: '', revisit: false, recommend: false, tags: reg.tags || [], visits: [] };
     const activeTags = entry.tags || reg.tags || [];
@@ -504,9 +551,10 @@
         v.signals?.recommend ? '<span class="px-2 py-0.5 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-bold">👍 추천한다</span>' : ''
       ].filter(Boolean).join('');
 
+      const growHtml = visitEssayActionHtml(v, regionId, essayDomain, essayState);
       const actionsHtml = isDerived
-        ? `<button type="button" data-on-click="visitMap.openLinkedTrip" data-trip-id="${escapeHtml(v.tripId)}" class="vm-btn vm-btn-sm">연결된 여정 열기</button>`
-        : `<div class="flex items-center gap-1.5"><button type="button" data-on-click="visitMap.editVisit" data-visit-id="${escapeHtml(v.id)}" class="vm-btn vm-btn-sm">수정</button><button type="button" data-on-click="visitMap.deleteVisit" data-visit-id="${escapeHtml(v.id)}" class="vm-btn vm-btn-sm">삭제</button></div>`;
+        ? `<div class="flex items-center gap-1.5 flex-wrap">${growHtml}<button type="button" data-on-click="visitMap.openLinkedTrip" data-trip-id="${escapeHtml(v.tripId)}" class="vm-btn vm-btn-sm">연결된 여정 열기</button></div>`
+        : `<div class="flex items-center gap-1.5 flex-wrap">${growHtml}<button type="button" data-on-click="visitMap.editVisit" data-visit-id="${escapeHtml(v.id)}" class="vm-btn vm-btn-sm">수정</button><button type="button" data-on-click="visitMap.deleteVisit" data-visit-id="${escapeHtml(v.id)}" class="vm-btn vm-btn-sm">삭제</button></div>`;
 
       return [
         '<article class="vm-visit-card">',
@@ -528,6 +576,8 @@
       '  <button type="button" data-on-click="visitMap.saveWishlistReason" class="vm-btn vm-btn-sm">이유 저장</button>',
       '</div>'
     ].join('') : '';
+
+    const essaysSectionHtml = regionEssaysSectionHtml(regionId, essayDomain, essayState);
 
     return [
       '<div class="space-y-3">',
@@ -557,6 +607,7 @@
       `    <div class="text-xs font-extrabold text-[var(--ink)]">방문 기록 (${Number(entry.visits.length)}건)</div>`,
       `    <div class="space-y-2">${visitsHtml || '<p class="text-xs text-[var(--ink2)] p-3 rounded-xl border border-[var(--line)]">아직 이 지역의 방문 기록이 없습니다. 위 버튼으로 10초 만에 첫 기록을 남겨 보세요.</p>'}</div>`,
       '  </section>',
+      essaysSectionHtml,
       '</div>'
     ].join('');
   }
@@ -757,6 +808,10 @@
         }).join('')
       : '<span class="text-xs text-[var(--ink2)]">또 가고 싶다 · 추천 · 찜으로 끌림 신호를 남기면 상위 지역이 모입니다.</span>';
 
+    const essaySummary = ns().TravelEssays && ns().EssayStore
+      ? ns().TravelEssays.summarizeEssays(ns().EssayStore.getState())
+      : { total: 0, privateCount: 0, linkCount: 0, publicCount: 0 };
+
     slot.innerHTML = [
       '<section class="vm-analytics-card" aria-label="방문 지역과 취향 아카이브">',
       '  <div class="flex items-center justify-between gap-2 flex-wrap">',
@@ -773,6 +828,13 @@
       `    <div class="vm-stat-cell"><div class="vm-stat-label">찜한 지역</div><div id="stat-lt-places-wishlist" class="vm-stat-val">${Number(c.wishlistCount)}곳</div></div>`,
       '  </div>',
       `  <div class="text-[11px] text-[var(--ink2)]">집계 내역: 직접 기록 ${Number(c.manualVisits)}건 · 완료 여행 도출 ${Number(c.derivedVisits)}건 · 중복 통합 ${Number(c.dedupedDerivedCount)}건 · 예시 제외 ${Number(c.sampleExcludedCount)}건</div>`,
+      '  <div class="p-3 rounded-xl bg-[var(--surface2)] border border-[var(--line)] flex items-center justify-between gap-2 flex-wrap">',
+      '    <div class="min-w-0">',
+      `      <div class="text-xs font-extrabold text-[var(--ink)]">독립 에세이 <strong id="stat-lt-essays-total" class="text-[var(--accent)]">${Number(essaySummary.total)}편</strong></div>`,
+      `      <div class="text-[11px] text-[var(--ink2)]">🔒 비공개 ${Number(essaySummary.privateCount)} · 🔗 링크 ${Number(essaySummary.linkCount)} · 🌍 공개 ${Number(essaySummary.publicCount)} (예시 제외)</div>`,
+      '    </div>',
+      '    <button type="button" data-on-click="essay.openFromAnalytics" class="vm-btn vm-btn-sm">에세이 열기</button>',
+      '  </div>',
       '  <div class="space-y-1.5">',
       '    <div class="text-xs font-extrabold text-[var(--ink)]">방문 지역 종류 태그 분포 (방문 기준 · 예시 제외)</div>',
       `    <div id="stat-lt-place-tags" class="flex items-center gap-1.5 flex-wrap">${tagsHtml}</div>`,

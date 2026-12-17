@@ -130,7 +130,7 @@
       const url = new URL(`./js/application/orchestration.mjs${version ? `?v=${version}` : ''}`, root.document.baseURI).href;
       orchestratorPromise = import(url).then(({ Orchestrator }) =>
         new Orchestrator({
-          online: job => Boolean(job?.input?.localDraft) || navigator.onLine,
+          online: job => Boolean(job?.input?.localDraft || job?.input?.allowLocalFallback) || navigator.onLine,
           timeoutMs: 65000,
           maxAttempts: 3,
           generate: (job, opts) => generateAiDraftPayload(job, opts),
@@ -340,6 +340,27 @@
         return { text: localText.trim(), source: 'smart_local_engine' };
       }
     }
+    if (job.kind === 'essay-draft' || job.kind === 'essay-polish') {
+      const localProposal = () => String(T.TravelEssays.buildLocalDraftProposal(job.input?.localContext || {}) || '').trim();
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { text: localProposal(), source: 'smart_local_engine' };
+      }
+      try {
+        const text = await callGeminiApiWithFallback(job.input.prompt, { signal });
+        return { text: String(text || '').trim(), source: 'gemini' };
+      } catch (error) {
+        if (error?.name === 'AbortError' || error?.code === 'CANCELLED' || signal?.aborted) throw error;
+        const msg = String(error?.message || error || '');
+        const code = String(error?.code || '');
+        if (
+          !/API|키|key|오프라인|offline|Failed to fetch|NetworkError|QUOTA|ALL_AI_MODELS/i.test(msg)
+          && !['GEMINI_KEY_MISSING', 'INVALID_API_KEY', 'QUOTA_EXCEEDED', 'ALL_AI_MODELS_FAILED'].includes(code)
+        ) {
+          throw error;
+        }
+        return { text: localProposal(), source: 'smart_local_engine' };
+      }
+    }
     if (job.kind === 'journal' || job.kind === 'activity-journal' || job.kind === 'moment-journal') {
       const text = await callGeminiApiWithFallback(job.input.prompt, { signal });
       return { text: String(text || '').trim(), source: 'gemini' };
@@ -408,6 +429,7 @@
     if (!validateAiDraftPayload(job.draft, job)) throw new Error('INVALID_OUTPUT');
     if (job.kind === 'moment-journal') return applyMomentAiDraft(job);
     if (job.kind === 'capsule-diary') return T.QuickCapsule.applyDiaryDraft(job);
+    if (job.kind === 'essay-draft' || job.kind === 'essay-polish') return T.EssayUI.applyAiDraft(job);
     if (job.kind === 'activity-journal') return applyActivityAiDraft(job);
     if (job.kind === 'receipt') return T.ReceiptScan.applyDraft(job);
     if (job.kind === 'journal') {

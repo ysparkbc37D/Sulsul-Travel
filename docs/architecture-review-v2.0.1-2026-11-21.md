@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 74. 술술트래블 확장 2단계 구현 (v2.6.6) — 에세이 분리 · AI 초안/다듬기 · 여행 엽서 카드
+
+- **구현 범위(실록 171호)**: 확장 개발 프롬프트 §4의 2단계(비공개 일기/공개 에세이 분리, 독립 목록·상세·공개 범위, 방문 한 줄에서 키우기, AI 초안·다듬기 자산 재사용, 지역 상세 내 에세이 모아보기, 지도+사진+한 줄+앱 주소 여행 엽서 카드 2탭 공유)를 구현했다(3~5단계 끌림 점수·라운지·계정 보류).
+- **경계와 계층**: `js/domain/travel-essays.js` + `js/infrastructure/storage/essay-store.js`(IDB `sulsul-travel-essays-v1`) + `js/presentation/essay-ui.js` + `css/essay.css`를 분리해 기존 `TripRepository`·`st_trips_v2` 및 비공개 일기(`journals`)를 전혀 건드리지 않았다(`WRITE01 12건` 불변, `HTML01 {}`, `UI01 0곳`, `ASYNC01 0`). `ai-draft-validation.js`·`ai-engine.js`·`ai-draft-ui.js`는 `essay-draft`/`essay-polish`를 승인 흐름으로 통합했고, `TravelBackup` `schemaVersion: 1`에 선택적 `essays`를 확장했다.
+- **검증**: `tests/travel-essays.test.mjs`(4건)와 `tests/travel-essays.browser.cjs`(7개 시나리오) 및 `.local-review/essay-*-v266-390.png` 시각 검수 포함 전체 단위·브라우저·경계 린트·`tools-verify.ps1` 통과를 확인한다.
+
 ## 73. 모바일 워크스페이스 헤더 배치 및 토스트 세로 늘림 수정 (v2.6.5)
 
 - **원인 및 수정(실록 170호)**: `css/companion-refresh.css` 53줄(`@media (max-width: 640px)`)을 168줄(`flex-basis: 0`)·169줄(`align-self: flex-start`)이 뒤에서 덮어쓰며 발생하던 모바일 `.companion-trip-bar` 3단 어긋남을 제거하고, 1행(제목·날짜 전체 폭 + D-Day)·2행(`#ws-btn-sos` + `.travel-tools > summary` 동일 44px 높이·수평선) 및 상단 필기체 여백을 정리했다. 아울러 모달 열림 시 `bottom: ... !important`와 `top: 12px` 충돌로 발생하던 `#sulsul-global-toast` 세로 늘림을 `syncToastPosition()`으로 해결했다.
