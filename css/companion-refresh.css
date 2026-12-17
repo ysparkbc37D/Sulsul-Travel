@@ -11,7 +11,7 @@
 .companion-app-header { padding:0 !important; background:var(--header-bg) !important; }
 .companion-app-header > div { min-height:60px; height:auto; padding-top:var(--safe-top,0px); }
 .companion-app-header button { min-width:44px !important; min-height:44px !important; height:44px; }
-.companion-app-header h1 { font-size:24px; }
+.companion-app-header h1 { font-size:24px; padding-right:4px; }
 .companion-app-header > div { padding-top:max(4px,var(--safe-top,0px)); padding-bottom:4px; }
 .app-brand { flex:1; flex-wrap:nowrap; gap:6px; }
 .companion-app-header #app-ver-badge { display:inline-flex !important; align-items:center; justify-content:center; flex-shrink:0; min-width:48px !important; padding:0 4px; border-radius:10px; border:1px solid var(--line2); background:var(--surface) !important; color:var(--ink) !important; font-size:10px; font-weight:700; }
@@ -41,17 +41,16 @@
 #legacy-demo-hub-notice .legacy-notice-heading button { padding:8px 12px; flex-shrink:0; font-size:13px; }
 #legacy-demo-hub-notice summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--ink3); font-size:13px; list-style:revert; }
 #view-hub .hub-trip-open { min-height:44px; width:100%; padding:0; text-align:left; color:inherit; font:inherit; line-height:inherit; }
-.companion-trip-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
-.companion-trip-bar > div:first-child { flex:1; min-width:0; }
+.companion-trip-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
+.companion-trip-bar > div:first-child { flex:1 1 auto; min-width:0; }
 .companion-trip-bar > div:first-child > button { display:none; }
-#ws-trip-sub-title { font-size:18px !important; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-#ws-trip-sub-dates { color:var(--ink3) !important; font-size:13px !important; }
-#ws-trip-sub-dates { white-space:normal; overflow-wrap:anywhere; }
-.travel-tools { position:relative; flex-shrink:0; }
-.travel-tools > summary { list-style:none; cursor:pointer; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font-size:13px; color:var(--ink); background:var(--surface); font-weight:700; white-space:nowrap; }
-@media (max-width: 640px) {
-  .companion-trip-bar > div:first-child { flex:1 0 100%; min-width:0; }
-}
+.companion-trip-bar > div:first-child > div > div:first-child { display:flex; align-items:center; gap:8px; min-width:0; }
+#ws-trip-sub-title { font-size:20px !important; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:0; padding:4px 0; cursor:pointer; }
+#ws-trip-sub-dday { flex-shrink:0; align-self:center; }
+#ws-trip-sub-dates { color:var(--ink3) !important; font-size:13px !important; white-space:normal; overflow-wrap:anywhere; margin-top:2px; }
+#ws-btn-sos { min-height:44px; height:44px; padding:0 14px; border-radius:12px; align-self:center; display:inline-flex; align-items:center; justify-content:center; gap:6px; flex-shrink:0; }
+.travel-tools { position:relative; flex-shrink:0; align-self:center; }
+.travel-tools > summary { list-style:none; cursor:pointer; min-height:44px; height:44px; padding:0 14px; border:1px solid var(--line); border-radius:12px; font-size:13px; color:var(--ink); background:var(--surface); font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
 .travel-tools > summary::-webkit-details-marker { display:none; }
 .travel-tools > div { position:absolute; right:0; top:calc(100% + 8px); width:min(290px,80vw); display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:0 8px 24px #0002; z-index:35; }
 .travel-tools button { min-height:44px; display:flex; justify-content:center; align-items:center; gap:6px; color:var(--ink) !important; background:var(--surface2) !important; border:1px solid var(--line); border-radius:10px; font-size:13px; }
@@ -142,7 +141,6 @@
 #checklist-add-feedback { min-height:1.4em; color:var(--ink); font-size:13px; font-weight:700; }
 .checklist-item-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; color:var(--ink); }
 #checklist-item-meta { color:var(--ink2); }
-#ws-trip-sub-title { min-height:44px; cursor:pointer; }
 .live-position-fields { display:grid; grid-template-columns:1fr; gap:6px; }
 .live-position-fields label { color:var(--ink); font-size:13px; font-weight:700; }
 .live-position-fields select { min-width:0; width:100%; min-height:44px; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface2); color:var(--ink); font-size:16px; }
@@ -165,8 +163,13 @@
   .companion-app-header #header-btn-back-hub { padding:8px 4px !important; }
   .hub-filter-toolbar { gap:6px; }
   #hub-filter-sort { padding-left:8px; padding-right:4px; }
-  .companion-trip-bar > div:first-child { flex-basis:0; }
-  .travel-tools { align-self:flex-start; }
+  .companion-trip-bar { gap:8px; align-items:center; }
+  .companion-trip-bar > div:first-child { flex:1 0 100%; width:100%; min-width:0; }
+  .companion-trip-bar > div:first-child > div > div:first-child { justify-content:space-between; align-items:center; gap:8px; }
+  #ws-trip-sub-title { font-size:19px !important; line-height:1.3; }
+  #ws-btn-sos { flex:0 0 auto; min-width:96px; height:44px; min-height:44px; padding:0 14px; align-self:center; }
+  .travel-tools { flex:1 1 0; min-width:0; align-self:center; }
+  .travel-tools > summary { width:100%; height:44px; min-height:44px; justify-content:center; }
   #view-workspace { padding-top:10px; }
   #companion-plan-nav { margin-bottom:16px; }
   #companion-plan-nav button { font-size:13px; }
@@ -192,6 +195,12 @@
   .companion-section-title h3 { font-size:18px; }
   .companion-section-title .companion-button { padding:8px; }
 }
+@media (min-width: 360px) and (max-width: 767px) {
+  .companion-app-header > div > .app-brand:first-child { gap:6px; }
+  .companion-app-header #header-btn-create-trip,
+  .companion-app-header #header-btn-back-hub { padding:0 10px !important; gap:4px; }
+}
+#sulsul-global-toast[data-modal-open="true"] { top:12px !important; bottom:auto !important; }
 @media print { .story-controls,.travel-story-controls,.travel-tools,.moment-card button { display:none !important; } }
 
 /* 최초 방문 제안은 개인 여행 카드와 분리하고, 가상 자료임을 계속 표시한다. */

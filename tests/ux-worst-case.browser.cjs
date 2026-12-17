@@ -237,14 +237,69 @@ const emptyTrip = {
       if (aiWelcome.includes('페루의 세비체')) issues.push({ label: 'v263:ai-chat-hardcoded-peru', aiWelcome });
       showToast('테스트 알림', 5000);
       const toastEl = document.getElementById('sulsul-global-toast');
-      if (!toastEl || toastEl.style.top !== '12px' || !toastEl.querySelector('button[aria-label="알림 닫기"]')) {
-        issues.push({ label: 'v263:toast-modal-position-or-close' });
+      const toastRect = toastEl ? toastEl.getBoundingClientRect() : null;
+      if (!toastEl || toastEl.style.top !== '12px' || !toastRect || toastRect.height >= 120 || !toastEl.querySelector('button[aria-label="알림 닫기"]')) {
+        issues.push({ label: 'v263:toast-modal-position-or-close', height: toastRect?.height });
       }
+      hideToast();
       closeModal('modal-ai-chat', true);
       totalChecked += 4;
 
       return { totalChecked, issues };
     });
+
+    // v2.6.5: 워크스페이스 상단 헤더(.companion-trip-bar) 모바일·데스크톱 좌표 정렬 검증
+    await page.evaluate(() => {
+      SulsulTravel.SettingsUI.setTheme('modern');
+      const trip = State.trips.find(t => t.id === 'wc-gaoxiong') || {
+        id: 'wc-gaoxiong',
+        title: '2026 대만 가오슝 여행',
+        startDate: '2026-12-26',
+        endDate: '2026-12-31',
+        durationDays: 6,
+        countries: ['대만'],
+        cities: ['가오슝'],
+        currency: 'TWD',
+        revision: 0,
+        days: [{ id: 'gd-1', dayNum: 1, date: '2026-12-26', city: '가오슝', title: '도착', spots: [{ id: 'gs-1', time: '14:00', title: '가오슝 국제공항 도착 · 시내 호텔 이동 및 체크인', cat: 'tour' }] }],
+        journals: {},
+        activityRecords: {},
+        momentEntries: [],
+        expenses: [],
+        checklist: []
+      };
+      if (!State.trips.some(t => t.id === 'wc-gaoxiong')) State.trips.unshift(trip);
+      openTripWorkspace('wc-gaoxiong');
+      switchTab('plan');
+    });
+
+    for (const vw of [320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width: vw, height: 844 });
+      await page.waitForTimeout(80);
+      const bar = await page.evaluate(() => {
+        const title = document.getElementById('ws-trip-sub-title')?.getBoundingClientRect();
+        const dday = document.getElementById('ws-trip-sub-dday')?.getBoundingClientRect();
+        const dates = document.getElementById('ws-trip-sub-dates')?.getBoundingClientRect();
+        const sos = document.getElementById('ws-btn-sos')?.getBoundingClientRect();
+        const tools = document.querySelector('details.travel-tools > summary')?.getBoundingClientRect();
+        return { title, dday, dates, sos, tools, overflow: document.documentElement.scrollWidth > innerWidth };
+      });
+      assert.equal(bar.overflow, false, `${vw}px 가로 넘침`);
+      assert.ok(bar.sos && bar.tools && bar.title && bar.dday && bar.dates);
+      assert.ok(Math.abs(bar.sos.top - bar.tools.top) <= 1.5 && Math.abs(bar.sos.bottom - bar.tools.bottom) <= 1.5,
+        `${vw}px SOS와 여행 도구 세로 정렬 어긋남: sos=${JSON.stringify(bar.sos)} tools=${JSON.stringify(bar.tools)}`);
+      assert.ok(bar.sos.height >= 44 && bar.tools.height >= 44, `${vw}px SOS/여행 도구 터치 높이 44px 미만`);
+      assert.ok(bar.sos.left + bar.sos.width <= bar.tools.left + 1, `${vw}px SOS가 여행 도구 오른쪽에 있거나 겹침`);
+      if (vw < 768) {
+        assert.ok(bar.sos.top >= bar.dates.bottom - 1, `${vw}px SOS/도구 행이 날짜 아래에 와야 함`);
+        assert.ok(bar.title.width >= (vw >= 360 ? 180 : 150), `${vw}px 여행 제목 폭 부족: ${bar.title.width}`);
+      }
+      if (vw === 390) {
+        fs.mkdirSync(path.join(root, '.local-review'), { recursive: true });
+        await page.screenshot({ path: path.join(root, '.local-review', 'workspace-header-v265-390.png') });
+      }
+      audit.totalChecked++;
+    }
 
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(audit.issues, [], '320x568 worst-case audit must have zero overflow/clipping/badText issues');

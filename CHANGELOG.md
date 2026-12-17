@@ -26,6 +26,15 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v2.6.5] - 2026-12-17
+### Fixed (모바일 워크스페이스 헤더 배치 · 전역 토스트 세로 늘림 수정)
+- **워크스페이스 상단 바 정렬 복구 (`css/companion-refresh.css`)**:
+  - `@media (max-width: 640px)`의 `.companion-trip-bar > div:first-child { flex:1 0 100% }`를 같은 파일 하단 `@media (max-width: 767px)`의 `flex-basis:0`과 `.travel-tools { align-self:flex-start }`가 덮어써 제목·날짜·D-Day·SOS·여행 도구가 3단 지그재그로 어긋나던 캐스케이드 충돌을 제거했습니다.
+  - 모바일 1행에 여행 제목·날짜(전체 폭)와 D-Day를, 2행에 동일 높이(`44px`)·동일 수평선의 `SOS`와 `여행 도구 …`를 배치하고, `360px+` 상단 앱 헤더의 필기체(`Sulsul Travel`) 오른쪽 여백과 `← 내 여행` 간격을 보강했습니다(`320px` 호환 유지).
+- **모달 열림 시 전역 토스트 세로 늘림 수정 (`index.html` · `css/companion-refresh.css`)**:
+  - `companion.css`의 `#sulsul-global-toast { bottom: calc(88px + var(--safe-bottom)) !important }`와 모달 열림 시 인라인 `top: 12px`가 함께 적용돼 토스트 박스가 화면 전체로 세로 늘어나던 현상을 `syncToastPosition()`(`setProperty(..., 'important')`) 및 `data-modal-open="true"` CSS 규칙으로 해결했습니다.
+- **회귀 테스트 추가**: `tests/ux-worst-case.browser.cjs`(총 51개 점검)에 `320~1280px` `.companion-trip-bar` 좌표 정렬·폭·높이 단언 및 토스트 높이(`<120px`) 단언을 추가했습니다.
+
 ## [v2.6.4] - 2026-12-17
 ### Added (술술트래블 확장 1단계: 지역 객체 + 방문 지도 + 10초 기록)
 - **지역 객체 및 국내 250 시·군·구 정적 지도 자산 (`js/domain/korea-map-data.js` · `js/domain/travel-places.js`)**:
