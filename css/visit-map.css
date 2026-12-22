@@ -268,6 +268,7 @@
 }
 
 .vm-svg-wrap {
+  position: relative;
   width: 100%;
   max-height: 360px;
   display: flex;
@@ -281,6 +282,23 @@
   height: auto;
   max-height: 350px;
   display: block;
+}
+
+.vm-map-loading {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  text-align: center;
 }
 
 .vm-region-path {

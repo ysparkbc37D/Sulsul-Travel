@@ -18,6 +18,7 @@ function loadDomains() {
     '../js/domain/trip-adapter.js',
     '../js/domain/country-catalog.js',
     '../js/domain/korea-map-data.js',
+    '../js/domain/korea-map-paths.js',
     '../js/domain/travel-places.js',
     '../js/domain/travel-records.js',
     '../js/domain/live-itinerary.js',
@@ -33,7 +34,7 @@ function loadDomains() {
 }
 
 const d = loadDomains();
-const { KoreaMapData, TravelPlaces, TravelBackup, PlaceStore } = d;
+const { KoreaMapData, KoreaMapPaths, TravelPlaces, TravelBackup, PlaceStore } = d;
 
 test('KoreaMapData: 17개 시·도 및 250개 시·군·구 경계·식별자·개칭 별칭 완비', () => {
   assert.equal(KoreaMapData.sidos.length, 17);
@@ -48,13 +49,19 @@ test('KoreaMapData: 17개 시·도 및 250개 시·군·구 경계·식별자·�
 
   for (const s of KoreaMapData.sidos) {
     assert.match(s.id, /^kr-\d{2}$/);
-    assert.ok(s.nationalPath.includes('M') && s.nationalPath.length > 20);
+    assert.ok(KoreaMapPaths[s.id].startsWith('M') && KoreaMapPaths[s.id].length > 20);
+    assert.ok(Number.isFinite(s.nationalCx) && Number.isFinite(s.nationalCy) && s.viewBox);
+    assert.equal(s.nationalPath, undefined, '시작할 때 받는 자료에는 경계선을 두지 않는다');
   }
   for (const g of KoreaMapData.sigungus) {
     assert.match(g.id, /^kr-\d{2}-\d{2}$/);
     assert.ok(sidoIds.has(g.sidoId));
-    assert.ok(g.path.includes('M') && g.path.length > 10);
+    assert.ok(KoreaMapPaths[g.id].startsWith('M') && KoreaMapPaths[g.id].length > 10);
+    assert.equal(g.path, undefined);
   }
+
+  assert.equal(Object.keys(KoreaMapPaths).length, 267);
+  assert.ok(Object.isFrozen(KoreaMapPaths));
 
   const gangwon = KoreaMapData.sidos.find(s => s.id === 'kr-32');
   const jeonbuk = KoreaMapData.sidos.find(s => s.id === 'kr-35');

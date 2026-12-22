@@ -53,6 +53,7 @@
     file: null,
     filename: '',
     data: null,
+    mapFailed: false,
     renderSeq: 0
   };
 
@@ -806,6 +807,22 @@
     }, 'image/png');
   }
 
+  // 국내 엽서는 지도 경계선이 있어야 완성된다(v2.7.0). 받는 동안에는 공유·저장을 막아 지도 없는 엽서가 나가지 않게 한다.
+  // 끝내 받지 못하면 그 사실을 알리고 지도 없이 공유할 수 있게 연다. 기다려야 하면 true를 돌려준다.
+  function waitForPostcardMap(postcard, seq) {
+    const loader = ns().KoreaMapLoader;
+    if (postcard.map.kind !== 'domestic' || loader.ready()) return false;
+    if (postcardState.mapFailed) {
+      setPostcardFeedback('지도 그림을 받지 못해 지도 없이 만들었습니다. 엽서를 다시 열면 한 번 더 받습니다.');
+      return false;
+    }
+    const buttons = ['postcard-share-btn', 'postcard-download-btn'].map($).filter(Boolean);
+    buttons.forEach(button => { button.disabled = true; });
+    setPostcardFeedback('지도 그림을 받는 중입니다. 잠시만 기다려 주세요.');
+    loader.load().catch(() => { postcardState.mapFailed = true; }).then(() => { if (seq === postcardState.renderSeq) renderPostcardModal(); });
+    return true;
+  }
+
   function renderPostcardModal() {
     ensurePostcardModal();
     const body = $('essay-postcard-body');
@@ -855,6 +872,7 @@
 
     const canvas = $('essay-postcard-canvas');
     if (!canvas) return;
+    if (waitForPostcardMap(postcard, seq)) { paintPostcardCanvas(canvas, postcard, postcardState.theme, null); return; }
     paintPostcardCanvas(canvas, postcard, postcardState.theme, null);
     snapshotPostcardBlob(canvas, postcard, seq);
 
@@ -1247,6 +1265,7 @@
     if (!essayId) return false;
     postcardState.essayId = essayId;
     postcardState.isSample = Boolean(sample);
+    postcardState.mapFailed = false;
     ensurePostcardModal();
     renderPostcardModal();
     root.openModal(POSTCARD_MODAL_ID);

@@ -18,6 +18,7 @@ function loadModules() {
     '../js/domain/trip-adapter.js',
     '../js/domain/country-catalog.js',
     '../js/domain/korea-map-data.js',
+    '../js/domain/korea-map-paths.js',
     '../js/domain/travel-places.js',
     '../js/domain/travel-essays.js',
     '../js/domain/ai-draft-validation.js',

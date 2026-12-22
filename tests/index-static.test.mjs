@@ -563,3 +563,13 @@ test('알림은 글자로만 넣고 부르는 쪽은 이스케이프하지 않�
     assert.doesNotMatch(readFileSync(new URL(`../js/presentation/${file}`, import.meta.url), 'utf8'), /showToast\([^;\n]*escapeHtml\(/, file);
   }
 });
+
+test('지도 경계선은 시작할 때 받지 않고 template에 주소·해시만 둔다 (v2.7.0)', () => {
+  const page = html.slice(0, html.length - appScript.length);
+  const template = page.match(/<template id="lazy-korea-map-paths"><script defer src="(js\/domain\/korea-map-paths\.js\?v=[\d.]+)" integrity="sha384-[^"]+"><\/script><\/template>/);
+  assert.ok(template, '주소와 무결성 해시가 template 안에 있어야 한다');
+  assert.equal(page.split('korea-map-paths.js?').length, 2, 'template 밖에서 불러오면 시작할 때 받는다');
+  assert.ok(sw.includes(`'./${template[1]}'`), '오프라인에서도 열리도록 서비스 워커가 같은 주소를 미리 받는다');
+  const names = readFileSync(new URL('../js/domain/korea-map-data.js', import.meta.url));
+  assert.ok(names.length < 80000, `이름 자료가 ${names.length}바이트다. 경계선은 korea-map-paths.js에 둔다`);
+});

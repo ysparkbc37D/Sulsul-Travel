@@ -214,6 +214,38 @@
   }
 
   // ── 2. 방문 지도 SVG 및 패널 ──
+  // 경계선은 처음 열 때 받는다(v2.7.0). 받는 동안에도 같은 크기의 빈 지도와 지역 이름을 두어 화면이 밀리지 않게 한다.
+  const mapPathOf = id => ns().KoreaMapPaths?.[id] || '';
+
+  function mapStageHtml(snap, mapData, sido = null) {
+    const svgHtml = sido ? sidoDetailMapSvg(snap, mapData, sido) : nationalMapSvg(snap, mapData);
+    if (ns().KoreaMapLoader.ready()) return svgHtml;
+    const noticeHtml = ui.mapFailed
+      ? '<span>지도 그림을 받지 못했습니다. 아래 지역 이름으로는 그대로 기록할 수 있습니다.</span><button type="button" class="vm-btn vm-btn-sm" data-on-click="visitMap.retryMap">지도 다시 받기</button>'
+      : '<span>지도 그림을 받는 중입니다. 아래 지역 이름으로 바로 고를 수 있습니다.</span>';
+    return `${svgHtml}<div class="vm-map-loading" role="status">${noticeHtml}</div>`;
+  }
+
+  // 지도 자리만 바꾼다. 창 전체를 다시 그리면 그 사이 적던 장소 이름과 검색어의 초점이 사라진다.
+  function redrawMapStage() {
+    const wrap = $(MAP_MODAL_ID)?.querySelector('.vm-svg-wrap'), mapData = ns().KoreaMapData;
+    const snap = wrap && mapData ? snapshot() : null;
+    if (!snap) return;
+    wrap.innerHTML = mapStageHtml(snap, mapData, ui.selectedSidoId ? (mapData.sidos.find(s => s.id === ui.selectedSidoId) || mapData.sidos[0]) : null);
+  }
+
+  function ensureMapPaths() {
+    const loader = ns().KoreaMapLoader;
+    if (loader.ready() || ui.mapFailed) return;
+    loader.load().then(() => { ui.mapFailed = false; }, () => { ui.mapFailed = true; }).then(redrawMapStage);
+  }
+
+  function retryMap() {
+    ui.mapFailed = false;
+    redrawMapStage();
+    ensureMapPaths();
+  }
+
   function nationalMapSvg(snap, mapData) {
     const sidoById = new Map(snap.sidoProgress.map(p => [p.sidoId, p]));
     const pathsHtml = (mapData.sidos || []).map(s => {
@@ -223,7 +255,7 @@
         ? (prog.visitedSigunguCount >= 5 ? 3 : (prog.visitedSigunguCount >= 2 ? 2 : 1))
         : 0;
       const aria = `${s.name} — 방문 시군구 ${prog?.visitedSigunguCount || 0}/${s.sigunguIds.length}${st === 'wishlist' ? ' · 찜 포함' : ''}`;
-      return `<path class="vm-region-path" data-on-click="visitMap.selectSido" data-sido-id="${escapeHtml(s.id)}" data-state="${escapeHtml(st)}" data-level="${Number(lvl)}" role="button" tabindex="0" aria-label="${escapeHtml(aria)}" d="${escapeHtml(s.nationalPath)}"><title>${escapeHtml(aria)}</title></path>`;
+      return `<path class="vm-region-path" data-on-click="visitMap.selectSido" data-sido-id="${escapeHtml(s.id)}" data-state="${escapeHtml(st)}" data-level="${Number(lvl)}" role="button" tabindex="0" aria-label="${escapeHtml(aria)}" d="${escapeHtml(mapPathOf(s.id))}"><title>${escapeHtml(aria)}</title></path>`;
     }).join('');
 
     const labelsHtml = (mapData.sidos || []).map(s => {
@@ -243,7 +275,7 @@
       const lvl = visitedColorLevel(entry);
       const statusText = st === 'visited' ? `방문 ${entry.visitCount}회` : (st === 'wishlist' ? '찜' : '미방문');
       const aria = `${sido.shortName} ${g.name} — ${statusText}`;
-      return `<path class="vm-region-path" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(g.id)}" data-state="${escapeHtml(st)}" data-level="${Number(lvl)}" role="button" tabindex="0" aria-label="${escapeHtml(aria)}" d="${escapeHtml(g.path)}"><title>${escapeHtml(aria)}</title></path>`;
+      return `<path class="vm-region-path" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(g.id)}" data-state="${escapeHtml(st)}" data-level="${Number(lvl)}" role="button" tabindex="0" aria-label="${escapeHtml(aria)}" d="${escapeHtml(mapPathOf(g.id))}"><title>${escapeHtml(aria)}</title></path>`;
     }).join('');
 
     const showAllLabels = sigungus.length <= 16;
@@ -285,7 +317,6 @@
     if (!mapData) return '<p class="text-xs text-[var(--ink2)]">국내 지도 데이터를 불러오는 중입니다.</p>';
 
     if (!ui.selectedSidoId) {
-      const mapSvg = nationalMapSvg(snap, mapData);
       const sidoChipsHtml = (snap.sidoProgress || []).map(p => {
         const label = p.visitedSigunguCount > 0 ? `${p.shortName} ${p.visitedSigunguCount}/${p.totalSigunguCount}` : `${p.shortName} 0/${p.totalSigunguCount}`;
         const wishMark = p.wishlistCount > 0 && p.status !== 'visited' ? ' 💛' : '';
@@ -299,7 +330,7 @@
         '      <span class="text-xs font-extrabold text-[var(--ink)]">시·도를 눌러 시·군·구 지도를 여세요</span>',
         '      <div class="vm-legend"><span class="vm-legend-item"><span class="vm-legend-swatch vm-legend-visited"></span>방문</span><span class="vm-legend-item"><span class="vm-legend-swatch vm-legend-wish"></span>찜</span><span class="vm-legend-item"><span class="vm-legend-swatch vm-legend-none"></span>미방문</span></div>',
         '    </div>',
-        `    <div class="vm-svg-wrap">${mapSvg}</div>`,
+        `    <div class="vm-svg-wrap">${mapStageHtml(snap, mapData)}</div>`,
         `    <p class="vm-credit">지도 경계: ${escapeHtml(mapData.meta.source)}</p>`,
         '  </div>',
         '  <div class="space-y-1.5">',
@@ -325,7 +356,6 @@
       return true;
     });
 
-    const mapSvg = sidoDetailMapSvg(snap, mapData, sido);
     const chipsHtml = filtered.map(reg => {
       const entry = snap.regionStates.get(reg.id);
       const st = statusForRegion(entry);
@@ -359,7 +389,7 @@
       '      <span class="text-xs font-bold text-[var(--ink2)]">시·군·구를 눌러 방문 기록을 남기세요</span>',
       '      <div class="vm-legend"><span class="vm-legend-item"><span class="vm-legend-swatch vm-legend-visited"></span>방문</span><span class="vm-legend-item"><span class="vm-legend-swatch vm-legend-wish"></span>찜</span><span class="vm-legend-item"><span class="vm-legend-swatch vm-legend-none"></span>미방문</span></div>',
       '    </div>',
-      `    <div class="vm-svg-wrap">${mapSvg}</div>`,
+      `    <div class="vm-svg-wrap">${mapStageHtml(snap, mapData, sido)}</div>`,
       `    <p class="vm-credit">지도 경계: ${escapeHtml(mapData.meta.source)}</p>`,
       '  </div>',
       '  <div class="space-y-2">',
@@ -654,6 +684,7 @@
     else tabBodyHtml = domesticTabHtml(snap);
 
     body.innerHTML = `${summaryHtml}${sampleHtml}${tabsHtml}${tabBodyHtml}`;
+    if (ui.tab === 'domestic') ensureMapPaths();
   }
 
   // ── 3. 10초 방문 기록 모달 (#modal-quick-visit) ──
@@ -862,6 +893,7 @@
     if (tab) ui.tab = tab;
     if (sidoId !== null) ui.selectedSidoId = sidoId || null;
     ui.selectedRegionId = regionId || null;
+    ui.mapFailed = false; // 지난번에 받지 못했어도 창을 새로 열면 다시 받아 본다.
     ensureVisitMapModal();
     renderVisitMapModal();
     root.openModal(MAP_MODAL_ID);
@@ -1360,6 +1392,7 @@
   T.UiActions.define('visitMap', {
     open: () => open(),
     openFromAnalytics: () => open(),
+    retryMap: () => retryMap(),
     openRegionFromAnalytics: el => open({ regionId: el.dataset.regionId || '' }),
     close: () => closeMapModal(),
     switchTab: el => switchTab(el.dataset.tab || 'domestic'),

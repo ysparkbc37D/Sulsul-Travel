@@ -85,6 +85,9 @@
   const SAFE_PHOTO_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
 
   const koreaMapData = () => root.SulsulTravel?.KoreaMapData || (typeof require === 'function' ? require('./korea-map-data.js') : null);
+  // 경계선은 엽서를 열 때 받는다(v2.7.0). 아직 없으면 빈 글자를 돌려주고, 화면이 받은 뒤 다시 그린다.
+  const koreaMapPaths = () => root.SulsulTravel?.KoreaMapPaths || (typeof require === 'function' ? require('./korea-map-paths.js') : null);
+  const mapPathOf = id => koreaMapPaths()?.[id] || '';
   const travelPlaces = () => root.SulsulTravel?.TravelPlaces || (typeof require === 'function' ? require('./travel-places.js') : null);
   const tripAdapter = () => root.SulsulTravel?.TripAdapter || (typeof require === 'function' ? require('./trip-adapter.js') : null);
 
@@ -596,8 +599,8 @@ ${metaLines}`;
         kind: 'domestic',
         scope: 'sigungu',
         viewBox: parentSido?.viewBox || '0 0 800 700',
-        bgPaths: siblings.map(g => ({ id: g.id, name: g.name, path: g.path, isTarget: g.id === sigungu.id })),
-        highlightPath: sigungu.path,
+        bgPaths: siblings.map(g => ({ id: g.id, name: g.name, path: mapPathOf(g.id), isTarget: g.id === sigungu.id })),
+        highlightPath: mapPathOf(sigungu.id),
         allHighlight: false,
         sidoName: parentSido?.name || sigungu.sidoName || '',
         regionLabel: `${parentSido?.shortName || sigungu.sidoShortName || ''} · ${sigungu.name}`.replace(/^\s*·\s*/, '')
@@ -607,8 +610,8 @@ ${metaLines}`;
         kind: 'domestic',
         scope: 'sido',
         viewBox: md.meta?.nationalViewBox || '0 0 800 759',
-        bgPaths: (md.sidos || []).map(s => ({ id: s.id, name: s.shortName, path: s.nationalPath, isTarget: s.id === sido.id })),
-        highlightPath: sido.nationalPath,
+        bgPaths: (md.sidos || []).map(s => ({ id: s.id, name: s.shortName, path: mapPathOf(s.id), isTarget: s.id === sido.id })),
+        highlightPath: mapPathOf(sido.id),
         allHighlight: false,
         sidoName: sido.name,
         regionLabel: region?.isCustom ? `${sido.shortName} · ${region.name}` : sido.name
@@ -618,7 +621,7 @@ ${metaLines}`;
         kind: 'domestic',
         scope: 'national',
         viewBox: md.meta?.nationalViewBox || '0 0 800 759',
-        bgPaths: (md.sidos || []).map(s => ({ id: s.id, name: s.shortName, path: s.nationalPath, isTarget: true })),
+        bgPaths: (md.sidos || []).map(s => ({ id: s.id, name: s.shortName, path: mapPathOf(s.id), isTarget: true })),
         highlightPath: '',
         allHighlight: true,
         sidoName: '대한민국',

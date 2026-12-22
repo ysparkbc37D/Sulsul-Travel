@@ -1,6 +1,6 @@
 /* 대한민국 17개 시·도 및 250개 시·군·구 SVG 지도 정적 데이터 생성기 (일회성 빌드 도구).
  * 출처: statgarten/maps (MIT License), 원천: 통계청 SGIS 오픈 API (2020 행정구역 경계).
- * 런타임 CDN/빌드 의존성 없이 로컬 정적 모듈(js/domain/korea-map-data.js)을 생성한다. */
+ * 런타임 CDN/빌드 의존성 없이 로컬 정적 모듈(js/domain/korea-map-data.js, korea-map-paths.js)을 생성한다. */
 'use strict';
 
 const fs = require('node:fs');
@@ -8,6 +8,7 @@ const path = require('node:path');
 
 const BASE_URL = 'https://raw.githubusercontent.com/statgarten/maps/main/svg/simple/';
 const OUT_FILE = path.resolve(__dirname, '..', 'js', 'domain', 'korea-map-data.js');
+const PATHS_FILE = path.resolve(__dirname, '..', 'js', 'domain', 'korea-map-paths.js');
 
 const SIDO_DEFS = [
   { id: 'kr-11', rawName: '서울특별시', name: '서울특별시', shortName: '서울', aliases: ['서울', '서울시'], file: '서울특별시_시군구_경계.svg' },
@@ -265,13 +266,25 @@ async function build() {
     sigungus
   };
 
-  const outSource = [
-    '/* 대한민국 17개 시·도 및 250개 시·군·구 정적 지도 경계 데이터 (v2.6.4).',
+  const sizes = writeFiles(payload).map(([file, bytes]) => `${path.basename(file)} ${(bytes / 1024).toFixed(1)} KB`);
+  console.log(`생성 완료: 시도 ${sidos.length}개, 시군구 ${sigungus.length}개 (${sizes.join(', ')})`);
+}
+
+// 이름·식별자·라벨 위치는 앱이 시작할 때 쓰고, 경계선(전체의 약 90%)은 방문 지도·엽서를 열 때만 쓴다(v2.7.0). 그래서 두 파일로 쓴다.
+function renderSources(payload) {
+  const sidos = payload.sidos.map(({ nationalPath, ...rest }) => rest);
+  const sigungus = payload.sigungus.map(({ path: line, ...rest }) => rest);
+  const paths = Object.fromEntries([...payload.sidos.map(s => [s.id, s.nationalPath]), ...payload.sigungus.map(g => [g.id, g.path])]);
+  const credit = [
     ' * 원천: 통계청 SGIS 오픈 API (2020 행정구역 경계), 가공: statgarten/maps (MIT License).',
     ' * 생성 스크립트: tools/build-korea-map-data.cjs (무의존성 오프라인 번들). */',
     '(function (root) {',
-    "  'use strict';",
-    '  const DATA = ' + JSON.stringify(payload) + ';',
+    "  'use strict';"
+  ];
+  const data = [
+    '/* 대한민국 17개 시·도 및 250개 시·군·구의 이름·식별자·라벨 위치 (v2.7.0에서 경계선을 korea-map-paths.js로 나눔).',
+    ...credit,
+    '  const DATA = ' + JSON.stringify({ meta: payload.meta, sidos, sigungus }) + ';',
     '  Object.freeze(DATA.meta);',
     '  DATA.sidos.forEach(s => { Object.freeze(s.aliases); Object.freeze(s.sigunguIds); Object.freeze(s); });',
     '  Object.freeze(DATA.sidos);',
@@ -284,14 +297,30 @@ async function build() {
     "})(typeof window !== 'undefined' ? window : globalThis);",
     ''
   ].join('\n');
-
-  fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
-  fs.writeFileSync(OUT_FILE, outSource, 'utf8');
-  const sizeKb = (Buffer.byteLength(outSource, 'utf8') / 1024).toFixed(1);
-  console.log(`생성 완료: ${OUT_FILE} (시도 ${sidos.length}개, 시군구 ${sigungus.length}개, ${sizeKb} KB)`);
+  const lines = [
+    '/* 대한민국 시·도(전국 지도)와 시·군·구(시·도 지도)의 SVG 경계선. 지역 식별자 → path (v2.7.0).',
+    ' * 앱을 시작할 때는 받지 않는다. js/presentation/korea-map-loader.js가 방문 지도·엽서를 열 때 받는다.',
+    ...credit,
+    '  root.SulsulTravel = root.SulsulTravel || {};',
+    '  root.SulsulTravel.KoreaMapPaths = Object.freeze(' + JSON.stringify(paths) + ');',
+    "  if (typeof module !== 'undefined' && module.exports) module.exports = root.SulsulTravel.KoreaMapPaths;",
+    "})(typeof window !== 'undefined' ? window : globalThis);",
+    ''
+  ].join('\n');
+  return [[OUT_FILE, data], [PATHS_FILE, lines]];
 }
 
-build().catch(error => {
+function writeFiles(payload) {
+  return renderSources(payload).map(([file, source]) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, source, 'utf8');
+    return [file, Buffer.byteLength(source, 'utf8')];
+  });
+}
+
+if (require.main === module) build().catch(error => {
   console.error(error);
   process.exit(1);
 });
+
+module.exports = { renderSources, writeFiles };

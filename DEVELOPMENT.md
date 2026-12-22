@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.6.9`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.7.0`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -23,7 +23,9 @@
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
 | `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 95개 통화 표(`CURRENCY_INFO`), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
 | `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`) |
-| `js/domain/korea-map-data.js` | 대한민국 17개 시·도 및 250개 시·군·구 SVG 지도 경계 정적 번들(v2.6.4, `SulsulTravel.KoreaMapData`, 고정): `tools/build-korea-map-data.cjs`로 `statgarten/maps`(MIT · 통계청 SGIS 2020) `svg/simple/` 18개 파일을 정수 좌표·연속 중복 제거해 내장 |
+| `js/domain/korea-map-data.js` | 대한민국 17개 시·도 및 250개 시·군·구의 이름·식별자·라벨 위치(v2.6.4, 경계선은 v2.7.0에서 나눔, `SulsulTravel.KoreaMapData`, 고정): `tools/build-korea-map-data.cjs`로 `statgarten/maps`(MIT · 통계청 SGIS 2020) `svg/simple/` 18개 파일을 정수 좌표·연속 중복 제거해 내장 |
+| `js/domain/korea-map-paths.js` | 지역 식별자 → SVG 경계선(v2.7.0, `SulsulTravel.KoreaMapPaths`, 고정). 시작할 때 받지 않는다. 같은 생성기가 만든다 |
+| `js/presentation/korea-map-loader.js` | 경계선을 처음 쓸 때 한 번 받는다(v2.7.0, `SulsulTravel.KoreaMapLoader`): `ready`·`load`. 주소와 해시는 `index.html`의 `<template id="lazy-korea-map-paths">`에서 읽는다 |
 | `js/domain/travel-places.js` | 지역 객체·10초 방문 기록·찜·완료 여행 도출·중복 통합 통계 순수 도메인(v2.6.4, `SulsulTravel.TravelPlaces`, 고정): `국가 > 시·도/도시 > 시·군·구/장소` 계층, 12종 태그, 완료 비예시 여행 읽기 전용 도출, 수동 우선 중복 통합, 예시 데이터 100% 제외 및 기준 메타 반환 |
 | `js/infrastructure/storage/place-store.js` | 지역·방문·찜 전용 독립 IndexedDB 저장소(`sulsul-travel-places-v1`, `localStorage['st_places_v1']` 폴백, v2.6.4, `SulsulTravel.PlaceStore`, 고정): `TripRepository`와 완전 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
 | `js/presentation/visit-map-ui.js` | 허브 진입 배너(`#hub-visit-map-banner`), 국내 250 시군구/해외 방문 지도 모달(`#modal-visit-map`), 5탭 10초 빠른 방문 기록 시트(`#modal-quick-visit`), 통계 지역·에세이 아카이브(`#stat-lt-places-section`, v2.6.4·v2.6.6, `SulsulTravel.VisitMapUI`, 고정): `visitMap.*` 동작 등록 |
@@ -191,6 +193,7 @@ node .\tests\travel-essays.browser.cjs
 node .\tests\document-store.browser.cjs
 node .\tests\feature-placement.browser.cjs
 node .\tests\expense-list-paging.browser.cjs
+node .\tests\korea-map-lazy.browser.cjs
 .\tools-verify.ps1
 ```
 
