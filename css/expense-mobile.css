@@ -41,6 +41,7 @@
 .expense-metrics {display:grid;gap:8px;}
 .expense-metrics button {margin-left:6px;}
 #exp-list-head {scroll-margin-top:84px;}
+.expense-more {width:100%;min-height:52px;}
 .quick-calc-rates > div {width:100%;justify-content:space-between;}
 #tab-content-expenses button {min-height:44px;min-width:44px;}
 #tab-content-expenses .expense-quick .expense-add-action {min-height:56px;}

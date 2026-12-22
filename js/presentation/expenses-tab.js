@@ -208,6 +208,58 @@
       </div>`;
   }
 
+  // 지출은 최근에 적은 것부터 LIST_PAGE건씩 그린다(v2.6.9). 3,000건을 한 번에 그리면 화면 요소가 5만 개가 넘어
+  // 느린 휴대폰에서 탭을 여는 데 3초가 넘었다. 아래로 내리면 이어 그리고, 버튼으로도 이어 볼 수 있다.
+  // 편집·삭제 뒤에 다시 그려도 보던 자리가 남도록 펼친 건수는 같은 여행에서 유지한다. data-index는 전체 목록의 순번이다.
+  const LIST_PAGE = 60;
+  let listShown = LIST_PAGE, listTripId = '', moreObserver = null;
+
+  function expenseRowHtml(exp, expIdx) {
+    const titleHtml = escapeHtml(exp.title);
+    const isIncome = exp.type === 'income';
+    const typeBadgeHtml = isIncome ? emeraldBadgeHtml('수입') : '';
+    const memoHtml = exp.memo ? `<div class="text-[10px] text-slate-400 truncate mt-0.5 flex items-center gap-1"><i class="fa-regular fa-comment-dots text-[9px] text-slate-500 shrink-0"></i><span class="truncate">${escapeHtml(exp.memo)}</span></div>` : '';
+    return `
+      <article class="expense-entry">
+        <button type="button" class="expense-entry-open" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집 및 사진 보기">
+          ${expensePhotoHtml(exp)}
+          <span class="expense-entry-copy"><strong>${titleHtml}</strong><span class="expense-entry-badges">${typeBadgeHtml}${paymentBadgeHtml(exp)}</span><small>${escapeHtml([exp.date, exp.time].filter(Boolean).join(' '))} · ${escapeHtml(exp.curr)} ${(exp.amount || 0).toLocaleString()}</small>${memoHtml}</span>
+          <span class="expense-entry-amount"><strong>${isIncome ? '+' : ''}₩${(exp.krw || 0).toLocaleString()}</strong><small>원화 환산</small></span>
+        </button>
+        <div class="expense-entry-actions"><button type="button" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button type="button" data-on-click="expenses.remove" data-index="${expIdx}" aria-label="${titleHtml} 삭제"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
+      </article>`;
+  }
+
+  const expenseRowsHtml = (expenses, from, to) => expenses.slice(from, to).map((exp, offset) => expenseRowHtml(exp, from + offset)).join('');
+
+  function moreButtonHtml(total) {
+    const left = total - listShown;
+    return left > 0 ? `<button type="button" id="exp-list-more" class="companion-button expense-more" data-on-click="expenses.more">지출 ${Math.min(left, LIST_PAGE)}건 더 보기 · 남은 ${left.toLocaleString()}건</button>` : '';
+  }
+
+  // 버튼이 화면에 가까워지면 저절로 이어 그린다. 숨은 탭·환전 보기에서는 교차하지 않아 그리지 않는다.
+  function watchMoreButton() {
+    moreObserver?.disconnect();
+    const button = document.getElementById('exp-list-more');
+    if (!button || typeof IntersectionObserver !== 'function') return;
+    moreObserver ??= new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) showMore(); }, { rootMargin: '600px 0px' });
+    moreObserver.observe(button);
+  }
+
+  function showMore() {
+    const button = document.getElementById('exp-list-more'), trip = getActiveTrip();
+    if (!button || !trip) return;
+    // 목록을 그린 뒤 다른 여행으로 바뀌었으면 새 여행의 목록을 처음부터 그린다.
+    if (trip.id !== listTripId) { renderExpensesList(trip); return; }
+    const expenses = trip.expenses || [], from = listShown, focused = document.activeElement === button;
+    listShown += LIST_PAGE;
+    button.insertAdjacentHTML('beforebegin', expenseRowsHtml(expenses, from, listShown));
+    button.outerHTML = moreButtonHtml(expenses.length);
+    // 버튼을 눌러 펼쳤으면 새로 나온 첫 지출로 초점을 옮겨 키보드로 이어 읽게 한다.
+    if (focused) document.querySelector(`#expenses-list-container .expense-entry-open[data-index="${from}"]`)?.focus({ preventScroll: true });
+    watchMoreButton();
+  }
+
   function renderExpensesList(trip) {
     const container = document.getElementById('expenses-list-container');
     if (!container) return;
@@ -227,21 +279,9 @@
         </div>`;
       return;
     }
-    container.innerHTML = expenses.map((exp, expIdx) => {
-      const titleHtml = escapeHtml(exp.title);
-      const isIncome = exp.type === 'income';
-      const typeBadgeHtml = isIncome ? emeraldBadgeHtml('수입') : '';
-      const memoHtml = exp.memo ? `<div class="text-[10px] text-slate-400 truncate mt-0.5 flex items-center gap-1"><i class="fa-regular fa-comment-dots text-[9px] text-slate-500 shrink-0"></i><span class="truncate">${escapeHtml(exp.memo)}</span></div>` : '';
-      return `
-        <article class="expense-entry">
-          <button type="button" class="expense-entry-open" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집 및 사진 보기">
-            ${expensePhotoHtml(exp)}
-            <span class="expense-entry-copy"><strong>${titleHtml}</strong><span class="expense-entry-badges">${typeBadgeHtml}${paymentBadgeHtml(exp)}</span><small>${escapeHtml([exp.date, exp.time].filter(Boolean).join(' '))} · ${escapeHtml(exp.curr)} ${(exp.amount || 0).toLocaleString()}</small>${memoHtml}</span>
-            <span class="expense-entry-amount"><strong>${isIncome ? '+' : ''}₩${(exp.krw || 0).toLocaleString()}</strong><small>원화 환산</small></span>
-          </button>
-          <div class="expense-entry-actions"><button type="button" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button type="button" data-on-click="expenses.remove" data-index="${expIdx}" aria-label="${titleHtml} 삭제"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
-        </article>`;
-    }).join('');
+    if (listTripId !== trip.id) { listTripId = trip.id; listShown = LIST_PAGE; }
+    container.innerHTML = expenseRowsHtml(expenses, 0, listShown) + moreButtonHtml(expenses.length);
+    watchMoreButton();
   }
 
   function exchangeRateText(x) {
@@ -322,6 +362,7 @@
     view: element => switchView(element.dataset.view),
     add: () => SulsulTravel.ExpenseEditor.openAdd(),
     jumpToList: () => jumpToList(),
+    more: () => showMore(),
     edit: (element, event) => SulsulTravel.ExpenseEditor.openEdit(index(element), event),
     remove: (element, event) => requestDeleteExpense(index(element), event),
     removeExchange: (element, event) => removeExchange(index(element), event),
