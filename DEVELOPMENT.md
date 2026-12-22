@@ -1,11 +1,11 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.6.6`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.6.7`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
 - 정적 PWA: `index.html`, CSS, 로컬 JavaScript 모듈을 브라우저에서 실행합니다. 개인 사용은 서버 없이 가능하며 공동 계획만 선택형 Supabase REST 서버를 사용합니다.
-- 앱 셸: `index.html`에 기존 화면과 전역 상태가 남아 있고, 저장·AI 오케스트레이션·RePlan·기록 편집·지출 편집·공유는 독립 파일로 분리되고 있습니다.
+- 앱 셸: `index.html`에는 화면 마크업과 버전·부팅 보호 스크립트만 있고, 전역 상태·부팅·저장 명령·화면 전환은 `js/app/main.js`에 있습니다(v2.6.7). 저장·AI 오케스트레이션·RePlan·기록 편집·지출 편집·공유는 독립 파일입니다.
 - 저장: 여행 컬렉션은 `localStorage['st_trips_v2']`에 저장합니다. 일기 초과 보관과 사진 Blob/썸네일은 IndexedDB를 사용합니다. 사진 JSON fallback도 남으므로 사진 전체 저장소 이전은 완료되지 않았습니다.
 - AI: 브라우저가 사용자가 제공한 Gemini 키로 Google API를 호출합니다. AI 결과는 초안이며 승인이 있어야 적용됩니다.
 - 공유: 링크/파일은 사본, Gist는 개인 백업, 서버 초대는 공동 계획 연결입니다. 서버 변경은 명시 확인/전송·비교/승인·revision 충돌 방어로 반영하며 자동 병합을 하지 않습니다.
@@ -16,7 +16,9 @@
 
 | 파일 | 책임 |
 | --- | --- |
-| `index.html` | 앱 셸, 주요 화면 마크업, 부팅·저장 경계·모달 제어 (인라인 `<style>` 0개, 인라인 이벤트 처리기 0곳) |
+| `index.html` | 앱 셸, 주요 화면 마크업, `APP_VER`, 부팅 보호(`SulsulShell`, `data-booting`)와 스크립트 목록 (인라인 `<style>` 0개, 인라인 이벤트 처리기 0곳) |
+| `js/app/main.js` | 앱 본문(v2.6.7): 전역 `State`, 부팅(`initApp`), 여행 저장 명령, 화면·탭 전환, 창 제어, 알림. 스크립트 목록의 맨 끝에서 실행한다. 새 화면 코드는 `js/presentation/`에 둔다 |
+| `js/infrastructure/storage/document-store.js` | 문서 하나짜리 IndexedDB 저장소의 공용 엔진(v2.6.7, `SulsulTravel.DocumentStore`): 트랜잭션 하나로 읽고 고치고 쓰기, 막힌 동안의 임시 보관과 합치기, 손상 복구, 여는 시간 제한. `place-store.js`·`essay-store.js`는 설정만 넘긴다 |
 | `css/app-theme.css` | 3-Way 테마(모던·라이트그레이·딥블랙) 디자인 토큰 단일 원천·고대비 가드·카드/인쇄 스타일(v2.5.7~v2.5.8, `index.html`·`companion.css` 중복 통합·SRI/SW 보호) |
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
 | `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 95개 통화 표(`CURRENCY_INFO`), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
@@ -186,6 +188,7 @@ node .\tests\mobile-navigation-ui.browser.cjs
 node .\tests\workspace-header.browser.cjs
 node .\tests\visit-map.browser.cjs
 node .\tests\travel-essays.browser.cjs
+node .\tests\document-store.browser.cjs
 .\tools-verify.ps1
 ```
 

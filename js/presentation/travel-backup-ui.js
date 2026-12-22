@@ -114,14 +114,21 @@
     return parts.join(' · ');
   }
 
+  // 방문 지역·에세이는 화면의 사본이 아니라 저장된 문서를 다시 읽는다(다른 탭의 기록 포함).
+  // 기존 문서를 열지 못한 상태의 일부 기록만 담으면 복원할 때 온전한 자료를 덮으므로 그때는 담지 않는다(unreadableSides가 알린다).
+  async function sideDocument(store) {
+    if (!store) return null;
+    const document = await store.load();
+    return store.health?.().degraded ? null : document;
+  }
+  const sideStores = () => [['방문 기록', ns().PlaceStore], ['에세이', ns().EssayStore]];
+  const unreadableSides = () => sideStores().filter(([, store]) => store?.health?.().degraded).map(([name]) => name).join('·');
+
   async function collect() {
     if (State.storageRecovery) throw new Error('손상된 저장 문서를 정상 여행 백업으로 내보낼 수 없습니다. 기존 JSON 백업을 불러와 복구해 주세요. 손상 원문은 기기의 복구 보관본으로 유지됩니다.');
     const snapshot = JSON.parse(JSON.stringify(State.trips)), entries = await loadOverflow();
     const trips = await hydratePhotos(ns().TravelBackup.mergeOverflow(snapshot, entries));
-    const store = ns().PlaceStore;
-    const places = store ? (store.isLoaded?.() ? store.exportData() : await store.load()) : null;
-    const essayStore = ns().EssayStore;
-    const essays = essayStore ? (essayStore.isLoaded?.() ? essayStore.exportData() : await essayStore.load()) : null;
+    const places = await sideDocument(ns().PlaceStore), essays = await sideDocument(ns().EssayStore);
     return ns().TravelBackup.create(trips, [], APP_VER, places, essays);
   }
 
@@ -145,7 +152,8 @@
         let canShare = false; try { canShare = !!(navigator.share && navigator.canShare?.({ files: [file] })); } catch (_) {}
         share.hidden = !canShare;
         $('backup-file-summary').textContent = `${filename}\n${summaryText(result.payload.trips, result.payload.places, result.payload.essays)} · ${(file.size / 1024 / 1024).toFixed(2)}MB`;
-        feedback('backup-file-feedback', '백업 파일이 준비됐습니다. 파일 저장을 눌러 보관하세요.'); return true;
+        const missing = unreadableSides();
+        feedback('backup-file-feedback', missing ? `여행 백업 파일이 준비됐습니다. ${missing} 자료는 지금 열지 못해 담지 않았습니다. 앱을 다시 연 뒤 백업을 한 번 더 만들어 주세요.` : '백업 파일이 준비됐습니다. 파일 저장을 눌러 보관하세요.'); return true;
       } catch (error) { if (token === state.token) { state.file = null; feedback('backup-file-feedback', `백업을 준비하지 못했습니다. ${error.message || '다시 시도해 주세요.'}`); } return false; }
     })();
     state.preparing = run;
@@ -193,6 +201,24 @@
     } catch (error) { feedback('backup-restore-feedback', `불러오지 못했습니다. 기존 여행은 유지됩니다. ${error.message || '파일을 확인해 주세요.'}`); throw error; }
   }
 
+  // 백업에 방문 기록·에세이가 들어 있으면 그 자료도 통째로 바뀐다는 것을 확인 창에서 먼저 알린다.
+  function sideReplaceNotice(imported) {
+    const real = list => (Array.isArray(list) ? list : []).filter(item => !item?.isSample).length;
+    const parts = [];
+    if (imported.places) parts.push(`방문 기록 ${real(ns().PlaceStore?.getState?.().visits)}건 → ${real(imported.places.visits)}건`);
+    if (imported.essays) parts.push(`에세이 ${real(ns().EssayStore?.getState?.().essays)}편 → ${real(imported.essays.essays)}편`);
+    return parts.length ? ` 따로 남긴 ${parts.join(', ')}으로 함께 바뀝니다.` : '';
+  }
+  // 여행은 이미 복원된 뒤다. 하나가 실패해도 나머지는 진행하고, 실패한 자료의 이름과 이유를 돌려준다.
+  async function restoreSides(imported) {
+    const failed = [];
+    for (const [name, store, document] of [['방문 기록', ns().PlaceStore, imported.places], ['에세이', ns().EssayStore, imported.essays]]) {
+      if (!document || !store?.replaceAll) continue;
+      try { await store.replaceAll(document); } catch (error) { failed.push(`${name}(${error?.message || '저장 실패'})`); }
+    }
+    return failed;
+  }
+
   async function applyTravelBackupRestore() {
     const pending = state.pending; if (!pending || state.busy) return false;
     const button = $('backup-restore-apply'); state.busy = true; button.disabled = true;
@@ -200,7 +226,7 @@
     try {
       const overflow = await loadOverflow();
       if (TripRepository.token() !== pending.baseRaw || JSON.stringify(State.trips) !== pending.baseState) throw new Error('검토 중 여행 내용이 변경됐습니다. 백업 파일을 다시 선택해 주세요.');
-      if (!confirm(`백업의 여행 ${pending.imported.trips.length}개로 현재 여행 ${State.trips.length}개를 교체할까요?\n\n현재 여행의 글·사진·지출도 교체됩니다. 필요한 여행은 먼저 백업하세요. 취소하면 현재 여행이 유지됩니다.`)) { feedback('backup-restore-feedback', '복원을 취소했습니다. 기존 여행은 유지됩니다. 다시 적용하거나 다른 파일을 선택할 수 있습니다.'); return false; }
+      if (!confirm(`백업의 여행 ${pending.imported.trips.length}개로 현재 여행 ${State.trips.length}개를 교체할까요?\n\n현재 여행의 글·사진·지출도 교체됩니다.${sideReplaceNotice(pending.imported)} 필요한 여행은 먼저 백업하세요. 취소하면 현재 여행이 유지됩니다.`)) { feedback('backup-restore-feedback', '복원을 취소했습니다. 기존 여행은 유지됩니다. 다시 적용하거나 다른 파일을 선택할 수 있습니다.'); return false; }
       // 손상 원문 승인은 기기 문서 저장소에서만 필요하다. IndexedDB 저장소는 손상 문서를 옮기지 않고 비워 둔 채 시작한다.
       let recoveryRaw = null;
       if (TripRepository.kind === 'localStorage' && pending.baseRaw !== null) {
@@ -225,12 +251,7 @@
       if (JSON.stringify(State.trips) !== pending.baseState) throw new Error('사진을 준비하는 동안 현재 여행이 변경되었습니다. 백업을 다시 검토해 주세요.');
       const next = await TripRepository.saveAll(replacement,{approvedRecoveryRaw:recoveryRaw,expectedRaw:pending.baseRaw});
       committed = true; State.activeTripId = next[0]?.id || null; State.storageRecovery = null; state.pending = null;
-      if (pending.imported.places && ns().PlaceStore?.replaceAll) {
-        await ns().PlaceStore.replaceAll(pending.imported.places);
-      }
-      if (pending.imported.essays && ns().EssayStore?.replaceAll) {
-        await ns().EssayStore.replaceAll(pending.imported.essays);
-      }
+      const failedSides = await restoreSides(pending.imported);
       if (pending.source === 'gist') {
         try { localStorage.setItem('st_github_last_sync', `${new Date().toLocaleString('ko-KR')} (복원)`); ns().GistSync?.updateUi(); } catch (_) {}
       }
@@ -239,7 +260,8 @@
       try { await ns().mediaRepository.prune(next); } catch (_) { cleaned = false; }
       ns().HubView.updateFilterDropdowns(); ns().VisitMapUI?.renderHubBanner?.(); ns().EssayUI?.refreshLinkedViews?.(); ns().LifetimeAnalytics?.render?.(); root.switchView('hub'); root.closeModal('modal-settings', true);
       $('backup-restore-summary').textContent = summaryText(next, ns().PlaceStore?.exportData?.(), ns().EssayStore?.exportData?.());
-      feedback('backup-restore-feedback', cleaned ? '백업을 이 기기에 복원했습니다. 내 여행 목록에서 확인하세요.' : '백업은 복원했습니다. 이전 보조 저장소 정리는 완료하지 못했지만 이전 일기가 복원 내용을 덮어쓰지 않도록 처리했습니다.'); return true;
+      if (failedSides.length) feedback('backup-restore-feedback', `여행은 복원했습니다. ${failedSides.join(', ')}은 복원하지 못해 기존 자료가 그대로 있습니다. 같은 파일을 다시 선택해 한 번 더 복원해 주세요.`);
+      else feedback('backup-restore-feedback', cleaned ? '백업을 이 기기에 복원했습니다. 내 여행 목록에서 확인하세요.' : '백업은 복원했습니다. 이전 보조 저장소 정리는 완료하지 못했지만 이전 일기가 복원 내용을 덮어쓰지 않도록 처리했습니다.'); return true;
     } catch (error) { feedback('backup-restore-feedback', committed ? `백업 저장은 완료됐습니다. 화면 갱신을 마치지 못했습니다. 새로고침해 내 여행을 확인하세요. ${error.message || ''}` : `복원하지 못했습니다. 기존 여행은 유지됩니다. ${error.name === 'QuotaExceededError' ? '기기 저장 공간이 부족합니다. 기존 자료를 백업하고 사진·여행을 정리한 뒤 다시 시도해 주세요.' : error.message || '다시 시도해 주세요.'}`); return false; }
     finally { state.busy = false; button.disabled = !state.pending; }
   }

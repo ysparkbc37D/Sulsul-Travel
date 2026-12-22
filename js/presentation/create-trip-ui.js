@@ -198,7 +198,7 @@
       if (!State.createTripSelectedCountries.includes(existing.code)) {
         toggleCreateTripCountry(existing.code);
       }
-      if (typeof showToast === 'function') showToast(`'${escapeHtml(existing.name)}' 여행지가 선택되었습니다.`);
+      if (typeof showToast === 'function') showToast(`'${existing.name}' 여행지가 선택되었습니다.`);
       return;
     }
 
@@ -226,7 +226,7 @@
     renderCreateTripCountryChips();
     renderCreateTripSelectedBoard();
     syncCreateTripHiddenInputs();
-    if (typeof showToast === 'function') showToast(`'${escapeHtml(name)}'(이)가 여행지로 추가되었습니다.`);
+    if (typeof showToast === 'function') showToast(`'${name}'(이)가 여행지로 추가되었습니다.`);
   }
 
   function toggleCreateTripCountry(countryCode) {

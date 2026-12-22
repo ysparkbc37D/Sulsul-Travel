@@ -23,6 +23,7 @@ function loadDomains() {
     '../js/domain/live-itinerary.js',
     '../js/domain/trip-transfer.js',
     '../js/domain/travel-backup.js',
+    '../js/infrastructure/storage/document-store.js',
     '../js/infrastructure/storage/place-store.js'
   ];
   for (const rel of files) {

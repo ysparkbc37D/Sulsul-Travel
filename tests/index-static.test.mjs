@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+// 앱 본문 스크립트는 v2.6.7에서 js/app/main.js로 옮겼다. 있어야 할 것과 없어야 할 것을 두 파일에서 함께 본다.
+const appScript = readFileSync(new URL('../js/app/main.js', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8') + '\n' + appScript;
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
 const chronicle = readFileSync(new URL('../술술트래블신록.md', import.meta.url), 'utf8');
@@ -540,3 +542,23 @@ test('latest travel itinerary is placed at the top and compareTripsLatestFirst w
   assert.match(hubView, /filtered\.unshift\(heroItem\)/);
 });
 
+
+test('첫 화면은 스크립트와 외부 글꼴을 기다리지 않는다 (v2.6.7)', () => {
+  const page = html.slice(0, html.length - appScript.length);
+  const external = [...page.matchAll(/<script[^>]*\bsrc="[^"]+"[^>]*>/g)].map(match => match[0]);
+  assert.ok(external.length > 80);
+  assert.deepEqual(external.filter(tag => !/ defer /.test(tag)), [], '막는 스크립트가 없어야 한다');
+  assert.match(external.at(-1), /js\/app\/main\.js/, '앱 본문은 맨 끝에 실행한다');
+  assert.doesNotMatch(page, /<link[^>]*rel="stylesheet"[^>]*href="https:|<link[^>]*href="https:[^>]*rel="stylesheet"/, '외부 CSS를 링크로 두면 응답이 없을 때 시작이 멈춘다');
+  assert.match(page, /const APP_VER = '/, '서비스 워커가 HTML에서 버전을 읽는다');
+  assert.match(page, /<html lang="ko" data-booting="load">/);
+  const inlineBytes = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].reduce((sum, match) => sum + match[1].length, 0);
+  assert.ok(inlineBytes < 20000, `머리말 스크립트가 ${inlineBytes}자다. 앱 코드는 js/에 둔다`);
+});
+
+test('알림은 글자로만 넣고 부르는 쪽은 이스케이프하지 않는다 (v2.6.7)', () => {
+  assert.match(appScript, /\(textSpan \|\| toast\)\.textContent = msg/);
+  for (const file of readdirSync(new URL('../js/presentation/', import.meta.url)).filter(name => name.endsWith('.js'))) {
+    assert.doesNotMatch(readFileSync(new URL(`../js/presentation/${file}`, import.meta.url), 'utf8'), /showToast\([^;\n]*escapeHtml\(/, file);
+  }
+});

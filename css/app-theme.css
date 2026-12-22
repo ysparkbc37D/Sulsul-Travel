@@ -1142,3 +1142,26 @@ html, body {
 *, *:before, *:after {
   box-sizing: border-box;
 }
+
+/* 부팅 중(v2.6.7). 단계는 index.html의 SulsulShell.ready 설명을 본다. 저장된 앱은 0.2초 안에 시작하므로 안내는 조금 늦게 나타나게 해 깜빡임을 막는다. */
+#app-boot-status { display: none; }
+html[data-booting="load"] body > :not(#app-boot-status, #sulsul-boot-watchdog) { display: none; }
+html[data-booting] body > :not(#sulsul-boot-watchdog) { pointer-events: none; }
+html[data-booting="load"] #app-boot-status {
+  display: grid; place-content: center; gap: 8px; position: fixed; inset: 0; margin: 0; text-align: center; color: var(--ink, #1e2b24); font-size: 14px;
+  animation: app-boot-status-in .25s step-end backwards;
+}
+#app-boot-status strong { font-size: 20px; }
+@keyframes app-boot-status-in { from { visibility: hidden; } to { visibility: hidden; } }
+
+/* 즉석 환율 계산기(v2.6.7). right-1·top-1·bottom-1·pr-20 유틸리티가 utilities.css에 없어 통화 선택이 입력칸 밖으로 나가 원화 결과를 가렸다.
+   좁은 화면에서는 입력칸 한 줄, 결과 한 줄로 나눈다. */
+.quick-calc-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: center; }
+.quick-calc-row > i { display: none; }
+#quick-calc-input.quick-calc-amount { min-height: 44px; padding-right: 104px; font-size: 16px; }
+#quick-calc-curr.quick-calc-currency { position: absolute; top: 4px; right: 4px; bottom: 4px; width: 92px; border: 0; background-color: #1a263e; }
+.quick-calc-row button { min-height: 44px; }
+@media (min-width: 640px) {
+  .quick-calc-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .quick-calc-row > i { display: block; }
+}

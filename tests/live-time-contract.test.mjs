@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),live=require('../js/domain/live-itinerary.js');
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const start=html.indexOf('    function timeToMinutes(timeStr'),end=html.indexOf('    function minutesToTime(',start);
-const legacy=new Function('SulsulTravel',html.slice(start,end)+';return timeToMinutes;')({LiveItinerary:live});
+const app=readFileSync(new URL('../js/app/main.js',import.meta.url),'utf8');
+const start=app.indexOf('function timeToMinutes(timeStr'),end=app.indexOf('function minutesToTime(',start);
+const legacy=new Function('SulsulTravel',app.slice(start,end)+';return timeToMinutes;')({LiveItinerary:live});
 test('실제 레거시 화면도 시간 범위의 시작만 읽어 분과 날짜를 보존한다',()=>{
  assert.equal(legacy('09:30~10:00'),570);assert.equal(legacy('23:30~+1일 00:30'),1410);assert.equal(legacy('+2일 03:00'),3060);
 });

@@ -169,7 +169,7 @@
         const pack = resolveTripPack(trip);
         if (pack && pack.geo && pack.geo.simPresets && pack.geo.simPresets.length > 0) {
           const first = pack.geo.simPresets[0];
-          showToast(`GPS 신호를 수신할 수 없어 [${escapeHtml(first.name || first.label)}] 모의 위치로 전환합니다.`);
+          showToast(`GPS 신호를 수신할 수 없어 [${first.name || first.label}] 모의 위치로 전환합니다.`);
           simulateGpsLocation(first.id);
         } else {
           showToast('GPS 신호 접근이 거부되었거나 수신할 수 없습니다.');
@@ -373,7 +373,7 @@
       });
       if (!added) return false;
       T.PlanTimeline.render();
-      showToast(`📍 [${escapeHtml(spot.name)}]이(가) Day ${Number(targetIdx + 1)} 일정에 추가되었습니다.`);
+      showToast(`📍 [${spot.name}]이(가) Day ${Number(targetIdx + 1)} 일정에 추가되었습니다.`);
       return true;
     } finally {
       addingGpsSpot = false;
@@ -529,9 +529,9 @@
     ta.select();
     try {
       document.execCommand('copy');
-      showToast('📋 복사 완료: ' + escapeHtml(text));
+      showToast('📋 복사 완료: ' + text);
     } catch (_) {
-      showToast(escapeHtml(text));
+      showToast(text);
     }
     document.body.removeChild(ta);
   }
@@ -541,7 +541,7 @@
     if (!safe) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(safe).then(() => {
-        showToast('📋 복사 완료: ' + escapeHtml(safe));
+        showToast('📋 복사 완료: ' + safe);
       }).catch(() => {
         fallbackCopyText(safe);
       });

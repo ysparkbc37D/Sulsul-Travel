@@ -1,7 +1,7 @@
 {
   "name": "sulsul-travel",
   "private": true,
-  "version": "2.6.6",
+  "version": "2.6.7",
   "scripts": {
     "build:public": "node tools/build-public.cjs",
     "test:demo": "node tests/demo-onboarding.browser.cjs",
@@ -76,7 +76,8 @@
     "test:travel-level": "node tests/travel-level.browser.cjs",
     "test:voucher-import": "node tests/voucher-import.browser.cjs",
     "test:visit-map": "node tests/visit-map.browser.cjs",
-    "test:essays": "node tests/travel-essays.browser.cjs"
+    "test:essays": "node tests/travel-essays.browser.cjs",
+    "test:document-store": "node tests/document-store.browser.cjs"
   },
   "devDependencies": {
     "@fortawesome/fontawesome-free": "6.5.1",

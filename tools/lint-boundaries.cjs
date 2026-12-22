@@ -1,5 +1,5 @@
 /* 저장·전역 상태·HTML 삽입 경계 검사. 빌드 없이 Node 기본 모듈만 쓴다.
- * WRITE01  셸(index.html)과 presentation 파일은 여행 문서(st_trips_v2)에 직접 쓰지 않는다.
+ * WRITE01  셸(index.html·js/app/)과 presentation 파일은 여행 문서(st_trips_v2)에 직접 쓰지 않는다.
  *          saveTrips(·TripRepository.saveAll/savePrepared/write(·'st_trips_v2' 문자열은 허용 목록의 함수에만 남는다.
  * GLOBAL01 window.__ 전역 상태는 허용 목록의 이름만 쓴다.
  * ASYNC01  저장 명령(commitTrip* 등)은 await·return으로 끝을 기다리고, 셸·presentation의 async 함수 결과를 조건·대입에 바로 쓰지 않는다.
@@ -221,7 +221,7 @@ function sourceFiles(rootDir) {
   const rel = p => path.relative(rootDir, p).split(path.sep).join('/');
   return [path.join(rootDir, 'index.html'), ...list.sort()].filter(fs.existsSync).map(p => ({ file: rel(p), text: fs.readFileSync(p, 'utf8') }));
 }
-const writeScope = file => file === 'index.html' || file.startsWith('js/presentation/');
+const writeScope = file => file === 'index.html' || file.startsWith('js/app/') || file.startsWith('js/presentation/');
 
 // ---- UI01·UI02: 인라인 처리기와 화면 동작 이름 ----
 const INLINE_HANDLER = /(?<![\w$.-])on(?:click|dblclick|change|input|keydown|keyup|keypress|submit|blur|focus|focusin|focusout|mouseover|mouseout|mouseenter|mouseleave|pointerdown|pointerup|touchstart|touchend|load|error|scroll|toggle)\s*=\s*\\?(["'])/g;
