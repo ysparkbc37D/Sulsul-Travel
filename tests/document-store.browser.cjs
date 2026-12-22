@@ -133,6 +133,13 @@ const reload = async page => { await page.reload(); await started(page); };
       await page.locator('#app-shell-recovery').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#app-boot-status').isVisible(), false);
     }, { route: context => context.route('**/js/app/main.js*', async request => { await appHeld; await request.abort(); }) }),
+    ...['trip-commands', 'modal-control'].map(name => run(`${name}.js만 받지 못해도 반쪽으로 시작하지 않고 복구 창이 나온다`, async ({ newPage, errors }) => {
+      const page = await newPage(); await page.goto(base);
+      await page.locator('#app-shell-recovery').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => SulsulShell.started), false);
+      // 빠진 이름 때문에 main.js가 멈추는 것은 예상한 오류다. 다른 오류는 실패로 센다.
+      assert.deepEqual(errors.splice(0).filter(message => !/^(closeModal|TripRepository) is not defined$/.test(message)), []);
+    }, { route: context => context.route(`**/js/app/${name}.js*`, request => request.abort()) })),
     run('복원 확인 창은 방문 기록·에세이도 바뀐다고 알리고 실제로 바꾼다', async ({ newPage }) => {
       const page = await newPage(); await page.goto(base); await started(page);
       await addVisit(page, '백업본'); await addEssay(page, '백업본');

@@ -1,8 +1,8 @@
 {
   "_설명": "tools/lint-boundaries.cjs의 허용 목록. 수치는 실제와 정확히 같아야 한다. 늘릴 때는 사유를 적고, 줄었으면 같이 줄인다.",
   "writes": {
-    "js/app/main.js#saveTrips#TripRepository.write": { "count": 1, "reason": "유지보수 저장 경계 자체. 실패하면 마지막 저장본으로 되돌린다" },
-    "js/app/main.js#commitTripsCommand#TripRepository.write": { "count": 1, "reason": "여행 추가·복제 명령 경계 자체. 저장에 성공한 뒤에만 State를 바꾼다" },
+    "js/app/trip-commands.js#saveTrips#TripRepository.write": { "count": 1, "reason": "유지보수 저장 경계 자체. 실패하면 마지막 저장본으로 되돌린다" },
+    "js/app/trip-commands.js#commitTripsCommand#TripRepository.write": { "count": 1, "reason": "여행 추가·복제 명령 경계 자체. 저장에 성공한 뒤에만 State를 바꾼다" },
     "js/app/main.js#initApp#saveTrips": { "count": 1, "reason": "부팅 정규화 결과 저장(revision 올리지 않음). 사진 원본을 확인한 뒤에만 쓴다" },
     "js/app/main.js#initApp#TripRepository.write": { "count": 1, "reason": "구버전 st_current_trip 이관. 새 문서가 없을 때만 한 번 쓴다" },
     "js/app/main.js#persistDemoChoice#TripRepository.write": { "count": 1, "reason": "예제 추가·삭제와 선택 기록을 함께 저장하고 실패하면 둘 다 되돌린다" },

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-// 앱 본문 스크립트는 v2.6.7에서 js/app/main.js로 옮겼다. 있어야 할 것과 없어야 할 것을 두 파일에서 함께 본다.
-const appScript = readFileSync(new URL('../js/app/main.js', import.meta.url), 'utf8');
+// 앱 본문 스크립트는 v2.6.7에서 js/app/으로 옮겼고 v2.7.1에서 셋으로 나눴다. 있어야 할 것과 없어야 할 것을 HTML과 함께 본다.
+const appScript = ['trip-commands', 'modal-control', 'main'].map(name => readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8')).join('\n');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8') + '\n' + appScript;
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
@@ -572,4 +572,13 @@ test('지도 경계선은 시작할 때 받지 않고 template에 주소·해시
   assert.ok(sw.includes(`'./${template[1]}'`), '오프라인에서도 열리도록 서비스 워커가 같은 주소를 미리 받는다');
   const names = readFileSync(new URL('../js/domain/korea-map-data.js', import.meta.url));
   assert.ok(names.length < 80000, `이름 자료가 ${names.length}바이트다. 경계선은 korea-map-paths.js에 둔다`);
+});
+
+test('저장 명령과 창 제어는 main.js 바로 앞에서 실행한다 (v2.7.1)', () => {
+  const page = html.slice(0, html.length - appScript.length);
+  const order = [...page.matchAll(/<script[^>]*\bsrc="(js\/[^"?]+)/g)].map(match => match[1]).filter(src => !src.includes('korea-map-paths'));
+  // popstate·keydown 처리기는 순간 기록·뒤로가기 가드보다 뒤에 등록되어야 한다.
+  assert.deepEqual(order.slice(-3), ['js/app/trip-commands.js', 'js/app/modal-control.js', 'js/app/main.js']);
+  const names = ['trip-commands', 'modal-control', 'main'].flatMap(name => [...readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8').matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(match => match[1]));
+  assert.equal(new Set(names).size, names.length, '같은 전역을 두 파일에서 선언하면 앱이 시작되지 않는다');
 });
