@@ -201,7 +201,7 @@
             <span class="companion-block-bottom"><span class="companion-status">${escapeHtml(statusLabel(block.status))}</span><span>${Number(block.days.length)}일 체류 · ${items.length ? `${doneCount}/${Number(items.length)} 완료` : '일정 미정'}</span></span>
           </span><i class="fa-solid fa-chevron-right companion-chevron" aria-hidden="true"></i>
         </button>
-        <div class="companion-block-actions"><button type="button" data-on-click="planBlocks.editByIndex" data-block-index="${indexHtml}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 큰 계획 편집</button><button type="button" data-on-click="planBlocks.regenerateByIndex" data-block-index="${indexHtml}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 이 구간 AI 재생성</button></div>
+        <div class="companion-block-actions"><button type="button" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(block.days[0].dayIndex)}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가</button><button type="button" data-on-click="planBlocks.editByIndex" data-block-index="${indexHtml}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 큰 계획 편집</button><button type="button" data-on-click="planBlocks.regenerateByIndex" data-block-index="${indexHtml}" aria-label="${blockNameHtml(block)} 구간 AI 재생성" title="이 구간 AI 재생성"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button></div>
       </article>`;
   }
 
@@ -215,12 +215,16 @@
     ensureStructure(trip);
     const blocks = buildBlocks(trip);
     const spots = (trip.days || []).flatMap(day => day.spots || []).filter(spot => !isRetired(spot));
+    // 일정 추가가 주 버튼이고 AI는 보조다(v2.6.8). 여행 중이면 오늘, 아니면 첫날에 추가하도록 연다(창에서 바꿀 수 있다).
+    const addDay = T.TripAdapter.resolveTripStage(trip) === 'ongoing' ? T.TripAdapter.resolveTodayDayIndex(trip) : 0;
+    const addHtml = `<button type="button" class="companion-button ${spots.length ? 'companion-primary' : ''}" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(addDay)}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가</button>`;
     const actionsHtml = spots.length
-      ? `<div class="flex items-center gap-2 flex-wrap">
-         <button type="button" class="companion-button companion-primary" data-on-click="scheduleTuning.open" data-day="all" title="전체 일정 재배치, 교통 지연/기상 변수 대응 및 템포 조율"><i class="fa-solid fa-bolt text-amber-400" aria-hidden="true"></i> AI 스마트 일정 튜닝</button>
-         <button type="button" class="companion-button text-xs opacity-75 hover:opacity-100" data-on-click="draftStudio.open" title="여행 설정(국가/도시/기간) 및 초안 편집 스튜디오 열기"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 초안 편집</button>
+      ? `<div class="companion-intro-actions">
+         ${addHtml}
+         <button type="button" class="companion-button" data-on-click="scheduleTuning.open" data-day="all" title="전체 일정 재배치, 교통 지연/기상 변수 대응 및 템포 조율"><i class="fa-solid fa-bolt" aria-hidden="true"></i> AI 튜닝</button>
+         <button type="button" class="companion-button" data-on-click="draftStudio.open" title="여행 설정(국가/도시/기간) 및 초안 편집 스튜디오 열기"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 초안 편집</button>
        </div>`
-      : `<button type="button" class="companion-button companion-primary" data-on-click="draftStudio.open" title="여행 기본 정보 기반 최초 AI 일정 초안 생성"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI 초안 만들기</button>`;
+      : `<div class="companion-intro-actions"><button type="button" class="companion-button companion-primary" data-on-click="draftStudio.open" title="여행 기본 정보 기반 최초 AI 일정 초안 생성"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI 초안 만들기</button>${trip.days?.length ? addHtml : ''}</div>`;
     const routeHtml = blocks.length
       ? `<div class="companion-route" aria-label="거점 바로가기">${blocks.map(routeButtonHtml).join('<i class="fa-solid fa-arrow-right" aria-hidden="true"></i>')}</div>`
       : '';

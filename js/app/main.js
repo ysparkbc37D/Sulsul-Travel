@@ -51,7 +51,7 @@ function showToast(msg, duration = 2500) {
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', '알림 닫기');
     closeBtn.textContent = '✕';
-    closeBtn.className = 'w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs cursor-pointer pointer-events-auto';
+    closeBtn.className = 'toast-close rounded-full flex items-center justify-center shrink-0 text-xs cursor-pointer pointer-events-auto';
     closeBtn.style.color = '#f8fafc';
     closeBtn.style.backgroundColor = 'rgba(255,255,255,0.14)';
     closeBtn.addEventListener('click', hideToast);
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   reportSideStores();
   // 백업이 오래됐거나 저장 공간이 거의 찼으면 하루 한 번 알린다. 첫 화면 안내와 겹치지 않게 조금 늦춘다.
   setTimeout(() => { if (document.visibilityState === 'visible') void SulsulTravel.StorageHealth?.remind(); }, 4000);
-  if(SulsulTravel.recordMediaStore.missingReferences().length)showToast(`기록 사진 ${SulsulTravel.recordMediaStore.missingReferences().length}장의 보관본을 이 기기에서 찾지 못했습니다. 연결 정보는 그대로 두었습니다. 설정 → 데이터의 저장 공간에서 확인하고, 백업 파일이 있으면 복원해 주세요.`,8000);
+  if(SulsulTravel.recordMediaStore.missingReferences().length)showToast(`기록 사진 ${SulsulTravel.recordMediaStore.missingReferences().length}장의 보관본을 이 기기에서 찾지 못했습니다. 연결 정보는 그대로 두었습니다. 설정 → 동행·백업의 저장 공간에서 확인하고, 백업 파일이 있으면 복원해 주세요.`,8000);
   if(SulsulTravel.expensePhotoRepository.missingReferences().length)showToast('일부 지출 사진 원본을 읽지 못했습니다. 연결 정보는 보존했습니다. 이 기기의 저장소를 확인하고 새로고침해 주세요.',10000);
   SulsulTravel.SettingsUI.setupPwaInstallPrompt();
   checkUrlParamsForSharedRoom();
@@ -376,7 +376,7 @@ async function initApp() {
 // 저장소 이전·옛 문서 변경·읽지 못한 여행을 알린다. 자료는 지우지 않고 따로 보관했다는 것을 함께 알린다.
 function reportTripStorageAtBoot(loaded) {
   if (loaded?.legacy?.changed) {
-    showToast('이전 버전 앱이 기기 문서에 남긴 여행 변경을 찾아 따로 보관했습니다. 지금 여행 목록은 새 저장소의 자료입니다. 설정 → 데이터 → 저장 공간에서 내려받을 수 있습니다.', 10000);
+    showToast('이전 버전 앱이 기기 문서에 남긴 여행 변경을 찾아 따로 보관했습니다. 지금 여행 목록은 새 저장소의 자료입니다. 설정 → 동행·백업 → 저장 공간에서 내려받을 수 있습니다.', 10000);
   }
   if (loaded?.skipped?.length) {
     showToast(`여행 ${loaded.skipped.length}개를 읽지 못해 원문을 따로 보관했습니다. 백업 파일이 있으면 복원해 주세요.`, 10000);

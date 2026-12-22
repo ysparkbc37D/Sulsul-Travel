@@ -12,6 +12,10 @@
   const $ = id => document.getElementById(id);
 
   let coverUploadTripId = null;
+  // 검색·필터를 펼칠지(v2.6.8). null이면 여행 수로 정한다. 직접 여닫으면 앱을 다시 열 때까지 그대로 둔다.
+  let filtersOpen = null;
+  const FILTERS_AUTO_OPEN = 5;
+  const TRIP_MENU_ID = 'modal-hub-trip-menu';
 
   const VALID_STATUSES = Object.freeze(['all', 'ongoing', 'planned', 'completed', 'bucketlist']);
 
@@ -490,7 +494,6 @@
 
   function renderCoverBannerParts(trip, cover, isHero, now) {
     const bannerHeight = isHero ? 'h-44 sm:h-52' : 'h-28 sm:h-32';
-    const photoBtnLabel = cover.isCustom ? '사진 변경' : '대표 사진';
     const safeTripId = escapeHtml(trip.id);
 
     const bgParts = cover.url
@@ -518,20 +521,64 @@
       '</div>',
       '<div class="hub-card-cover-actions relative z-10 flex items-center gap-1.5">',
       renderDDayBadge(trip, now),
-      `<button type="button" data-on-click="hub.uploadCover" data-trip-id="${escapeHtml(trip.id)}" class="px-2 py-1 rounded-lg bg-black/45 hover:bg-black/70 backdrop-blur-md text-white/90 hover:text-white border border-white/20 flex items-center gap-1 text-[11px] font-bold shadow-sm transition cursor-pointer" title="${escapeHtml(photoBtnLabel)}"><i class="fa-solid fa-camera text-[10px]"></i><span class="hidden sm:inline">${escapeHtml(photoBtnLabel)}</span></button>`,
-      cover.isCustom
-        ? `<button type="button" data-on-click="hub.removeCover" data-trip-id="${escapeHtml(trip.id)}" class="w-7 h-7 rounded-lg bg-black/50 hover:bg-rose-600/80 backdrop-blur-md text-white/90 hover:text-white border border-white/20 flex items-center justify-center text-xs shadow-sm transition cursor-pointer" title="대표 사진 삭제 및 기본 테마 복원">✕</button>`
-        : '',
-      `<button type="button" data-on-click="hub.openPdf" data-trip-id="${escapeHtml(trip.id)}" class="w-7 h-7 rounded-lg bg-black/45 hover:bg-black/70 backdrop-blur-md text-white/90 hover:text-white border border-white/20 flex items-center justify-center text-xs shadow-sm transition cursor-pointer" aria-label="PDF 여행 에세이 리포트" title="PDF 여행 에세이 리포트"><i class="fa-solid fa-file-pdf"></i></button>`,
-      `<button type="button" data-on-click="hub.deleteTrip" data-trip-id="${escapeHtml(trip.id)}" class="w-7 h-7 rounded-lg bg-black/45 hover:bg-rose-700/80 backdrop-blur-md text-white/90 hover:text-white border border-white/20 flex items-center justify-center text-xs shadow-sm transition cursor-pointer" aria-label="여행 삭제" title="여행 삭제"><i class="fa-regular fa-trash-can"></i></button>`,
+      `<button type="button" data-on-click="hub.openMenu" data-trip-id="${escapeHtml(trip.id)}" class="hub-card-menu" aria-haspopup="dialog" aria-label="${escapeHtml(trip.title)} 여행 관리" title="대표 사진·PDF·삭제"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>`,
       '</div>',
       '</div>'
     ];
   }
 
+  // 여행 목록 머리와 검색·필터 묶음. 여행이 적으면 접어 첫 여행이 첫 화면에 보이게 한다.
+  function syncListHead() {
+    const count = (State.trips || []).length;
+    const open = count > 0 && (filtersOpen ?? count >= FILTERS_AUTO_OPEN);
+    const head = $('hub-list-head'), panel = $('hub-filter-panel');
+    if (head) head.hidden = count === 0;
+    if (panel) panel.hidden = !open;
+    $('hub-filter-toggle')?.setAttribute('aria-expanded', String(open));
+  }
+
+  function toggleFilters() {
+    filtersOpen = Boolean($('hub-filter-panel')?.hidden);
+    syncListHead();
+    if (filtersOpen) $('hub-search-input')?.focus({ preventScroll: true });
+  }
+
+  // 카드마다 있던 사진·PDF·삭제를 한 창에 모은다. 삭제가 자주 쓰는 버튼 옆에 있지 않게 한다(v2.6.8).
+  function openTripMenu(tripId) {
+    const trip = (State.trips || []).find(item => item.id === tripId);
+    if (!trip) return;
+    let modal = $(TRIP_MENU_ID);
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = TRIP_MENU_ID;
+      modal.className = 'sheet-container sheet-closed';
+      document.body.appendChild(modal);
+    }
+    const custom = resolveCover(trip).isCustom;
+    const idHtml = escapeHtml(trip.id);
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="hub.closeMenu"></div>
+      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="hub-trip-menu-title">
+        <header class="activity-sheet-header"><div><p>여행 관리</p><h3 id="hub-trip-menu-title">${escapeHtml(trip.title || '여행')}</h3></div><button type="button" class="companion-button" data-on-click="hub.closeMenu">닫기</button></header>
+        <div class="activity-sheet-body hub-trip-menu">
+          <button type="button" class="companion-button" data-on-click="hub.uploadCover" data-trip-id="${idHtml}"><i class="fa-solid fa-camera" aria-hidden="true"></i> ${custom ? '대표 사진 변경' : '대표 사진 등록'}</button>
+          ${custom ? `<button type="button" class="companion-button" data-on-click="hub.removeCover" data-trip-id="${idHtml}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 기본 표지로 되돌리기</button>` : ''}
+          <button type="button" class="companion-button" data-on-click="hub.openPdf" data-trip-id="${idHtml}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF 여행 보고서</button>
+          <button type="button" class="companion-button hub-trip-menu-delete" data-on-click="hub.deleteTrip" data-trip-id="${idHtml}"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> 여행 삭제</button>
+        </div>
+      </section>`;
+    openModal(TRIP_MENU_ID);
+  }
+
+  function closeTripMenu() {
+    const modal = $(TRIP_MENU_ID);
+    if (modal && !modal.classList.contains('sheet-closed')) closeModal(TRIP_MENU_ID, true);
+  }
+
   function renderCards() {
     const grid = $('trip-cards-grid');
     if (!grid) return;
+
+    syncListHead();
 
     renderActiveChips();
 
@@ -618,6 +665,9 @@
     // 정렬 적용 (기본값 latest: 최신 여행 일정 최상단 배치; 예산 정렬은 원화 환산 기준)
     if (State.hubFilters.sort === 'latest' || !State.hubFilters.sort) {
       filtered.sort(compareTripsLatestFirst);
+      // 목록 보기에는 대표 카드가 없으므로 진행 중인 여행을 맨 위로 올린다(격자는 아래 대표 카드가 맡는다).
+      const isOngoing = trip => T.TripAdapter.resolveTripStage(trip, now) === 'ongoing';
+      filtered.sort((a, b) => Number(isOngoing(b)) - Number(isOngoing(a)));
     } else if (State.hubFilters.sort === 'date-asc') {
       filtered.sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'));
     } else if (State.hubFilters.sort === 'budget-desc') {
@@ -790,10 +840,8 @@
           `<div class="text-xs font-bold text-[#1c1917] dark:text-stone-200">₩${escapeHtml(formatManwon(totalSpent))} <span class="text-stone-400 font-normal">${escapeHtml(listBudgetLabel)}</span></div>`,
           '</div>',
           '<div class="hub-card-actions flex items-center gap-1.5 shrink-0" data-on-click="hub.noop">',
-          `<button type="button" data-on-click="hub.uploadCover" data-trip-id="${escapeHtml(trip.id)}" class="sulsul-capsule-btn w-9 h-9 p-0 rounded-full" aria-label="대표 사진 등록" title="대표 사진 등록"><i class="fa-solid fa-camera"></i></button>`,
           `<button type="button" data-on-click="hub.openMap" data-trip-id="${escapeHtml(trip.id)}" class="sulsul-capsule-btn w-9 h-9 p-0 rounded-full" title="${escapeHtml(tripMapTitle)}"><i class="${escapeHtml(tripMapIcon)}"></i></button>`,
-          `<button type="button" data-on-click="hub.openPdf" data-trip-id="${escapeHtml(trip.id)}" class="sulsul-capsule-btn w-9 h-9 p-0 rounded-full" aria-label="PDF 여행 에세이 리포트" title="PDF 여행 에세이 리포트"><i class="fa-solid fa-file-pdf"></i></button>`,
-          `<button type="button" data-on-click="hub.deleteTrip" data-trip-id="${escapeHtml(trip.id)}" class="sulsul-capsule-btn w-9 h-9 p-0 rounded-full hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-400/50" aria-label="여행 삭제" title="여행 삭제"><i class="fa-regular fa-trash-can"></i></button>`,
+          `<button type="button" data-on-click="hub.openMenu" data-trip-id="${escapeHtml(trip.id)}" class="sulsul-capsule-btn w-9 h-9 p-0 rounded-full" aria-haspopup="dialog" aria-label="${escapeHtml(trip.title)} 여행 관리" title="대표 사진·PDF·삭제"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>`,
           '</div></div>',
           `<div class="trip-bottom-bar" title="${escapeHtml(statusDesc)}"><i style="width: ${Number(barPct)}%"></i></div>`,
           '</div>'
@@ -886,12 +934,15 @@
     resetFilters: () => resetFilters(),
     removeFilter: element => removeFilter(element.dataset.filterKey),
     toggleViewMode: () => toggleViewMode(),
+    toggleFilters: () => toggleFilters(),
+    openMenu: (element, event) => { event.stopPropagation(); openTripMenu(element.dataset.tripId); },
+    closeMenu: () => closeTripMenu(),
     openTrip: element => openTripWorkspace(element.dataset.tripId),
     openMap: (element, event) => { event.stopPropagation(); openTripWorkspace(element.dataset.tripId); navigateToInteractiveMap(); },
-    uploadCover: (element, event) => triggerCoverUpload(element.dataset.tripId, event),
-    removeCover: (element, event) => removeCover(element.dataset.tripId, event),
-    openPdf: (element, event) => T.ReportUI.openTripReport(element.dataset.tripId, event),
-    deleteTrip: (element, event) => requestDeleteTrip(element.dataset.tripId, event),
+    uploadCover: (element, event) => { closeTripMenu(); triggerCoverUpload(element.dataset.tripId, event); },
+    removeCover: (element, event) => { closeTripMenu(); return removeCover(element.dataset.tripId, event); },
+    openPdf: (element, event) => { closeTripMenu(); return T.ReportUI.openTripReport(element.dataset.tripId, event); },
+    deleteTrip: (element, event) => { closeTripMenu(); return requestDeleteTrip(element.dataset.tripId, event); },
     createTrip: () => T.CreateTrip.open(),
     noop: () => {}
   });
@@ -904,6 +955,8 @@
     onFilterChange,
     resetFilters,
     toggleViewMode,
+    toggleFilters,
+    openTripMenu,
     updateViewModeButton,
     updateFilterDropdowns,
     renderActiveChips,

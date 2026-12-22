@@ -218,28 +218,6 @@
     `;
   }
 
-  function actionDeckHtml(dayIndex, nextIndex) {
-    return `
-    <div class="today-bento-actions-deck no-print" aria-label="현장 빠른 액션 덱">
-      <button type="button" class="bento-action-pill pill-sos" data-on-click="companionModals.openSos" title="긴급 SOS 비상 연락망 & 의사소통">
-        <i class="fa-solid fa-triangle-exclamation animate-pulse"></i> <span>긴급 SOS</span>
-      </button>
-      <button type="button" class="bento-action-pill" data-on-click="companionModals.openTaxi" data-day="${Number(dayIndex)}" data-spot="${nextIndex >= 0 ? Number(nextIndex) : 0}" title="현지어 기사님 카드">
-        <i class="fa-solid fa-taxi text-amber-500"></i> <span>기사님 카드</span>
-      </button>
-      <button type="button" class="bento-action-pill pill-capsule" data-on-click="capsule.open" title="1-Tap 길거리 음성/사진 퀵 캡슐">
-        <i class="fa-solid fa-microphone text-rose-500"></i> <span>퀵 캡슐</span>
-      </button>
-      <button type="button" class="bento-action-pill" data-on-click="companionModals.openMagazine" title="에디토리얼 스토리 매거진">
-        <i class="fa-solid fa-book-open-reader text-indigo-500"></i> <span>스토리 매거진</span>
-      </button>
-      <button type="button" class="bento-action-pill" data-on-click="shell.switchTab" data-tab="expenses" title="가계부 및 퀵 환율 계산기">
-        <i class="fa-solid fa-coins text-emerald-500"></i> <span>환율·지출</span>
-      </button>
-    </div>
-  `;
-  }
-
   function emptyTimelineHtml(dayIndex, celebrate) {
     if (celebrate) return `
       <div class="companion-bento-empty is-celebration">
@@ -273,11 +251,14 @@
     ['☕ 쉬고 싶어요', '휴식 시간을 늘리고 무리하지 않는 일정으로 변경']
   ]);
 
-  function nextActionsHtml(dayIndex, nextIndex, hasNext) {
+  // 네 버튼은 다음 일정 카드에만 둔다(v2.6.8). 아래 '하루의 흐름' 카드는 완료와 더보기만 보인다.
+  // 남은 일정이 없어도 숙소로 돌아갈 때 쓰도록 마지막 일정의 기사님 카드를 남긴다.
+  function nextActionsHtml(dayIndex, nextIndex, spotCount) {
     const dayIdx = Number(dayIndex);
-    if (!hasNext) return `<button type="button" class="companion-button companion-primary" data-on-click="today.moment" data-day="${dayIdx}">+ 순간 기록</button><button type="button" class="companion-button" data-on-click="today.openJournal" data-day="${dayIdx}">하루 회고</button>`;
+    const taxiHtml = spotIdx => `<button type="button" class="companion-button" data-on-click="companionModals.openTaxi" data-day="${dayIdx}" data-spot="${Number(spotIdx)}"><i class="fa-solid fa-taxi" aria-hidden="true"></i> 기사님</button>`;
+    if (nextIndex < 0) return `<button type="button" class="companion-button companion-primary" data-on-click="today.moment" data-day="${dayIdx}">+ 순간 기록</button><button type="button" class="companion-button" data-on-click="today.openJournal" data-day="${dayIdx}">하루 회고</button>${spotCount ? taxiHtml(spotCount - 1) : ''}`;
     const spotIdx = Number(nextIndex);
-    return `<button type="button" class="companion-button companion-primary" data-on-click="today.directions" data-day="${dayIdx}" data-spot="${spotIdx}"><i class="fa-solid fa-location-arrow" aria-hidden="true"></i> 길찾기</button><button type="button" class="companion-button" data-on-click="companionModals.openTaxi" data-day="${dayIdx}" data-spot="${spotIdx}"><i class="fa-solid fa-taxi" aria-hidden="true"></i> 기사님</button><button type="button" class="companion-button" data-on-click="today.record" data-day="${dayIdx}" data-spot="${spotIdx}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기록</button><button type="button" class="companion-button" data-on-click="today.complete" data-day="${dayIdx}" data-spot="${spotIdx}"><i class="fa-solid fa-check" aria-hidden="true"></i> 완료</button>`;
+    return `<button type="button" class="companion-button companion-primary" data-on-click="today.directions" data-day="${dayIdx}" data-spot="${spotIdx}"><i class="fa-solid fa-location-arrow" aria-hidden="true"></i> 길찾기</button><button type="button" class="companion-button" data-on-click="today.complete" data-day="${dayIdx}" data-spot="${spotIdx}"><i class="fa-solid fa-check" aria-hidden="true"></i> 완료</button><button type="button" class="companion-button" data-on-click="today.record" data-day="${dayIdx}" data-spot="${spotIdx}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기록</button>${taxiHtml(spotIdx)}`;
   }
 
   // 지금 시각에 다음 일정이 진행 중인지(오늘 화면일 때만).
@@ -323,7 +304,7 @@
     const completedHtml = completed.map(item => T.SpotCards.spotHtml(item.spot, dayIndex, item.spotIndex, { today: true })).join('');
     const retiredHtml = retiredItems.map(item => T.SpotCards.spotHtml(item.spot, dayIndex, item.spotIndex)).join('');
 
-    target.innerHTML = `<div class="companion-section-title"><h3>하루의 여행</h3><div class="flex items-center gap-1.5"><button type="button" class="companion-button" data-on-click="shell.switchTab" data-tab="expenses"><i class="fa-solid fa-wallet" aria-hidden="true"></i> 지출</button><button type="button" class="companion-button" data-on-click="today.openMap"><i class="fa-solid fa-map" aria-hidden="true"></i> 지도</button></div></div>
+    target.innerHTML = `<div class="companion-section-title"><h3>하루의 여행</h3><div class="flex items-center gap-1.5"><button type="button" class="companion-button" data-on-click="capsule.open" title="음성·사진으로 빠르게 남기기"><i class="fa-solid fa-microphone" aria-hidden="true"></i> 퀵 캡슐</button><button type="button" class="companion-button" data-on-click="today.openMap"><i class="fa-solid fa-map" aria-hidden="true"></i> 지도</button></div></div>
     ${pickerHtml}
     ${preview ? `<p class="companion-preview">${day.date < today ? '지난 여행일을 보고 있어요' : '미리 보는 하루'} · ${escapeHtml(day.date)}</p>` : ''}
     <section class="companion-next ${nextIsActive(next, preview, localTime) ? 'is-active' : ''}">
@@ -333,13 +314,12 @@
       </div>
       <h3>${escapeHtml(title)}</h3>
       <p>${escapeHtml(next?.time || T.SpotCards.date(day.date))} · ${escapeHtml(day.city || day.loc || '여행')} · ${doneCount}/${liveCount} 완료</p>
-      <div class="companion-next-actions">${nextActionsHtml(dayIndex, nextIndex, !!next)}</div>
+      <div class="companion-next-actions">${nextActionsHtml(dayIndex, nextIndex, (day.spots || []).length)}</div>
     </section>
-    ${actionDeckHtml(dayIndex, nextIndex)}
     ${smartHudHtml(trip, day, { preview })}
     ${toolbarHtml}
     <div class="companion-change-reason" aria-label="상황에 맞게 일정 조정">${reasonsHtml}<button type="button" data-on-click="scheduleTuning.open" data-day="${Number(dayIndex)}">⚙️ 직접 조정</button></div>
-    <div class="companion-section-title"><h3>하루의 흐름</h3><button type="button" class="companion-button" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(dayIndex)}">+ 일정 추가</button></div>
+    <div class="companion-section-title"><h3>하루의 흐름</h3></div>
     <div class="companion-timeline">${timelineHtml}</div>
     ${completed.length ? `<details class="companion-completed"><summary>완료한 일정 ${Number(completed.length)}개 보기</summary>${completedHtml}</details>` : ''}
     ${retiredItems.length ? `<details class="companion-cancelled"><summary>보관·취소·나중에 갈 곳 ${Number(retiredItems.length)}개 보기</summary>${retiredHtml}</details>` : ''}

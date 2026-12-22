@@ -62,10 +62,11 @@ try{
   await page.waitForFunction(()=>document.getElementById('modal-confirm-delete').classList.contains('sheet-closed'));
   result.deleted=await page.evaluate(()=>getActiveTrip().expenses.length);assert.equal(result.deleted,0);
 
-  // 5) 허브 카드의 삭제 버튼 → 같은 창 → 삭제 실행으로 사본 여행을 지운다.
+  // 5) 허브 카드의 더보기 → 삭제 버튼 → 같은 창 → 삭제 실행으로 사본 여행을 지운다.
   await page.evaluate(()=>switchView('hub'));
-  const button=page.locator(`[data-on-click="hub.deleteTrip"][data-trip-id="${result.duplicate.copyId}"]`).first();
-  await button.click();assert.equal(await isOpen('modal-confirm-delete'),true);
+  await page.locator(`[data-on-click="hub.openMenu"][data-trip-id="${result.duplicate.copyId}"]`).first().click();
+  const button=page.locator(`#modal-hub-trip-menu [data-on-click="hub.deleteTrip"][data-trip-id="${result.duplicate.copyId}"]`).first();
+  await button.click();assert.equal(await isOpen('modal-confirm-delete'),true);assert.equal(await isOpen('modal-hub-trip-menu'),false,'여행 관리 창은 확인 창 뒤에 남지 않는다');
   assert.equal(await page.textContent('#confirm-delete-target'),'가상 복제 원본 (사본)');
   await page.locator('#confirm-delete-btn').click();
   await page.waitForFunction(id=>!State.trips.some(t=>t.id===id),result.duplicate.copyId);

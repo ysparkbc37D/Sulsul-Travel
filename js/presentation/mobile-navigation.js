@@ -19,8 +19,12 @@
     for(const key of ['stActivitySheet','stMomentSheet','stCollaborationReview','stRoute','blockId'])delete next[key];
     return {...next,[marker]:{kind,token,activated}};
   }
+  // 첫 터치에 가드를 다시 쌓느라 기본 기록으로 돌아올 때, 브라우저가 기본 기록의 옛 스크롤 위치(맨 위)를 되살려
+  // 내려 둔 화면이 튀었다(v2.6.8에서 고침). 기본 기록만 'manual'로 두고, 새로고침 때 위치가 남도록 가드는 'auto'로 둔다.
   function arm(){
+    root.history.scrollRestoration='manual';
     root.history.pushState(state('guard'),'');
+    root.history.scrollRestoration='auto';
   }
   // 앱 안의 기록은 기본 기록과 그 위의 가드 둘이다. 공유·초대 주소를 지울 때 현재 기록만 바꾸면
   // 기본 기록에 남은 옛 주소가 뒤로가기나 첫 터치의 가드 교체 뒤 다시 나타난다. 그래서 앱이 정한

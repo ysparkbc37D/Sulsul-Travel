@@ -129,6 +129,9 @@
             ${escapeHtml(category)}
           </button>`;
       }).join('');
+      // 한 줄로 넘기는 막대라(v2.6.8) 고른 분류가 화면 밖에 있으면 보이게 옮긴다. 세로 스크롤은 건드리지 않는다.
+      const pressed = chips.querySelector('[aria-pressed="true"]');
+      if (pressed && (pressed.offsetLeft < chips.scrollLeft || pressed.offsetLeft + pressed.offsetWidth > chips.scrollLeft + chips.clientWidth)) chips.scrollLeft = pressed.offsetLeft - 12;
     }
 
     const onlyUnchecked = Boolean(State.checklistOnlyUnchecked);

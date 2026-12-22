@@ -136,9 +136,30 @@
     api.render();
   }
 
+  // 맨 위 요약(v2.6.8): 여행 중이면 여행지 날짜로 오늘 쓴 금액, 아니면 지금까지 쓴 금액. 계산은 예산 HUD와 같은 BudgetPacing을 쓴다.
+  function renderQuickSummary(trip) {
+    const value = document.getElementById('exp-quick-value');
+    if (!value) return;
+    const pacing = T.BudgetPacing.calculate(trip);
+    const ongoing = T.TripAdapter.resolveTripStage(trip) === 'ongoing';
+    const won = amount => `₩${Math.round(amount).toLocaleString()}`;
+    const parts = [];
+    if (pacing.totalBudgetKrw > 0) parts.push(ongoing ? `권장 ${won(pacing.dailyRecommendedBudget)}` : `예산의 ${Math.round(pacing.totalSpentKrw / pacing.totalBudgetKrw * 100)}%`);
+    parts.push(`내역 ${(trip.expenses || []).length}건 보기`);
+    value.textContent = won(ongoing ? pacing.todaySpentKrw : pacing.totalSpentKrw);
+    document.getElementById('exp-quick-label').textContent = ongoing ? '오늘 쓴 금액' : '지금까지 쓴 금액';
+    document.getElementById('exp-quick-sub').textContent = parts.join(' · ');
+  }
+
+  function jumpToList() {
+    switchView('expenses');
+    document.getElementById('exp-list-head')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
   function render() {
     const trip = getActiveTrip();
     if (!trip) return;
+    renderQuickSummary(trip);
     const walletData = calculateTripWallets(trip);
     renderWalletsBoard(trip, walletData);
     const expenses = trip.expenses || [];
@@ -300,6 +321,7 @@
   T.UiActions.define('expenses', {
     view: element => switchView(element.dataset.view),
     add: () => SulsulTravel.ExpenseEditor.openAdd(),
+    jumpToList: () => jumpToList(),
     edit: (element, event) => SulsulTravel.ExpenseEditor.openEdit(index(element), event),
     remove: (element, event) => requestDeleteExpense(index(element), event),
     removeExchange: (element, event) => removeExchange(index(element), event),

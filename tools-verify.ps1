@@ -379,8 +379,13 @@ new Promise(function(resolve) {
   try {
     // 1. Switch to list mode and force render
     if (typeof State !== 'undefined') {
+      // An empty profile has no cards and no filters to measure: use one in-memory synthetic trip (never saved).
+      if (!State.trips.length) State.trips = [SulsulTravel.TripAdapter.normalizeTrip({ id: 'gate-synthetic', title: 'Synthetic gate trip', startDate: '2030-04-01', durationDays: 2, countries: ['Gate'], cities: ['Gate City'], currency: 'KRW', days: [{ id: 'g1', dayNum: 1, spots: [] }, { id: 'g2', dayNum: 2, spots: [] }] })];
       State.hubViewMode = 'list';
       if (window.SulsulTravel && SulsulTravel.HubView) SulsulTravel.HubView.renderCards();
+      // Filters are collapsed while there are few trips (v2.6.8): open them the way a user does.
+      var filterPanel = document.getElementById('hub-filter-panel');
+      if (filterPanel && filterPanel.hidden) document.getElementById('hub-filter-toggle').click();
     }
     setTimeout(function() {
       var winW = window.innerWidth;
@@ -434,6 +439,7 @@ new Promise(function(resolve) {
       resolve(JSON.stringify({
         winW: winW,
         listDocW: docW,
+        cardCount: cards.length,
         gridDocW: gridDocW,
         hasDocOverflow: (listOverflow || gridOverflow),
         filtersFit: filtersFit,
@@ -459,8 +465,8 @@ new Promise(function(resolve) {
         $mResult = $mobileResponse.result.result.value | ConvertFrom-Json
         if ($mResult.error) { throw "Mobile evaluation script error: $($mResult.error)" }
 
-        $mPass = ([Math]::Abs($mResult.winW - 360) -le 1) -and (-not $mResult.hasDocOverflow) -and ($mResult.overflowCards -eq 0) -and ($mResult.clippedBtns -eq 0) -and ($mResult.duplicateBtns -eq 0) -and $mResult.filtersFit
-        $mDetails = "DocW: List $($mResult.listDocW)px, Grid $($mResult.gridDocW)px / WinW: $($mResult.winW)px (must be 360px) | Filter controls visible/contained/44px: $($mResult.filtersFit) | Duplicate Btns: $($mResult.duplicateBtns) | Clipped: $($mResult.clippedBtns)"
+        $mPass = ($mResult.cardCount -ge 1) -and ([Math]::Abs($mResult.winW - 360) -le 1) -and (-not $mResult.hasDocOverflow) -and ($mResult.overflowCards -eq 0) -and ($mResult.clippedBtns -eq 0) -and ($mResult.duplicateBtns -eq 0) -and $mResult.filtersFit
+        $mDetails = "DocW: List $($mResult.listDocW)px, Grid $($mResult.gridDocW)px / WinW: $($mResult.winW)px (must be 360px) | Filter controls visible/contained/44px: $($mResult.filtersFit) | Cards: $($mResult.cardCount) | Duplicate Btns: $($mResult.duplicateBtns) | Clipped: $($mResult.clippedBtns)"
         if ($mResult.clippingDetails -and $mResult.clippingDetails.Count -gt 0) {
             $mDetails += " | Details: " + ($mResult.clippingDetails -join ", ")
         }

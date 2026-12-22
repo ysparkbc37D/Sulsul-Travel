@@ -73,9 +73,10 @@ try{
     await closeAll();await page.waitForTimeout(150);
     result.tools[name]={opened:opened.length?opened.join():await page.evaluate(()=>`tab:${State.activeTab}`),closed:closedRightAway&&!(await menuOpen())};
   }
-  for(const name of ['통계','환율','회화','공유','준비'])assert.ok(result.tools[name],`${name} 도구가 보인다`);
+  for(const name of ['통계','환율','회화','공유','동행·백업'])assert.ok(result.tools[name],`${name} 도구가 보인다`);
   for(const [name,value] of Object.entries(result.tools))assert.equal(value.closed,true,`${name}: 고른 뒤 메뉴가 닫힌다`);
-  assert.equal(result.tools['준비'].opened,'tab:checklist');
+  assert.equal(result.tools['동행·백업'].opened,'tab:sync');
+  assert.equal(names.filter(name=>/SOS|준비/.test(name)).length,0,'바로 옆 SOS 단추·아래 준비 탭과 겹치는 도구는 두지 않는다');
   await page.evaluate(()=>switchTab('plan'));await page.waitForTimeout(150);
 
   // 5) 바깥 누름과 Esc

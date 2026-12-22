@@ -94,7 +94,8 @@ const server=http.createServer((req,res) => {
         const cards=page.locator('#trip-cards-grid .trip-st-card'),measurements=[];
         assert.equal(await cards.count(),3);
         for(let cardIndex=0;cardIndex<await cards.count();cardIndex++){
-          const buttons=cards.nth(cardIndex).locator('button');assert.ok(await buttons.count()>=5,`${mode} 여행 카드의 기록·사진·삭제·열기 행동이 남아 있어야 합니다.`);
+          const buttons=cards.nth(cardIndex).locator('button');for(const action of ['openTrip','openMap','openMenu'])assert.ok(await cards.nth(cardIndex).locator(`button[data-on-click="hub.${action}"]`).count()>=1,`${mode} 여행 카드에 ${action} 행동이 있어야 합니다.`);
+          assert.equal(await cards.nth(cardIndex).locator('[data-on-click="hub.deleteTrip"]').count(),0,'삭제는 카드가 아니라 더보기 창에 둔다');
           for(let buttonIndex=0;buttonIndex<await buttons.count();buttonIndex++){
             const button=buttons.nth(buttonIndex);await button.evaluate(element => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));await settle();
             const bounds=await button.evaluate(element => {
@@ -118,9 +119,11 @@ const server=http.createServer((req,res) => {
         assert.equal(await page.evaluate(() => State.currentView),'workspace');assert.equal(await page.evaluate(() => getActiveTrip().title),title);return {mode,title,keyboardOpened:true};
       });
     }
+    // 여행이 5개 미만이면 검색·필터는 접혀 있다(v2.6.8). 사용자처럼 '찾기·정렬'을 눌러 편다.
+    const openFilters=async() => {if(await page.locator('#hub-filter-panel').isHidden())await page.locator('#hub-filter-toggle').click();await settle();};
     for(const width of [320,360,390,430]){
       await check(`${width}px 검색은 전체 입력을 위한 공간과 접근 이름·터치 높이 확보`,async() => {
-        await page.setViewportSize({width,height:844});await page.evaluate(() => {switchView('hub');SulsulTravel.HubView.resetFilters();});await settle();
+        await page.setViewportSize({width,height:844});await page.evaluate(() => {switchView('hub');SulsulTravel.HubView.resetFilters();});await openFilters();
         const controls=await page.evaluate(() => ['hub-search-input','hub-filter-sort','btn-hub-view-mode'].map(id => {
           const element=document.getElementById(id),rect=element.getBoundingClientRect();
           const name=element.getAttribute('aria-label') || [...(element.labels||[])].map(label => label.textContent.trim()).join(' ') || element.title;
@@ -139,7 +142,7 @@ const server=http.createServer((req,res) => {
     await page.setViewportSize({width:390,height:844});
     for(const theme of ['modern','deepblack','lightgray']){
       await check(`${theme} 버전·진행 상태·검색·필터 글자 대비 4.5 이상`,async() => {
-        await page.evaluate(theme => {switchView('hub');SulsulTravel.HubView.resetFilters();SulsulTravel.SettingsUI.setTheme(theme);},theme);await settle();
+        await page.evaluate(theme => {switchView('hub');SulsulTravel.HubView.resetFilters();SulsulTravel.SettingsUI.setTheme(theme);},theme);await openFilters();
         const samples=await contrast(page,['#app-ver-badge','#hub-search-input','#hub-filter-sort','#tab-filter-all','#tab-filter-ongoing','.travel-status[data-status="ongoing"]']);
         assert.equal(samples.length,6,'진행 여행을 포함한 모든 대비 대상을 실제로 렌더링합니다.');
         const failures=samples.filter(sample => sample.ratio<4.5);assert.deepEqual(failures,[],JSON.stringify(failures));
@@ -147,7 +150,7 @@ const server=http.createServer((req,res) => {
       });
     }
     await check('허브 상태 필터가 여행 중·완료·예정 결과를 각각 표시',async() => {
-      await page.evaluate(() => {switchView('hub');SulsulTravel.HubView.resetFilters();});
+      await page.evaluate(() => {switchView('hub');SulsulTravel.HubView.resetFilters();});await openFilters();
       const selected=[];
       for(const [status,title] of [['ongoing','가상 교토 산책'],['planned','가상 오사카 맛집'],['completed','가상 도쿄 회상']]){
         await page.locator(`#tab-filter-${status}`).click();await settle();assert.equal(await page.locator('#trip-cards-grid .trip-st-card').count(),1);assert.match(await page.locator('#trip-cards-grid').textContent(),new RegExp(title));assert.equal(await page.locator(`#tab-filter-${status}`).getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#tab-filter-all').getAttribute('aria-pressed'),'false');selected.push({status,title});
@@ -155,7 +158,7 @@ const server=http.createServer((req,res) => {
       return selected;
     });
     await check('상세 필터는 접어서 시작하고 선택 후 접어도 조건과 해제 칩 유지',async() => {
-      await page.evaluate(() => {switchView('hub');SulsulTravel.HubView.resetFilters();});await settle();
+      await page.evaluate(() => {switchView('hub');SulsulTravel.HubView.resetFilters();});await openFilters();
       assert.equal(await page.locator('#hub-filter-details').evaluate(element => element.open),false);
       assert.equal(await page.locator('#hub-filter-city').isVisible(),false);
       await page.locator('#hub-filter-details > summary').click();await settle();

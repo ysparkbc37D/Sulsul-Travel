@@ -192,7 +192,7 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   ]) assert.match(sw, new RegExp(asset.replace(/[.?]/g, '\\$&')));
 });
 
-test('hub filter has 3-column single row and card actions are streamlined to 4 buttons (R-16)', () => {
+test('hub filter has 3-column single row and rare card actions live in the trip menu (R-16, v2.6.8)', () => {
   // 3-column single row filter setup: country, city, concept
   assert.match(html, /grid grid-cols-3 gap-1\.5 sm:gap-2/);
   assert.match(html, /id=["']hub-filter-country["']/);
@@ -203,10 +203,11 @@ test('hub filter has 3-column single row and card actions are streamlined to 4 b
   // Cards must NOT have duplicateTrip buttons in markup
   assert.doesNotMatch(html + hubView, /onclick=["']duplicateTrip\(/);
 
-  // List card must feature the streamlined 4-button action cluster
-  assert.match(hubView, /title=["']대표 사진 등록["']/);
-  assert.match(hubView, /title=["']PDF 여행 에세이 리포트["']/);
-  assert.match(hubView, /title=["']여행 삭제["']/);
+  // 사진·PDF·삭제는 카드가 아니라 더보기 창에 한 번씩만 있다
+  for (const action of ['uploadCover', 'removeCover', 'openPdf', 'deleteTrip']) {
+    assert.equal(hubView.split(`data-on-click="hub.${action}"`).length, 2, action);
+  }
+  assert.match(hubView, /data-on-click="hub\.openMenu"/);
 });
 
 test('card touch swipe handlers and hidden drawers are purged for mobile stability (v1.7.0)', () => {

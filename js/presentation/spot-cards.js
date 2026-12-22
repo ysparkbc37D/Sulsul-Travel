@@ -107,7 +107,8 @@
       <button type="button" data-live-action="move" data-on-click="spotCard.moveTo" ${posHtml}>날짜·위치 이동</button><button type="button" data-live-action="defer" data-on-click="spotCard.defer" ${posHtml}>나중에 갈 곳</button><button type="button" data-live-action="remove" data-on-click="spotCard.remove" ${posHtml}>일정에서 제거</button></div>`;
   }
 
-  // 일정 카드 한 장. today가 참이면 오늘 화면의 '지금 할 일' 강조를 붙인다.
+  // 일정 카드 한 장. today가 참이면 오늘 화면의 '지금 할 일' 강조를 붙이고, 카드에는 완료만 두고
+  // 기록·길찾기·기사님은 더보기에 넣는다(v2.6.8, 네 버튼은 맨 위 다음 일정 카드에 있다). 완료한 일정은 기록도 바로 보인다.
   function spotHtml(spot, dayIndex, spotIndex, { today = false } = {}) {
     const status = statusText(spot);
     const spotKind = kind(spot);
@@ -138,12 +139,20 @@
     </div>
   ` : '';
 
+    const completeHtml = `<button type="button" data-action="complete" ${isRetired(spot) ? 'disabled' : ''} data-on-click="scheduleTuning.toggleCompleted" ${posHtml} data-today="${today ? '1' : '0'}" aria-pressed="${spot.completed ? 'true' : 'false'}"><i class="fa-solid fa-check" aria-hidden="true"></i> ${spot.completed ? '완료 취소' : '완료'}</button>`;
+    const recordHtml = `<button type="button" data-action="record" data-on-click="spotCard.record" ${posHtml}><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기록</button>`;
+    const moveHtml = `<button type="button" data-action="directions" data-on-click="spotCard.directions" ${posHtml}><i class="fa-solid fa-location-arrow" aria-hidden="true"></i> 길찾기</button>
+      <button type="button" data-action="taxi" data-on-click="companionModals.openTaxi" ${posHtml}><i class="fa-solid fa-taxi" aria-hidden="true"></i> 기사님</button>`;
+    const cardActionsHtml = !today ? completeHtml + recordHtml + moveHtml : spot.completed ? completeHtml + recordHtml : completeHtml;
+    const menuActionsHtml = !today ? '' : spot.completed ? moveHtml : recordHtml + moveHtml;
+
     return `<article data-spot-id="${escapeHtml(spot.id)}" class="companion-spot ${kindClassHtml} ${spot.completed ? 'is-completed' : ''} ${isCurrentNextSpot ? 'is-active-spot' : ''}">
     <div class="companion-spot-header">
       <div class="companion-spot-time"><time>${escapeHtml(spot.time || '시간 미정')}</time>${kindBadgeHtml}${status ? `<span class="companion-status">${escapeHtml(status)}</span>` : ''}${reorderCtrlsHtml}</div>
       <details class="companion-spot-more">
         <summary class="companion-spot-more-trigger" aria-label="일정 관리 더보기" title="수정·관리 더보기"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
         <div class="companion-spot-edit-actions">
+          ${menuActionsHtml}
           <button type="button" class="companion-button" data-on-click="scheduleTuning.openEditSpot" ${posHtml}><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 시간·내용 수정</button>
           <button type="button" class="companion-button" data-on-click="spotCard.move" data-dir="-1" ${posHtml} ${isFirstSpot ? 'disabled' : ''}><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> 위로 이동</button>
           <button type="button" class="companion-button" data-on-click="spotCard.move" data-dir="1" ${posHtml} ${isLastSpot ? 'disabled' : ''}><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> 아래로 이동</button>
@@ -157,11 +166,8 @@
     ${spot.desc || spot.memo ? `<p>${escapeHtml(spot.desc || spot.memo)}</p>` : ''}
     ${spot.tip ? `<details class="companion-tip"><summary>여행 팁 보기</summary><p>${escapeHtml(spot.tip)}</p></details>` : ''}
     ${spot.recordId ? activityCardHtml(spot, dayIndex, spotIndex) : ''}
-    <div class="companion-spot-actions">
-      <button type="button" data-action="complete" ${isRetired(spot) ? 'disabled' : ''} data-on-click="scheduleTuning.toggleCompleted" ${posHtml} data-today="${today ? '1' : '0'}" aria-pressed="${spot.completed ? 'true' : 'false'}"><i class="fa-solid fa-check" aria-hidden="true"></i> ${spot.completed ? '완료 취소' : '완료'}</button>
-      <button type="button" data-action="record" data-on-click="spotCard.record" ${posHtml}><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기록</button>
-      <button type="button" data-action="directions" data-on-click="spotCard.directions" ${posHtml}><i class="fa-solid fa-location-arrow" aria-hidden="true"></i> 길찾기</button>
-      <button type="button" data-action="taxi" data-on-click="companionModals.openTaxi" ${posHtml}><i class="fa-solid fa-taxi" aria-hidden="true"></i> 기사님</button>
+    <div class="companion-spot-actions ${today ? 'is-compact' : ''}">
+      ${cardActionsHtml}
     </div>
     ${liveActionsHtml(spot, dayIndex, spotIndex)}</article>`;
   }

@@ -133,6 +133,7 @@ function makeTrips() {
       assert.doesNotMatch(listText, /\/ ₩500만/, '0원 예산에 500만 기본값을 쓰지 않는다');
 
       // 예산 높은순 정렬: EUR 2,000 (~300만원) > KRW 50만원 > 0원
+      await page.locator('#hub-filter-toggle').click();
       await page.locator('#hub-filter-sort').selectOption('budget-desc');
       const sortedIds = await page.evaluate(() => [...document.querySelectorAll('#trip-cards-grid .trip-st-card')].map(el => el.dataset.tripId));
       assert.deepEqual(sortedIds, ['hub-eur', 'hub-krw', "hub'quote"]);
