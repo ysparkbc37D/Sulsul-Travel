@@ -184,6 +184,8 @@
     }
   }
 
+  T.ModalRules.define('modal-photo-optimization', { closeWith: () => close() });
+
   T.UiActions.define('photoOptimization', {
     open: () => open(),
     close: () => close(),

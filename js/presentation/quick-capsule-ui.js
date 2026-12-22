@@ -1,7 +1,7 @@
 /* 현장 퀵 캡슐 (v2.2.9, 계획 4단계 20차). 순간 기록(momentEntries)의 빠른 입력 방식이다.
  * js/presentation/companion-ui.js의 퀵 캡슐 구역(#modal-quick-capsule, 약 375줄)을 옮겼다.
  * 날짜·사진·저장·AI 승인 경계는 순간 기록과 같다. 별도 컬렉션을 만들지 않는다.
- * 창 상태는 State.capsuleEditor다. 창을 닫으면(셸 closeModal이 stopVoice({discard:true})를 부른다) 음성 인식을 즉시 끊고
+ * 창 상태는 State.capsuleEditor다. 창을 닫으면(ModalRules 등록이 stopVoice({discard:true})를 부른다) 음성 인식을 즉시 끊고
  * 그 뒤에 도착한 인식 결과는 버린다. 예전에는 닫은 뒤에도 마이크가 켜진 채 숨은 입력칸에 받아 적었다.
  * 셸 함수(getActiveTrip·commitTripCommand·startAiDraftJob·openModal·showToast·escapeHtml·momentEntries·refreshMomentSurfaces)와
  * SulsulTravel 도메인 모듈은 부를 때 찾는다. 동작은 data-on-*="capsule.*"로 잇고, 불러올 때는 등록만 한다. */
@@ -398,6 +398,11 @@ ${sourceText}`;
 
   const api = Object.freeze({ MOODS, moodLabel, entries, open, setMood, selectDay, toggleVoice, stopVoice, onPhotoInput, removePhoto, save, remove, generateDiary, applyDiaryDraft, render });
   T.QuickCapsule = api;
+
+  T.ModalRules.define(MODAL, {
+    busy: () => State.capsuleEditor?.busy && '캡슐 저장을 마친 뒤 닫아 주세요.',
+    onClosed: () => stopVoice({ discard: true })
+  });
 
   T.UiActions.define('capsule', {
     open: element => api.open(element),

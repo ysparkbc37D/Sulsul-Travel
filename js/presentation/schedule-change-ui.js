@@ -143,6 +143,8 @@
     $('readable-text-title').textContent = title; $('readable-text-body').textContent = text; $('readable-text-meta').textContent = meta; openModal('modal-readable-text');
   }
 
+  T.ModalRules.define('modal-schedule-change', { dirty: () => T.ModalRules.filled('schedule-change-reason') });
+
   T.UiActions.define('scheduleChange', {
     close: () => closeModal('modal-schedule-change'),
     edit: () => edit(false),

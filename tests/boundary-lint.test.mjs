@@ -190,3 +190,15 @@ test('실제 저장소의 화면 동작 등록 목록과 위임 모듈', () => {
   const source = readFileSync(uiActionsSource, 'utf8');
   assert.doesNotMatch(source.replace(/\/\*[\s\S]*?\*\//g, ''), /\[data-action\]|'data-action'/, '오늘 화면의 data-action 표식과 섞지 않는다');
 });
+
+test('창별 규칙은 실제로 있는 창에만 등록한다 (UI02, v2.7.2)', () => {
+  const dir = uiFixture({
+    'js/presentation/modal-rules.js': readFileSync(new URL('../js/presentation/modal-rules.js', import.meta.url), 'utf8'),
+    'js/presentation/demo-tab.js': "(function(root){ const T = root.SulsulTravel; const box = '<div id=\"modal-demo\"></div>'; T.ModalRules.define('modal-demo', { dirty: () => false }); T.ModalRules.define('modal-dmeo', { busy: () => true }); })(window);"
+  });
+  try {
+    const messages = uiRules(lint({rootDir: dir, allowlist: empty})).flatMap(v => v.places).join('\n');
+    assert.match(messages, /ModalRules\.define\('modal-dmeo'\)/);
+    assert.doesNotMatch(messages, /'modal-demo'/);
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});

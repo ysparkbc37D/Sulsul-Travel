@@ -133,5 +133,7 @@
     );
   }
 
+  T.ModalRules.define('modal-confirm-delete', { busy: () => $('confirm-delete-btn')?.dataset.busy === 'true' && '삭제 처리를 마친 뒤 닫아 주세요.' });
+
   T.TripActions = Object.freeze({ confirmDelete, deleteTrip, cloneTrip, duplicateTrip, deleteSpot, deleteExpense });
 })(typeof window !== 'undefined' ? window : globalThis);

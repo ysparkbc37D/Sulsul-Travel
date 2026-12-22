@@ -576,10 +576,6 @@ ${JSON.stringify(snapshotDays)}`;
     return true;
   }
 
-  function isApplying() {
-    return applyingReplan;
-  }
-
   // ✕·바깥 누르기·Esc로 닫혀도 대기 중이던 RePlan 제안과 복귀 블록을 남기지 않는다(실록 150호 점검, v2.4.9).
   function dropClosedReview() {
     if (applyingReplan || !State.pendingReplan) return false;
@@ -587,6 +583,15 @@ ${JSON.stringify(snapshotDays)}`;
     State.replanReturnBlockId = null;
     return true;
   }
+
+  T.ModalRules.define('modal-spot', {
+    busy: () => $('spot-form-submit-btn')?.disabled && '일정 저장을 마친 뒤 닫아 주세요.',
+    dirty: () => T.ModalRules.filled('spot-form-title', 'spot-form-memo', 'spot-form-cost')
+  });
+  T.ModalRules.define('modal-replan-review', {
+    busy: () => applyingReplan && '일정 조정 적용을 마친 뒤 닫아 주세요.',
+    onClosed: () => dropClosedReview()
+  });
 
   T.UiActions.define('scheduleTuning', {
     syncPosition: () => syncLiveSpotPosition(),
@@ -633,8 +638,6 @@ ${JSON.stringify(snapshotDays)}`;
     showHeuristicReplanReview,
     executeScheduleTuning,
     applyPendingReplan,
-    rejectPendingReplan,
-    isApplying,
-    dropClosedReview
+    rejectPendingReplan
   });
 })(typeof window !== 'undefined' ? window : globalThis);

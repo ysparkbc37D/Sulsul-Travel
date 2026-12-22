@@ -152,13 +152,15 @@
     }
   }
 
+  T.ModalRules.define('modal-ai-chat', {
+    onOpened: () => { T.SettingsUI.updateAiChatStatusBadge(); bindInputEnterKey(); syncWelcome(); }
+  });
+
   T.UiActions.define('aiChat', {
     send: () => sendAiChatMessage()
   });
 
   T.AiChat = Object.freeze({
-    bindInput: bindInputEnterKey,
-    send: sendAiChatMessage,
-    syncWelcome
+    send: sendAiChatMessage
   });
 })(typeof window !== 'undefined' ? window : globalThis);

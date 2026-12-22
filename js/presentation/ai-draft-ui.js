@@ -184,7 +184,7 @@
     showToast('AI 초안을 버렸습니다. 원본은 변경되지 않았습니다.');
   }
 
-  // 셸 closeModal('modal-ai-draft-review')가 부른다. ✕·바깥 누르기·Esc·뒤로 가기 어느 길로 닫혀도
+  // 창이 닫힐 때 부른다(아래 ModalRules 등록). ✕·바깥 누르기·Esc·뒤로 가기 어느 길로 닫혀도
   // 검토를 기다리던 초안은 버린 것으로 처리한다. 예전에는 '초안 버리기' 버튼과 일부 뒤로 가기만 버려서,
   // ✕나 Esc로 닫으면 보이지 않는 초안이 남아 다음 AI 요청이 모두 '열려 있는 AI 초안을 먼저…'로 막혔다(v2.3.5에서 재현, 실록 141호).
   // 적용 중('applying')인 초안은 건드리지 않는다. 버린 것이 있으면 true.
@@ -295,6 +295,9 @@ JSON 배열만 출력하세요. 각 day는 dayNum, title, city, date, spots를 �
     }
   }
 
+  // ✕·바깥·Esc로 닫혀도 검토 중이던 AI 초안은 버린다(남으면 다음 AI 요청이 모두 막힌다, v2.3.6).
+  T.ModalRules.define('modal-ai-draft-review', { onClosed: () => dropClosedReview() });
+
   T.UiActions.define('aiDraft', { approve: () => approve(), reject: () => reject() });
-  T.AiDraft = Object.freeze({ describeItinerary, renderReview, start, approve, reject, dropClosedReview, cancel, generateItinerary, generateJournal });
+  T.AiDraft = Object.freeze({ describeItinerary, renderReview, start, approve, reject, cancel, generateItinerary, generateJournal });
 })(typeof window !== 'undefined' ? window : globalThis);

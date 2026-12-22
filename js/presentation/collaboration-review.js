@@ -2,7 +2,7 @@
  * 공동 계획은 비교와 사용자 승인, 로컬 저장 성공을 거친 뒤에만 연결한다.
  * 비교 창의 버튼은 data-on-click="collabReview.*" 동작으로 잇는다. 그래서 ui-actions.js 뒤에 불러온다.
  * 다른 곳이 부르는 이름은 전역으로 그대로 내보낸다: guardSharedTravelWrite(셸의 저장 경계), mountTravelCollaboration(공유 창),
- * requireSharedPlanEdit(일정을 바꾸는 모든 화면), cancelRemoteTravelReview(셸의 closeModal).
+ * requireSharedPlanEdit(일정을 바꾸는 모든 화면), cancelRemoteTravelReview(이 파일의 ModalRules 등록).
  * 검토 중인 비교는 셸의 State.collaborationReview에 둔다(셸의 closeModal·뒤로 가기가 이 값을 본다).
  * 셸의 State·getActiveTrip·showToast·TripRepository·openModal·closeModal·openTripWorkspace·renderActiveTripWorkspace는 부를 때 찾고,
  * 다른 모듈은 부를 때마다 root.SulsulTravel에서 찾는다(실록 146호). */
@@ -120,6 +120,13 @@
     if(review.applying){review.closed=true;return;}
     State.collaborationReview=null;review.resolve({applied:false});
   }
+
+  T.ModalRules.define(MODAL, {
+    onClosing: () => {
+      cancelRemoteTravelReview();
+      if (!T.MobileNavigation?.active && !State.handlingCollaborationPop && history.state?.stCollaborationReview) history.back();
+    }
+  });
 
   T.UiActions.define('collabReview', {
     close: () => closeModal(MODAL),

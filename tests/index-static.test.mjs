@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
 
 // 앱 본문 스크립트는 v2.6.7에서 js/app/으로 옮겼고 v2.7.1에서 셋으로 나눴다. 있어야 할 것과 없어야 할 것을 HTML과 함께 본다.
 const appScript = ['trip-commands', 'modal-control', 'main'].map(name => readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8')).join('\n');
@@ -581,4 +582,21 @@ test('저장 명령과 창 제어는 main.js 바로 앞에서 실행한다 (v2.7
   assert.deepEqual(order.slice(-3), ['js/app/trip-commands.js', 'js/app/modal-control.js', 'js/app/main.js']);
   const names = ['trip-commands', 'modal-control', 'main'].flatMap(name => [...readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8').matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(match => match[1]));
   assert.equal(new Set(names).size, names.length, '같은 전역을 두 파일에서 선언하면 앱이 시작되지 않는다');
+});
+
+test('창 제어는 창 이름을 모르고, 등록부는 틀린 규칙을 거절한다 (v2.7.2)', () => {
+  const control = readFileSync(new URL('../js/app/modal-control.js', import.meta.url), 'utf8');
+  const body = control.slice(control.indexOf('function isModalFormDirty('), control.indexOf('function safeCloseModal('));
+  assert.ok(body.length > 1000);
+  assert.doesNotMatch(body, /['"`]modal-/, '창마다 다른 규칙은 그 창을 가진 화면 파일에서 ModalRules로 등록한다');
+  const context = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../js/presentation/modal-rules.js', import.meta.url), 'utf8'), context);
+  const { ModalRules } = context.SulsulTravel;
+  ModalRules.define('modal-a', { busy: () => '저장 중' });
+  assert.equal(ModalRules.get('modal-a').busy(), '저장 중');
+  assert.equal(ModalRules.get('modal-none').busy, undefined);
+  assert.throws(() => ModalRules.define('modal-a', {}), /MODAL_RULE_DUPLICATE/);
+  assert.throws(() => ModalRules.define('modal-b', { bussy: () => true }), /MODAL_RULE_NAME/);
+  assert.throws(() => ModalRules.define('modal-b', { busy: true }), /MODAL_RULE_NAME/);
+  assert.throws(() => ModalRules.define('spot', {}), /MODAL_RULE_ID/);
 });

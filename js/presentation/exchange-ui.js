@@ -316,6 +316,8 @@
     return true;
   }
 
+  T.ModalRules.define('modal-exchange', { dirty: () => T.ModalRules.filled('exch-form-from-amount', 'exch-form-to-amount') });
+
   T.UiActions.define('exchange', {
     fromCurr: () => currencyChanged('exch-form-from-curr', 'exch-form-to-curr'),
     toCurr: () => currencyChanged('exch-form-to-curr', 'exch-form-from-curr'),

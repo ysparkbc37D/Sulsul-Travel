@@ -266,6 +266,8 @@
     finally { state.busy = false; button.disabled = !state.pending; }
   }
 
+  T.ModalRules.define('modal-travel-backup', { closeWith: () => close() });
+
   T.UiActions.define('travelBackup', {
     close: () => close(),
     downloaded: () => downloadRequested(),

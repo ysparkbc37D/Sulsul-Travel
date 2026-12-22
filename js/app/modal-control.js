@@ -6,49 +6,14 @@
 // ==========================================
 let lastModalActionTime = 0;
 
+// 창마다 다른 사정(저장 중·작성 중·여닫을 때 할 일)은 그 창을 가진 화면 파일이 ModalRules에 등록한다(v2.7.2). 여기에는 창 이름을 적지 않는다.
 function isModalFormDirty(modalId) {
-  if (modalId === 'modal-activity-record') return activityEditorDirty();
-  if (modalId === 'modal-schedule-change') return Boolean(document.getElementById('schedule-change-reason')?.value.trim());
-  if (modalId === 'modal-create-trip') {
-    const title = document.getElementById('trip-form-title');
-    const countries = document.getElementById('trip-form-countries');
-    const style = document.getElementById('trip-form-style');
-    return (title && title.value.trim().length > 0) ||
-           (countries && countries.value.trim().length > 0) ||
-           (style && style.value.trim().length > 0);
-  }
-  if (modalId === 'modal-spot') {
-    const title = document.getElementById('spot-form-title');
-    const memo = document.getElementById('spot-form-memo');
-    const cost = document.getElementById('spot-form-cost');
-    return (title && title.value.trim().length > 0) ||
-           (memo && memo.value.trim().length > 0) ||
-           (cost && cost.value.trim().length > 0);
-  }
-  if (modalId === 'modal-expense') {
-    const form = SulsulTravel.ExpenseEditor.state;
-    return form.saving || form.photosLoading || (form.baseline != null && SulsulTravel.ExpenseEditor.snapshot() !== form.baseline);
-  }
-  if (modalId === 'modal-exchange') {
-    const fromAmt = document.getElementById('exch-form-from-amount');
-    const toAmt = document.getElementById('exch-form-to-amount');
-    return Boolean((fromAmt && fromAmt.value.trim().length > 0) || (toAmt && toAmt.value.trim().length > 0));
-  }
-  if (modalId === 'modal-plan-block-edit') {
-    const modal = document.getElementById(modalId);
-    return Boolean(modal?.dataset.snapshot && modal.dataset.snapshot !== SulsulTravel.PlanBlocks.editFormSnapshot());
-  }
-  if (modalId === 'modal-quick-visit') {
-    return Boolean(SulsulTravel.VisitMapUI?.isQuickDirty?.());
-  }
-  if (modalId === 'modal-essay-editor') {
-    return Boolean(SulsulTravel.EssayUI?.isDirty?.());
-  }
-  return false;
+  return Boolean(SulsulTravel.ModalRules.get(modalId).dirty?.());
 }
 
 function openModal(modalId) {
-  if (modalId === 'modal-settings') renderDemoOnboarding();
+  const rule = SulsulTravel.ModalRules.get(modalId);
+  rule.onOpening?.();
   lastModalActionTime = Date.now();
   const m = document.getElementById(modalId);
   if (m) {
@@ -56,30 +21,19 @@ function openModal(modalId) {
     document.body.style.overflow = 'hidden';
     syncToastPosition();
   }
-  if (modalId === 'modal-ai-chat') {
-    SulsulTravel.SettingsUI.updateAiChatStatusBadge();
-    SulsulTravel.AiChat.bindInput();
-    SulsulTravel.AiChat.syncWelcome?.();
-  }
-  if (modalId === 'modal-route-map') {
-    SulsulTravel.RouteMap.onModalOpened();
-  }
+  rule.onOpened?.();
   if (m) SulsulTravel.MobileNavigation?.opened(modalId);
 }
 
 function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
-  if (modalId === 'modal-photo-optimization' && !force) return closePhotoOptimization();
-  if (modalId === 'modal-voucher-import' && !force && SulsulTravel.VoucherImportUI?.isApplying?.()) return false;
-  if (modalId === 'modal-travel-backup' && !force) return closeTravelBackupModal();
-  if (modalId === 'modal-replan-review' && !force && SulsulTravel.ScheduleTuning?.isApplying?.()) { showToast('일정 조정 적용을 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-confirm-delete' && !force && document.getElementById('confirm-delete-btn')?.dataset.busy === 'true') { showToast('삭제 처리를 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-quick-capsule' && !force && State.capsuleEditor?.busy) { showToast('캡슐 저장을 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-quick-visit' && !force && SulsulTravel.VisitMapUI?.isQuickSaving?.()) { showToast('방문 기록 저장을 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-essay-editor' && !force && SulsulTravel.EssayUI?.isSaving?.()) { showToast('에세이 저장을 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-spot' && !force && document.getElementById('spot-form-submit-btn')?.disabled) { showToast('일정 저장을 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-expense' && !force && SulsulTravel.ExpenseEditor.state.saving) { showToast('지출 저장을 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-activity-record' && !force && State.activityRecordEditor?.saving) { showToast('일정 기록 저장을 마친 뒤 닫아 주세요.'); return; }
-  if (modalId === 'modal-moment-record') return closeMomentJournal(force);
+  const rule = SulsulTravel.ModalRules.get(modalId);
+  if (rule.closeAlwaysWith) return rule.closeAlwaysWith(force);
+  if (!force && rule.closeWith) return rule.closeWith();
+  const busy = !force && rule.busy?.();
+  if (busy) {
+    if (typeof busy === 'string') showToast(busy);
+    return false;
+  }
   const now = Date.now();
   // Scrim 터치 연타 및 미세 클릭 오차 방지 (350ms 쓰로틀 가드, force인 경우 즉시 통과)
   if (!force && !fromNavigation && (now - lastModalActionTime < 350)) {
@@ -95,28 +49,13 @@ function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
   lastModalActionTime = now;
   const m = document.getElementById(modalId);
   if (m) {
-    if(modalId==='modal-collaboration-review')cancelRemoteTravelReview();
-    if(modalId==='modal-collaboration-review' && !SulsulTravel.MobileNavigation?.active && !State.handlingCollaborationPop && history.state?.stCollaborationReview)history.back();
+    rule.onClosing?.();
     m.classList.add('sheet-closed');
     SulsulTravel.MobileNavigation?.closed(modalId);
-    if (modalId === 'modal-expense') SulsulTravel.ExpenseEditor.state.sessionId = null;
-    if (modalId === 'modal-quick-capsule') SulsulTravel.QuickCapsule.stopVoice({ discard: true });
-    // ✕·바깥·Esc로 닫혀도 검토 중이던 AI 초안은 버린다(남으면 다음 AI 요청이 모두 막힌다, v2.3.6).
-    if (modalId === 'modal-ai-draft-review') SulsulTravel.AiDraft.dropClosedReview();
-    if (modalId === 'modal-replan-review') SulsulTravel.ScheduleTuning?.dropClosedReview?.();
-    if (modalId === 'modal-activity-record') {
-      closeActivityPhotoViewer();
-      State.activityRecordEditor = null;
-      if (!SulsulTravel.MobileNavigation?.active && !State.handlingActivityPop && history.state?.stActivitySheet) history.back();
-    }
+    rule.onClosed?.();
     const anyOpen = document.querySelector('.sheet-container:not(.sheet-closed)');
     if (!anyOpen) document.body.style.overflow = document.getElementById('plan-block-detail-page')?.classList.contains('hidden') ? '' : 'hidden';
     syncToastPosition();
-
-    // 이전 호출 모달(예: modal-analytics) 복원 처리
-    if (modalId === 'modal-route-map') {
-      SulsulTravel.RouteMap.onModalClosed();
-    }
   }
 }
 

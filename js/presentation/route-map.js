@@ -813,11 +813,11 @@
     selectTrip,
     jumpToDay,
     backToCaller,
-    onModalOpened,
-    onModalClosed,
     state: () => ({ isGlobalAllTrips, focusCountry, currentTab, callerModal })
   });
   T.RouteMap = api;
+
+  T.ModalRules.define('modal-route-map', { onOpened: () => onModalOpened(), onClosed: () => onModalClosed() });
 
   T.UiActions.define('routeMap', {
     openFromSettings: () => { closeModal('modal-settings', true); api.open(); },

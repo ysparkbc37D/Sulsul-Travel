@@ -214,6 +214,7 @@ if(typeof window!=='undefined'){
   }
   window.SulsulTravel=window.SulsulTravel || {};
   window.SulsulTravel.MomentJournal={entries:momentEntries,feedEntries:momentFeedEntries,localDateTime:momentLocalDateTime,mount:mountMomentJournalFeed,open:openMomentJournal,close:closeMomentJournal,save:saveMomentRecord,remove:deleteMomentRecord};
+  window.SulsulTravel.ModalRules?.define('modal-moment-record',{closeAlwaysWith:force=>closeMomentJournal(force)});
   if(window.SulsulTravel.UiActions)window.SulsulTravel.UiActions.define('momentJournal',{
     close:()=>closeMomentJournal(),
     rememberDraft:()=>rememberMomentDraft(),

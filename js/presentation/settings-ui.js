@@ -844,6 +844,8 @@
     openModal('modal-privacy');
   }
 
+  T.ModalRules.define('modal-settings', { onOpening: () => renderDemoOnboarding() });
+
   T.UiActions.define('settings', {
     open: el => openSettingsModal(el.dataset.tab || 'theme'),
     openFromModal: el => openSettingsFromModal(el.dataset.closeModal || '', el.dataset.tab || 'theme'),

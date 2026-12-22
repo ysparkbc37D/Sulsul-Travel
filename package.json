@@ -1,7 +1,7 @@
 {
   "name": "sulsul-travel",
   "private": true,
-  "version": "2.7.1",
+  "version": "2.7.2",
   "scripts": {
     "build:public": "node tools/build-public.cjs",
     "test:demo": "node tests/demo-onboarding.browser.cjs",
@@ -80,7 +80,8 @@
     "test:document-store": "node tests/document-store.browser.cjs",
     "test:placement": "node tests/feature-placement.browser.cjs",
     "test:expense-paging": "node tests/expense-list-paging.browser.cjs",
-    "test:korea-map-lazy": "node tests/korea-map-lazy.browser.cjs"
+    "test:korea-map-lazy": "node tests/korea-map-lazy.browser.cjs",
+    "test:modal-rules": "node tests/modal-rules.browser.cjs"
   },
   "devDependencies": {
     "@fortawesome/fontawesome-free": "6.5.1",

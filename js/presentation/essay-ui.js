@@ -1372,16 +1372,17 @@
     return true;
   }
 
-  function isSaving() {
-    return Boolean(editor.saving);
-  }
-
   function isDirty() {
     const modal = $(EDITOR_MODAL_ID);
     if (!modal || modal.classList.contains('sheet-closed')) return false;
     captureEditorInputs();
     return editorSnapshot() !== editor.baseline;
   }
+
+  T.ModalRules.define(EDITOR_MODAL_ID, {
+    busy: () => editor.saving && '에세이 저장을 마친 뒤 닫아 주세요.',
+    dirty: () => isDirty()
+  });
 
   T.UiActions.define('essay', {
     open: () => open(),
@@ -1432,8 +1433,6 @@
     renderEssaysModal,
     renderEditorModal,
     renderPostcardModal,
-    refreshLinkedViews,
-    isSaving,
-    isDirty
+    refreshLinkedViews
   });
 })(typeof window !== 'undefined' ? window : globalThis);

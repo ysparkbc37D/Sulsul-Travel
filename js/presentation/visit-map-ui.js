@@ -1378,16 +1378,17 @@
     }
   }
 
-  function isQuickSaving() {
-    return Boolean(quick.saving);
-  }
-
   function isQuickDirty() {
     const modal = $(QUICK_MODAL_ID);
     if (!modal || modal.classList.contains('sheet-closed')) return false;
     captureQuickFormInputs();
     return Boolean(String(quick.oneLine || '').trim() || quick.photo);
   }
+
+  T.ModalRules.define(QUICK_MODAL_ID, {
+    busy: () => quick.saving && '방문 기록 저장을 마친 뒤 닫아 주세요.',
+    dirty: () => isQuickDirty()
+  });
 
   T.UiActions.define('visitMap', {
     open: () => open(),
@@ -1445,8 +1446,6 @@
     renderVisitMapModal,
     renderQuickVisitModal,
     renderAnalyticsSection,
-    refreshAllViews,
-    isQuickSaving,
-    isQuickDirty
+    refreshAllViews
   });
 })(typeof window !== 'undefined' ? window : globalThis);

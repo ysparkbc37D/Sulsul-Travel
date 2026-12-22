@@ -1478,6 +1478,8 @@
     }
   }
 
+  T.ModalRules.define('modal-create-trip', { dirty: () => T.ModalRules.filled('trip-form-title', 'trip-form-countries', 'trip-form-style') });
+
   T.UiActions.define('createTrip', {
     open: () => openCreateTripModal(),
     dismissDemoAndOpen: () => { dismissDemoOffer(); openCreateTripModal(); },

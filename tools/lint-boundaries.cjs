@@ -265,15 +265,15 @@ function definedNames(texts) {
 function registeredActions(files) {
   const context = vm.createContext({ console, setTimeout, clearTimeout });
   context.window = context; context.globalThis = context;
-  const core = files.find(f => f.file === 'js/presentation/ui-actions.js');
-  const definers = files.filter(f => f.file !== 'index.html' && f !== core && /\bUiActions\s*\.\s*define\s*\(/.test(f.text));
+  const cores = ['ui-actions', 'modal-rules'].map(name => files.find(f => f.file === `js/presentation/${name}.js`)).filter(Boolean);
+  const definers = files.filter(f => f.file !== 'index.html' && !cores.includes(f) && /\b(?:UiActions|ModalRules)\s*(?:\?\s*)?\.\s*define\s*\(/.test(f.text));
   const errors = [];
-  for (const { file, text } of [core, ...definers].filter(Boolean)) {
+  for (const { file, text } of [...cores, ...definers]) {
     try { vm.runInContext(text, context, { filename: file, timeout: 2000 }); }
     catch (error) { errors.push(`${file}: 불러올 때 오류 — ${error.message}`); }
   }
   const api = context.SulsulTravel && context.SulsulTravel.UiActions;
-  return { names: new Set(api ? api.names() : []), errors, available: Boolean(api) };
+  return { names: new Set(api ? api.names() : []), errors, available: Boolean(api), modalRules: context.SulsulTravel?.ModalRules?.ids() || [] };
 }
 
 function lint({ rootDir = root, allowlist } = {}) {
@@ -417,6 +417,12 @@ function lint({ rootDir = root, allowlist } = {}) {
       const viaCalls = (all.match(new RegExp(`\\b(?:openModal|closeModal|safeCloseModal|getElementById)\\(\\s*["'\`]${esc}["'\`]`, 'g')) || []).length;
       if (!markup && mentions <= viaCalls) missingModals.push(`${file}:${lineOf(text, m.index)} openModal('${id}') — 이 창이 어디에도 없다`);
     }
+  }
+  // 창별 닫기 규칙(ModalRules)의 창 이름이 틀리면 저장 중 닫기 막기나 이탈 확인이 조용히 빠진다.
+  for (const id of registry.modalRules) {
+    const esc = id.replace(/[-]/g, '\\-');
+    const markup = new RegExp(`\\bid\\s*=\\s*\\\\?["']${esc}\\\\?["']|\\.id\\s*=\\s*['"]${esc}['"]|\\b[A-Z_]*MODAL(?:_ID)?\\s*=\\s*['"]${esc}['"]`).test(all);
+    if (!markup) missingModals.push(`ModalRules.define('${id}') — 이 창이 어디에도 없다`);
   }
   if (missingModals.length) violations.push({ rule: 'UI02', message: '없는 창을 여는 버튼', places: missingModals });
   return { violations, writes, globals, html, htmlSamples, asyncCalls, handlers, actions: [...registry.names] };

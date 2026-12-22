@@ -293,6 +293,9 @@
     }
   }
 
+  // 적용 단추가 '저장 중' 모습이라 알림을 따로 띄우지 않는다.
+  ns().ModalRules.define('modal-voucher-import', { busy: () => state.applying });
+
   ns().UiActions.define('voucher', {
     open: () => open(),
     close: () => close(),
@@ -308,7 +311,6 @@
     close,
     parseText,
     handleFile,
-    apply,
-    isApplying: () => state.applying
+    apply
   });
 })(typeof window !== 'undefined' ? window : globalThis);

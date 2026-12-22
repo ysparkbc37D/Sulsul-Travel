@@ -562,6 +562,10 @@
     T.JournalTab.selectDay(dayIndex);
   }
 
+  T.ModalRules.define('modal-plan-block-edit', {
+    dirty: () => { const saved = $('modal-plan-block-edit')?.dataset.snapshot; return Boolean(saved && saved !== editFormSnapshot()); }
+  });
+
   T.UiActions.define('planBlocks', {
     presentation: element => openPresentation(element.dataset.planPresentation),
     subtab: element => switchSubTab(element.dataset.subtab),
