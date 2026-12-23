@@ -1387,6 +1387,21 @@
     return editorSnapshot() !== editor.baseline;
   }
 
+  // 앱이 꺼졌을 때 되살릴 글(v2.8.2)
+  const DRAFT_FIELDS = ['regionId', 'visitId', 'tripId', 'date', 'title', 'oneLine', 'body', 'originalBody', 'tags', 'visibility', 'companion', 'mood', 'sourceRegionName', 'sourceOneLine'];
+  T.DraftRecovery.define('essay', { modal: EDITOR_MODAL_ID, label: '여행 에세이',
+    read: () => {
+      captureEditorInputs();
+      if (![editor.title, editor.oneLine, editor.body].some(value => String(value || '').trim())) return null;
+      return { essayId: editor.editEssayId, fields: Object.fromEntries(DRAFT_FIELDS.map(key => [key, editor[key]])), photoCount: editor.photos.length, text: [editor.title, editor.oneLine, editor.body].filter(Boolean).join('\n') };
+    },
+    restore: data => {
+      const exists = (currentEssayState().essays || []).some(essay => essay.id === data.essayId && essay.isSample !== true);
+      openEditor({ essayId: exists ? data.essayId : '' });
+      for (const key of DRAFT_FIELDS) if (key in data.fields) editor[key] = data.fields[key];
+      renderEditorModal();
+      return true;
+    } });
   T.ModalRules.define(EDITOR_MODAL_ID, {
     busy: () => editor.saving && '에세이 저장을 마친 뒤 닫아 주세요.',
     dirty: () => isDirty()

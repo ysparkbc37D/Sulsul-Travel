@@ -152,7 +152,7 @@ async function saveActivityRecord({quiet=false}={}) {
       copy.activityRecords[editor.recordId]={...copy.activityRecords[editor.recordId],id:editor.recordId,...editor.draft,context,updatedAt:new Date().toISOString()};
     });
     editor.baseRecord=JSON.stringify(State.trips.find(t=>t.id===trip.id).activityRecords[editor.recordId]);
-    editor.savedDraft=JSON.stringify(editor.draft);editor.context=context;
+    editor.savedDraft=JSON.stringify(editor.draft);SulsulTravel.DraftRecovery?.sync('activity');editor.context=context;
   } catch(error) {setActivityFeedback((typeof isStorageWriteFailure==='function'&&isStorageWriteFailure(error))?'저장 공간이 부족합니다. 초안은 이 창에 남아 있습니다. 글 파일로 보관하거나 공간 확보 후 다시 저장해 주세요.':error.message);return false;}
   finally {editor.saving=false;if(State.activityRecordEditor===editor)renderActivityPhotos();}
   // 저장 결과는 저장소가 결정한다. 화면 일부의 오류로 이미 보관한 글을 실패 처리하지 않는다.
@@ -235,7 +235,7 @@ async function applyActivityAiDraft(job) {
     const entry=copy.activityRecords[job.input.recordId];entry.originalText=entry.originalText || job.input.sourceText;entry.text=job.draft.text;entry.aiDraftAcceptedAt=new Date().toISOString();entry.updatedAt=entry.aiDraftAcceptedAt;
   }});
   if(result.status==='applied'){
-    if(editor?.recordId===record.id && editor.tripId===trip.id){const accepted=State.trips.find(t=>t.id===trip.id).activityRecords[record.id];editor.draft.text=accepted.text;editor.savedDraft=JSON.stringify(editor.draft);editor.baseRecord=JSON.stringify(accepted);document.getElementById('activity-record-text').value=accepted.text;document.getElementById('activity-record-original').textContent=accepted.originalText;document.getElementById('activity-record-original-wrap').hidden=false;}
+    if(editor?.recordId===record.id && editor.tripId===trip.id){const accepted=State.trips.find(t=>t.id===trip.id).activityRecords[record.id];editor.draft.text=accepted.text;editor.savedDraft=JSON.stringify(editor.draft);editor.baseRecord=JSON.stringify(accepted);document.getElementById('activity-record-text').value=accepted.text;document.getElementById('activity-record-original').textContent=accepted.originalText;document.getElementById('activity-record-original-wrap').hidden=false;SulsulTravel.DraftRecovery?.sync('activity');}
   }
   return result.status;
 }
@@ -268,6 +268,22 @@ if(typeof window!=='undefined'){
     remove:deleteActivityRecord,
     closeViewer:closeActivityPhotoViewer
   });
+  // 앱이 꺼졌을 때 되살릴 글(v2.8.2)
+  window.SulsulTravel.DraftRecovery?.define('activity',{modal:'modal-activity-record',label:'일정 기록',
+    read:()=>{
+      const editor=State.activityRecordEditor;if(!editor)return null;rememberActivityText();
+      if(!editor.draft.text.trim()||!activityEditorDirty())return null;
+      return {tripId:editor.tripId,recordId:editor.recordId,spotId:editor.sourceSpot?.id || '',text:editor.draft.text,photoCount:editor.draft.photos.length};
+    },
+    restore:data=>{
+      const trip=State.trips.find(item=>item.id===data.tripId);if(!trip)return false;
+      const archived=activityEntries(trip).findIndex(record=>record.id===data.recordId);
+      let dayIndex=-1,spotIndex=-1;(trip.days || []).forEach((day,di)=>(day.spots || []).forEach((spot,si)=>{if(spotIndex<0&&(spot.recordId===data.recordId||(data.spotId&&spot.id===data.spotId))){dayIndex=di;spotIndex=si;}}));
+      if(archived<0&&spotIndex<0)return false;
+      openTripWorkspace(trip.id);switchTab('journal');
+      if(archived>=0)openArchivedActivityRecord(archived);else openActivityJournal(dayIndex,spotIndex);
+      document.getElementById('activity-record-text').value=data.text;rememberActivityText();return true;
+    }});
   window.SulsulTravel.ModalRules?.define('modal-activity-record',{
     busy:()=>State.activityRecordEditor?.saving&&'일정 기록 저장을 마친 뒤 닫아 주세요.',
     dirty:()=>activityEditorDirty(),

@@ -136,6 +136,7 @@
       return false;
     }
     delete (State.journalTextDrafts || {})[adapter().journalDraftKey(trip, dayIndex)];
+    T.DraftRecovery.sync('journal');
     refreshActivitySurfaces();
     showToast('일기를 이 기기에 저장했습니다.');
     return true;
@@ -188,6 +189,7 @@
         if (textDraft != null) record.text = textDraft;
       });
       delete State.journalPhotoDrafts[key]; delete (State.journalTextDrafts || {})[key];
+      T.DraftRecovery.sync('journal');
     } catch (error) {
       if (showing()) { try { api.render(); } catch (_) {} }
       showToast('사진을 저장하지 못했습니다. 글과 사진 초안은 화면에 남아 있습니다. 다시 저장하거나 초안 파일을 보관해 주세요. ' + (error.message || ''), 6000); return false;
@@ -256,6 +258,39 @@
       }
     );
   }
+
+  // 앱이 꺼졌을 때 되살릴 글(v2.8.2). 창이 아니라 화면이고, 날짜마다 초안이 따로라 저장본과 다른 것을 모두 담는다.
+  T.DraftRecovery.define('journal', { label: '하루 회고',
+    read: () => {
+      const texts = {}; let photoCount = 0;
+      for (const trip of State.trips || []) (trip.days || []).forEach((day, index) => {
+        const key = adapter().journalDraftKey(trip, index), text = State.journalTextDrafts?.[key];
+        if (!text?.trim() || text === (adapter().getJournalEntry(trip, index)?.text || '')) return;
+        texts[key] = text; photoCount += State.journalPhotoDrafts?.[key]?.photos?.length || 0;
+      });
+      const values = Object.values(texts);
+      return values.length ? { texts, photoCount, text: values.join('\n\n') } : null;
+    },
+    restore: data => {
+      const places = new Map();
+      for (const trip of State.trips) (trip.days || []).forEach((day, index) => places.set(adapter().journalDraftKey(trip, index), { trip, index }));
+      const keys = Object.keys(data.texts), found = keys.filter(key => places.has(key));
+      if (!found.length) return false;
+      State.journalTextDrafts = State.journalTextDrafts || {};
+      // 묻는 사이 같은 날에 새로 쓴 글이 있으면 덮지 않고 뒤에 붙인다.
+      for (const key of found) {
+        const writing = State.journalTextDrafts[key], place = places.get(key), saved = adapter().getJournalEntry(place.trip, place.index)?.text || '';
+        State.journalTextDrafts[key] = writing?.trim() && writing !== saved && writing !== data.texts[key] ? `${writing}\n\n${data.texts[key]}` : data.texts[key];
+      }
+      // 일부 날짜만 사라졌으면 그 글은 파일로 남긴다.
+      const lost = keys.filter(key => !places.has(key)).map(key => data.texts[key]);
+      if (lost.length) downloadTravelFile(lost.join('\n\n'), '쓰던-글.txt', 'text/plain;charset=utf-8');
+      const { trip, index } = places.get(found[0]);
+      openTripWorkspace(trip.id);
+      State.activeJournalDay = index;
+      switchTab('journal');
+      return true;
+    } });
 
   const intAttr = (element, name) => Number(element.dataset[name]);
   T.UiActions.define('journal', {

@@ -26,6 +26,7 @@ function openModal(modalId) {
     SulsulTravel.ModalFocus?.opened(modalId);
   }
   rule.onOpened?.();
+  if (m) SulsulTravel.DraftRecovery?.opened(modalId);
 }
 
 function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
@@ -59,6 +60,7 @@ function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
     const anyOpen = document.querySelector('.sheet-container:not(.sheet-closed)');
     if (!anyOpen) document.body.style.overflow = document.getElementById('plan-block-detail-page')?.classList.contains('hidden') ? '' : 'hidden';
     SulsulTravel.ModalFocus?.closed(modalId);
+    SulsulTravel.DraftRecovery?.closed(modalId);
   }
 }
 

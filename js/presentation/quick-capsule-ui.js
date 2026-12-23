@@ -110,7 +110,7 @@
         const transcript = chunks.join(' ');
         const target = $('capsule-text-input');
         // 이미 적은 메모 뒤에 이어 붙인다. 덮어쓰지 않는다.
-        if (target && transcript) { target.value = before ? `${before} ${transcript}` : transcript; editor.usedVoice = true; }
+        if (target && transcript) { target.value = before ? `${before} ${transcript}` : transcript; editor.usedVoice = true; T.DraftRecovery.touch(); }
       };
       recognition.onerror = event => {
         editor.recording = false; editor.recognition = null; micButton?.classList.remove('is-recording'); micButton?.setAttribute('aria-pressed', 'false');
@@ -217,6 +217,7 @@
     }
     editor.photo = null; editor.usedVoice = false;
     if (textInput) textInput.value = '';
+    T.DraftRecovery.sync('capsule');
     setFeedback('순간 기록으로 보관했습니다. 기록 탭과 여행 이야기에도 함께 나타납니다.');
     render(true);
     refreshMomentSurfaces();
@@ -401,7 +402,31 @@ ${sourceText}`;
   const api = Object.freeze({ MOODS, moodLabel, entries, open, setMood, selectDay, toggleVoice, stopVoice, onPhotoInput, removePhoto, save, remove, generateDiary, applyDiaryDraft, render });
   T.QuickCapsule = api;
 
+  const draftText = () => ($('capsule-text-input')?.value || '').trim();
+  // 앱이 꺼졌을 때 되살릴 글(v2.8.2)
+  T.DraftRecovery.define('capsule', { modal: MODAL, label: '퀵 캡슐',
+    read: () => {
+      const editor = State.capsuleEditor;
+      if (!editor || !draftText()) return null;
+      return { tripId: editor.tripId, dayId: currentTrip()?.days?.[editor.dayIndex]?.id || '', mood: editor.mood, speaker: $('capsule-speaker-input')?.value || '', spotId: $('capsule-spot-select')?.value || '', photoCount: editor.photo ? 1 : 0, text: $('capsule-text-input').value };
+    },
+    restore: data => {
+      const trip = State.trips.find(item => item.id === data.tripId);
+      if (!trip?.days?.length) return false;
+      root.openTripWorkspace(trip.id);
+      open();
+      const editor = State.capsuleEditor, dayIndex = trip.days.findIndex(day => day.id === data.dayId);
+      if (dayIndex >= 0) editor.dayIndex = dayIndex;
+      if (MOODS.some(mood => mood.key === data.mood)) editor.mood = data.mood;
+      render(false);
+      $('capsule-text-input').value = data.text;
+      $('capsule-speaker-input').value = data.speaker;
+      if ([...$('capsule-spot-select').options].some(option => option.value === data.spotId)) $('capsule-spot-select').value = data.spotId;
+      return true;
+    } });
+
   T.ModalRules.define(MODAL, {
+    dirty: () => Boolean(draftText()),
     busy: () => State.capsuleEditor?.busy && '캡슐 저장을 마친 뒤 닫아 주세요.',
     onClosed: () => stopVoice({ discard: true })
   });

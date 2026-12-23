@@ -325,6 +325,7 @@ async function initApp() {
   SulsulTravel.CreateTrip.populateCurrencyOptions();
   restoreJournalOverflowEntries();
   SulsulTravel.UndoDelete.sweep();
+  void SulsulTravel.DraftRecovery.offerSaved();
   if (State.storageRecovery?.storageUnavailable) {
     showToast('⚠️ 여행 저장소(IndexedDB)를 열지 못했습니다. 이 상태에서는 저장하지 않습니다. 다른 창을 닫고 앱을 다시 열어 주세요. '+(State.storageRecovery.message||''), 10000);
   } else if (State.storageRecovery) {

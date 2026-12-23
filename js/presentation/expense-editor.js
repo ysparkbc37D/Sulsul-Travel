@@ -285,6 +285,23 @@
     return 'wallet_curr';
   }
 
+  // 값을 폼에 채운다. 예전 자료의 결제수단이 지금 선택지에 없으면 카드·현금에 맞는 기본 지갑을 두고 false를 돌려준다(빈 값으로 저장하지 않는다).
+  function fillForm(values, wantedSource) {
+    for (const field of ['title', 'amount', 'date', 'time', 'memo']) $('exp-form-' + field).value = values[field] ?? '';
+    renderCurrencyChips(values.curr || 'KRW');
+    setPayMethod(values.payMethod || 'card');
+    setType(values.type || 'expense');
+    state.selectedCat = values.cat || 'meal'; renderCategories();
+    const select = $('exp-form-payment-source'), found = [...select.options].some(option => option.value === wantedSource);
+    if (found) select.value = wantedSource;
+    updatePaymentSources();
+    return found;
+  }
+  function markEditing() {
+    $('exp-modal-heading').textContent = '지출·수입 기록 편집';
+    $('exp-form-submit-btn').textContent = '수정 저장';
+  }
+
   function openEdit(index, event) {
     event?.stopPropagation();
     const trip = getActiveTrip(), expense = trip?.expenses?.[index]; if (!expense) return;
@@ -292,19 +309,9 @@
     openAdd();
     state.edit = { id: original.id, snapshot: JSON.stringify(original) };
     state.photos = [...(original.photos || [])]; state.primaryPhotoIndex = original.primaryPhotoIndex || 0;
-    for (const field of ['title', 'amount', 'date', 'time', 'memo']) $('exp-form-' + field).value = original[field] ?? '';
-    renderCurrencyChips(original.curr || 'KRW');
-    setPayMethod(original.payMethod || 'card');
-    setType(original.type || 'expense');
-    state.selectedCat = original.cat || 'meal'; renderCategories();
-    // 예전 자료의 결제수단이 지금 선택지에 없으면 카드·현금에 맞는 기본 지갑을 두고 알린다(빈 값으로 저장하지 않는다).
-    const wanted = sourceOf(original), select = $('exp-form-payment-source');
-    const missing = ![...select.options].some(option => option.value === wanted);
-    if (!missing) select.value = wanted;
-    updatePaymentSources();
+    const missing = !fillForm(original, sourceOf(original));
     setMode('detailed'); renderPhotos(); updateKrwPreview();
-    $('exp-modal-heading').textContent = '지출·수입 기록 편집';
-    $('exp-form-submit-btn').textContent = '수정 저장';
+    markEditing();
     state.baseline = snapshot();
     feedback(missing
       ? '이전 결제수단을 지금 지갑 목록에서 찾지 못해 기본 지갑을 골랐습니다. 확인한 뒤 수정 저장을 눌러 주세요.'
@@ -470,6 +477,26 @@
   T.ExpenseEditor = api;
 
   const index = element => Number(element.dataset.index);
+  // 앱이 꺼졌을 때 되살릴 입력(v2.8.2). 사진 문자열이 큰 snapshot() 대신 입력칸만 읽는다.
+  const DRAFT_FIELDS = ['title', 'amount', 'date', 'time', 'memo'];
+  T.DraftRecovery.define('expense', { modal: 'modal-expense', label: '지출·수입',
+    read: () => {
+      if (!state.sessionId) return null;
+      const fields = Object.fromEntries(DRAFT_FIELDS.map(key => [key, $('exp-form-' + key)?.value || '']));
+      if (!fields.title.trim() && !fields.amount && !fields.memo.trim()) return null;
+      return { tripId: state.tripId, editId: state.edit?.id || '', fields, curr: $('exp-form-curr').value, source: $('exp-form-payment-source').value, mode: state.mode, payMethod: state.payMethod, type: state.type, cat: state.selectedCat,
+        photoCount: state.photos.length, text: [fields.title, fields.amount && `${fields.amount} ${$('exp-form-curr').value}`, fields.memo].filter(Boolean).join(' · ') };
+    },
+    restore: data => {
+      const trip = State.trips.find(item => item.id === data.tripId); if (!trip) return false;
+      root.openTripWorkspace(trip.id); root.switchTab('expenses');
+      const index = data.editId ? (trip.expenses || []).findIndex(expense => expense.id === data.editId) : -1;
+      if (index >= 0) openEdit(index); else openAdd();
+      fillForm({ ...data.fields, curr: data.curr, payMethod: data.payMethod, type: data.type, cat: data.cat }, data.source);
+      setMode(data.mode); updateKrwPreview();
+      if (index >= 0) markEditing();
+      return true;
+    } });
   T.ModalRules.define('modal-expense', {
     busy: () => state.saving && '지출 저장을 마친 뒤 닫아 주세요.',
     dirty: () => state.saving || state.photosLoading || (state.baseline != null && api.snapshot() !== state.baseline),

@@ -1393,6 +1393,21 @@
     return Boolean(String(quick.oneLine || '').trim() || quick.photo);
   }
 
+  // 앱이 꺼졌을 때 되살릴 글(v2.8.2). 지도에서 지역을 고르는 동안은 창이 닫혀 있어도 쓰는 중이다.
+  const DRAFT_FIELDS = ['regionId', 'date', 'oneLine', 'revisit', 'recommend', 'wishlist', 'tags', 'companion', 'mood', 'tripId'];
+  T.DraftRecovery.define('visit', { modal: QUICK_MODAL_ID, label: '방문 기록', active: () => quick.pickingFromMap,
+    read: () => {
+      captureQuickFormInputs();
+      if (!String(quick.oneLine || '').trim()) return null;
+      return { visitId: quick.editVisitId, fields: Object.fromEntries(DRAFT_FIELDS.map(key => [key, quick[key]])), photoCount: quick.photo ? 1 : 0, text: quick.oneLine };
+    },
+    restore: data => {
+      const exists = (currentPlaceState().visits || []).some(visit => visit.id === data.visitId && visit.isSample !== true);
+      openQuickVisit(exists ? { editVisitId: data.visitId } : { regionId: data.fields.regionId });
+      for (const key of DRAFT_FIELDS) if (key in data.fields) quick[key] = data.fields[key];
+      renderQuickVisitModal();
+      return true;
+    } });
   T.ModalRules.define(QUICK_MODAL_ID, {
     busy: () => quick.saving && '방문 기록 저장을 마친 뒤 닫아 주세요.',
     dirty: () => isQuickDirty()

@@ -477,6 +477,7 @@
       const trip = State.trips.find(item => item.id === job.tripId);
       const key = T.TripAdapter.journalDraftKey(trip, job.input.dayIndex);
       delete (State.journalTextDrafts || {})[key];
+      T.DraftRecovery?.sync('journal');
       if (getActiveTrip()?.id === job.tripId && State.activeJournalDay === job.input.dayIndex) {
         const input = document.getElementById('journal-text-input');
         if (input) input.value = job.draft.text;
