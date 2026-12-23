@@ -1097,11 +1097,6 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
   border-color: #b45309 !important;
 }
 
-/* Modal Version History Timeline Layout (v1.6.7) */
-#modal-version-history .overflow-y-auto > div {
-  flex-shrink: 0 !important;
-}
-
 /* Sulsul Unified Selection Chip & Tab Design System (v1.7.5) */
 .sulsul-chip {
   display: inline-flex !important;

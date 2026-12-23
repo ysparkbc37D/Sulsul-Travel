@@ -366,7 +366,7 @@ test('semantic badges & high-contrast safeguards supported (v1.7.7)', () => {
   assert.doesNotMatch(appThemeCss, /\.sulsul-badge-rose/);
 
   // 2. Checklist urgent [필수] badge uses high-contrast tokens
-  assert.match(html, /sulsul-badge-rose/);
+  assert.match(readFileSync(new URL('../js/presentation/checklist-tab.js', import.meta.url), 'utf8') + readFileSync(new URL('../js/presentation/plan-guides.js', import.meta.url), 'utf8'), /item\.urgent \? 'sulsul-badge-rose'/);
   assert.match(html, /checklist-progress-badge/);
 
   // 3. CSS safety guard prevents pastel washed-out text in light mode
@@ -490,7 +490,7 @@ test('release version is synchronized', () => {
 // v2.2.9: schedule-tuning-ui.js가 replan.mjs?v=2.2.8을 박아 두어, 버전을 올리자 서비스 워커 캐시(?v=2.2.9)와 어긋나 오프라인 RePlan이 다시 깨졌다.
 // js/ 아래 파일은 버전 문자열을 박지 않고 SulsulTravel.version 등에서 만든다(셸 index.html·sw.js의 ?v=는 릴리스 절차가 함께 올린다).
 test('scripts under js/ do not hard-code a release version query', () => {
-  const files = readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter(name => /\.(?:m?js)$/.test(name));
+  const files = readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter(name => /\.(?:m?js)$/.test(name) && !/^content[\\/]/.test(name)); // content/는 읽을 글이라 옛 버전 주소가 글로 나온다
   const pinned = files.filter(name => /\?v=\d+\.\d+\.\d+/.test(readFileSync(new URL(`../js/${String(name).replace(/\\/g, '/')}`, import.meta.url), 'utf8')));
   assert.deepEqual(pinned, []);
 });
@@ -576,9 +576,38 @@ test('지도 경계선은 시작할 때 받지 않고 template에 주소·해시
   assert.ok(names.length < 80000, `이름 자료가 ${names.length}바이트다. 경계선은 korea-map-paths.js에 둔다`);
 });
 
+test('변경 이력은 HTML에 넣지 않고 창을 열 때 받는다 (v2.7.5)', () => {
+  const page = html.slice(0, html.length - appScript.length);
+  const template = page.match(/<template id="lazy-version-history"><script defer src="(js\/content\/version-history\.js\?v=[\d.]+)" integrity="sha384-[^"]+"><\/script><\/template>/);
+  assert.ok(template, '주소와 무결성 해시가 template 안에 있어야 한다');
+  assert.equal(page.split('version-history.js?').length, 2, 'template 밖에서 불러오면 시작할 때 받는다');
+  assert.ok(sw.includes(`'./${template[1]}'`), '오프라인에서도 열리도록 서비스 워커가 같은 주소를 미리 받는다');
+  const modal = page.slice(page.indexOf('id="modal-version-history"'), page.indexOf('(MODAL-DONATION)'));
+  assert.doesNotMatch(modal, /v\d+\.\d+\.\d+ ·|st-shell-v/, '이력은 js/content/version-history.js에 더한다');
+  const context = vm.createContext({}); context.window = context;
+  vm.runInContext(readFileSync(new URL('../js/content/version-history.js', import.meta.url), 'utf8'), context);
+  const entries = context.SulsulTravel.VersionHistory, number = version => version.split('.').reduce((sum, part) => sum * 100 + Number(part), 0);
+  assert.equal(entries[0].version, html.match(/const APP_VER = '([^']+)'/)[1], '맨 위 기록은 지금 버전이다');
+  assert.ok(entries.length >= 164);
+  entries.forEach((entry, index) => {
+    assert.match(entry.version, /^\d\.\d\.\d$/); assert.match(entry.date, /^20\d\d-\d\d-\d\d$/, entry.version);
+    assert.ok(entry.title && entry.body.length && entry.body.every(text => typeof text === 'string' && text.trim()), entry.version);
+    if (index) assert.ok(number(entry.version) < number(entries[index - 1].version), `${entry.version}은 순서가 틀렸거나 겹친다`);
+  });
+});
+
+test('앱 스크립트는 화면과 스타일 뒤에서 받는다 (v2.7.5)', () => {
+  const page = html.slice(0, html.length - appScript.length), head = page.slice(0, page.indexOf('</head>')).replace(/<template[\s\S]*?<\/template>/g, ''), body = page.slice(page.indexOf('</head>'));
+  assert.doesNotMatch(head, /<script[^>]*\bsrc=/, 'head에 두면 느린 망의 첫 화면이 스크립트를 기다린다');
+  assert.doesNotMatch(body, /<link[^>]*rel="stylesheet"/, '스타일시트는 head에 둔다');
+  const first = body.search(/<script[^>]*\bsrc=/), tail = body.slice(first);
+  assert.ok(first > body.lastIndexOf('class="sheet-container'), '마지막 창 뒤에 둔다');
+  assert.equal(tail.replace(/<script defer fetchpriority="high" src="[^"]+" integrity="[^"]+"><\/script>|<\/body>|<\/html>|\s/g, ''), '', '모두 defer여야 적힌 순서대로 실행된다');
+});
+
 test('저장 명령과 창 제어는 main.js 바로 앞에서 실행한다 (v2.7.1)', () => {
   const page = html.slice(0, html.length - appScript.length);
-  const order = [...page.matchAll(/<script[^>]*\bsrc="(js\/[^"?]+)/g)].map(match => match[1]).filter(src => !src.includes('korea-map-paths'));
+  const order = [...page.matchAll(/<script[^>]*\bsrc="(js\/[^"?]+)/g)].map(match => match[1]).filter(src => !/korea-map-paths|content\/version-history/.test(src));
   // popstate·keydown 처리기는 순간 기록·뒤로가기 가드보다 뒤에 등록되어야 한다.
   assert.deepEqual(order.slice(-3), ['js/app/trip-commands.js', 'js/app/modal-control.js', 'js/app/main.js']);
   const names = ['trip-commands', 'modal-control', 'main'].flatMap(name => [...readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8').matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(match => match[1]));

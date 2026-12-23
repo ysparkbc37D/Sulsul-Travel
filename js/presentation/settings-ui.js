@@ -7,7 +7,7 @@
  * triggerNativeInstall·handleInstallButtonClick·handleInstallBannerClick·dismissSmartWelcomeBanner·
  * restoreSmartWelcomeBanner·copyCurrentUrl·renderSmartWelcomeBanner·checkStartupInstallOnboarding·
  * openInstallGuideModal·switchInstallTab),
- * 푸터 안내·후원 모달(openVersionHistoryModal·openDonationModal·copyDonationLink·openDonationLink·
+ * 푸터 안내·후원 모달(openDonationModal·copyDonationLink·openDonationLink·
  * openUserGuideModal·openDeviceSyncModal·openPrivacyModal)을 옮겼다.
  * 셸 함수(cleanApiKey·callGeminiApiWithFallback·openModal·closeModal·showToast·escapeHtml·
  * updateGithubSyncUi)와 전역 State는 부를 때 찾는다.
@@ -798,12 +798,7 @@
     });
   }
 
-  // ── 5. 버전 기록·후원·안내 모달 ──
-  function openVersionHistoryModal(fromModalId) {
-    if (fromModalId) closeModal(fromModalId, true);
-    openModal('modal-version-history');
-  }
-
+  // ── 5. 후원·안내 모달 (변경 이력은 version-history-ui.js) ──
   function openDonationModal() {
     openModal('modal-donation');
   }
@@ -865,11 +860,6 @@
     dismissWelcome: () => dismissSmartWelcomeBanner(),
     restoreWelcome: () => restoreSmartWelcomeBanner(),
     copyCurrentUrl: () => copyCurrentUrl(),
-    openVersionHistory: el => {
-      const details = el && typeof el.closest === 'function' ? el.closest('details') : null;
-      if (details) details.open = false;
-      openVersionHistoryModal(el?.dataset?.closeModal || '');
-    },
     openDonation: () => openDonationModal(),
     copyDonationLink: () => copyDonationLink(),
     openDonationLink: () => openDonationLink(),
@@ -911,7 +901,6 @@
     checkStartupInstallOnboarding,
     openInstallGuideModal,
     switchInstallTab,
-    openVersionHistoryModal,
     openDonationModal,
     copyDonationLink,
     openDonationLink,

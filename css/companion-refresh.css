@@ -263,3 +263,22 @@ body:not(.live-order-editing) #today-overview-container .spot-reorder-toolbar,bo
 .ai-chat-send { width:44px; height:44px; flex-shrink:0; }
 #ai-chat-input { min-width:0; min-height:44px; font-size:16px; }
 .ai-chat-me { background:#334155; color:#fff; }
+
+/* 변경 이력 창 (v2.7.5) */
+.version-sheet { display:flex; flex-direction:column; max-width:640px; max-height:90vh; padding:16px; background:var(--surface); color:var(--ink); }
+.version-sheet-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.version-sheet-head h3 { font-size:18px; font-weight:800; }
+.version-sheet-head button { width:44px; min-width:44px; padding:0; }
+.version-sheet-body { flex:1; min-height:160px; overflow-y:auto; overscroll-behavior:contain; }
+.version-list { margin:0; padding:0; list-style:none; }
+.version-entry { padding:16px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.version-entry:focus { outline:none; }
+.version-entry-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:var(--ink2); }
+.version-entry-number { font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+.version-entry-now { padding:2px 8px; border-radius:999px; background:var(--ink); color:var(--surface); font-size:12px; font-weight:700; }
+.version-entry-head time { margin-left:auto; font-variant-numeric:tabular-nums; }
+.version-entry h4 { margin:6px 0 0; font-size:16px; line-height:1.45; font-weight:750; }
+.version-entry p { margin:6px 0 0; font-size:14px; line-height:1.65; color:var(--ink2); }
+.version-entry code { font-size:12px; }
+.version-more { width:100%; margin:16px 0; }
+.version-status { display:grid; justify-items:center; gap:12px; padding:40px 16px; text-align:center; color:var(--ink2); font-size:14px; }

@@ -100,7 +100,7 @@ async function openPage(browser, url, options = {}) {
         // 설정 모달을 열자마자 350ms 이내에 '버전 기록 전체'를 눌러도 이전 설정 모달이 뒤에 남지 않는다.
         await page.locator('#tab-settings-data').click();
         await page.evaluate(() => SulsulTravel.SettingsUI.open('data'));
-        await page.locator('#panel-settings-data button[data-on-click="settings.openVersionHistory"]').click();
+        await page.locator('#panel-settings-data button[data-on-click="versionHistory.open"]').click();
         const afterTransition = await page.evaluate(() => ({
           settingsClosed: document.getElementById('modal-settings').classList.contains('sheet-closed'),
           historyOpen: !document.getElementById('modal-version-history').classList.contains('sheet-closed')

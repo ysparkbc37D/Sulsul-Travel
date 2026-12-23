@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.7.4`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.7.5`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -27,7 +27,9 @@
 | `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`) |
 | `js/domain/korea-map-data.js` | 대한민국 17개 시·도 및 250개 시·군·구의 이름·식별자·라벨 위치(v2.6.4, 경계선은 v2.7.0에서 나눔, `SulsulTravel.KoreaMapData`, 고정): `tools/build-korea-map-data.cjs`로 `statgarten/maps`(MIT · 통계청 SGIS 2020) `svg/simple/` 18개 파일을 정수 좌표·연속 중복 제거해 내장 |
 | `js/domain/korea-map-paths.js` | 지역 식별자 → SVG 경계선(v2.7.0, `SulsulTravel.KoreaMapPaths`, 고정). 시작할 때 받지 않는다. 같은 생성기가 만든다 |
-| `js/presentation/korea-map-loader.js` | 경계선을 처음 쓸 때 한 번 받는다(v2.7.0, `SulsulTravel.KoreaMapLoader`): `ready`·`load`. 주소와 해시는 `index.html`의 `<template id="lazy-korea-map-paths">`에서 읽는다 |
+| `js/presentation/lazy-script.js` | 늦게 받는 스크립트의 공용 부품(v2.7.5, `SulsulTravel.LazyScript`): `create({templateId, ready, code})` → `ready`·`load`. 주소와 해시는 `index.html`의 `<template id="lazy-...">`에서 읽는다 |
+| `js/presentation/korea-map-loader.js` | 지도 경계선을 처음 쓸 때 한 번 받는다(v2.7.0, `SulsulTravel.KoreaMapLoader`) |
+| `js/presentation/version-history-ui.js` | 변경 이력 창(v2.7.5, `SulsulTravel.VersionHistoryUI`, `versionHistory.*`). 내용은 `js/content/version-history.js`에 있고 새 버전은 맨 위에 한 줄로 더한다 |
 | `js/domain/travel-places.js` | 지역 객체·10초 방문 기록·찜·완료 여행 도출·중복 통합 통계 순수 도메인(v2.6.4, `SulsulTravel.TravelPlaces`, 고정): `국가 > 시·도/도시 > 시·군·구/장소` 계층, 12종 태그, 완료 비예시 여행 읽기 전용 도출, 수동 우선 중복 통합, 예시 데이터 100% 제외 및 기준 메타 반환 |
 | `js/infrastructure/storage/place-store.js` | 지역·방문·찜 전용 독립 IndexedDB 저장소(`sulsul-travel-places-v1`, `localStorage['st_places_v1']` 폴백, v2.6.4, `SulsulTravel.PlaceStore`, 고정): `TripRepository`와 완전 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
 | `js/presentation/visit-map-ui.js` | 허브 진입 배너(`#hub-visit-map-banner`), 국내 250 시군구/해외 방문 지도 모달(`#modal-visit-map`), 5탭 10초 빠른 방문 기록 시트(`#modal-quick-visit`), 통계 지역·에세이 아카이브(`#stat-lt-places-section`, v2.6.4·v2.6.6, `SulsulTravel.VisitMapUI`, 고정): `visitMap.*` 동작 등록 |
@@ -92,7 +94,7 @@
 | `js/presentation/route-map.js` | 노선도 모달·공용 여행 좌표 해석(v2.1.7, `SulsulTravel.RouteMap`): 단일·전체 관광 일러스트 노선도, 위성 궤적(Leaflet), 통계 국가 포커스·복귀, `CITY_GEO_COORDS`·`getTripGeoData`(`routeMap.*`). 노선도 전역 3종을 모듈 변수로 옮겼고 모든 여행 자료 값을 escape한다 |
 | `js/presentation/lifetime-analytics.js` | 평생 여행 통계 대시보드(v2.1.9, `SulsulTravel.LifetimeAnalytics`): `#modal-analytics` 열기·탭 전환, 6대 지표 요약·상태 분포·국가/컨셉 아카이브·종합 비교표·6대 드릴다운(`lifetimeAnalytics.*`). 여행 `budget`/`currency`를 원화 환산하고 `TripAdapter.resolveTripStage`로 상태 배지를 통일하며 모든 값을 escape한다 |
 | `js/presentation/hub-view.js` | 내 여행 허브 화면(v2.2.0, `SulsulTravel.HubView`): 5대 상태 탭, 검색·정렬·국가/도시/컨셉 필터·활성 칩, 목록/격자 전환, 대표 커버 사진 안전 검증·등록/삭제, D-Day 배지, 히어로·표준·목록 카드(`hub.*`). 통화 환산 원화 예산과 실제 일수를 사용하며 모든 값을 escape한다 |
-| `js/presentation/settings-ui.js` | 설정·테마·PWA 설치·안내 모달(v2.2.1, `SulsulTravel.SettingsUI`): 3-Way 테마, 설정 모달·탭·Gemini API 키 관리(검증 통과 시에만 후보 키 저장), PWA 설치·시작 가이드 배너·설치 안내 모달, 버전 이력·후원·사용 가이드·백업 안내·개인정보 모달(`settings.*`) |
+| `js/presentation/settings-ui.js` | 설정·테마·PWA 설치·안내 모달(v2.2.1, `SulsulTravel.SettingsUI`): 3-Way 테마, 설정 모달·탭·Gemini API 키 관리(검증 통과 시에만 후보 키 저장), PWA 설치·시작 가이드 배너·설치 안내 모달, 후원·사용 가이드·백업 안내·개인정보 모달(`settings.*`) |
 | `js/presentation/schedule-tuning-ui.js` | 스팟 편집·실시간 일정 튜닝·RePlan 검토(v2.2.2, `SulsulTravel.ScheduleTuning`): `#modal-spot`·`#modal-schedule-tuning`·`#modal-replan-review`, 완료/고정 토글, 구간 RePlan 프롬프트·오프라인 검토·중복 적용 방지(`scheduleTuning.*`) |
 | `js/presentation/create-trip-ui.js` | 새 여행 만들기 모달·전 세계 국가/도시 스마트 선택기·거점 일자 배분·오프라인 자동 일정 생성(v2.2.4, `SulsulTravel.CreateTrip`): `#modal-create-trip`, 권역 필터·검색·직접 추가(XSS 차단), 시차/비행 매트릭스, `allocateTripHubs`·`generateAutoSpotsForTrip`·`submitCreateTrip`(KST 날짜 정확성·0원 예산 보존·날짜 역전 거절·연타 방지, `createTrip.*`) |
 | `js/presentation/draft-studio-ui.js` | 여행 설정·일정 초안 편집 스튜디오(v2.2.5, `SulsulTravel.DraftStudio`): `#modal-ai-trip`, 국가/도시 편집기, 거점별 일수 스테퍼·균등 배분, 컨셉 칩, 설정 저장·스마트 로컬/Gemini 초안 생성(모든 진입 경로 초기화·XSS/토스트 방어·날짜 역전 거절·연타 방지, `draftStudio.*`) |

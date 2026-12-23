@@ -219,7 +219,9 @@ function sourceFiles(rootDir) {
   const walk = dir => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, entry.name); if (entry.isDirectory()) walk(p); else if (/\.(?:js|mjs)$/.test(entry.name)) list.push(p); } };
   if (fs.existsSync(path.join(rootDir, 'js'))) walk(path.join(rootDir, 'js'));
   const rel = p => path.relative(rootDir, p).split(path.sep).join('/');
-  return [path.join(rootDir, 'index.html'), ...list.sort()].filter(fs.existsSync).map(p => ({ file: rel(p), text: fs.readFileSync(p, 'utf8') }));
+  // js/content/는 읽을 글만 담는다. 글 속에 적힌 코드 이름을 코드로 세지 않도록 문자열 내용을 비운다. 문자열 밖의 코드는 그대로 검사한다.
+  const read = p => { const text = fs.readFileSync(p, 'utf8'); return rel(p).startsWith('js/content/') ? text.replace(/"(?:[^"\\\n]|\\.)*"/g, '""') : text; };
+  return [path.join(rootDir, 'index.html'), ...list.sort()].filter(fs.existsSync).map(p => ({ file: rel(p), text: read(p) }));
 }
 const writeScope = file => file === 'index.html' || file.startsWith('js/app/') || file.startsWith('js/presentation/');
 
@@ -265,7 +267,7 @@ function definedNames(texts) {
 function registeredActions(files) {
   const context = vm.createContext({ console, setTimeout, clearTimeout });
   context.window = context; context.globalThis = context;
-  const cores = ['ui-actions', 'modal-rules'].map(name => files.find(f => f.file === `js/presentation/${name}.js`)).filter(Boolean);
+  const cores = ['ui-actions', 'modal-rules', 'lazy-script'].map(name => files.find(f => f.file === `js/presentation/${name}.js`)).filter(Boolean);
   const definers = files.filter(f => f.file !== 'index.html' && !cores.includes(f) && /\b(?:UiActions|ModalRules)\s*(?:\?\s*)?\.\s*define\s*\(/.test(f.text));
   const errors = [];
   for (const { file, text } of [...cores, ...definers]) {

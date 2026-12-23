@@ -1029,7 +1029,6 @@ window.SulsulTravel = {
   exportTripAsShareUrl: exportTripAsShareUrl,
   exportActiveTripShareLink: exportActiveTripShareLink,
   navigateToInteractiveMap: navigateToInteractiveMap,
-  openVersionHistoryModal: SulsulTravel.SettingsUI.openVersionHistoryModal,
   openSettingsModal: SulsulTravel.SettingsUI.open,
   switchSettingsTab: SulsulTravel.SettingsUI.switchTab,
   setTheme: SulsulTravel.SettingsUI.setTheme,
