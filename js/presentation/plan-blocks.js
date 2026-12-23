@@ -341,6 +341,7 @@
     }
     State.activePlanBlockId = null;
     if (!document.querySelector('.sheet-container:not(.sheet-closed)')) document.body.style.overflow = '';
+    if (page) T.ModalFocus.closed('plan-block-detail-page');
     if (restoreScroll) requestAnimationFrame(() => window.scrollTo({ top: State.planBlockReturnY || 0, behavior: 'auto' }));
   }
 
@@ -366,7 +367,7 @@
     page.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     renderDetail();
-    $('plan-block-detail-container')?.focus?.();
+    T.ModalFocus.opened('plan-block-detail-page');
     if (pushHistory && !T.MobileNavigation?.active && history.state?.stRoute !== 'plan-block') {
       history.pushState({ ...(history.state || {}), stRoute: 'plan-block', tripId: trip.id, blockId: block.id }, '');
     }

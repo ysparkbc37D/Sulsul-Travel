@@ -197,5 +197,5 @@
     cancel:()=>cancelExit(),
     confirm:()=>confirmExit()
   });
-  T.MobileNavigation=Object.freeze({get active(){return active;},start,opened,closed,goBack,requestExit,cancelExit,confirmExit,pendingTravelRecords,replaceUrl});
+  T.MobileNavigation=Object.freeze({get active(){return active;},start,opened,closed,goBack,requestExit,cancelExit,confirmExit,pendingTravelRecords,replaceUrl,topModal});
 })(typeof window!=='undefined'?window:globalThis);

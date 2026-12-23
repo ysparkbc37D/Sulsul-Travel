@@ -20,8 +20,12 @@ function openModal(modalId) {
     m.classList.remove('sheet-closed');
     document.body.style.overflow = 'hidden';
   }
+  if (m) {
+    SulsulTravel.MobileNavigation?.opened(modalId);
+    // 창으로 초점을 옮긴 뒤에 화면 파일이 자기 입력칸을 고를 수 있게 onOpened보다 먼저 한다.
+    SulsulTravel.ModalFocus?.opened(modalId);
+  }
   rule.onOpened?.();
-  if (m) SulsulTravel.MobileNavigation?.opened(modalId);
 }
 
 function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
@@ -54,6 +58,7 @@ function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
     rule.onClosed?.();
     const anyOpen = document.querySelector('.sheet-container:not(.sheet-closed)');
     if (!anyOpen) document.body.style.overflow = document.getElementById('plan-block-detail-page')?.classList.contains('hidden') ? '' : 'hidden';
+    SulsulTravel.ModalFocus?.closed(modalId);
   }
 }
 
@@ -111,13 +116,9 @@ window.addEventListener('keydown', (e) => {
     if (!document.getElementById('activity-record-viewer').hidden && !document.getElementById('modal-activity-record').classList.contains('sheet-closed')) {
       closeActivityPhotoViewer(); return;
     }
-    const openContainers = Array.from(document.querySelectorAll('.sheet-container:not(.sheet-closed)'));
-    if (openContainers.length > 0) {
-      const topModal = openContainers[openContainers.length - 1];
-      if (topModal && topModal.id) {
-        safeCloseModal(topModal.id);
-      }
-    }
+    // 겹친 창은 나중에 연 것부터 닫는다. 문서 순서로 고르면 확인 창 대신 그 아래 창이 닫혔다(v2.8.0).
+    const topModal = SulsulTravel.MobileNavigation?.topModal();
+    if (topModal) safeCloseModal(topModal);
     return;
   }
 

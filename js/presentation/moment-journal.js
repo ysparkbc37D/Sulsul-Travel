@@ -77,7 +77,7 @@ function openMomentJournal(dayIndex = State.activeJournalDay, entryId = null, ev
   (trip.days || []).forEach((linkDay,di)=>(linkDay.spots || []).forEach((spot,si)=>{linkOptions[`${di}:${si}`]={dayIndex:di,spotIndex:si,title:spot.title || '일정',date:linkDay.date || '',time:spot.time || '',city:linkDay.city || '',...(spot.recordId?{recordId:spot.recordId}:{}),...(spot.id?{spotId:spot.id}:{})};}));
   let selected='';
   if(draft.activityLink){selected=Object.keys(linkOptions).find(key=>{const item=linkOptions[key],saved=draft.activityLink;return saved.recordId?item.recordId===saved.recordId:saved.spotId?item.spotId===saved.spotId:item.dayIndex===saved.dayIndex&&item.spotIndex===saved.spotIndex&&item.title===saved.title;}) || 'archived';if(selected==='archived')linkOptions.archived=draft.activityLink;}
-  State.momentRecordEditor={tripId:trip.id,entryId:entry?.id || `moment_${crypto.randomUUID()}`,draft,savedDraft:JSON.stringify(draft),baseEntry:JSON.stringify(entry || null),initialDayIndex:dayIndex,linkOptions,loading:false,saving:false,aiBusy:false,returnFocus:document.activeElement};
+  State.momentRecordEditor={tripId:trip.id,entryId:entry?.id || `moment_${crypto.randomUUID()}`,draft,savedDraft:JSON.stringify(draft),baseEntry:JSON.stringify(entry || null),initialDayIndex:dayIndex,linkOptions,loading:false,saving:false,aiBusy:false};
   document.getElementById('moment-record-title').textContent=entry?'순간 기록 수정':'새 순간 남기기';
   document.getElementById('moment-record-meta').textContent=[draft.date,day?.city].filter(Boolean).join(' · ');
   document.getElementById('moment-record-date').value=draft.date;document.getElementById('moment-record-time').value=draft.time;document.getElementById('moment-record-text').value=draft.text;
@@ -97,10 +97,10 @@ function closeMomentJournal(force = false, { fromHistory = false } = {}) {
   const modal=document.getElementById('modal-moment-record');if(!modal||modal.classList.contains('sheet-closed'))return true;
   if(!force&&State.momentRecordEditor?.saving){showToast('순간 기록 저장을 마친 뒤 닫아 주세요.');return false;}
   if(!force&&momentEditorDirty()&&!confirm('작성 중인 순간 기록이 있습니다. 저장하지 않고 닫을까요?'))return false;
-  const focus=State.momentRecordEditor?.returnFocus;closeMomentPhotoViewer();modal.classList.add('sheet-closed');State.momentRecordEditor=null;
+  closeMomentPhotoViewer();modal.classList.add('sheet-closed');State.momentRecordEditor=null;
   if(!document.querySelector('.sheet-container:not(.sheet-closed)'))document.body.style.overflow=document.getElementById('plan-block-detail-page')?.classList.contains('hidden')?'':'hidden';
   SulsulTravel.MobileNavigation?.closed('modal-moment-record');
-  focus?.focus?.({preventScroll:true});if(!SulsulTravel.MobileNavigation?.active&&!fromHistory&&history.state?.stMomentSheet)history.back();return true;
+  SulsulTravel.ModalFocus?.closed('modal-moment-record');if(!SulsulTravel.MobileNavigation?.active&&!fromHistory&&history.state?.stMomentSheet)history.back();return true;
 }
 function renderMomentPhotos() {
   const editor=State.momentRecordEditor;if(!editor)return;

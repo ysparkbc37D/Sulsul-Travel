@@ -30,7 +30,9 @@
   }
   function stopTimer() { if (timer) root.clearTimeout(timer); timer = null; }
   function startTimer() { stopTimer(); timer = root.setTimeout(dismiss, VISIBLE_MS); }
-  function hide() { stopTimer(); const element = bar(); if (element) element.hidden = true; }
+  const holdsFocus = () => !!bar()?.contains(root.document.activeElement);
+  // 초점이 막대에 있었으면 지운 자리 가까이로 돌려준다. 그냥 숨기면 키보드 초점이 화면 맨 위로 돌아간다(v2.8.0).
+  function hide(held = holdsFocus()) { stopTimer(); const element = bar(); if (element) element.hidden = true; if (held) T.ModalFocus?.leaveUndoBar(); }
 
   function settle(job) {
     try { Promise.resolve(job.finalize?.()).catch(error => console.warn('[삭제 정리]', error?.message || error)); }
@@ -60,7 +62,7 @@
     if (!job || job.busy) return false;
     if (Date.now() - job.at > EXPIRES_MS) { dismiss(); showToast('되돌릴 수 있는 시간이 지났습니다.'); return false; }
     job.busy = true; stopTimer();
-    const button = root.document.getElementById('undo-bar-action');
+    const button = root.document.getElementById('undo-bar-action'), held = holdsFocus();
     button.disabled = true;
     let restored = false;
     // 저장 명령이 false를 돌려줄 때는 그 명령이 까닭을 이미 알렸다.
@@ -69,8 +71,8 @@
     job.busy = false;
     if (current !== job) { if (!restored) settle(job); return restored; }
     button.disabled = false;
-    if (!restored) { startTimer(); return false; }
-    current = null; hide();
+    if (!restored) { if (held) button.focus({ preventScroll: true }); else startTimer(); return false; }
+    current = null; hide(held);
     showToast('되돌렸습니다.');
     return true;
   }
