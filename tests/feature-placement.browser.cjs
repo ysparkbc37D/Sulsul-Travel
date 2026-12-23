@@ -99,6 +99,21 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.match(await page.textContent('#tab-settings-data'),/동행·백업/);await page.evaluate(()=>closeModal('modal-settings',true));
     });
 
+    await check('여행 도구에서 AI 비서를 열고, 키가 없으면 등록 화면으로 안내하며, 여행이 바뀌면 대화를 비운다',async()=>{
+      const chat=page.locator('#modal-ai-chat'),messages=page.locator('#ai-chat-messages > div');
+      const openChat=async()=>{await openTab('plan');await page.locator('details.travel-tools summary').click();await page.locator('details.travel-tools button',{hasText:'AI 비서'}).click();};
+      await openChat();assert.equal(await closed('modal-ai-chat'),false);assert.equal(await page.evaluate(()=>document.querySelector('details.travel-tools').open),false);
+      const send=chat.getByRole('button',{name:'질문 보내기'}),box=await send.boundingBox();assert.ok(box.width>=44&&box.height>=44,JSON.stringify(box));
+      await chat.getByLabel('AI 비서에게 물어볼 내용').fill('우산이 필요할까?');await send.click();
+      await chat.getByText('Gemini API 키가 아직 설정되지 않았습니다').waitFor();assert.equal(await messages.count(),3);
+      await page.evaluate(()=>closeModal('modal-ai-chat',true));await openChat();assert.equal(await messages.count(),3,'같은 여행이면 대화가 남는다');
+      const ids=await page.evaluate(()=>[State.activeTripId,State.trips.find(t=>t.id!==State.activeTripId).id]);
+      await page.evaluate(id=>{closeModal('modal-ai-chat',true);openTripWorkspace(id);openModal('modal-ai-chat');},ids[1]);assert.equal(await messages.count(),1,'다른 여행이면 비운다');
+      // 답을 기다리는 동안 여행을 바꾸면 늦게 온 답을 새 대화에 넣지 않는다.
+      const late=await page.evaluate(async id=>{const original=window.callGeminiApiWithFallback;let done;window.callGeminiApiWithFallback=()=>new Promise(resolve=>{done=resolve;});try{document.getElementById('ai-chat-input').value='늦은 질문';const sent=SulsulTravel.AiChat.send();closeModal('modal-ai-chat',true);openTripWorkspace(id);openModal('modal-ai-chat');done('늦은 답');await sent;return document.getElementById('ai-chat-messages').textContent.includes('늦은');}finally{window.callGeminiApiWithFallback=original;closeModal('modal-ai-chat',true);}},ids[0]);
+      assert.equal(late,false);
+    });
+
     await check('준비 분류는 한 줄이고 고른 분류가 보이는 곳에 있다',async()=>{
       await openTab('checklist');const chips=page.locator('#checklist-category-chips');
       const tops=await chips.locator('button').evaluateAll(list=>[...new Set(list.map(b=>Math.round(b.getBoundingClientRect().top)))]);assert.equal(tops.length,1,JSON.stringify(tops));

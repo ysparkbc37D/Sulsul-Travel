@@ -257,3 +257,9 @@ body:not(.live-order-editing) #today-overview-container .spot-reorder-toolbar,bo
 #modal-travel-backup .demo-actions>* { flex:1; text-align:center; }
 #modal-travel-backup button:disabled { opacity:.5; cursor:default; }
 @media(max-width:480px) { .demo-onboarding { padding:18px; } .demo-actions button { flex:1 1 100%; } }
+
+/* 여행 도구가 홀수 개면 마지막 버튼이 한 줄을 채운다. AI 비서 보내기 버튼은 44px, 입력 글자는 iOS가 화면을 키우지 않게 16px(v2.7.4). */
+.travel-tools > div > button:last-child:nth-child(odd) { grid-column:1 / -1; }
+.ai-chat-send { width:44px; height:44px; flex-shrink:0; }
+#ai-chat-input { min-width:0; min-height:44px; font-size:16px; }
+.ai-chat-me { background:#334155; color:#fff; }

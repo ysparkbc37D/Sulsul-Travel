@@ -10,6 +10,7 @@
   let sendingChat = false;
   let chatKeyBound = false;
   let loadingSeq = 0;
+  let chatTripId = null;
 
   function bindInputEnterKey() {
     if (chatKeyBound) return;
@@ -34,6 +35,19 @@
       return `안녕하세요! 술술 AI 여행 비서입니다. 현재 여행(${placeLabel})의 맛집·교통·환전·동선 조정 등 궁금하신 점을 편하게 물어보세요!`;
     }
     return '안녕하세요! 술술 AI 여행 비서입니다. 여행지 맛집·교통·환전·동선 조정 등 궁금하신 점을 편하게 물어보세요!';
+  }
+
+  // 여행 도구의 'AI 비서'(v2.7.4). v1.4.2에서 머리글을 정리할 때 여는 버튼이 사라져 창만 남아 있었다.
+  function openAiChat() {
+    openModal('modal-ai-chat');
+  }
+
+  // 다른 여행에서 열면 앞 여행의 대화를 비운다. 답은 여행마다 다른 내용이라 섞이면 잘못 읽는다.
+  function startConversationForTrip() {
+    const tripId = getActiveTrip()?.id ?? null;
+    if (tripId === chatTripId) return;
+    if (chatTripId !== null) [...($('ai-chat-messages')?.children || [])].slice(1).forEach(node => node.remove());
+    chatTripId = tripId;
   }
 
   function syncWelcome() {
@@ -96,7 +110,7 @@
     container.insertAdjacentHTML('beforeend', [
       '<div class="flex items-start justify-end gap-2">',
       `  <div class="p-3 rounded-xl bg-amber-500 text-slate-950 font-medium max-w-[85%]">${escapeHtml(text)}</div>`,
-      '  <span class="w-6 h-6 rounded-full bg-slate-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">나</span>',
+      '  <span class="w-6 h-6 rounded-full ai-chat-me font-bold flex items-center justify-center text-[10px] shrink-0">나</span>',
       '</div>'
     ].join(''));
     input.value = '';
@@ -114,6 +128,7 @@
       '</div>'
     ].join(''));
     const loaderElem = $(loadingId);
+    const askedTripId = chatTripId;
     container.scrollTop = container.scrollHeight;
 
     try {
@@ -123,6 +138,7 @@
 
       const reply = await callGeminiApiWithFallback(prompt);
       if (loaderElem) loaderElem.remove();
+      if (askedTripId !== chatTripId) return false; // 기다리는 동안 다른 여행의 대화로 바뀌었다.
 
       const formattedReply = String(reply || '').split('\n').map(line => escapeHtml(line)).join('<br>');
       container.insertAdjacentHTML(
@@ -136,6 +152,7 @@
       return true;
     } catch (err) {
       if (loaderElem) loaderElem.remove();
+      if (askedTripId !== chatTripId) return false;
       const errorHtml = buildErrorHtml(err);
       container.insertAdjacentHTML(
         'beforeend',
@@ -153,10 +170,11 @@
   }
 
   T.ModalRules.define('modal-ai-chat', {
-    onOpened: () => { T.SettingsUI.updateAiChatStatusBadge(); bindInputEnterKey(); syncWelcome(); }
+    onOpened: () => { T.SettingsUI.updateAiChatStatusBadge(); bindInputEnterKey(); startConversationForTrip(); syncWelcome(); }
   });
 
   T.UiActions.define('aiChat', {
+    open: () => openAiChat(),
     send: () => sendAiChatMessage()
   });
 

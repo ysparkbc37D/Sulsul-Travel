@@ -503,6 +503,7 @@ test('privacy notice matches the current local storage and optional network flow
   assert.match(html, /st_github_last_sync/);
   assert.match(html, /st_live_rates \/ st_custom_rates \/ st_rates_last_updated/);
   assert.match(html, /영수증 사진이 브라우저에서 Google API로 전송/);
+  assert.match(html, /AI 비서는 적은 질문과 여행 이름·방문국을 보냅니다/);
   assert.match(html, /OpenStreetMap 타일/);
   assert.match(html, /open\.er-api\.com/);
   assert.match(html, /실시간 공동편집은 아닙니다/);
