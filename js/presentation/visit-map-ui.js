@@ -1092,14 +1092,22 @@
 
   async function deleteVisit(visitId) {
     if (!visitId || ui.mapBusy) return false;
-    if (typeof confirm === 'function' && !confirm('이 방문 기록을 삭제할까요?')) return false;
+    if (typeof confirm === 'function' && !confirm('이 방문 기록을 삭제할까요? 지운 직후 10초 동안 되돌릴 수 있습니다.')) return false;
     const domain = ns().TravelPlaces;
     const store = ns().PlaceStore;
     ui.mapBusy = true;
     try {
-      await store.mutate(draft => domain.deleteVisit(draft, visitId));
+      let removed = null, at = 0;
+      await store.mutate(draft => {
+        at = draft.visits.findIndex(item => item.id === visitId); removed = draft.visits[at] || null;
+        return domain.deleteVisit(draft, visitId);
+      });
       refreshAllViews();
-      notify('방문 기록을 삭제했습니다.');
+      if (removed) ns().UndoDelete.offer({ message: '방문 기록을 삭제했습니다.', restore: async () => {
+        await store.mutate(draft => { if (!draft.visits.some(item => item.id === removed.id)) draft.visits.splice(Math.min(at, draft.visits.length), 0, removed); });
+        refreshAllViews();
+      } });
+      else notify('방문 기록을 삭제했습니다.');
       return true;
     } catch (error) {
       notify(`삭제하지 못했습니다. ${error?.message || ''}`);

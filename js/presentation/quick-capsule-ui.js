@@ -228,18 +228,20 @@
     const editor = State.capsuleEditor, trip = currentTrip();
     if (!editor || editor.busy || !trip) return false;
     if (!momentEntries(trip).some(entry => entry.id === entryId)) return false;
-    if (!confirm('이 캡슐의 글과 사진을 삭제할까요? 다른 기록은 그대로이며 되돌릴 수 없습니다.')) return false;
+    if (!confirm('이 캡슐의 글과 사진을 삭제할까요? 다른 기록은 그대로이며, 지운 직후 10초 동안 되돌릴 수 있습니다.')) return false;
     editor.busy = true;
-    let saved;
+    let saved, removed = null, at = 0;
     try {
       saved = await commitTripCommand({ tripId: trip.id, expectedRevision: trip.revision, change: copy => {
-        copy.momentEntries = momentEntries(copy).filter(entry => entry.id !== entryId);
+        const list = momentEntries(copy);
+        at = list.findIndex(entry => entry.id === entryId); removed = list[at] || null;
+        copy.momentEntries = list.filter(entry => entry.id !== entryId);
       } });
     } finally { editor.busy = false; }
     if (!saved) { setFeedback('삭제하지 못했습니다. 캡슐은 그대로 남아 있습니다.'); return false; }
     render(true);
     refreshMomentSurfaces();
-    showToast('캡슐을 삭제했습니다.');
+    if (removed) T.TripActions.offerListItem({ tripId: trip.id, field: 'momentEntries', item: removed, index: at, message: '캡슐을 삭제했습니다.', refresh: () => { if (State.capsuleEditor) render(true); refreshMomentSurfaces(); } });
     return true;
   }
 

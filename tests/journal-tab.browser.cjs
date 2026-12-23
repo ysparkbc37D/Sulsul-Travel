@@ -80,7 +80,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.equal(await isOpen('modal-journal-photo'),false);
       await page.click('#journal-day-card [data-on-click="journal.removePhoto"][data-photo="0"]');
       assert.equal(await page.textContent('#confirm-delete-target'),'Day 2 등록 사진');
-      await page.click('#confirm-delete-btn');
+      await page.click('#confirm-delete-btn');await page.click('#undo-bar-close');// 되돌리기 막대(v2.7.8)를 닫고 이어 간다
       assert.deepEqual(await storedJournal(1),{text:'둘째 날의 작성 중 회고',photos:0,mediaIds:0},'삭제 저장');
       assert.equal(await page.locator('#journal-day-card [data-on-click="journal.viewPhoto"]').count(),0);
       return 'ok';

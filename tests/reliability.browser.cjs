@@ -50,7 +50,7 @@ const server=http.createServer((req,res)=>{
    const originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='st_trips_v2')throw new DOMException('test quota','QuotaExceededError');return originalSetItem.call(this,key,value);};
    requestDeleteTrip(deletionTrip.id);await new Promise(resolve=>setTimeout(resolve,400));await document.getElementById('confirm-delete-btn').onclick();
    const failedDeleteRetained=State.trips.some(item=>item.id===deletionTrip.id),failedDeleteDialogRetained=!document.getElementById('modal-confirm-delete').classList.contains('sheet-closed');
-   Storage.prototype.setItem=originalSetItem;await new Promise(resolve=>setTimeout(resolve,400));await document.getElementById('confirm-delete-btn').onclick();
+   Storage.prototype.setItem=originalSetItem;await new Promise(resolve=>setTimeout(resolve,400));await document.getElementById('confirm-delete-btn').onclick();SulsulTravel.UndoDelete.dismiss();/* 보조 일기는 되돌리기 시간이 끝난 뒤(v2.7.8) 정리한다. */
    for(let i=0;i<20;i++){if(!(await JournalOverflowRepository.loadAll()).some(item=>item.tripId===deletionTrip.id))break;await new Promise(resolve=>setTimeout(resolve,20));}
    const deletionOverflowCleaned=!(await JournalOverflowRepository.loadAll()).some(item=>item.tripId===deletionTrip.id);
    const deletionPersists=JSON.parse((await TripRepository.readRaw())).every(item=>item.id!==deletionTrip.id);

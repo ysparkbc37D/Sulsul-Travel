@@ -203,6 +203,17 @@
 }
 /* 사라진 알림의 투명한 닫기 버튼이 그 자리의 터치를 가로채지 않게 한다(v2.7.3). */
 #sulsul-global-toast.opacity-0 { visibility:hidden; }
+/* 삭제 되돌리기(v2.7.8): 알림은 위, 되돌리기는 아래(하단 메뉴 위)에 두어 서로 가리지 않는다. 창이 열려 있으면 창의 저장 버튼을 덮지 않게 위로 올린다. */
+#undo-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(24px + var(--safe-bottom, 0px)); z-index:9998; display:flex; align-items:center; gap:4px; width:max-content; max-width:min(520px,calc(100vw - 24px)); padding:4px 4px 4px 16px; border:1px solid rgba(251,191,36,.5); border-radius:16px; background:#1e293b; color:#f8fafc; box-shadow:0 12px 32px rgba(0,0,0,.35); }
+#undo-bar[hidden] { display:none; }
+#undo-bar p { flex:1; min-width:0; margin:0; font-size:13px; font-weight:700; line-height:1.45; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+#undo-bar button { flex:none; min-width:44px; min-height:44px; border:0; border-radius:12px; background:transparent; color:#f8fafc; font-size:14px; cursor:pointer; }
+#undo-bar #undo-bar-action { padding:0 12px; color:#fcd34d; font-weight:800; }
+#undo-bar button:disabled { opacity:.6; cursor:default; }
+#undo-bar button:focus-visible { outline:2px solid #fcd34d; outline-offset:-2px; }
+@media (max-width: 767px) { #undo-bar { bottom:calc(84px + var(--safe-bottom, 0px)); } }
+body:has(.sheet-container:not(.sheet-closed)) #undo-bar { bottom:auto; top:calc(12px + var(--safe-top, 0px)); }
+@media print { #undo-bar { display:none !important; } }
 /* 자주 쓰는 것 먼저(v2.6.8): 홈 목록 머리, 카드 관리 창, 준비 분류 한 줄, 오늘 카드 간소화 */
 .hub-list-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .hub-list-head[hidden],.hub-filter-panel[hidden] { display:none; }

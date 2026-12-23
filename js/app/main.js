@@ -325,6 +325,7 @@ async function initApp() {
   SulsulTravel.SettingsUI.checkStartupInstallOnboarding();
   SulsulTravel.CreateTrip.populateCurrencyOptions();
   restoreJournalOverflowEntries();
+  SulsulTravel.UndoDelete.sweep();
   if (State.storageRecovery?.storageUnavailable) {
     showToast('⚠️ 여행 저장소(IndexedDB)를 열지 못했습니다. 이 상태에서는 저장하지 않습니다. 다른 창을 닫고 앱을 다시 열어 주세요. '+(State.storageRecovery.message||''), 10000);
   } else if (State.storageRecovery) {
@@ -406,14 +407,13 @@ async function deleteRetiredBuiltInTrip(tripId) {
     showToast('같은 식별자의 여행이 여러 개라 삭제를 중단했습니다. 전체 백업 후 여행 자료를 확인해 주세요.', 6000);
     return false;
   }
-  if (!confirm(`이전 기본 초안 “${trip.title}”을 이 기기에서 삭제할까요?\n\n이 여행에서 편집한 글·사진·지출도 삭제됩니다. 필요한 기록은 먼저 전체 백업하거나 별도 사본을 만드세요. 다른 여행은 유지됩니다.`)) return false;
+  if (!confirm(`이전 기본 초안 “${trip.title}”을 이 기기에서 삭제할까요?\n\n이 여행에서 편집한 글·사진·지출도 삭제됩니다. 지운 직후 10초 동안 되돌릴 수 있습니다. 필요한 기록은 먼저 전체 백업하거나 별도 사본을 만드세요. 다른 여행은 유지됩니다.`)) return false;
+  const index = State.trips.indexOf(trip), wasActive = State.activeTripId === tripId;
   try { await persistDemoChoice(current => current.filter(item => item.id !== tripId), 'choose'); }
   catch (_) { showToast('이전 초안 삭제를 저장하지 못했습니다. 일정·기록은 그대로 유지됩니다.'); return false; }
   if (State.activeTripId === tripId) State.activeTripId = State.trips[0]?.id || null;
-  JournalOverflowRepository.deleteTrip(tripId).catch(() => showToast('초안은 삭제했지만 보조 기록 정리를 마치지 못했습니다.'));
-  SulsulTravel.mediaRepository.prune(State.trips, {tripId}).catch(() => showToast('초안은 삭제했지만 보조 사진 정리를 마치지 못했습니다.'));
   SulsulTravel.HubView.updateFilterDropdowns(); switchView('hub'); closeModal('modal-settings', true); SulsulTravel.HubView.render();
-  showToast('이전 기본 초안을 제거했습니다. 새 가상 예제는 직접 선택해야 추가됩니다.');
+  SulsulTravel.UndoDelete.offerTrip(trip, index, {wasActive});
   return true;
 }
 

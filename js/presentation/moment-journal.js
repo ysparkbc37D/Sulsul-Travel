@@ -161,14 +161,18 @@ async function saveMomentRecord({quiet=false}={}) {
 }
 async function deleteMomentRecord() {
   const editor=State.momentRecordEditor;if(!editor||editor.loading||editor.saving)return false;rememberMomentDraft();
-  if(!confirm('이 순간의 글과 사진을 삭제할까요? 다른 순간과 하루 회고는 그대로이며 되돌릴 수 없습니다.'))return false;
+  if(!confirm('이 순간의 글과 사진을 삭제할까요? 다른 순간과 하루 회고는 그대로이며, 지운 직후 10초 동안 되돌릴 수 있습니다.'))return false;
+  let removed=null,at=0;
   editor.saving=true;renderMomentPhotos();
   try {
     const trip=State.trips.find(t=>t.id===editor.tripId),entry=momentEntries(trip).find(item=>item.id===editor.entryId);if(!trip||JSON.stringify(entry || null)!==editor.baseEntry)throw new Error('기록이 변경되었습니다. 다시 열어 확인한 뒤 삭제해 주세요.');
-    await commitTripRecord(trip.id,copy=>{copy.momentEntries=momentEntries(copy).filter(item=>item.id!==editor.entryId);});
+    await commitTripRecord(trip.id,copy=>{const list=momentEntries(copy);at=list.findIndex(item=>item.id===editor.entryId);removed=list[at]||null;copy.momentEntries=list.filter(item=>item.id!==editor.entryId);});
   }catch(error){setMomentFeedback('삭제하지 못했습니다. 기존 기록과 작성 중인 글은 그대로입니다. '+(error.message || ''));return false;}
   finally{editor.saving=false;if(State.momentRecordEditor===editor)renderMomentPhotos();}
-  closeMomentJournal(true);refreshMomentSurfaces();showToast('순간 기록을 삭제했습니다.');return true;
+  closeMomentJournal(true);refreshMomentSurfaces();
+  if(removed)SulsulTravel.TripActions.offerListItem({tripId:editor.tripId,field:'momentEntries',item:removed,index:at,message:'순간 기록을 삭제했습니다.',refresh:refreshMomentSurfaces});
+  else showToast('순간 기록을 삭제했습니다.');
+  return true;
 }
 function downloadMomentDraft() { rememberMomentDraft();const editor=State.momentRecordEditor;if(editor)downloadTravelFile(`${editor.draft.date} ${editor.draft.time}\n\n${editor.draft.text}`,`술술-순간-${editor.draft.date}.txt`,'text/plain;charset=utf-8'); }
 async function generateMomentEssay() {

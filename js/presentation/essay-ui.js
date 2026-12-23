@@ -1240,7 +1240,7 @@
 
   async function deleteEssayById(essayId) {
     if (!essayId || ui.busy) return false;
-    if (typeof confirm === 'function' && !confirm('이 에세이를 삭제할까요? 연결된 방문 기록과 비공개 일기는 그대로 남습니다.')) {
+    if (typeof confirm === 'function' && !confirm('이 에세이를 삭제할까요? 연결된 방문 기록과 비공개 일기는 그대로 남습니다. 지운 직후 10초 동안 되돌릴 수 있습니다.')) {
       return false;
     }
     const domain = ns().TravelEssays;
@@ -1248,10 +1248,18 @@
     if (!domain || !store) return false;
     ui.busy = true;
     try {
-      await store.mutate(draft => domain.deleteEssay(draft, essayId));
+      let removed = null, at = 0;
+      await store.mutate(draft => {
+        at = draft.essays.findIndex(item => item.id === essayId); removed = draft.essays[at] || null;
+        return domain.deleteEssay(draft, essayId);
+      });
       if (ui.selectedEssayId === essayId) ui.selectedEssayId = '';
       refreshLinkedViews();
-      notify('에세이를 삭제했습니다.');
+      if (removed) ns().UndoDelete.offer({ message: '에세이를 삭제했습니다.', restore: async () => {
+        await store.mutate(draft => { if (!draft.essays.some(item => item.id === removed.id)) draft.essays.splice(Math.min(at, draft.essays.length), 0, removed); });
+        refreshLinkedViews();
+      } });
+      else notify('에세이를 삭제했습니다.');
       return true;
     } catch (error) {
       notify(`삭제하지 못했습니다. ${error?.message || ''}`);

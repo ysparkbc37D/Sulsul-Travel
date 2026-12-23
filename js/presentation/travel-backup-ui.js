@@ -249,6 +249,8 @@
       try { const adopted = await ns().recordMediaStore.adopt(replacement, { raw: pending.baseRaw }); replacement = ns().recordMediaStore.applyPatches(replacement, adopted.archived).trips; }
       catch (error) { console.warn('[복원 기록 사진 보관본]', error?.message || error); }
       if (JSON.stringify(State.trips) !== pending.baseState) throw new Error('사진을 준비하는 동안 현재 여행이 변경되었습니다. 백업을 다시 검토해 주세요.');
+      // 복원은 자료 전체를 바꾸므로 그 전에 지운 것은 되돌리지 않는다.
+      ns().UndoDelete.dismiss();
       const next = await TripRepository.saveAll(replacement,{approvedRecoveryRaw:recoveryRaw,expectedRaw:pending.baseRaw});
       committed = true; State.activeTripId = next[0]?.id || null; State.storageRecovery = null; state.pending = null;
       const failedSides = await restoreSides(pending.imported);

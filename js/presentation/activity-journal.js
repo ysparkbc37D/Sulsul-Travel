@@ -165,18 +165,31 @@ async function saveActivityRecord({quiet=false}={}) {
 async function deleteActivityRecord() {
   const editor=State.activityRecordEditor;if(!editor||editor.loading||editor.saving)return false;
   rememberActivityText();
-  if(!confirm('이 일정 기록의 글과 사진을 삭제할까요? 일정 완료 여부는 그대로이며 되돌릴 수 없습니다.'))return false;
+  if(!confirm('이 일정 기록의 글과 사진을 삭제할까요? 일정 완료 여부는 그대로이며, 지운 직후 10초 동안 되돌릴 수 있습니다.'))return false;
+  const spotIds=[];let removed=null;
   editor.saving=true;renderActivityPhotos();
   try {
     const trip=State.trips.find(t=>t.id===editor.tripId);
     if(!trip||JSON.stringify(trip.activityRecords?.[editor.recordId]||null)!==editor.baseRecord)throw new Error('기록이 변경되었습니다. 다시 열어 확인한 뒤 삭제해 주세요.');
     await commitTripRecord(trip.id,copy=>{
-      delete (copy.activityRecords||{})[editor.recordId];
-      (copy.days||[]).forEach(day=>(day.spots||[]).forEach(spot=>{if(spot.recordId===editor.recordId)delete spot.recordId;}));
+      removed=copy.activityRecords?.[editor.recordId]||null;delete (copy.activityRecords||{})[editor.recordId];
+      (copy.days||[]).forEach(day=>(day.spots||[]).forEach(spot=>{if(spot.recordId===editor.recordId){spotIds.push(spot.id);delete spot.recordId;}}));
     });
   }catch(error){setActivityFeedback('삭제하지 못했습니다. 기존 기록과 작성 중인 글은 그대로입니다. '+(error.message||''));return false;}
   finally{editor.saving=false;if(State.activityRecordEditor===editor)renderActivityPhotos();}
-  closeModal('modal-activity-record',true);refreshActivitySurfaces();showToast('일정 기록을 삭제했습니다.');return true;
+  closeModal('modal-activity-record',true);refreshActivitySurfaces();
+  if(!removed){showToast('일정 기록을 삭제했습니다.');return true;}
+  const {tripId,recordId}=editor;
+  SulsulTravel.UndoDelete.offer({message:'일정 기록을 삭제했습니다.',restore:async()=>{
+    if(!await commitTrip(tripId,copy=>{
+      copy.activityRecords=copy.activityRecords||{};if(copy.activityRecords[recordId])throw new Error('같은 기록이 이미 있습니다.');
+      copy.activityRecords[recordId]=removed;
+      // 그사이 새 기록을 쓴 일정의 연결은 바꾸지 않는다.
+      (copy.days||[]).forEach(day=>(day.spots||[]).forEach(spot=>{if(spot.id&&spotIds.includes(spot.id)&&!spot.recordId)spot.recordId=recordId;}));
+    }))return false;
+    refreshActivitySurfaces();return true;
+  }});
+  return true;
 }
 function downloadActivityText() {
   rememberActivityText();const editor=State.activityRecordEditor;if(!editor)return;

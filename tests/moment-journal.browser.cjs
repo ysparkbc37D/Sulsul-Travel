@@ -103,7 +103,8 @@ const server=http.createServer((req,res)=>{
    const old=Storage.prototype.setItem;requestDeleteTrip('media-cleanup-owner');Storage.prototype.setItem=function(key,value){if(key==='st_trips_v2')throw new DOMException('quota','QuotaExceededError');return old.call(this,key,value);};try{await document.getElementById('confirm-delete-btn').onclick();}finally{Storage.prototype.setItem=old;}
    return {memory:JSON.stringify(State.trips)===cleanupBefore,persisted:(await TripRepository.readRaw())===cleanupRaw,pruneCalls:cleanupCalls.length,blobs:(await Promise.all(Object.values(cleanupMedia).map(id=>SulsulTravel.mediaRepository.get(id)))).every(Boolean)};
   });assert.deepEqual(deleteStorageFailure,{memory:true,persisted:true,pruneCalls:0,blobs:true});
-  await page.waitForTimeout(400);await page.locator('#confirm-delete-btn').click();
+  // 사진 보관본은 되돌리기 시간이 끝난 뒤(v2.7.8)에 정리한다. 닫기를 눌러 확정한다.
+  await page.waitForTimeout(400);await page.locator('#confirm-delete-btn').click();await page.locator('#undo-bar-close').click();
   await page.waitForFunction(async()=>!(await SulsulTravel.mediaRepository.get(cleanupMedia.orphan)));
   const scopedCleanup=await page.evaluate(async()=>({removed:!State.trips.some(trip=>trip.id==='media-cleanup-owner'),copy:!!(await SulsulTravel.mediaRepository.get(cleanupMedia.shared)),other:!!(await SulsulTravel.mediaRepository.get(cleanupMedia.other)),calls:cleanupCalls}));
   assert.deepEqual(scopedCleanup,{removed:true,copy:true,other:true,calls:['media-cleanup-owner']});

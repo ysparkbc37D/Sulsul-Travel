@@ -407,16 +407,17 @@
     showConfirmDelete(
       '환전 내역을 취소하시겠습니까?',
       `${exch.fromCurr} ${Number(exch.fromAmount).toLocaleString()} ➔ ${exch.toCurr} ${Number(exch.toAmount).toLocaleString()}`,
-      '환전이 취소되어 출금 통화 잔액이 복구되고 입금 통화 잔액이 차감됩니다.',
+      '환전이 취소되어 출금 통화 잔액이 복구되고 입금 통화 잔액이 차감됩니다. 지운 직후 10초 동안 되돌릴 수 있습니다.',
       async () => {
         // 확인 창을 연 뒤 여행이 바뀌었으면 다른 환전을 지우지 않도록 거절한다. 실패하면 창을 남긴다.
+        let item = null, at = -1;
         const removed = await commitTripCommand({ tripId: trip.id, expectedRevision, change: target => {
           const index = (target.exchanges || []).findIndex((item, position) => exch.id ? item.id === exch.id : position === exchIdx);
-          if (index >= 0) target.exchanges.splice(index, 1);
+          if (index >= 0) { at = index; item = target.exchanges.splice(index, 1)[0]; }
         } });
         if (!removed) return false;
         renderActiveTripWorkspace();
-        showToast('🗑️ 환전 기록이 취소되어 지갑 잔액이 복구되었습니다.');
+        if (item) SulsulTravel.TripActions.offerListItem({ tripId: trip.id, field: 'exchanges', item, index: at, message: '환전을 취소했습니다. 지갑 잔액도 되돌아갔습니다.', refresh: renderActiveTripWorkspace });
       }
     );
   }

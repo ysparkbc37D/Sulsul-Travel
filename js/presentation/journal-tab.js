@@ -219,18 +219,39 @@
     if (!journal?.photos?.[photoIdx]) return;
     const tripId = trip.id, revision = trip.revision, dayId = trip.days[dayIdx].id, journalId = journal.id;
     const photoSnapshot = JSON.stringify([journal.photos, journal.photoThumbnails, journal.mediaIds]);
+    const refresh = failedText => { try { rememberDraft(); api.render(); } catch (error) { console.warn('[기록 화면 갱신]', error); showToast(failedText); } };
     showConfirmDelete(
       '사진을 삭제하시겠습니까?',
       `Day ${dayIdx + 1} 등록 사진`,
-      '다이어리에서 선택한 사진이 영구 제거됩니다.',
+      '하루 회고에서 이 사진을 뺍니다. 지운 직후 10초 동안 되돌릴 수 있습니다.',
       async () => {
+        let removed = null;
         if (!await commitTripCommand({ tripId, expectedRevision: revision, change: target => {
           const index = target.days.findIndex(day => day.id === dayId), entry = adapter().getJournalEntry(target, index);
           if (!entry || entry.id !== journalId || JSON.stringify([entry.photos, entry.photoThumbnails, entry.mediaIds]) !== photoSnapshot) throw new Error('삭제할 사진이 변경되었습니다. 다시 확인해 주세요.');
+          removed = { photo: entry.photos[photoIdx], thumbnail: entry.photoThumbnails?.[photoIdx], mediaId: entry.mediaIds?.[photoIdx], coverIndex: entry.coverIndex };
           entry.photos.splice(photoIdx, 1); entry.photoThumbnails?.splice(photoIdx, 1); entry.mediaIds?.splice(photoIdx, 1);
           if (Number.isInteger(entry.coverIndex)) entry.coverIndex = Math.max(0, Math.min(entry.photos.length - 1, entry.coverIndex - (photoIdx < entry.coverIndex ? 1 : 0)));
         } })) return false;
-        try { rememberDraft(); api.render(); } catch (error) { console.warn('[기록 화면 갱신]', error); showToast('사진 삭제는 저장되었습니다. 화면을 다시 열어 확인해 주세요.'); }
+        refresh('사진 삭제는 저장되었습니다. 화면을 다시 열어 확인해 주세요.');
+        T.UndoDelete.offer({ message: '하루 회고에서 사진을 뺐습니다.', restore: async () => {
+          if (!await commitTrip(tripId, target => {
+            const entry = adapter().getJournalEntry(target, target.days.findIndex(day => day.id === dayId));
+            if (!entry || entry.id !== journalId) throw new Error('사진을 되돌릴 기록이 바뀌었습니다.');
+            // 그사이 사진을 더 넣었을 수 있으므로 원래 자리(없으면 맨 끝)에 끼워 넣는다. 세 목록의 순번은 늘 같아야 한다.
+            const photos = entry.photos || (entry.photos = []), at = Math.min(photoIdx, photos.length);
+            for (const [field, value, empty] of [['photoThumbnails', removed.thumbnail, ''], ['mediaIds', removed.mediaId, '']]) {
+              if (!Array.isArray(entry[field])) { if (value === undefined) continue; entry[field] = []; }
+              while (entry[field].length < at) entry[field].push(empty);
+              entry[field].splice(at, 0, value ?? empty);
+            }
+            photos.splice(at, 0, removed.photo);
+            if (removed.coverIndex === photoIdx) entry.coverIndex = at;
+            else if (Number.isInteger(entry.coverIndex) && photos.length > 1 && at <= entry.coverIndex) entry.coverIndex += 1;
+          })) return false;
+          refresh('사진은 되돌렸습니다. 화면을 다시 열어 확인해 주세요.');
+          return true;
+        } });
         return true;
       }
     );

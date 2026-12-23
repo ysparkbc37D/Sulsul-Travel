@@ -17,7 +17,7 @@
   function confirmDelete(title, targetName, desc, onConfirm) {
     $('confirm-delete-title').innerText = title;
     $('confirm-delete-target').innerText = targetName;
-    $('confirm-delete-desc').innerText = desc || '삭제된 데이터는 복구할 수 없습니다.';
+    $('confirm-delete-desc').innerText = desc || '';
     const action = onConfirm;
     const btn = $('confirm-delete-btn');
     btn.onclick = async () => {
@@ -41,9 +41,9 @@
     confirmDelete(
       '여행 다이어리를 삭제하시겠습니까?',
       trip.title,
-      '이 기기의 여행 일정, 지출, 사진과 기록을 삭제합니다. 다른 사본이 사용하는 사진은 보존하며, 공유 서버와 외부 백업의 여행은 따로 관리해야 합니다.',
+      '이 기기의 여행 일정, 지출, 사진과 기록을 삭제합니다. 지운 직후 10초 동안 되돌릴 수 있습니다. 다른 사본이 사용하는 사진은 보존하며, 공유 서버와 외부 백업의 여행은 따로 관리해야 합니다.',
       async () => {
-        const previousActiveTripId = State.activeTripId;
+        const previousActiveTripId = State.activeTripId, index = State.trips.findIndex(t => t.id === tripId);
         const removeTrip = current => current.filter(t => t.id !== tripId);
         try {
           if (isDemoTrip(trip)) await persistDemoChoice(removeTrip, 'dismissed');
@@ -55,14 +55,8 @@
         State.activeTripId = State.trips.some(t => t.id === previousActiveTripId)
           ? previousActiveTripId
           : (State.trips[0]?.id || null);
-        JournalOverflowRepository.deleteTrip(tripId).catch(error => {
-          console.warn('[Storage] Deleted trip overflow cleanup failed:', error?.message || error);
-          showToast('여행은 삭제했지만 보조 일기 데이터 정리에 실패했습니다. 브라우저 저장소를 확인해 주세요.', 5000);
-        });
-        T.mediaRepository.prune(State.trips, { tripId }).catch(error => {
-          console.warn('[Storage] Deleted trip photo cleanup failed:', error?.message || error);
-          showToast('여행은 삭제했지만 보조 사진 정리에 실패했습니다. 브라우저 저장소를 확인해 주세요.', 5000);
-        });
+        // 사진 보관본과 임시 일기는 되돌리기 시간이 끝난 뒤에 정리한다(undo-delete.js).
+        T.UndoDelete.offerTrip(trip, index, { wasActive: previousActiveTripId === tripId });
         T.HubView.updateFilterDropdowns();
         T.HubView.render();
         return true;
@@ -110,6 +104,19 @@
     });
   }
 
+  /* 여행 안 목록(지출·환전·준비물·순간 기록)에서 지운 항목의 되돌리기. 저장하는 순간의 목록에 원래 자리로 넣는다. */
+  function offerListItem({ tripId, field, item, index, message, refresh }) {
+    T.UndoDelete.offer({ message, restore: async () => {
+      if (!await commitTrip(tripId, target => {
+        const list = Array.isArray(target[field]) ? target[field] : (target[field] = []);
+        if (item.id && list.some(other => other.id === item.id)) return;
+        list.splice(Math.min(index, list.length), 0, item);
+      })) return false;
+      refresh?.();
+      return true;
+    } });
+  }
+
   function deleteExpense(expIdx, event) {
     if (event) event.stopPropagation();
     const trip = getActiveTrip();
@@ -120,14 +127,16 @@
     confirmDelete(
       `${label} 내역을 삭제하시겠습니까?`,
       `${exp.title} (${exp.curr} ${(exp.amount || 0).toLocaleString()} · ≈ ₩${(exp.krw || 0).toLocaleString()})`,
-      '가계부 및 지갑 잔액 통계에서 즉시 제외됩니다.',
+      '가계부와 지갑 잔액에서 빠집니다. 지운 직후 10초 동안 되돌릴 수 있습니다.',
       async () => {
+        let removed = null, at = 0;
         if (!await commitTripCommand({ tripId, expectedRevision: revision, change: target => {
-          const index = target.expenses.findIndex(item => item.id === expenseId);
-          if (index < 0) throw new Error('삭제할 거래가 변경되었습니다.');
-          target.expenses.splice(index, 1);
+          at = target.expenses.findIndex(item => item.id === expenseId);
+          if (at < 0) throw new Error('삭제할 거래가 변경되었습니다.');
+          removed = target.expenses.splice(at, 1)[0];
         } })) return false;
         renderActiveTripWorkspace();
+        offerListItem({ tripId, field: 'expenses', item: removed, index: at, message: `‘${exp.title}’ ${label}을 삭제했습니다.`, refresh: renderActiveTripWorkspace });
         return true;
       }
     );
@@ -135,5 +144,5 @@
 
   T.ModalRules.define('modal-confirm-delete', { busy: () => $('confirm-delete-btn')?.dataset.busy === 'true' && '삭제 처리를 마친 뒤 닫아 주세요.' });
 
-  T.TripActions = Object.freeze({ confirmDelete, deleteTrip, cloneTrip, duplicateTrip, deleteSpot, deleteExpense });
+  T.TripActions = Object.freeze({ confirmDelete, deleteTrip, cloneTrip, duplicateTrip, deleteSpot, deleteExpense, offerListItem });
 })(typeof window !== 'undefined' ? window : globalThis);

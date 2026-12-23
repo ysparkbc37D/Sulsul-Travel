@@ -301,14 +301,16 @@
   function remove(index) {
     const trip = getActiveTrip(), item = trip?.checklist?.[index];
     if (!item || !requireSharedPlanEdit()) return false;
-    showConfirmDelete('준비물을 삭제할까요?', item.text, '이 여행의 준비물 목록에서 지웁니다. 되돌릴 수 없습니다.', async () => {
+    showConfirmDelete('준비물을 삭제할까요?', item.text, '이 여행의 준비물 목록에서 지웁니다. 지운 직후 10초 동안 되돌릴 수 있습니다.', async () => {
+      let removed = null;
       const saved = await commitTripCommand({ tripId: trip.id, expectedRevision: trip.revision, change: draft => {
         if (draft.checklist?.[index]?.text !== item.text) throw conflict('준비물 목록이 바뀌었습니다. 다시 열어 확인해 주세요.');
-        draft.checklist.splice(index, 1);
+        removed = draft.checklist.splice(index, 1)[0];
       } });
       if (!saved) return false;
       closeModal('modal-checklist-item', true);
       refreshViews();
+      T.TripActions.offerListItem({ tripId: trip.id, field: 'checklist', item: removed, index, message: `‘${item.text}’ 준비물을 삭제했습니다.`, refresh: refreshViews });
       return true;
     });
     return true;
