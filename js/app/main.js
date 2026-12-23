@@ -251,8 +251,7 @@ function reportSideStores() {
 
 async function initApp() {
   // 0. 컬러 테마 초기화 (3-Way Theme System)
-  const savedTheme = localStorage.getItem('st_theme') || 'modern';
-  SulsulTravel.SettingsUI.setTheme(savedTheme);
+  SulsulTravel.SettingsUI.applySavedTheme();
 
   // 1. LocalStorage에서 여행 컬렉션 로드 (하위 호환 마이그레이션)
   const loadedTrips = await TripRepository.loadAll();

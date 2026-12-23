@@ -832,40 +832,32 @@ input, textarea, select {
 }
 
 /* Theme Selector Buttons Active/Inactive Explicit Rules (v1.7.1) */
-#btn-theme-modern.is-theme-active,
-:root[data-theme="modern"] #btn-theme-modern {
+#btn-theme-modern.is-theme-active {
   background-color: #2C3A2E !important;
   border-color: #2C3A2E !important;
   color: #ffffff !important;
 }
-#btn-theme-modern.is-theme-active *,
-:root[data-theme="modern"] #btn-theme-modern * {
+#btn-theme-modern.is-theme-active * {
   color: #ffffff !important;
   font-weight: 900 !important;
 }
 
-#btn-theme-lightgray.is-theme-active,
-:root[data-theme="lightgray"] #btn-theme-lightgray {
+#btn-theme-lightgray.is-theme-active {
   background-color: #111827 !important;
   border-color: #111827 !important;
   color: #ffffff !important;
 }
-#btn-theme-lightgray.is-theme-active *,
-:root[data-theme="lightgray"] #btn-theme-lightgray * {
+#btn-theme-lightgray.is-theme-active * {
   color: #ffffff !important;
   font-weight: 900 !important;
 }
 
-#btn-theme-deepblack.is-theme-active,
-:root.dark #btn-theme-deepblack,
-:root[data-theme="deepblack"] #btn-theme-deepblack {
+#btn-theme-deepblack.is-theme-active {
   background-color: #d4af37 !important;
   border-color: #d4af37 !important;
   color: #0b0c0e !important;
 }
-#btn-theme-deepblack.is-theme-active *,
-:root.dark #btn-theme-deepblack *,
-:root[data-theme="deepblack"] #btn-theme-deepblack * {
+#btn-theme-deepblack.is-theme-active * {
   color: #0b0c0e !important;
   font-weight: 900 !important;
 }

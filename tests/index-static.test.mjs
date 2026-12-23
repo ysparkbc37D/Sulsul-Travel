@@ -238,8 +238,9 @@ test('modern theme yellow/amber text has high-contrast override and theme button
 
   // Modern theme selection button active styling
   assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active/);
-  assert.match(appThemeCss, /:root\[data-theme="modern"\]\s*#btn-theme-modern/);
-  assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active\s*\*\s*,\s*:root\[data-theme="modern"\]\s*#btn-theme-modern\s*\*\s*\{\s*color:\s*#ffffff\s*!important/);
+  // 고른 단추만 칠한다. 화면 테마로 칠하면 '기기 설정'을 고를 때 두 개가 선택된 것처럼 보인다(v2.8.1).
+  assert.doesNotMatch(appThemeCss, /^:root\S* #btn-theme-/m);
+  assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active\s*\*\s*\{\s*color:\s*#ffffff\s*!important/);
 });
 
 test('sulsul-diary card status gradients and bottom progress bar are wired (v1.7.2)', () => {
@@ -612,6 +613,13 @@ test('저장 명령과 창 제어는 main.js 바로 앞에서 실행한다 (v2.7
   assert.deepEqual(order.slice(-3), ['js/app/trip-commands.js', 'js/app/modal-control.js', 'js/app/main.js']);
   const names = ['trip-commands', 'modal-control', 'main'].flatMap(name => [...readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8').matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(match => match[1]));
   assert.equal(new Set(names).size, names.length, '같은 전역을 두 파일에서 선언하면 앱이 시작되지 않는다');
+});
+
+test('뒤로가기는 창 이름을 모르고 ✕·Esc와 같은 절차로 닫는다 (v2.8.1)', () => {
+  const source = readFileSync(new URL('../js/presentation/mobile-navigation.js', import.meta.url), 'utf8');
+  const body = source.slice(source.indexOf('function goBack('), source.indexOf('function refreshGuardFromInteraction('));
+  assert.match(body, /closeViewer/);
+  assert.doesNotMatch(body, /['"`]modal-/, '창마다 다른 절차는 그 창을 가진 화면 파일에서 ModalRules로 등록한다');
 });
 
 test('창 제어는 창 이름을 모르고, 등록부는 틀린 규칙을 거절한다 (v2.7.2)', () => {

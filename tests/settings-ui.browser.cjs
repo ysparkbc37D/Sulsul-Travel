@@ -64,9 +64,9 @@ async function openPage(browser, url, options = {}) {
         const initial = await page.evaluate(() => ({
           themeTabPressed: document.getElementById('tab-settings-theme').getAttribute('aria-pressed'),
           aiTabPressed: document.getElementById('tab-settings-ai').getAttribute('aria-pressed'),
-          modernPressed: document.getElementById('btn-theme-modern').getAttribute('aria-pressed')
+          autoPressed: document.getElementById('btn-theme-auto').getAttribute('aria-pressed') // 고르기 전에는 기기 설정(v2.8.1)
         }));
-        assert.deepEqual(initial, { themeTabPressed: 'true', aiTabPressed: 'false', modernPressed: 'true' });
+        assert.deepEqual(initial, { themeTabPressed: 'true', aiTabPressed: 'false', autoPressed: 'true' });
 
         await page.locator('#btn-theme-lightgray').click();
         assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'lightgray');

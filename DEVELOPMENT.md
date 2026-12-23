@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.0`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.1`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -87,7 +87,7 @@
 | `js/presentation/trip-transfer-ui.js` | 여행 사본 공유 창(v2.3.9·v2.5.6, `SulsulTravel.TripShare`): 창 열기, 사본 링크 복사(클립보드가 거절하면 직접 복사할 창), 파일 보내기·가져오기(기록·지출 사진은 송신 `mediaIds` 정리 후 IDB 사진 보관소 경유·중복 가져오기 가드), 앱을 열 때 받은 링크 가져오기(`importHash`, 링크가 없으면 조용히 끝남)와 '받은 링크 다시 가져오기'(`reimportLink`, 링크가 없으면 이유를 알림), 이미 가져온 링크는 주소를 지우고 그 여행을 연다, '이 기기에 저장', `?room=` 안내. 동작은 `share.*`이고 `ui-actions.js` 뒤에 불러온다. `downloadTravelFile`·`acceptTravelSnapshot` 같은 예전 전역 이름도 내보낸다 |
 | `js/destinations/` | 국가/도시 목적지 지식 팩과 레지스트리 |
 | `js/destinations/emergency-contacts.js` | 출처·확인일이 있는 국가별 긴급 번호와 오늘 도시 기준 국가 판별. 확인하지 못한 국가는 추정하지 않음 |
-| `js/presentation/modal-rules.js` | 창별 규칙 등록부(v2.7.2, `SulsulTravel.ModalRules`, 고정): 창을 가진 화면 파일이 `define(창, {busy, dirty, closeWith, onOpened, onClosed …})`로 등록하고 `modal-control.js`가 읽는다. 저장이나 입력이 있는 새 창은 여기에 등록한다 |
+| `js/presentation/modal-rules.js` | 창별 규칙 등록부(v2.7.2, `SulsulTravel.ModalRules`, 고정): 창을 가진 화면 파일이 `define(창, {busy, dirty, closeWith, closeViewer, onOpened, onClosed …})`로 등록하고 `modal-control.js`와 뒤로가기(`mobile-navigation.js`)가 읽는다. 저장이나 입력이 있는 새 창은 여기에 등록한다 |
 | `js/presentation/ui-actions.js` | 화면 동작 위임(v2.0.9). `data-on-click`·`data-on-change`·`data-on-input`의 동작 이름을 문서 한 곳에서 받아 `UiActions.define`으로 등록된 처리기로 넘긴다. 등록되지 않은 이름은 오류. `role="button"`을 단 버튼 아닌 요소(여행 제목 h2)는 Enter·Space도 클릭으로 바꾼다(v2.4.7) |
 | `js/presentation/expenses-tab.js` | 가계부 탭 본문(v2.1.1): 지갑 보드, 빠른 환율 계산기, 지출·환전 목록과 보기 전환, 환전 기록 안전 삭제. 공용 환율 계산(`CURRENCY_INFO`·`getCurrencyRate`·`calculateTripWallets`)은 셸에 있다 |
 | `js/presentation/exchange-ui.js` | 환전 창과 환율 관리(v2.1.1): 금액·환율 계산과 저장, 실시간 환율 갱신(open.er-api.com), 맞춤 환율(`st_custom_rates`), 아르헨티나 MEP 스위치 |
@@ -190,6 +190,8 @@ node .\tests\trip-actions.browser.cjs
 node .\tests\undo-delete.browser.cjs
 node .\tests\record-search.browser.cjs
 node .\tests\modal-focus.browser.cjs
+node .\tests\device-theme.browser.cjs
+node .\tests\small-text.browser.cjs
 node .\tests\trip-share.browser.cjs
 node .\tests\schedule-change-ui.browser.cjs
 node .\tests\photo-optimization-ui.browser.cjs

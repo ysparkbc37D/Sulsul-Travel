@@ -473,6 +473,7 @@
   T.ModalRules.define('modal-expense', {
     busy: () => state.saving && '지출 저장을 마친 뒤 닫아 주세요.',
     dirty: () => state.saving || state.photosLoading || (state.baseline != null && api.snapshot() !== state.baseline),
+    closeViewer: T.ModalRules.viewer('expense-photo-viewer', () => api.closePhotoViewer()),
     onClosed: () => { state.sessionId = null; }
   });
 

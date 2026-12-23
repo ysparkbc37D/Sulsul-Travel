@@ -56,12 +56,31 @@
     return 'modern';
   }
 
-  function setTheme(theme) {
-    const normalized = normalizeTheme(theme);
-    document.documentElement.setAttribute('data-theme', normalized);
-    document.documentElement.classList.toggle('dark', normalized === 'deepblack');
-    try { localStorage.setItem('st_theme', normalized); } catch (_) {}
-    updateThemeUi(normalized);
+  /* 고른 테마(st_theme)가 없거나 'auto'면 기기의 밝은·어두운 화면을 따른다(v2.8.1).
+   * v2.8.0까지는 고르지 않아도 처음 켤 때 'modern'을 저장했다. 그래서 이미 쓰던 사람의 'modern'은 직접 고른 것인지 알 수 없어 그대로 둔다. */
+  let themeChoice = 'auto';
+  const darkScreen = () => root.matchMedia?.('(prefers-color-scheme: dark)');
+  const resolveTheme = choice => choice === 'auto' ? (darkScreen()?.matches ? 'deepblack' : 'modern') : normalizeTheme(choice);
+
+  function applyTheme(choice) {
+    themeChoice = choice === 'auto' ? 'auto' : normalizeTheme(choice);
+    const theme = resolveTheme(themeChoice);
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'deepblack');
+    updateThemeUi(theme);
+  }
+
+  function setTheme(choice) {
+    applyTheme(choice);
+    try { localStorage.setItem('st_theme', themeChoice); } catch (_) {}
+  }
+
+  // 앱을 시작할 때 한 번 부른다. 고르지 않은 상태를 저장하지 않는다.
+  function applySavedTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem('st_theme'); } catch (_) {}
+    applyTheme(saved || 'auto');
+    darkScreen()?.addEventListener?.('change', () => { if (themeChoice === 'auto') applyTheme('auto'); });
   }
 
   function toggleTheme() {
@@ -102,56 +121,28 @@
 
     const badge = $('settings-current-theme-badge');
     if (badge) {
-      if (isModern) {
-        badge.innerText = '모던 (Vintage Archival)';
-        badge.className = 'text-[10px] font-black px-2.5 py-0.5 rounded-full bg-[#2C3A2E]/10 text-[#2C3A2E] border border-[#2C3A2E]/30';
-      } else if (isLightgray) {
-        badge.innerText = '라이트그레이 (Clean Minimal)';
-        badge.className = 'text-[10px] font-black px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300';
-      } else {
-        badge.innerText = '딥 블랙 (Deep Obsidian)';
-        badge.className = 'text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-[#d4af37] border border-amber-500/40';
-      }
+      const [label, tone] = isModern ? ['모던 (Vintage Archival)', 'bg-[#2C3A2E]/10 text-[#2C3A2E] border border-[#2C3A2E]/30']
+        : isLightgray ? ['라이트그레이 (Clean Minimal)', 'bg-slate-100 text-slate-800 border border-slate-300']
+          : ['딥 블랙 (Deep Obsidian)', 'bg-amber-500/20 text-[#d4af37] border border-amber-500/40'];
+      badge.innerText = themeChoice === 'auto' ? `기기 설정 · ${isDark ? '딥 블랙' : '모던'}` : label;
+      badge.className = `text-[10px] font-black px-2.5 py-0.5 rounded-full ${tone}`;
     }
 
-    const btnModern = $('btn-theme-modern');
-    const btnLightgray = $('btn-theme-lightgray');
-    const btnDeepblack = $('btn-theme-deepblack');
-    const btnModernTxt = $('btn-theme-modern-txt');
-    const btnLightgrayTxt = $('btn-theme-lightgray-txt');
-    const btnDeepblackTxt = $('btn-theme-deepblack-txt');
-
-    const activeClassModern = 'py-2.5 px-2 rounded-xl bg-[#2C3A2E] text-white border border-[#2C3A2E] font-black text-[11px] flex flex-col items-center justify-center gap-1 shadow-sm transition ring-2 ring-[#2C3A2E]/40 cursor-pointer is-theme-active';
-    const activeClassLightgray = 'py-2.5 px-2 rounded-xl bg-[#111827] text-white border border-[#111827] font-black text-[11px] flex flex-col items-center justify-center gap-1 shadow-sm transition ring-2 ring-stone-900/30 cursor-pointer is-theme-active';
-    const activeClassDeepblack = 'py-2.5 px-2 rounded-xl bg-[#d4af37] text-[#0b0c0e] border border-[#d4af37] font-black text-[11px] flex flex-col items-center justify-center gap-1 shadow-sm transition ring-2 ring-amber-400/40 cursor-pointer is-theme-active';
+    const activeClasses = {
+      modern: 'py-2.5 px-2 rounded-xl bg-[#2C3A2E] text-white border border-[#2C3A2E] font-black text-[11px] flex flex-col items-center justify-center gap-1 shadow-sm transition ring-2 ring-[#2C3A2E]/40 cursor-pointer is-theme-active',
+      lightgray: 'py-2.5 px-2 rounded-xl bg-[#111827] text-white border border-[#111827] font-black text-[11px] flex flex-col items-center justify-center gap-1 shadow-sm transition ring-2 ring-stone-900/30 cursor-pointer is-theme-active',
+      deepblack: 'py-2.5 px-2 rounded-xl bg-[#d4af37] text-[#0b0c0e] border border-[#d4af37] font-black text-[11px] flex flex-col items-center justify-center gap-1 shadow-sm transition ring-2 ring-amber-400/40 cursor-pointer is-theme-active'
+    };
     const inactiveClass = 'py-2.5 px-2 rounded-xl bg-[var(--surface2)] text-[var(--ink)] border border-[var(--line)] font-bold text-[11px] flex flex-col items-center justify-center gap-1 transition cursor-pointer hover:border-[var(--accent)]';
-
-    if (btnModern) {
-      btnModern.className = isModern ? activeClassModern : inactiveClass;
-      btnModern.classList.toggle('is-theme-active', isModern);
-      btnModern.setAttribute('aria-pressed', String(isModern));
-      if (btnModernTxt) {
-        btnModernTxt.style.setProperty('color', isModern ? '#ffffff' : 'var(--ink)', 'important');
-        btnModernTxt.style.fontWeight = isModern ? '900' : '700';
-      }
-    }
-    if (btnLightgray) {
-      btnLightgray.className = isLightgray ? activeClassLightgray : inactiveClass;
-      btnLightgray.classList.toggle('is-theme-active', isLightgray);
-      btnLightgray.setAttribute('aria-pressed', String(isLightgray));
-      if (btnLightgrayTxt) {
-        btnLightgrayTxt.style.setProperty('color', isLightgray ? '#ffffff' : 'var(--ink)', 'important');
-        btnLightgrayTxt.style.fontWeight = isLightgray ? '900' : '700';
-      }
-    }
-    if (btnDeepblack) {
-      btnDeepblack.className = isDark ? activeClassDeepblack : inactiveClass;
-      btnDeepblack.classList.toggle('is-theme-active', isDark);
-      btnDeepblack.setAttribute('aria-pressed', String(isDark));
-      if (btnDeepblackTxt) {
-        btnDeepblackTxt.style.setProperty('color', isDark ? '#0b0c0e' : 'var(--ink)', 'important');
-        btnDeepblackTxt.style.fontWeight = isDark ? '900' : '700';
-      }
+    // '기기 설정'이 켜져 있으면 지금 보이는 테마의 색으로 표시하고, 나머지 단추는 누르지 않은 상태로 둔다.
+    for (const choice of ['auto', 'modern', 'lightgray', 'deepblack']) {
+      const button = $(`btn-theme-${choice}`), label = $(`btn-theme-${choice}-txt`), active = themeChoice === choice;
+      if (!button) continue;
+      button.className = active ? activeClasses[normalized] : inactiveClass;
+      button.setAttribute('aria-pressed', String(active));
+      if (!label) continue;
+      label.style.setProperty('color', active ? (isDark ? '#0b0c0e' : '#ffffff') : 'var(--ink)', 'important');
+      label.style.fontWeight = active ? '900' : '700';
     }
 
     // 하위 호환용 2개 버튼 상태 동기화
@@ -874,6 +865,7 @@
     isInstalled,
     inApp,
     setTheme,
+    applySavedTheme,
     toggleTheme,
     updateThemeUi,
     open: openSettingsModal,

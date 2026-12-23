@@ -271,6 +271,7 @@ if(typeof window!=='undefined'){
   window.SulsulTravel.ModalRules?.define('modal-activity-record',{
     busy:()=>State.activityRecordEditor?.saving&&'일정 기록 저장을 마친 뒤 닫아 주세요.',
     dirty:()=>activityEditorDirty(),
+    closeViewer:window.SulsulTravel.ModalRules.viewer('activity-record-viewer',()=>closeActivityPhotoViewer()),
     onClosed:()=>{
       closeActivityPhotoViewer();State.activityRecordEditor=null;
       if(!window.SulsulTravel.MobileNavigation?.active&&!State.handlingActivityPop&&history.state?.stActivitySheet)history.back();

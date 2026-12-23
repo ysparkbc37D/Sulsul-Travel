@@ -122,25 +122,12 @@
     root.history.back();
     return true;
   }
-  function closePhoto(top){
-    for(const [modal,viewer,close] of [
-      ['modal-expense','expense-photo-viewer',()=>root.SulsulTravel.ExpenseEditor.closePhotoViewer()],
-      ['modal-activity-record','activity-record-viewer',()=>root.closeActivityPhotoViewer()],
-      ['modal-moment-record','moment-record-viewer',()=>root.closeMomentPhotoViewer()]
-    ])if(modal===top&&isOpen(modal)&&document.getElementById(viewer)&&!document.getElementById(viewer).hidden){close();return true;}
-    return false;
-  }
-  async function goBack(){
+  // 맨 위 창의 큰 사진 → 창 → 큰 계획 상세 → 홈 → 종료 확인 순서로 하나씩 닫는다. 창은 ✕·Esc와 같은 절차(ModalRules)로 닫으므로 여기에는 창 이름을 적지 않는다(v2.8.1).
+  function goBack(){
     const modal=topModal();
-    if(closePhoto(modal))return 'photo';
     if(modal){
-      if(modal==='modal-expense'&&root.SulsulTravel?.ExpenseEditor?.state.saving){root.showToast('지출 저장을 마친 뒤 닫아 주세요.');return 'busy';}
-      if(modal==='modal-travel-backup'){root.closeTravelBackupModal();return 'modal';}
-      if(modal==='modal-replan-review'){root.SulsulTravel.ScheduleTuning.rejectPendingReplan();return 'modal';}
-      if(modal==='modal-ai-draft-review'){await root.rejectActiveAiDraft();return 'modal';}
-      if(modal==='modal-moment-record')root.closeMomentJournal(false,{fromHistory:true});
-      else root.closeModal(modal,false,{fromNavigation:true});
-      return 'modal';
+      if(T.ModalRules.get(modal).closeViewer?.())return 'photo';
+      return root.closeModal(modal,false,{fromNavigation:true})===false?'busy':'modal';
     }
     const detail=document.getElementById('plan-block-detail-page');
     if(detail&&!detail.classList.contains('hidden')){root.SulsulTravel.PlanBlocks.hideDetail();return 'detail';}

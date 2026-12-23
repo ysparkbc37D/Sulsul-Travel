@@ -4,6 +4,7 @@
  *   dirty()               작성 중이면 true. 닫기 전에 확인한다.
  *   closeWith()           ✕·바깥·Esc로 닫을 때 이 절차로 대신 닫는다. 강제로 닫을 때(force)는 거치지 않는다.
  *   closeAlwaysWith(force) 강제로 닫을 때도 이 절차로 닫는다.
+ *   closeViewer()         창 안에 크게 연 사진이 있으면 닫고 true를 돌려준다. 뒤로가기와 Esc는 창보다 사진을 먼저 닫는다.
  *   onOpening()·onOpened()  창이 보이기 직전·직후에 할 일
  *   onClosing()·onClosed()  창이 숨겨지기 직전·직후에 할 일
  * 이름이 틀리면 규칙이 조용히 빠지므로 모르는 이름과 중복 등록은 오류로 알린다. 창이 실제로 있는지는 경계 검사 UI02가 본다.
@@ -12,7 +13,7 @@
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
   if (T.ModalRules) return;
-  const NAMES = Object.freeze(['busy', 'dirty', 'closeWith', 'closeAlwaysWith', 'onOpening', 'onOpened', 'onClosing', 'onClosed']);
+  const NAMES = Object.freeze(['busy', 'dirty', 'closeWith', 'closeAlwaysWith', 'closeViewer', 'onOpening', 'onOpened', 'onClosing', 'onClosed']);
   const NONE = Object.freeze({});
   const rules = new Map();
 
@@ -29,5 +30,13 @@
   // 입력칸 가운데 하나라도 글이 있으면 true
   const filled = (...fieldIds) => fieldIds.some(id => Boolean(root.document.getElementById(id)?.value.trim()));
 
-  T.ModalRules = Object.freeze({ define, get, ids, filled });
+  // 사진 보기(viewerId)가 열려 있으면 닫는 closeViewer 규칙을 만든다.
+  const viewer = (viewerId, close) => () => {
+    const element = root.document.getElementById(viewerId);
+    if (!element || element.hidden) return false;
+    close();
+    return true;
+  };
+
+  T.ModalRules = Object.freeze({ define, get, ids, filled, viewer });
 })(typeof window !== 'undefined' ? window : globalThis);

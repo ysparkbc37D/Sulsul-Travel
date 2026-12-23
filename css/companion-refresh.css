@@ -14,7 +14,7 @@
 .companion-app-header h1 { font-size:24px; padding-right:4px; }
 .companion-app-header > div { padding-top:max(4px,var(--safe-top,0px)); padding-bottom:4px; }
 .app-brand { flex:1; flex-wrap:nowrap; gap:6px; }
-.companion-app-header #app-ver-badge { display:inline-flex !important; align-items:center; justify-content:center; flex-shrink:0; min-width:48px !important; padding:0 4px; border-radius:10px; border:1px solid var(--line2); background:var(--surface) !important; color:var(--ink) !important; font-size:10px; font-weight:700; }
+.companion-app-header #app-ver-badge { display:inline-flex !important; align-items:center; justify-content:center; flex-shrink:0; min-width:48px !important; padding:0 4px; border-radius:10px; border:1px solid var(--line2); background:var(--surface) !important; color:var(--ink) !important; font-size:11px; font-weight:700; }
 .companion-app-header .app-brand > img { display:block; width:36px; height:36px; }
 .app-header-actions { gap:6px; }
 .app-header-actions > button { border-radius:14px; }
@@ -367,5 +367,5 @@ body:not(.live-order-editing) .live-toolbar > [data-live-order-help] { display:n
   #exp-wallets-container { grid-template-columns:minmax(0,1fr); }
   .lifetime-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
-/* 가장 작은 글자 11px */
-:is(#view-workspace,#modal-analytics,#modal-expense) :is(.text-\[8px\],.text-\[9px\],.text-\[10px\]) { font-size:11px; }
+/* 가장 작은 글자 11px. 작업 공간·통계·지출 창에만 걸었던 것을 앱 전체로 넓혔다(v2.8.1). */
+body :is(.text-\[7px\],.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[10\.5px\]) { font-size:11px; }

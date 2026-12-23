@@ -581,6 +581,7 @@ ${JSON.stringify(snapshotDays)}`;
     if (applyingReplan || !State.pendingReplan) return false;
     State.pendingReplan = null;
     State.replanReturnBlockId = null;
+    showToast('기존 계획을 유지합니다.');
     return true;
   }
 

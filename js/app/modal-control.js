@@ -110,15 +110,9 @@ window.addEventListener('popstate', async event => {
 window.addEventListener('keydown', (e) => {
   // 1) 모달 닫기 (Escape): 최상단 모달부터 데이터 보호 검사 후 안전하게 닫기
   if (e.key === 'Escape') {
-    if (!document.getElementById('expense-photo-viewer').hidden && !document.getElementById('modal-expense').classList.contains('sheet-closed')) {
-      SulsulTravel.ExpenseEditor.closePhotoViewer(); return;
-    }
-    if (!document.getElementById('activity-record-viewer').hidden && !document.getElementById('modal-activity-record').classList.contains('sheet-closed')) {
-      closeActivityPhotoViewer(); return;
-    }
     // 겹친 창은 나중에 연 것부터 닫는다. 문서 순서로 고르면 확인 창 대신 그 아래 창이 닫혔다(v2.8.0).
     const topModal = SulsulTravel.MobileNavigation?.topModal();
-    if (topModal) safeCloseModal(topModal);
+    if (topModal && !SulsulTravel.ModalRules.get(topModal).closeViewer?.()) safeCloseModal(topModal);
     return;
   }
 

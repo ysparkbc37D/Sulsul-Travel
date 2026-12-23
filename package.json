@@ -1,7 +1,7 @@
 {
   "name": "sulsul-travel",
   "private": true,
-  "version": "2.8.0",
+  "version": "2.8.1",
   "scripts": {
     "build:public": "node tools/build-public.cjs",
     "test:demo": "node tests/demo-onboarding.browser.cjs",
@@ -60,6 +60,8 @@
     "test:receipt-scan": "node tests/receipt-scan.browser.cjs",
     "test:ai-draft-review": "node tests/ai-draft-review.browser.cjs",
     "test:ai-engine": "node tests/ai-engine.browser.cjs",
+    "test:device-theme": "node tests/device-theme.browser.cjs",
+    "test:small-text": "node tests/small-text.browser.cjs",
     "test:modal-focus": "node tests/modal-focus.browser.cjs",
     "test:record-search": "node tests/record-search.browser.cjs",
     "test:undo-delete": "node tests/undo-delete.browser.cjs",
