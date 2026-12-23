@@ -166,6 +166,28 @@
     el.innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span><span>${escapeHtml(timeText)} 갱신</span>${custom ? '<span class="text-[9px] text-amber-400 font-bold ml-1">(맞춤)</span>' : ''}`;
   }
 
+  // 환율은 하루에 한 번 바뀌는 값이라 12시간이 지나면 다시 받는다(v2.7.3). 예전에는 처음 한 번만 받고 그 뒤로는
+  // '환율 갱신'을 누를 때까지 몇 달이고 옛 값을 썼다. 받지 못하면 10분 뒤에 화면을 열 때 다시 시도한다.
+  const RATES_MAX_AGE = 12 * 60 * 60 * 1000, RATES_RETRY_AFTER = 10 * 60 * 1000;
+  let ratesAttemptAt = 0;
+  function ratesAreStale(now = Date.now()) {
+    const age = now - Date.parse(State.ratesLastUpdated || '');
+    return !(age >= 0 && age < RATES_MAX_AGE);
+  }
+  // 돈을 보여 주는 화면(오늘·지출·통계·환율기)을 열 때 부른다. 기다리지 않고, 새 값을 받으면 그 화면만 다시 그린다.
+  function ensureFreshRates() {
+    const now = Date.now();
+    if (root.navigator?.onLine === false || !ratesAreStale(now) || now - ratesAttemptAt < RATES_RETRY_AFTER) return;
+    ratesAttemptAt = now;
+    void refreshLiveRates(false);
+  }
+  // 저절로 받은 환율로는 돈이 나오는 곳만 그린다. 여행 화면 전체를 그리면 적고 있던 일기가 사라질 수 있다.
+  function redrawMoney() {
+    if (State.currentView === 'hub') { T.HubView.render(); return; }
+    if (State.activeTab === 'today') renderTodayTab();
+    T.ExpensesTab.render();
+  }
+
   async function refreshLiveRates(manual = false) {
     const refreshBtn = document.getElementById('btn-refresh-rates'), refreshIcon = document.getElementById('icon-refresh-rates'), refreshText = document.getElementById('text-refresh-rates');
     if (refreshIcon) refreshIcon.classList.add('fa-spin');
@@ -192,7 +214,8 @@
       State.ratesLastUpdated = new Date().toISOString();
       localStorage.setItem('st_live_rates', JSON.stringify(State.liveRates));
       localStorage.setItem('st_rates_last_updated', State.ratesLastUpdated);
-      renderActiveTripWorkspace();
+      if (manual) renderActiveTripWorkspace(); else redrawMoney();
+      T.FieldTools?.updateQuickCalcUI();
       const analyticsModal = document.getElementById('modal-analytics');
       if (analyticsModal && !analyticsModal.classList.contains('sheet-closed') && SulsulTravel.LifetimeAnalytics?.render) {
         SulsulTravel.LifetimeAnalytics.render();
@@ -333,5 +356,5 @@
     resetAll: () => resetAllRates()
   });
 
-  T.ExchangeUI = Object.freeze({ open, updateRate, submit, syncRate, toggleMep, updateTimestamp, refreshLiveRates, renderRatesManager, openRatesManager, saveCustomRate, resetCustomRate, resetAllRates, recommendedRate });
+  T.ExchangeUI = Object.freeze({ open, updateRate, submit, syncRate, toggleMep, updateTimestamp, refreshLiveRates, ensureFreshRates, renderRatesManager, openRatesManager, saveCustomRate, resetCustomRate, resetAllRates, recommendedRate });
 })(typeof window !== 'undefined' ? window : globalThis);

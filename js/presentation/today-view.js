@@ -68,7 +68,7 @@
     if (day.date !== today) {
       if (day.date < today) return '<span class="companion-countdown-badge is-past"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 지난 여행일</span>';
       const diffDays = Math.max(1, Math.round((new Date(`${day.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 86400000));
-      return `<span class="companion-countdown-badge is-future"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> D-${Number(diffDays)}일 후</span>`;
+      return `<span class="companion-countdown-badge is-future"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> D-${Number(diffDays)}</span>`;
     }
     if (!next) {
       const activeSpots = (day.spots || []).filter(spot => T.LiveItinerary.active(spot));

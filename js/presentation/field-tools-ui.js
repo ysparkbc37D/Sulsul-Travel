@@ -604,6 +604,7 @@
     if (input) input.value = State.quickCalcAmount.toLocaleString();
     updateQuickCalcUI();
     openModal('modal-quick-currency');
+    T.ExchangeUI.ensureFreshRates();
   }
 
   function renderQuickCalcCurrencyChips() {

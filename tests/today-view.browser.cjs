@@ -125,7 +125,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     await check('다른 날을 미리 보면 이 날로 부르고, 빈 날에서 하루 회고로 간다. 공유 사본 HTML은 글자로만',async()=>{
       await today('.companion-day-picker button').nth(1).click();
       const second=await hud();
-      assert.deepEqual({label:second.expenseLabel,value:second.expense,progress:second.progress,badge:second.badge,pressed:second.pressed},{label:'이 날 지출',value:'₩42,000',progress:'이 날 일정 완주',badge:'D-1일 후',pressed:1});
+      assert.deepEqual({label:second.expenseLabel,value:second.expense,progress:second.progress,badge:second.badge,pressed:second.pressed},{label:'이 날 지출',value:'₩42,000',progress:'이 날 일정 완주',badge:'D-1',pressed:1});
       assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-pressed')),'true','고른 날짜 버튼에 포커스');
       await today('.companion-day-picker button').nth(0).click();
       const first=await hud();

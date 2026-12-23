@@ -238,7 +238,7 @@ const emptyTrip = {
       showToast('테스트 알림', 5000);
       const toastEl = document.getElementById('sulsul-global-toast');
       const toastRect = toastEl ? toastEl.getBoundingClientRect() : null;
-      if (!toastEl || toastEl.style.top !== '12px' || !toastRect || toastRect.height >= 120 || !toastEl.querySelector('button[aria-label="알림 닫기"]')) {
+      if (!toastEl || Math.round(toastRect?.top) > 16 || !toastRect || toastRect.height >= 120 || !toastEl.querySelector('button[aria-label="알림 닫기"]')) {
         issues.push({ label: 'v263:toast-modal-position-or-close', height: toastRect?.height });
       }
       hideToast();

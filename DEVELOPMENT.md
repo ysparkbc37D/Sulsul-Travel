@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.7.2`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.7.3`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -198,6 +198,7 @@ node .\tests\feature-placement.browser.cjs
 node .\tests\expense-list-paging.browser.cjs
 node .\tests\korea-map-lazy.browser.cjs
 node .\tests\modal-rules.browser.cjs
+node .\tests\money-and-touch.browser.cjs
 .\tools-verify.ps1
 ```
 

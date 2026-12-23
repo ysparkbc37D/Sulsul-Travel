@@ -82,7 +82,7 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-2">
-              <label class="flex items-center gap-1.5 cursor-pointer">
+              <label class="booking-check-row flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" ${guide.isCompleted ? 'checked' : ''} data-on-change="guides.toggleBooking" data-guide="${escapeHtml(guide.id)}" aria-label="${escapeHtml(guide.title)} 예약 완료" class="w-4 h-4 rounded text-amber-500 bg-[#141c2e] border-[#23304c] focus:ring-amber-500 cursor-pointer">
                 <span class="text-[10px] font-bold ${guide.isCompleted ? 'text-emerald-400' : 'text-slate-400'}">완료 체크</span>
               </label>
@@ -119,7 +119,7 @@
     start.setHours(0, 0, 0, 0);
     const diffDays = Math.ceil((start.getTime() - today.getTime()) / 86400000);
     const ddayBadge = $('booking-dday-badge');
-    if (ddayBadge) ddayBadge.textContent = diffDays > 0 ? `출발 D-${diffDays}일` : diffDays === 0 ? '오늘 출발 (D-Day)!' : `출발 D+${Math.abs(diffDays)}일`;
+    if (ddayBadge) ddayBadge.textContent = diffDays > 0 ? `출발 D-${diffDays}` : diffDays === 0 ? '오늘 출발 (D-Day)!' : `출발 D+${Math.abs(diffDays)}`;
 
     const items = guides.map((guide, index) => {
       const id = guide.id || `bg_${index}`, isCompleted = Boolean(statuses[id]);
@@ -172,7 +172,7 @@
       if (start && !isNaN(start.getTime())) {
         start.setHours(0, 0, 0, 0);
         const diffDays = Math.ceil((start.getTime() - today.getTime()) / 86400000);
-        ddayBadge.textContent = diffDays > 0 ? `출발 D-${diffDays}일` : diffDays === 0 ? '오늘 출발 (D-Day)!' : `출발 D+${Math.abs(diffDays)}일`;
+        ddayBadge.textContent = diffDays > 0 ? `출발 D-${diffDays}` : diffDays === 0 ? '오늘 출발 (D-Day)!' : `출발 D+${Math.abs(diffDays)}`;
       } else {
         ddayBadge.textContent = '출발일 미정';
       }
@@ -186,10 +186,10 @@
 
     const rowsHtml = checklist.map((item, index) => `
       <div class="p-3.5 rounded-xl theme-card-subtle flex items-center justify-between gap-3 hover:border-amber-500/40 transition">
-        <div class="flex items-center gap-2.5 flex-1 min-w-0">
+        <label class="booking-check-row flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
           <input type="checkbox" ${item.checked ? 'checked' : ''} data-on-change="checklist.toggle" data-index="${index}" aria-label="${escapeHtml(item.text)} 준비 완료" class="w-4 h-4 rounded text-amber-500 bg-[#141c2e] border-[#23304c] focus:ring-amber-500 focus:ring-offset-0 cursor-pointer shrink-0">
           <span class="text-xs ${item.checked ? 'line-through opacity-50' : 'text-[#1c1917] dark:text-[#ededed] font-bold'} truncate">${escapeHtml(item.text)}</span>
-        </div>
+        </label>
         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${item.urgent ? 'sulsul-badge-rose' : 'bg-stone-100 text-stone-700 border border-stone-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'}">${item.urgent ? '🚨 필수' : '일반'}</span>
       </div>`).join('');
     container.innerHTML = `

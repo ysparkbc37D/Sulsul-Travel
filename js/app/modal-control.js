@@ -19,7 +19,6 @@ function openModal(modalId) {
   if (m) {
     m.classList.remove('sheet-closed');
     document.body.style.overflow = 'hidden';
-    syncToastPosition();
   }
   rule.onOpened?.();
   if (m) SulsulTravel.MobileNavigation?.opened(modalId);
@@ -55,7 +54,6 @@ function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
     rule.onClosed?.();
     const anyOpen = document.querySelector('.sheet-container:not(.sheet-closed)');
     if (!anyOpen) document.body.style.overflow = document.getElementById('plan-block-detail-page')?.classList.contains('hidden') ? '' : 'hidden';
-    syncToastPosition();
   }
 }
 

@@ -73,7 +73,7 @@
     if (!currSelect) return;
     const curr = currSelect.value || 'USD';
     const converted = T.CurrencyWallets.convert(parseFloat(input?.value) || 0, curr, State);
-    if (badgeEl) badgeEl.innerText = `1 ${curr} = ₩${converted.formattedRate}${converted.isMep ? ' (MEP)' : ''}`;
+    if (badgeEl) badgeEl.innerText = `1 ${curr} = ₩${converted.formattedRate}${converted.isMep ? ' (MEP)' : ''}${converted.source === 'default' ? ' · 기본 환율' : ''}`;
     if (resultEl) resultEl.innerText = `≈ ₩${converted.krw.toLocaleString()}`;
   }
 
@@ -156,11 +156,77 @@
     document.getElementById('exp-list-head')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
+  // 총 예산·총 지출액·남은 자산 카드와 여행 요약 숫자. 지출을 저장·수정하면 탭과 함께 다시 그린다.
+  // v2.7.2까지는 main.js가 여행 화면 전체를 그릴 때만 채워서, 지출을 저장해도 새로고침할 때까지 옛 금액이 남았다.
+  function renderTotals(trip, walletData) {
+    // 통계 계산
+    let totalSpentKrw = 0;
+    (trip.expenses || []).forEach(e => {
+      if (e.type !== 'income') totalSpentKrw += (e.krw || 0);
+    });
+    const baseCurr = (trip.currency && CURRENCY_INFO[trip.currency]) ? trip.currency : 'KRW';
+    const baseRate = getCurrencyRate(baseCurr);
+    const baseSymbol = getCurrencySymbol(baseCurr);
+    const isBaseDec = (baseCurr !== 'KRW' && baseCurr !== 'JPY' && baseCurr !== 'VND' && baseCurr !== 'CLP');
+
+    const budget = Number(trip.budget) || (baseCurr === 'KRW' ? 8500000 : 5000);
+    let totalSpentBase = baseCurr === 'KRW' ? totalSpentKrw : (baseRate > 0 ? (totalSpentKrw / baseRate) : 0);
+    if (isBaseDec) {
+      totalSpentBase = Math.round(totalSpentBase * 100) / 100;
+    } else {
+      totalSpentBase = Math.round(totalSpentBase);
+    }
+
+    const pct = Math.min(100, Math.round((totalSpentBase / (budget || 1)) * 100)) || 0;
+
+    const formatBase = (num) => {
+      return num.toLocaleString(undefined, {
+        minimumFractionDigits: isBaseDec ? 2 : 0,
+        maximumFractionDigits: isBaseDec ? 2 : 0
+      });
+    };
+
+    document.getElementById('stat-ws-spent').innerText = `${baseSymbol}${formatBase(totalSpentBase)}`;
+    document.getElementById('stat-ws-budget').innerText = `${baseSymbol}${formatBase(budget)}`;
+    document.getElementById('stat-ws-progress-bar').style.width = `${pct}%`;
+    document.getElementById('stat-ws-progress-text').innerText = `${pct}%`;
+
+    // 가계부 지표 바인딩
+    const elBudgetLabel = document.getElementById('exp-total-budget-label');
+    const elBudget = document.getElementById('exp-total-budget');
+    const elSpentLabel = document.getElementById('exp-total-spent-label');
+    const elSpent = document.getElementById('exp-total-spent');
+    const elBalLabel = document.getElementById('exp-total-balance-label');
+    const elBal = document.getElementById('exp-total-balance');
+
+    if (elBudgetLabel) elBudgetLabel.innerText = `총 예산 (기준 ${baseCurr})`;
+    if (elBudget) elBudget.innerText = `${baseSymbol}${formatBase(budget)}`;
+
+    if (elSpentLabel) elSpentLabel.innerText = baseCurr === 'KRW' ? '현재 총 지출액 (원화)' : `현재 총 지출액 (${baseCurr} 환산)`;
+    if (elSpent) {
+      if (baseCurr === 'KRW') {
+        elSpent.innerText = `₩${totalSpentKrw.toLocaleString()}`;
+      } else {
+        elSpent.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(totalSpentBase))} <span class="text-xs text-stone-400 font-normal font-sans">(≈ ₩${totalSpentKrw.toLocaleString()})</span>`;
+      }
+    }
+
+    if (elBalLabel) elBalLabel.innerText = baseCurr === 'KRW' ? '남은 총 자산 (원화)' : `남은 총 자산 (${baseCurr} 환산)`;
+    if (elBal) {
+      if (baseCurr === 'KRW') {
+        elBal.innerText = `₩${walletData.totalAssetKrw.toLocaleString()}`;
+      } else {
+        elBal.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(walletData.totalAssetBase))} <span class="text-xs text-stone-400 font-normal font-sans">(≈ ₩${walletData.totalAssetKrw.toLocaleString()})</span>`;
+      }
+    }
+  }
+
   function render() {
     const trip = getActiveTrip();
     if (!trip) return;
     renderQuickSummary(trip);
     const walletData = calculateTripWallets(trip);
+    renderTotals(trip, walletData);
     renderWalletsBoard(trip, walletData);
     const expenses = trip.expenses || [];
     const expCount = expenses.filter(e => e.type !== 'income').length;

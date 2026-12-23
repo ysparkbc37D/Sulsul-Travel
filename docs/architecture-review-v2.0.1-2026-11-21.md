@@ -196,6 +196,11 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 81. 외부 QA 보고서 점검과 수정 (v2.7.3)
+
+- **범위(실록 178호)**: 예산 카드를 `ExpensesTab.renderTotals`로 옮겼다. 환율은 `ExchangeUI.ensureFreshRates`가 12시간 기준으로 다시 받고 돈이 나오는 화면만 그린다. 환율의 출처(`getRateSource`)와 `formatManwon`은 `CurrencyWallets` 한곳에 둔다.
+- **지운 것**: `syncToastPosition`. 알림 자리는 CSS가 정한다.
+
 ## 80. 창별 규칙 등록 (v2.7.2)
 
 - **범위(실록 177호)**: `js/presentation/modal-rules.js` 신설. 화면 파일 20개가 창 21개의 규칙을 등록한다. `modal-control.js`의 여닫기 함수에는 창 이름이 없다.

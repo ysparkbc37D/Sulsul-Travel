@@ -163,6 +163,20 @@
     return CURRENCY_INFO[curr]?.rate || 1;
   }
 
+  // 적용 중인 환율이 어디서 왔는지: custom(직접 입력) · live(받아온 값) · default(내장 기본값). getRate와 같은 순서로 본다.
+  function getRateSource(curr, rateState = {}) {
+    if (!curr || curr === 'KRW') return 'base';
+    const mep = curr === 'ARS' && rateState?.isMepEnabled;
+    if (positiveRate(rateState?.customRates?.[mep ? 'ARS_MEP' : curr]) !== null) return 'custom';
+    return positiveRate(rateState?.liveRates?.[curr]) !== null ? 'live' : 'default';
+  }
+
+  // 원화를 짧게 적는다. 1만 원보다 적으면 그대로 적는다("0만"으로 보이지 않게, v2.7.3).
+  function formatManwon(krw) {
+    const value = Math.round(finiteNumber(krw));
+    return Math.abs(value) < 10000 ? value.toLocaleString() : `${Math.round(value / 10000).toLocaleString()}만`;
+  }
+
   function getSymbol(curr) {
     if (!curr) return '₩';
     return CURRENCY_INFO[curr]?.symbol || curr;
@@ -186,10 +200,11 @@
     const usd = code === 'USD' ? amt : (usdRate > 0 ? (amt * rate) / usdRate : 0);
     const formattedRate = formatRate(rate, code);
     const isMep = code === 'ARS' && Boolean(rateState?.isMepEnabled);
-    const rateLabel = code === 'ARS'
+    const source = getRateSource(code, rateState);
+    const rateLabel = (code === 'ARS'
       ? `1 ARS = ₩${formattedRate} (${isMep ? 'MEP 환율' : '공식 환율'})`
-      : `1 ${code} = ₩${formattedRate}`;
-    return { curr: code, amount: amt, rate, usdRate, krw, usd, isMep, formattedRate, rateLabel };
+      : `1 ${code} = ₩${formattedRate}`) + (source === 'default' ? ' · 기본 환율' : '');
+    return { curr: code, amount: amt, rate, usdRate, krw, usd, isMep, source, formattedRate, rateLabel };
   }
 
   function resolveActiveCurrencies(trip, baseCurr, options = {}) {
@@ -316,6 +331,8 @@
   const api = Object.freeze({
     CURRENCY_INFO,
     getRate,
+    getRateSource,
+    formatManwon,
     getSymbol,
     formatRate,
     convert,

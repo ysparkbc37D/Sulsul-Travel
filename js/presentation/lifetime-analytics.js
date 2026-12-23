@@ -93,9 +93,7 @@
     return `${idx + 1}위`;
   }
 
-  function formatManwon(krw) {
-    return `${Math.round(krw / 10000).toLocaleString()}만`;
-  }
+  const formatManwon = krw => T.CurrencyWallets.formatManwon(krw);
 
   function switchTabPanel(tab) {
     const btnLifetime = $('btn-tab-stat-lifetime');
@@ -128,6 +126,7 @@
     }
     switchTabPanel(defaultTab || 'lifetime');
     openModal('modal-analytics');
+    T.ExchangeUI.ensureFreshRates();
   }
 
   function openTrip(tripId, targetTab) {

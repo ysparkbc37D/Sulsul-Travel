@@ -201,7 +201,8 @@
   .companion-app-header #header-btn-create-trip,
   .companion-app-header #header-btn-back-hub { padding:0 10px !important; gap:4px; }
 }
-#sulsul-global-toast[data-modal-open="true"] { top:12px !important; bottom:auto !important; }
+/* 사라진 알림의 투명한 닫기 버튼이 그 자리의 터치를 가로채지 않게 한다(v2.7.3). */
+#sulsul-global-toast.opacity-0 { visibility:hidden; }
 /* 자주 쓰는 것 먼저(v2.6.8): 홈 목록 머리, 카드 관리 창, 준비 분류 한 줄, 오늘 카드 간소화 */
 .hub-list-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .hub-list-head[hidden],.hub-filter-panel[hidden] { display:none; }

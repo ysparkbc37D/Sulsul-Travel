@@ -53,9 +53,7 @@
     return T.LifetimeAnalytics.tripBudgetKrw(trip);
   }
 
-  function formatManwon(krw) {
-    return `${Math.round(krw / 10000).toLocaleString()}만`;
-  }
+  const formatManwon = krw => T.CurrencyWallets.formatManwon(krw);
 
   function render() {
     renderDemoOnboarding();
@@ -766,7 +764,7 @@
         } else if (resolvedStage === 'planned') {
           statusCls = 'trip-st-planned';
           barPct = Math.max(10, Math.min(95, Math.round(((60 - Math.min(60, diffDays)) / 60) * 100)));
-          statusDesc = `D-${diffDays}일 전 (여행 시작까지 ${diffDays}일 남음)`;
+          statusDesc = `D-${diffDays} · 여행 시작까지 ${diffDays}일 남음`;
         } else {
           statusCls = 'trip-st-completed';
           barPct = 100;

@@ -13,20 +13,8 @@ function cleanApiKey(k) {
   return String(k).replace(/[\u200B-\u200D\uFEFF\s"'`]/g, '').trim();
 }
 
-// 전역 토스트 알림 엔진 (Sulsul-Travel Global Toast System, v2.6.3: 모달 열림 시 상단 배치·닫기 버튼·고대비)
+// 전역 토스트 알림. 자리는 css/companion-refresh.css가 정한다: 늘 화면 맨 위(v2.7.3). 아래에 띄우면 오늘 탭의 버튼을 덮었다.
 let toastTimer = null;
-function syncToastPosition(toastEl = document.getElementById('sulsul-global-toast')) {
-  if (!toastEl) return;
-  const modalOpen = Boolean(document.querySelector('.sheet-container:not(.sheet-closed)'));
-  toastEl.dataset.modalOpen = modalOpen ? 'true' : 'false';
-  if (modalOpen) {
-    toastEl.style.setProperty('top', '12px', 'important');
-    toastEl.style.setProperty('bottom', 'auto', 'important');
-  } else {
-    toastEl.style.setProperty('top', 'auto', 'important');
-    toastEl.style.setProperty('bottom', 'calc(88px + var(--safe-bottom, 0px))', 'important');
-  }
-}
 function hideToast() {
   const toast = document.getElementById('sulsul-global-toast');
   if (!toast) return;
@@ -62,7 +50,6 @@ function showToast(msg, duration = 2500) {
   // 글자로만 넣는다(v2.6.7). 지역·에세이 이름처럼 사용자가 적은 글이 알림에 그대로 들어온다. 부르는 쪽은 이스케이프하지 않는다.
   (textSpan || toast).textContent = msg;
   toast.classList.remove('opacity-0', 'translate-y-4');
-  syncToastPosition(toast);
   toast.classList.add('opacity-100', 'translate-y-0');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, Math.min(Number(duration) || 2500, 8000));
@@ -713,73 +700,11 @@ function renderActiveTripWorkspace() {
   if (shareBadge) {shareBadge.classList.toggle('hidden',!sharedLink);if(sharedLink)shareBadge.innerText=`동행 · ${sharedLink.role==='viewer'?'보기 전용':sharedLink.role==='owner'?'관리자':'편집'} · 확인 v${sharedLink.revision}`;}
   if (syncRoomCode) syncRoomCode.innerText = sharedLink ? `확인한 공동 계획 v${sharedLink.revision}` : '이 브라우저';
 
-  // 통계 계산
-  let totalSpentKrw = 0;
-  (trip.expenses || []).forEach(e => {
-    if (e.type !== 'income') totalSpentKrw += (e.krw || 0);
-  });
-  const baseCurr = (trip.currency && CURRENCY_INFO[trip.currency]) ? trip.currency : 'KRW';
-  const baseRate = getCurrencyRate(baseCurr);
-  const baseSymbol = getCurrencySymbol(baseCurr);
-  const isBaseDec = (baseCurr !== 'KRW' && baseCurr !== 'JPY' && baseCurr !== 'VND' && baseCurr !== 'CLP');
-
-  const budget = Number(trip.budget) || (baseCurr === 'KRW' ? 8500000 : 5000);
-  let totalSpentBase = baseCurr === 'KRW' ? totalSpentKrw : (baseRate > 0 ? (totalSpentKrw / baseRate) : 0);
-  if (isBaseDec) {
-    totalSpentBase = Math.round(totalSpentBase * 100) / 100;
-  } else {
-    totalSpentBase = Math.round(totalSpentBase);
-  }
-
-  const pct = Math.min(100, Math.round((totalSpentBase / (budget || 1)) * 100)) || 0;
-
-  const formatBase = (num) => {
-    return num.toLocaleString(undefined, {
-      minimumFractionDigits: isBaseDec ? 2 : 0,
-      maximumFractionDigits: isBaseDec ? 2 : 0
-    });
-  };
-
-  document.getElementById('stat-ws-spent').innerText = `${baseSymbol}${formatBase(totalSpentBase)}`;
-  document.getElementById('stat-ws-budget').innerText = `${baseSymbol}${formatBase(budget)}`;
   document.getElementById('stat-ws-places').innerText = `${(trip.countries||[]).length}개국 ${(trip.cities||[]).length}도시`;
-  
   const recordSummary = SulsulTravel.TravelRecords.summary(trip);
   document.getElementById('stat-ws-diaries').innerText = `${recordSummary.count}편 / ${recordSummary.photoCount}장`;
 
-  document.getElementById('stat-ws-progress-bar').style.width = `${pct}%`;
-  document.getElementById('stat-ws-progress-text').innerText = `${pct}%`;
-
-  // 가계부 지표 바인딩
-  const elBudgetLabel = document.getElementById('exp-total-budget-label');
-  const elBudget = document.getElementById('exp-total-budget');
-  const elSpentLabel = document.getElementById('exp-total-spent-label');
-  const elSpent = document.getElementById('exp-total-spent');
-  const elBalLabel = document.getElementById('exp-total-balance-label');
-  const elBal = document.getElementById('exp-total-balance');
-  const walletData = calculateTripWallets(trip);
-
-  if (elBudgetLabel) elBudgetLabel.innerText = `총 예산 (기준 ${baseCurr})`;
-  if (elBudget) elBudget.innerText = `${baseSymbol}${formatBase(budget)}`;
-
-  if (elSpentLabel) elSpentLabel.innerText = baseCurr === 'KRW' ? '현재 총 지출액 (원화)' : `현재 총 지출액 (${baseCurr} 환산)`;
-  if (elSpent) {
-    if (baseCurr === 'KRW') {
-      elSpent.innerText = `₩${totalSpentKrw.toLocaleString()}`;
-    } else {
-      elSpent.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(totalSpentBase))} <span class="text-xs text-stone-400 font-normal font-sans">(≈ ₩${totalSpentKrw.toLocaleString()})</span>`;
-    }
-  }
-
-  if (elBalLabel) elBalLabel.innerText = baseCurr === 'KRW' ? '남은 총 자산 (원화)' : `남은 총 자산 (${baseCurr} 환산)`;
-  if (elBal) {
-    if (baseCurr === 'KRW') {
-      elBal.innerText = `₩${walletData.totalAssetKrw.toLocaleString()}`;
-    } else {
-      elBal.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(walletData.totalAssetBase))} <span class="text-xs text-stone-400 font-normal font-sans">(≈ ₩${walletData.totalAssetKrw.toLocaleString()})</span>`;
-    }
-  }
-  if (State.activeTab === 'expenses') SulsulTravel.ExpensesTab.render();
+  // 지출·예산 숫자는 아래 ExpensesTab.render()가 함께 그린다(v2.7.3).
   SulsulTravel.ExchangeUI.updateTimestamp();
 
   // 서브탭 레이블 및 아이콘 동적 적응 (v1.1.8 DKP Registry)
@@ -853,15 +778,13 @@ function switchTab(tabId) {
   });
   if (tabId === 'today') {
     renderTodayTab();
-    if (!State.ratesLastUpdated) SulsulTravel.ExchangeUI.refreshLiveRates(false);
+    SulsulTravel.ExchangeUI.ensureFreshRates();
   }
   if (tabId === 'plan') { SulsulTravel.PlanBlocks.render(); if(document.getElementById('tab-content-plan').dataset.presentation==='timeline')SulsulTravel.PlanTimeline.render(); }
   if (tabId === 'expenses') {
     SulsulTravel.ExpensesTab.render();
     SulsulTravel.ExchangeUI.updateTimestamp();
-    if (!State.ratesLastUpdated) {
-      SulsulTravel.ExchangeUI.refreshLiveRates(false);
-    }
+    SulsulTravel.ExchangeUI.ensureFreshRates();
   }
   if (tabId === 'checklist') SulsulTravel.ChecklistTab.render();
   if (tabId === 'journal') SulsulTravel.JournalTab.render();

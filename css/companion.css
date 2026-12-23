@@ -45,7 +45,7 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline:3px solid
 .companion-app-header .font-serif-brand { font-family:inherit; font-weight:800; letter-spacing:-.04em; }
 .companion-app-header button { min-height:44px; min-width:44px; box-shadow:none !important; }
 .companion-app-header img { box-shadow:none; }
-#sulsul-global-toast { bottom:calc(88px + var(--safe-bottom)) !important; min-width:min(300px,85vw); }
+#sulsul-global-toast { top:calc(12px + var(--safe-top, 0px)); min-width:min(300px,85vw); }
 #view-workspace { max-width:1000px; }
 .companion-trip-bar { box-shadow:none !important; border:0 !important; padding:6px 0 10px !important; background:transparent !important; flex-wrap:wrap; }
 #ws-trip-sub-title { font-size:22px; line-height:1.35; letter-spacing:-.04em; white-space:normal; }
@@ -72,7 +72,7 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline:3px solid
 .companion-route { display:flex; overflow-x:auto; gap:9px; align-items:center; padding:6px 0 12px; scrollbar-width:none; -ms-overflow-style:none; -webkit-overflow-scrolling:touch; }
 .companion-route::-webkit-scrollbar { display:none; width:0; height:0; }
 .companion-route > i { font-size:10px; color:var(--ink3); }
-.companion-route button { display:flex; align-items:center; gap:8px; white-space:nowrap; min-height:42px; padding:8px 12px; font-size:13px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-weight:700; cursor:pointer; transition:border-color .2s, box-shadow .2s; }
+.companion-route button { display:flex; align-items:center; gap:8px; white-space:nowrap; min-height:44px; padding:8px 12px; font-size:13px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-weight:700; cursor:pointer; transition:border-color .2s, box-shadow .2s; }
 .companion-route button:hover { border-color:var(--accent); }
 .companion-route button span { font-size:11px; font-weight:800; color:var(--companion-warm); }
 .companion-section-title { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:18px 0 12px; }
@@ -1470,8 +1470,16 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
 .capsule-list-item [data-on-click="capsule.remove"] { color:#cbd5e1 !important; }
 .capsule-list-item [data-on-click="capsule.remove"]:hover { color:#fda4af !important; }
 /* 계획 탭 시간표 툴바·일차 헤더 모바일 터치 타깃 최소 크기 보장(v2.6.1). */
-#plan-timeline-actions button { min-height:38px; }
-.plan-day-header-actions button { min-width:36px; min-height:36px; }
+#plan-timeline-actions button { min-height:44px; }
+.plan-day-header-actions button { min-width:44px; min-height:44px; }
+@media (max-width:400px) { .plan-day-header-actions { gap:2px; } }
+/* 손가락으로 누르는 자리는 44px 이상(v2.7.3): 예약·지도·안내·지출·창 닫기 */
+[data-on-click="guides.bookingFilter"], #booking-cards-container [data-on-click="checklist.add"], .booking-check-row,
+[data-on-click="planMap.focusCity"], [data-on-click="planMap.resetView"], #btn-toggle-all-trips-map, #cityguide-cards-container a[href^="https://www.google"],
+[data-on-click="expenses.ratesManager"] { min-height:44px; }
+.sheet-container button[data-on-click="shell.closeModal"], .sheet-container [data-on-click="scheduleTuning.rejectReplan"],
+[data-on-click="fieldTools.copyPhrase"], [data-on-click="fieldTools.setPhraseLang"], [data-on-click="checklist.category"] { min-width:44px; min-height:44px; }
+.leaflet-touch .leaflet-control-zoom a { width:44px; height:44px; line-height:44px; }
 /* 한글 스팟 제목 뭉침 방지: 최소 13px · 자간 0(v2.6.3). */
 .timeline-spot-title { font-size:13px; letter-spacing:0; line-height:1.4; }
 /* 기록·오늘 탭 라이트/모던 테마 버튼 고대비(WCAG AA+) 및 동행·가계부 터치 타깃 보강(v2.6.2). */
@@ -1479,8 +1487,8 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
 :root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [data-on-click="journal.saveText"] { color:#92400e !important; }
 :root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [data-on-click="companionModals.openTaxi"],
 :root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [data-on-click="spotCard.taxi"] { color:#92400e !important; }
-#tab-content-sync button, #tab-content-sync a[href] { min-height:36px; }
-#btn-refresh-rates, #tab-content-expenses [data-on-click="budget.open"] { min-height:34px; }
+#tab-content-sync button, #tab-content-sync a[href] { min-height:44px; }
+#btn-refresh-rates, #tab-content-expenses [data-on-click="budget.open"] { min-height:44px; }
 .capsule-list { max-height:12rem; overflow-y:auto; padding-right:4px; }
 .capsule-photo-remove { background:rgba(15,23,42,.8); }
 .capsule-feedback { min-height:1rem; }

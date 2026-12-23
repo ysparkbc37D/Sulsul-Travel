@@ -205,6 +205,8 @@
         attribution: '&copy; OpenStreetMap'
       }).addTo(State.map);
     } else {
+      // 숨어 있는 동안 화면을 돌리면 지도가 자기 크기를 0으로 기억해, 다시 열 때 이동 계산이 NaN 오류로 멈췄다(v2.7.3).
+      State.map.invalidateSize({ animate: false });
       State.map.setView(centerCoord, initialZoom);
     }
 
@@ -301,10 +303,10 @@
     const { dest, pack, trip } = resolved;
 
     if (State.map && hasValidCoord(dest)) {
-      State.map.flyTo([dest.lat, dest.lng], dest.zoom || 12, {
-        animate: true,
-        duration: 1.2
-      });
+      const zoom = dest.zoom || 12, size = State.map.getSize();
+      // 지도가 아직 숨어 있으면(크기 0) 날아가는 효과 없이 자리만 맞춘다.
+      if (size.x && size.y) State.map.flyTo([dest.lat, dest.lng], zoom, { animate: true, duration: 1.2 });
+      else State.map.setView([dest.lat, dest.lng], zoom, { animate: false });
     }
     updateCityCard(dest, pack, trip);
   }
