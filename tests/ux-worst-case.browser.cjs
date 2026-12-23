@@ -207,9 +207,13 @@ const emptyTrip = {
         switchTab('journal');
         const expColor = getComputedStyle(document.getElementById('journal-open-expenses-btn')).color;
         const saveBtn = document.querySelector('#tab-content-journal [data-on-click="journal.saveText"]');
-        const saveColor = saveBtn ? getComputedStyle(saveBtn).color : '';
+        // 주 버튼으로 바꿨다(v2.7.6). 색 하나를 못 박지 않고 글자와 바탕의 대비를 잰다.
+        const luminance = color => { const [r, g, b] = color.match(/[\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+        const saveStyle = saveBtn ? getComputedStyle(saveBtn) : null;
+        const levels = saveStyle ? [luminance(saveStyle.color), luminance(saveStyle.backgroundColor)].sort((a, b) => b - a) : [0, 0];
+        const saveContrast = (levels[0] + .05) / (levels[1] + .05);
         if (expColor !== 'rgb(6, 95, 70)') issues.push({ label: `${theme}:journal-open-expenses-btn`, expColor });
-        if (saveColor !== 'rgb(146, 64, 14)') issues.push({ label: `${theme}:journal-save-btn`, saveColor });
+        if (saveContrast < 4.5) issues.push({ label: `${theme}:journal-save-btn`, saveContrast });
         switchTab('today');
         const capPill = document.querySelector('.bento-action-pill.pill-capsule');
         const sosPill = document.querySelector('.bento-action-pill.pill-sos');

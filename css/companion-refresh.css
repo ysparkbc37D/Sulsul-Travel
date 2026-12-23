@@ -282,3 +282,58 @@ body:not(.live-order-editing) #today-overview-container .spot-reorder-toolbar,bo
 .version-entry code { font-size:12px; }
 .version-more { width:100%; margin:16px 0; }
 .version-status { display:grid; justify-items:center; gap:12px; padding:40px 16px; text-align:center; color:var(--ink2); font-size:14px; }
+
+/* 읽기 쉽게, 짧게 (v2.7.6) */
+/* 오늘: 카드 한 장의 아래쪽을 한 줄로 */
+.companion-spot-foot { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin-top:4px; border-top:1px solid var(--line); }
+.companion-spot-foot .companion-tip { flex:1 1 auto; min-width:0; }
+.companion-spot-foot .companion-tip[open] { flex-basis:100%; }
+.companion-spot-foot .companion-tip summary { font-size:13px; }
+.companion-spot-foot .companion-spot-actions { flex:0 1 auto; margin:0 0 0 auto; border-top:0; }
+.companion-spot-foot .companion-spot-actions button { min-width:88px; }
+#today-overview-container .companion-timeline { gap:4px; }
+body:not(.live-order-editing) .live-toolbar > [data-live-order-help] { display:none; }
+/* 기록: 좁은 화면에서 제목이 버튼에 밀려 두 줄로 꺾이지 않게 */
+.journal-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.journal-head > div:first-child { flex:1 1 240px; min-width:0; }
+.journal-head-actions { display:flex; gap:6px; }
+@media (max-width:639px) { .journal-head-actions { flex:1 1 100%; } .journal-head-actions > button { flex:1; justify-content:center; } }
+.journal-photo-grid:not(:has(*)) { display:none; }
+/* 저장 공간과 백업: 항목과 값을 나눈다 */
+.storage-health-list { display:grid; grid-template-columns:minmax(84px,auto) minmax(0,1fr); gap:6px 12px; margin:0; font-size:12px; line-height:1.5; }
+.storage-health-list dt { color:var(--ink2); }
+.storage-health-list dd { margin:0; color:var(--ink); font-weight:700; overflow-wrap:anywhere; }
+/* 글자 대비: 밝은 두 테마에서 4.5:1을 넘지 못하던 글자 */
+.exp-wallet-krw { color:var(--ink2); font-weight:600; }
+.wallet-balance { overflow-wrap:anywhere; line-height:1.35; }
+.wallet-actions { display:grid; grid-template-columns:3fr 2fr 2fr; gap:6px; width:100%; }
+.wallet-actions > button { min-width:0; min-height:44px; justify-content:center; padding:4px 6px; line-height:1.3; }
+@media (min-width:640px) { .wallet-actions { display:flex; width:auto; } .wallet-actions > button { padding:4px 10px; } }
+.companion-number,.companion-route button span { color:var(--ink2); }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(.pacing-badge,.pacing-badge-mini).status-safe { color:#065f46; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .pacing-badge.status-good,:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .pacing-badge-mini.status-warning { color:#78350f; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .pacing-badge-mini.status-good { color:#1e40af; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .pacing-badge.status-warning { color:#7c2d12; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(.pacing-badge,.pacing-badge-mini).status-danger { color:#9f1239; }
+:root[data-theme="deepblack"] :is(.pacing-badge,.pacing-badge-mini).status-safe { color:#34d399; }
+.pacing-badge,.pacing-badge-mini { font-size:11px; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense,#tab-content-expenses) :is(.text-emerald-600,.text-emerald-400) { color:#065f46 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense) .text-sky-600 { color:#075985 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense) .text-rose-600 { color:#9f1239 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense) .text-purple-600 { color:#6b21a8 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense) :is(.text-amber-600,.text-\[\#a2601b\]) { color:#78350f !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .exp-pill-btn:not([class*="active-"]) { color:#475569; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .exp-pill-btn.active-card { color:#075985; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .travel-level-chip,:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .travel-level-chip span { color:#78350f !important; }
+.quick-calc-value { color:#065f46; }
+:root:is([data-theme="deepblack"],[data-theme="dark"]) .quick-calc-value { color:#34d399; }
+.hub-sample-badge { background:rgba(17,24,39,.88); color:#fcd34d; border:1px solid rgba(245,158,11,.4); }
+#tab-content-sync [data-on-click="share.open"] { background:#4338ca !important; color:#fff !important; }
+/* 좁은 화면(320px): 빠른 금액 단추와 통계 숫자가 칸을 벗어나거나 꺾이지 않게 */
+@media (max-width:359px) {
+  #quick-currency-converter .quick-calc-amounts { gap:4px; width:auto; margin:0 -8px; flex:1 0 auto; }
+  #exp-wallets-container { grid-template-columns:minmax(0,1fr); }
+  .lifetime-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+/* 가장 작은 글자 11px */
+:is(#view-workspace,#modal-analytics,#modal-expense) :is(.text-\[8px\],.text-\[9px\],.text-\[10px\]) { font-size:11px; }

@@ -28,22 +28,22 @@
     return `
       <div class="wallet-card p-2.5 rounded-xl bg-[#080b12] border ${negative ? 'border-rose-500/40' : 'border-[#1e263c]'} flex flex-col justify-between transition">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-xs font-black text-white flex items-center gap-1 truncate">
+          <span class="text-xs font-black text-white flex items-center gap-1 shrink-0">
             <span>${escapeHtml(w.flag)}</span>
             <span>${escapeHtml(w.curr)}</span>
           </span>
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-1 min-w-0">
             <span class="text-[9px] text-slate-400 truncate">${escapeHtml(String(w.name || '').split(' ')[0])}</span>
             ${exchangeHtml}
           </div>
         </div>
         <div class="my-1">
-          <div class="text-sm font-black ${negative ? 'text-rose-400' : 'text-white'} tracking-tight truncate">
+          <div class="text-sm font-black ${negative ? 'text-rose-400' : 'text-white'} tracking-tight wallet-balance">
             ${escapeHtml(w.symbol)}${escapeHtml(money(w.balance, curr))}
           </div>
         </div>
-        <div class="text-[10px] flex items-center justify-between gap-1 pt-1 border-t border-[#1a2236]/60">
-          <span class="text-amber-400/90 font-medium truncate">
+        <div class="text-[10px] flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-[#1a2236]/60">
+          <span class="exp-wallet-krw">
             ${curr === 'KRW' ? '원화 자금' : `≈ ₩${(w.krwValue || 0).toLocaleString()}`}
           </span>
           <div class="flex items-center gap-1.5 shrink-0 text-[9px]">

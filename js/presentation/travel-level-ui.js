@@ -55,7 +55,7 @@
     slot.innerHTML = [
       `<button type="button" id="btn-hub-travel-level" data-on-click="travelLevel.open" class="w-full text-left px-3 py-2.5 rounded-2xl bg-white dark:bg-[#16181d] border border-[#e8e2d5] dark:border-stone-800 hover:border-amber-500/60 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition cursor-pointer flex items-center justify-between gap-2.5 min-w-0" aria-label="여행 레벨 상세 보기">`,
       '  <div class="flex items-center gap-2.5 min-w-0 flex-1">',
-      `    <span class="px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-black font-mono shrink-0 flex items-center gap-1"><span>${escapeHtml(data.icon)}</span><span>Lv.${Number(data.level)}</span></span>`,
+      `    <span class="travel-level-chip px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-black font-mono shrink-0 flex items-center gap-1"><span>${escapeHtml(data.icon)}</span><span>Lv.${Number(data.level)}</span></span>`,
       '    <div class="min-w-0 flex-1">',
       '      <div class="flex items-center justify-between gap-2 min-w-0">',
       `        <span class="text-xs font-extrabold text-[#1E2B24] dark:text-white truncate">${escapeHtml(data.title)}</span>`,

@@ -80,8 +80,8 @@ async function openPage(browser,origin,{timezoneId,clock,trip}){
     await check('오늘 화면 HUD의 오늘 지출과 예산 미니 배지가 가계부와 같은 값이다',async()=>{
       await page.evaluate(()=>switchTab('today'));
       const out=await page.evaluate(()=>{const c=document.getElementById('today-overview-container');const text=s=>c.querySelector(s)?.textContent.replace(/\s+/g,' ').trim()??null;
-        return {expense:text('.hud-card-expense .hud-card-val'),mini:text('.hud-pacing-mini .pacing-badge-mini'),rec:text('.hud-pacing-mini .pacing-rec-val')};});
-      assert.deepEqual(out,{expense:'₩150,000',mini:'적정 (균형 있는 소비)',rec:'권장 ₩200,000'});
+        return {expense:text('.hud-card-expense .hud-card-val'),mini:text('.hud-pacing-mini .pacing-badge-mini'),rec:text('.hud-pacing-mini .pacing-rec-val'),title:c.querySelector('.hud-pacing-mini')?.title};});
+      assert.deepEqual(out,{expense:'₩150,000',mini:'적정',rec:'권장 ₩200,000',title:'권장 일일 예산: ₩200,000 (적정 (균형 있는 소비))'});
       await page.evaluate(()=>switchTab('expenses'));
       return out;
     });

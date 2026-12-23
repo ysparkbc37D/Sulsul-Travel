@@ -1066,7 +1066,7 @@ input::placeholder, textarea::placeholder {
   text-decoration: underline !important;
   text-underline-offset: 4px !important;
   font-size: 12px !important;
-  color: #78716c !important;
+  color: var(--ink2) !important;
   background: transparent !important;
   border: none !important;
   cursor: pointer !important;

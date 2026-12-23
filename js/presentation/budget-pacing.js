@@ -157,7 +157,7 @@
     const pacing = calculate(trip);
     if (!(pacing.totalBudgetKrw > 0)) return '';
     const recommendedHtml = wonHtml(pacing.dailyRecommendedBudget);
-    return `<div class="hud-pacing-mini" title="권장 일일 예산: ₩${recommendedHtml} (${escapeHtml(pacing.statusLabel)})"><span class="pacing-badge-mini status-${escapeHtml(pacing.statusKey)}">${escapeHtml(pacing.statusLabel)}</span><span class="pacing-rec-val">권장 ₩${recommendedHtml}</span></div>`;
+    return `<div class="hud-pacing-mini" title="권장 일일 예산: ₩${recommendedHtml} (${escapeHtml(pacing.statusLabel)})"><span class="pacing-badge-mini status-${escapeHtml(pacing.statusKey)}">${escapeHtml(pacing.statusLabel.split(' (')[0])}</span><span class="pacing-rec-val">권장 ₩${recommendedHtml}</span></div>`;
   }
 
   T.BudgetPacing = Object.freeze({ calculate, expenseKrw, renderHud, miniHtml });

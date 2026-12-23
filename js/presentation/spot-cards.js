@@ -146,6 +146,12 @@
     const cardActionsHtml = !today ? completeHtml + recordHtml + moveHtml : spot.completed ? completeHtml + recordHtml : completeHtml;
     const menuActionsHtml = !today ? '' : spot.completed ? moveHtml : recordHtml + moveHtml;
 
+    const tipHtml = spot.tip ? `<details class="companion-tip"><summary>여행 팁 보기</summary><p>${escapeHtml(spot.tip)}</p></details>` : '';
+    // 오늘 화면은 팁과 완료를 한 줄에 둔다(v2.7.6). 카드마다 두 줄을 쓰면 하루가 화면 네 장을 넘었다. 팁을 펼치면 완료는 아래 줄로 내려간다.
+    const actionsHtml = today
+      ? `<div class="companion-spot-foot">${tipHtml}<div class="companion-spot-actions is-compact">${cardActionsHtml}</div></div>`
+      : `<div class="companion-spot-actions">${cardActionsHtml}</div>`;
+
     return `<article data-spot-id="${escapeHtml(spot.id)}" class="companion-spot ${kindClassHtml} ${spot.completed ? 'is-completed' : ''} ${isCurrentNextSpot ? 'is-active-spot' : ''}">
     <div class="companion-spot-header">
       <div class="companion-spot-time"><time>${escapeHtml(spot.time || '시간 미정')}</time>${kindBadgeHtml}${status ? `<span class="companion-status">${escapeHtml(status)}</span>` : ''}${reorderCtrlsHtml}</div>
@@ -164,11 +170,9 @@
     ${spot.cancelReason ? `<p class="companion-muted">취소 사유: ${escapeHtml(spot.cancelReason)}</p>` : ''}
     ${lodgingBannerHtml}
     ${spot.desc || spot.memo ? `<p>${escapeHtml(spot.desc || spot.memo)}</p>` : ''}
-    ${spot.tip ? `<details class="companion-tip"><summary>여행 팁 보기</summary><p>${escapeHtml(spot.tip)}</p></details>` : ''}
+    ${today ? '' : tipHtml}
     ${spot.recordId ? activityCardHtml(spot, dayIndex, spotIndex) : ''}
-    <div class="companion-spot-actions ${today ? 'is-compact' : ''}">
-      ${cardActionsHtml}
-    </div>
+    ${actionsHtml}
     ${liveActionsHtml(spot, dayIndex, spotIndex)}</article>`;
   }
 
@@ -215,7 +219,7 @@
     const itemHtml = (item, index) => {
       const insertHtml = `<button type="button" class="live-between-insert" data-live-action="insert-between" data-on-click="spotCard.insert" data-position="before" ${posAttrHtml(dayIndex, item.spotIndex)}>+ 여기에 추가</button>`;
       const transitHtml = index
-        ? `<button type="button" class="companion-transit" data-on-click="spotCard.directions" ${posAttrHtml(dayIndex, item.spotIndex)} data-origin="${Number(items[index - 1].spotIndex)}"><i class="fa-solid fa-route" aria-hidden="true"></i> 이동 경로 · 지도에서 소요 시간 확인</button>`
+        ? `<button type="button" class="companion-transit" data-on-click="spotCard.directions" ${posAttrHtml(dayIndex, item.spotIndex)} data-origin="${Number(items[index - 1].spotIndex)}"><i class="fa-solid fa-route" aria-hidden="true"></i> ${options?.today ? '이동 경로 보기' : '이동 경로 · 지도에서 소요 시간 확인'}</button>`
         : '';
       return insertHtml + transitHtml + spotHtml(item.spot, dayIndex, item.spotIndex, options);
     };

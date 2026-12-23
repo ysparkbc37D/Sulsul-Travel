@@ -514,7 +514,7 @@
         ? '<span class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-black text-[11px] shadow-md flex items-center gap-1.5 shrink-0"><i class="fa-solid fa-star text-[10px]"></i><span>대표 여정</span></span>'
         : '',
       trip.isSample
-        ? '<span class="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-amber-300 border border-amber-500/40 text-[10px] font-bold">🧭 가상 기능 예제</span>'
+        ? '<span class="px-2 py-0.5 rounded-full hub-sample-badge text-[11px] font-bold">🧭 가상 기능 예제</span>'
         : '',
       '</div>',
       '<div class="hub-card-cover-actions relative z-10 flex items-center gap-1.5">',

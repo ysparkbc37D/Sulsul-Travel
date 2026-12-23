@@ -77,7 +77,7 @@
       </div>
 
       <!-- 썸네일은 카드 안에 고정하고 크게 볼 때 보관본 비율을 유지한다. -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      <div class="journal-photo-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         ${photosHtml(journalEntry, dayIndex)}
       </div>
 
@@ -92,7 +92,7 @@
         <textarea id="journal-text-input" data-trip-id="${escapeHtml(trip.id)}" data-day-id="${escapeHtml(activeDay.id || '')}" data-on-input="journal.rememberDraft" rows="4" placeholder="오늘 하루 인상 깊었던 순간, 감정, 만난 사람들의 이야기를 자유롭게 적어보세요..." class="w-full p-3 bg-[#080b12] border border-[#1a2236] rounded-xl text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 leading-relaxed">${escapeHtml(visibleText)}</textarea>
         <div class="flex justify-end gap-2">
           <button type="button" class="companion-button" data-on-click="journal.downloadText">글 파일 보관</button>
-          <button type="button" data-on-click="journal.saveText" class="px-4 py-2 bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-amber-400 font-black rounded-xl text-xs transition">
+          <button type="button" data-on-click="journal.saveText" class="companion-button companion-primary">
             일기 저장
           </button>
         </div>
