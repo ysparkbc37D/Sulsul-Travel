@@ -572,6 +572,28 @@
     if (modal && !modal.classList.contains('sheet-closed')) closeModal(TRIP_MENU_ID, true);
   }
 
+  // 검색어가 든 장소. 누르면 그 여행의 그날 계획을 열고 장소를 보여 준다.
+  const SPOT_RESULTS = 12;
+  function renderSpotResults(hits) {
+    const box = $('hub-spot-results');
+    if (!box) return;
+    box.hidden = !hits.length;
+    if (!hits.length) { box.innerHTML = ''; return; }
+    const rowsHtml = hits.slice(0, SPOT_RESULTS).map(({ trip, day, dayIndex, spot }) => {
+      const where = [trip.title || '이름 없는 여행', `Day ${day.dayNum || dayIndex + 1}`, day.date].filter(Boolean).join(' · ');
+      return `<li><button type="button" data-on-click="hub.openSpot" data-trip-id="${escapeHtml(trip.id)}" data-day="${Number(dayIndex)}" data-spot-id="${escapeHtml(spot.id || '')}"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span><strong>${escapeHtml(spot.title || '이름 없는 장소')}</strong><small>${escapeHtml(where)}</small></span></button></li>`;
+    }).join('');
+    const restHtml = hits.length > SPOT_RESULTS ? `<p>${Number(hits.length - SPOT_RESULTS)}곳이 더 있습니다. 낱말을 더 적으면 좁혀집니다.</p>` : '';
+    box.innerHTML = `<h3>찾은 장소 ${Number(hits.length)}곳</h3><ul>${rowsHtml}</ul>${restHtml}`;
+  }
+
+  function openSpot(tripId, dayIndex, spotId) {
+    if (!(State.trips || []).some(trip => trip.id === tripId)) return;
+    openTripWorkspace(tripId);
+    switchTab('plan');
+    T.PlanBlocks.revealSpot(dayIndex, spotId);
+  }
+
   function renderCards() {
     const grid = $('trip-cards-grid');
     if (!grid) return;
@@ -610,6 +632,10 @@
     if (elCompleted) elCompleted.textContent = String(countCompleted);
     if (elBucketlist) elBucketlist.textContent = String(countBucketlist);
 
+    // 여행 정보에 없어도 일정에 든 장소 이름이 맞으면 그 여행을 보인다(v2.7.9). 다른 필터에 걸린 여행의 장소는 아래에서 뺀다.
+    const spotHits = T.RecordSearch.findSpots(trips, State.hubFilters.search, { isActive: T.LiveItinerary.active });
+    const spotTrips = new Set(spotHits.map(hit => hit.trip));
+
     const filtered = trips.filter(trip => {
       if (State.hubFilters.status !== 'all') {
         if (T.TripAdapter.resolveTripStage(trip, now) !== State.hubFilters.status) return false;
@@ -626,7 +652,7 @@
           (trip.concepts || []).join(' '),
           trip.wishlist || ''
         ].join(' ').toLowerCase();
-        if (!searchCorpus.includes(q)) return false;
+        if (!searchCorpus.includes(q) && !spotTrips.has(trip)) return false;
       }
 
       if (State.hubFilters.country && State.hubFilters.country !== 'all') {
@@ -659,6 +685,8 @@
 
       return true;
     });
+
+    renderSpotResults(spotHits.filter(hit => filtered.includes(hit.trip)));
 
     // 정렬 적용 (기본값 latest: 최신 여행 일정 최상단 배치; 예산 정렬은 원화 환산 기준)
     if (State.hubFilters.sort === 'latest' || !State.hubFilters.sort) {
@@ -936,6 +964,7 @@
     openMenu: (element, event) => { event.stopPropagation(); openTripMenu(element.dataset.tripId); },
     closeMenu: () => closeTripMenu(),
     openTrip: element => openTripWorkspace(element.dataset.tripId),
+    openSpot: element => openSpot(element.dataset.tripId, Number(element.dataset.day), element.dataset.spotId),
     openMap: (element, event) => { event.stopPropagation(); openTripWorkspace(element.dataset.tripId); navigateToInteractiveMap(); },
     uploadCover: (element, event) => { closeTripMenu(); triggerCoverUpload(element.dataset.tripId, event); },
     removeCover: (element, event) => { closeTripMenu(); return removeCover(element.dataset.tripId, event); },

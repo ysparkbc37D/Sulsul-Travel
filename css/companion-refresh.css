@@ -203,6 +203,25 @@
 }
 /* 사라진 알림의 투명한 닫기 버튼이 그 자리의 터치를 가로채지 않게 한다(v2.7.3). */
 #sulsul-global-toast.opacity-0 { visibility:hidden; }
+/* 지출 찾기와 홈의 장소 검색 결과(v2.7.9) */
+.expense-search { position:relative; }
+.expense-search[hidden],.hub-spot-results[hidden] { display:none; }
+.expense-search > i { position:absolute; left:14px; top:15px; font-size:14px; color:var(--ink2,#57483b); pointer-events:none; }
+.expense-search input { width:100%; min-height:44px; padding:0 12px 0 38px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:16px; }
+.expense-search input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.expense-search p { margin:0; font-size:13px; font-weight:700; color:var(--ink); }
+.expense-search p:not(:empty) { padding:8px 2px 0; }
+.expense-search-empty { display:grid; justify-items:center; gap:12px; padding:28px 16px; border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); font-size:14px; line-height:1.6; text-align:center; overflow-wrap:anywhere; }
+.hub-spot-results { margin-bottom:16px; padding:14px; border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); }
+.hub-spot-results h3 { margin:0 0 8px; font-size:15px; font-weight:800; }
+.hub-spot-results ul { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.hub-spot-results button { display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); text-align:left; cursor:pointer; }
+.hub-spot-results button i { flex:none; color:var(--accent); }
+.hub-spot-results button span { display:grid; gap:2px; min-width:0; }
+.hub-spot-results strong { font-size:14px; overflow-wrap:anywhere; }
+.hub-spot-results small,.hub-spot-results p { font-size:12px; color:var(--ink2,#57483b); overflow-wrap:anywhere; }
+.hub-spot-results p { margin:8px 2px 0; }
+@media (min-width: 768px) { .hub-spot-results ul { grid-template-columns:1fr 1fr; } }
 /* 삭제 되돌리기(v2.7.8): 알림은 위, 되돌리기는 아래(하단 메뉴 위)에 두어 서로 가리지 않는다. 창이 열려 있으면 창의 저장 버튼을 덮지 않게 위로 올린다. */
 #undo-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(24px + var(--safe-bottom, 0px)); z-index:9998; display:flex; align-items:center; gap:4px; width:max-content; max-width:min(520px,calc(100vw - 24px)); padding:4px 4px 4px 16px; border:1px solid rgba(251,191,36,.5); border-radius:16px; background:#1e293b; color:#f8fafc; box-shadow:0 12px 32px rgba(0,0,0,.35); }
 #undo-bar[hidden] { display:none; }

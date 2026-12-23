@@ -243,6 +243,8 @@
     }
     if ((State.activeExpenseSubTab || 'expenses') === 'exchanges') renderExchangesList(trip);
     else renderExpensesList(trip);
+    const searchBox = document.getElementById('exp-search');
+    if (searchBox && State.activeExpenseSubTab === 'exchanges') searchBox.hidden = true;
   }
 
   const NOTE_BADGE_HTML = '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-500/10 text-slate-400 border border-slate-500/20 shrink-0">📝 단순 기록</span>';
@@ -279,6 +281,9 @@
   // 편집·삭제 뒤에 다시 그려도 보던 자리가 남도록 펼친 건수는 같은 여행에서 유지한다. data-index는 전체 목록의 순번이다.
   const LIST_PAGE = 60;
   let listShown = LIST_PAGE, listTripId = '', moreObserver = null;
+  // 찾기(v2.7.9). 맞는 지출의 전체 순번만 골라 같은 방식으로 나눠 그린다.
+  const SEARCH_FROM = 10;
+  let query = '', matched = null, seenTotal = 0;
 
   function expenseRowHtml(exp, expIdx) {
     const titleHtml = escapeHtml(exp.title);
@@ -296,7 +301,10 @@
       </article>`;
   }
 
-  const expenseRowsHtml = (expenses, from, to) => expenses.slice(from, to).map((exp, offset) => expenseRowHtml(exp, from + offset)).join('');
+  const expenseRowsHtml = (expenses, from, to) => matched
+    ? matched.slice(from, to).map(index => expenseRowHtml(expenses[index], index)).join('')
+    : expenses.slice(from, to).map((exp, offset) => expenseRowHtml(exp, from + offset)).join('');
+  const listTotal = expenses => matched ? matched.length : expenses.length;
 
   function moreButtonHtml(total) {
     const left = total - listShown;
@@ -320,16 +328,46 @@
     const expenses = trip.expenses || [], from = listShown, focused = document.activeElement === button;
     listShown += LIST_PAGE;
     button.insertAdjacentHTML('beforebegin', expenseRowsHtml(expenses, from, listShown));
-    button.outerHTML = moreButtonHtml(expenses.length);
+    button.outerHTML = moreButtonHtml(listTotal(expenses));
     // 버튼을 눌러 펼쳤으면 새로 나온 첫 지출로 초점을 옮겨 키보드로 이어 읽게 한다.
-    if (focused) document.querySelector(`#expenses-list-container .expense-entry-open[data-index="${from}"]`)?.focus({ preventScroll: true });
+    if (focused) document.querySelector(`#expenses-list-container .expense-entry-open[data-index="${matched ? matched[from] : from}"]`)?.focus({ preventScroll: true });
     watchMoreButton();
+  }
+
+  function search(value) {
+    query = String(value || '').trim();
+    listShown = LIST_PAGE;
+    const trip = getActiveTrip();
+    if (trip) renderExpensesList(trip);
+  }
+  function clearSearch() {
+    const input = document.getElementById('exp-search-input');
+    if (input) input.value = '';
+    search('');
+    input?.focus({ preventScroll: true });
+  }
+  // 찾는 중에 다른 여행을 열었거나, 방금 적은 지출이 검색에 가려지면 검색을 푼다. 저장한 지출이 안 보이면 저장되지 않은 줄 안다.
+  function updateMatches(trip, expenses) {
+    const input = document.getElementById('exp-search-input'), before = matched?.length ?? 0;
+    const reset = () => { query = ''; matched = null; if (input) input.value = ''; };
+    if (listTripId !== trip.id) { reset(); listShown = LIST_PAGE; seenTotal = expenses.length; }
+    matched = query ? T.RecordSearch.expenseIndexes(expenses, query) : null;
+    if (matched && expenses.length > seenTotal && matched.length <= before) reset();
+    listTripId = trip.id; seenTotal = expenses.length;
+    const box = document.getElementById('exp-search'), summary = document.getElementById('exp-search-summary');
+    if (box) box.hidden = State.activeExpenseSubTab === 'exchanges' || (!query && expenses.length <= SEARCH_FROM);
+    if (!summary) return;
+    if (!matched) { summary.textContent = ''; return; }
+    const sum = income => matched.reduce((total, index) => total + ((expenses[index].type === 'income') === income ? Number(expenses[index].krw) || 0 : 0), 0);
+    const spent = sum(false), income = sum(true);
+    summary.textContent = matched.length ? [`${matched.length.toLocaleString()}건`, spent ? `지출 ₩${spent.toLocaleString()}` : '', income ? `수입 ₩${income.toLocaleString()}` : ''].filter(Boolean).join(' · ') : '찾은 지출이 없습니다';
   }
 
   function renderExpensesList(trip) {
     const container = document.getElementById('expenses-list-container');
     if (!container) return;
     const expenses = trip.expenses || [];
+    updateMatches(trip, expenses);
     if (!expenses.length) {
       container.innerHTML = `
         <div class="p-8 text-center rounded-2xl bg-[#0f1422] border border-[#1e263c] space-y-3 shadow-lg">
@@ -345,8 +383,12 @@
         </div>`;
       return;
     }
-    if (listTripId !== trip.id) { listTripId = trip.id; listShown = LIST_PAGE; }
-    container.innerHTML = expenseRowsHtml(expenses, 0, listShown) + moreButtonHtml(expenses.length);
+    if (matched && !matched.length) {
+      container.innerHTML = `<div class="expense-search-empty"><p>‘${escapeHtml(query)}’에 맞는 지출이 없습니다. 띄어 쓴 낱말은 모두 들어 있어야 찾습니다.</p><button type="button" class="companion-button" data-on-click="expenses.clearSearch">검색 지우기</button></div>`;
+      watchMoreButton();
+      return;
+    }
+    container.innerHTML = expenseRowsHtml(expenses, 0, listShown) + moreButtonHtml(listTotal(expenses));
     watchMoreButton();
   }
 
@@ -430,6 +472,8 @@
     add: () => SulsulTravel.ExpenseEditor.openAdd(),
     jumpToList: () => jumpToList(),
     more: () => showMore(),
+    search: element => search(element.value),
+    clearSearch: () => clearSearch(),
     edit: (element, event) => SulsulTravel.ExpenseEditor.openEdit(index(element), event),
     remove: (element, event) => requestDeleteExpense(index(element), event),
     removeExchange: (element, event) => removeExchange(index(element), event),

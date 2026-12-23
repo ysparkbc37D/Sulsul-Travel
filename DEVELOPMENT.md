@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.7.8`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.7.9`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -80,6 +80,7 @@
 | `js/presentation/expense-editor.js` | 지출·수입 입력창 전체(v2.1.3, `SulsulTravel.ExpenseEditor`): 간편·상세, 카드·현금, 지출·수입, 카테고리, 통화 칩, 출금 지갑 카드, 사진, 편집·저장·초안 파일. 폼 상태는 `SulsulTravel.ExpenseEditor.state`. 얼리지 않으며 안에서도 `api.compressPhoto`를 불러 검사가 사진 준비를 바꿔 끼울 수 있다 |
 | `js/presentation/receipt-scan.js` | 영수증 사진 판독(v2.3.5, `SulsulTravel.ReceiptScan`): 입력 열기(`trigger`), 사진을 입력창에 붙이고 판독 초안 작업 시작(`handleFile`), 초안 생성(`readDraft`, `callGeminiApiWithFallback`에 `options.image`), 승인한 판독값을 입력창에 채우기(`applyDraft`, 세션·내용·수정 번호가 바뀌었으면 `conflict`). 동작은 `expenses-tab.js`의 `expenses.receipt*`가 잇는다 |
 | `js/presentation/ai-draft-ui.js` | AI 초안 검토 창과 작업 시작(v2.3.6, `SulsulTravel.AiDraft`): 검토 창 그리기(`renderReview`), 작업 시작(`start`), 승인·버리기·취소, 닫힐 때 검토 중 초안 버리기(`dropClosedReview`, `ModalRules`로 등록), 일정 초안(`generateItinerary`)·여행기 다듬기(`generateJournal`). 셸에는 `startAiDraftJob`·`approveActiveAiDraft` 같은 한 줄 입구가 남는다. 생성·검증·적용 엔진은 v2.3.7부터 `js/application/ai-engine.js`에 있다 |
+| `js/domain/record-search.js` | 지출과 장소 찾기 규칙(v2.7.9, `SulsulTravel.RecordSearch`, 순수 함수): `expenseIndexes`는 맞는 지출의 원래 순번, `findSpots`는 여행들의 일정 속 장소를 돌려준다(실록 184호). |
 | `js/presentation/undo-delete.js` | 삭제 되돌리기(v2.7.8, `SulsulTravel.UndoDelete`): 지운 직후 10초 동안 되돌리기 막대를 보인다. `offer`·`offerTrip`·`sweep`. 여행의 사진 보관본 정리는 되돌리기 시간이 끝난 뒤에 한다(실록 183호). |
 | `js/presentation/trip-actions.js` | 삭제 확인 창과 여행 삭제·복제, 일정·지출 삭제 요청(v2.3.8, `SulsulTravel.TripActions`): `confirmDelete`(동작이 `false`면 창을 남기고, 누르는 동안 한 번만 실행), `deleteTrip`·`duplicateTrip`(사본은 원본의 일정·지출 ID를 그대로 쓴다. 바꾸면 사본의 일정 변경 기록이 제 일정을 찾지 못한다)·`deleteSpot`·`deleteExpense`. 확인 버튼은 `#confirm-delete-btn`의 `onclick` 속성에 붙는다(검사가 직접 부른다). 셸에는 `showConfirmDelete`·`requestDeleteTrip` 같은 한 줄 입구가 남는다 |
 | `js/presentation/trip-transfer-ui.js` | 여행 사본 공유 창(v2.3.9·v2.5.6, `SulsulTravel.TripShare`): 창 열기, 사본 링크 복사(클립보드가 거절하면 직접 복사할 창), 파일 보내기·가져오기(기록·지출 사진은 송신 `mediaIds` 정리 후 IDB 사진 보관소 경유·중복 가져오기 가드), 앱을 열 때 받은 링크 가져오기(`importHash`, 링크가 없으면 조용히 끝남)와 '받은 링크 다시 가져오기'(`reimportLink`, 링크가 없으면 이유를 알림), 이미 가져온 링크는 주소를 지우고 그 여행을 연다, '이 기기에 저장', `?room=` 안내. 동작은 `share.*`이고 `ui-actions.js` 뒤에 불러온다. `downloadTravelFile`·`acceptTravelSnapshot` 같은 예전 전역 이름도 내보낸다 |
@@ -186,6 +187,7 @@ node .\tests\ai-draft-review.browser.cjs
 node .\tests\ai-engine.browser.cjs
 node .\tests\trip-actions.browser.cjs
 node .\tests\undo-delete.browser.cjs
+node .\tests\record-search.browser.cjs
 node .\tests\trip-share.browser.cjs
 node .\tests\schedule-change-ui.browser.cjs
 node .\tests\photo-optimization-ui.browser.cjs
