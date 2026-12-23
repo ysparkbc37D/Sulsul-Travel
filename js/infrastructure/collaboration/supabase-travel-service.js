@@ -51,11 +51,13 @@
       this._assertContext(context);
       if(!this.online())throw new CollaborationError('OFFLINE','인터넷 연결이 필요합니다.');
       const config=context,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-      let response;
-      try{response=await this.fetchImpl(config.url+path,{method,headers:{apikey:config.publicKey,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:controller.signal});}
-      catch(_){throw new CollaborationError('NETWORK','서버에 연결하지 못했습니다.');}
+      let response,payload=null;
+      try{
+        response=await this.fetchImpl(config.url+path,{method,headers:{apikey:config.publicKey,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:controller.signal});
+        // 본문도 제한 시간 안에 받는다. 본문이 없는 정상 응답(204)은 그대로 둔다.
+        try{payload=await response.json();}catch(error){if(controller.signal.aborted)throw error;}
+      }catch(_){throw new CollaborationError('NETWORK','서버에 연결하지 못했습니다.');}
       finally{clearTimeout(timer);}
-      let payload=null;try{payload=await response.json();}catch(_){}
       this._assertContext(context);
       if(!response.ok){
         const code=response.status===401?'AUTH_REQUIRED':response.status===403?'FORBIDDEN':response.status===429?'RATE_LIMIT':payload?.message==='INVALID_INVITE'?'INVALID_INVITE':'SERVER_ERROR';

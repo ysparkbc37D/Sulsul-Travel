@@ -193,11 +193,11 @@
     if (refreshIcon) refreshIcon.classList.add('fa-spin');
     if (refreshText) refreshText.innerText = '갱신 중...';
     if (refreshBtn) refreshBtn.disabled = true;
+    let timeoutId = null;
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 7000);
+      timeoutId = setTimeout(() => controller.abort(), 7000);
       const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: controller.signal });
-      clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data.result !== 'success' || !data.rates || !data.rates.KRW) throw new Error('Invalid exchange rate payload');
@@ -227,6 +227,7 @@
       console.warn('[Rates] Live exchange rate refresh failed:', err);
       if (manual) showToast('⚠️ 실시간 환율 서버 연결 실패: 기존 캐시(또는 기본 환율)를 유지합니다.');
     } finally {
+      clearTimeout(timeoutId);
       if (refreshIcon) refreshIcon.classList.remove('fa-spin');
       if (refreshText) refreshText.innerText = '환율 갱신';
       if (refreshBtn) refreshBtn.disabled = false;

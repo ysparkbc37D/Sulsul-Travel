@@ -183,3 +183,12 @@ test('설치 SQL은 읽기 RLS·쓰기 RPC 경계와 토큰 해시 계약을 포
   assert.ok(sql.includes("extensions.digest(invite_token,'sha256')"));assert.ok(sql.includes('for update'));assert.ok(sql.includes("current_revision <> p_expected_revision"));assert.ok(sql.includes("array['owner','editor']"));assert.ok(sql.includes("security invoker set search_path = ''"));
   assert.ok(sql.includes('grant select (id,document_id,role,expires_at,revoked_at,created_at) on public.travel_invites'));
 });
+
+test('응답 본문이 끊기면 제한 시간 뒤 연결 오류로 끝나고, 본문 없는 정상 응답은 그대로 받는다',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const f=fixture((_call)=>({ok:true,status:200,json:()=>new Promise((_,reject)=>f.calls.at(-1).options.signal.addEventListener('abort',()=>reject(new Error('ABORTED'))))}));login(f);
+  const failed=assert.rejects(f.service._request('/rest/v1/rpc/synthetic'),error=>error.code==='NETWORK');
+  await new Promise(resolve=>setImmediate(resolve));t.mock.timers.tick(15000);await failed;
+  const empty=fixture(()=>({ok:true,status:204,json:async()=>{throw new SyntaxError('빈 본문');}}));login(empty);
+  assert.equal(await empty.service._request('/rest/v1/rpc/synthetic'),null);
+});

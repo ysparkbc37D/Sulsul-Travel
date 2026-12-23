@@ -1,107 +1,107 @@
 // Sulsul-Travel Service Worker
-const V = 'st-shell-v2.7.6';
+const V = 'st-shell-v2.7.7';
 const CACHE_NAME = V;
 const CACHE_PREFIX = 'st-shell-';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './css/utilities.css?v=2.7.6',
-  './css/app-theme.css?v=2.7.6',
-  './css/companion.css?v=2.7.6',
-  './css/companion-refresh.css?v=2.7.6',
-  './css/moment-journal.css?v=2.7.6',
-  './css/visit-map.css?v=2.7.6',
-  './css/essay.css?v=2.7.6',
-  './js/domain/trip-adapter.js?v=2.7.6',
-  './js/domain/currency-wallets.js?v=2.7.6',
-  './js/domain/country-catalog.js?v=2.7.6',
-  './js/domain/korea-map-data.js?v=2.7.6',
-  './js/domain/korea-map-paths.js?v=2.7.6',
-  './js/content/version-history.js?v=2.7.6',
-  './js/domain/travel-places.js?v=2.7.6',
-  './js/domain/travel-essays.js?v=2.7.6',
-  './js/domain/travel-level.js?v=2.7.6',
-  './js/domain/voucher-parser.js?v=2.7.6',
-  './js/domain/ai-draft-validation.js?v=2.7.6',
-  './js/domain/live-itinerary.js?v=2.7.6',
-  './js/presentation/live-itinerary-bridge.js?v=2.7.6',
-  './css/live-itinerary.css?v=2.7.6',
-  './css/expense-mobile.css?v=2.7.6',
-  './js/infrastructure/storage/expense-photo-repository.js?v=2.7.6',
-  './js/infrastructure/storage/document-store.js?v=2.7.6',
-  './js/infrastructure/storage/place-store.js?v=2.7.6',
-  './js/infrastructure/storage/essay-store.js?v=2.7.6',
-  './js/infrastructure/storage/photo-compression.js?v=2.7.6',
-  './js/domain/photo-optimization.js?v=2.7.6',
-  './js/infrastructure/storage/photo-cleanup.js?v=2.7.6',
-  './css/photo-optimization.css?v=2.7.6',
-  './js/domain/schedule-change.js?v=2.7.6',
-  './js/domain/spot-realignment.js?v=2.7.6',
-  './js/domain/travel-records.js?v=2.7.6',
-  './js/domain/travel-story.js?v=2.7.6',
-  './js/infrastructure/storage/media-repository.js?v=2.7.6',
-  './js/infrastructure/storage/record-media-store.js?v=2.7.6',
-  './js/presentation/moment-journal.js?v=2.7.6',
-  './js/presentation/travel-story-ui.js?v=2.7.6',
-  './js/infrastructure/collaboration/supabase-travel-service.js?v=2.7.6',
-  './js/config/collaboration-config.js?v=2.7.6',
-  './js/presentation/collaboration-ui.js?v=2.7.6',
-  './js/presentation/companion-ui.js?v=2.7.6',
-  './js/domain/trip-transfer.js?v=2.7.6',
-  './js/domain/travel-backup.js?v=2.7.6',
-  './js/presentation/storage-health-ui.js?v=2.7.6',
-  './js/presentation/activity-journal.js?v=2.7.6',
-  './js/presentation/ui-actions.js?v=2.7.6',
-  './js/presentation/modal-rules.js?v=2.7.6',
-  './js/presentation/travel-level-ui.js?v=2.7.6',
-  './js/presentation/lazy-script.js?v=2.7.6',
-  './js/presentation/version-history-ui.js?v=2.7.6',
-  './js/presentation/korea-map-loader.js?v=2.7.6',
-  './js/presentation/visit-map-ui.js?v=2.7.6',
-  './js/presentation/essay-ui.js?v=2.7.6',
-  './js/presentation/voucher-import-ui.js?v=2.7.6',
-  './js/presentation/trip-transfer-ui.js?v=2.7.6',
-  './js/presentation/schedule-change-ui.js?v=2.7.6',
-  './js/presentation/photo-optimization-ui.js?v=2.7.6',
-  './js/presentation/travel-backup-ui.js?v=2.7.6',
-  './js/presentation/live-itinerary-ui.js?v=2.7.6',
-  './js/presentation/spot-realignment-ui.js?v=2.7.6',
-  './js/presentation/collaboration-review.js?v=2.7.6',
-  './js/presentation/mobile-navigation.js?v=2.7.6',
-  './js/presentation/workspace-header.js?v=2.7.6',
-  './js/presentation/shell-actions.js?v=2.7.6',
-  './js/presentation/exchange-ui.js?v=2.7.6',
-  './js/presentation/plan-blocks.js?v=2.7.6',
-  './js/presentation/plan-timeline.js?v=2.7.6',
-  './js/presentation/plan-map.js?v=2.7.6',
-  './js/presentation/route-map.js?v=2.7.6',
-  './js/presentation/lifetime-analytics.js?v=2.7.6',
-  './js/presentation/hub-view.js?v=2.7.6',
-  './js/presentation/settings-ui.js?v=2.7.6',
-  './js/presentation/schedule-tuning-ui.js?v=2.7.6',
-  './js/presentation/create-trip-ui.js?v=2.7.6',
-  './js/presentation/draft-studio-ui.js?v=2.7.6',
-  './js/presentation/field-tools-ui.js?v=2.7.6',
-  './js/presentation/report-ui.js?v=2.7.6',
-  './js/presentation/gist-sync-ui.js?v=2.7.6',
-  './js/presentation/ai-chat-ui.js?v=2.7.6',
-  './js/presentation/quick-capsule-ui.js?v=2.7.6',
-  './js/presentation/spot-cards.js?v=2.7.6',
-  './js/presentation/today-view.js?v=2.7.6',
-  './js/presentation/companion-modals-ui.js?v=2.7.6',
-  './js/presentation/plan-guides.js?v=2.7.6',
-  './js/presentation/budget-ui.js?v=2.7.6',
-  './js/presentation/budget-pacing.js?v=2.7.6',
-  './js/presentation/expense-analytics.js?v=2.7.6',
-  './js/presentation/expenses-tab.js?v=2.7.6',
-  './js/presentation/journal-tab.js?v=2.7.6',
-  './js/presentation/checklist-tab.js?v=2.7.6',
-  './js/presentation/expense-editor.js?v=2.7.6',
-  './js/presentation/receipt-scan.js?v=2.7.6',
-  './js/application/ai-engine.js?v=2.7.6',
-  './js/presentation/ai-draft-ui.js?v=2.7.6',
-  './js/presentation/trip-actions.js?v=2.7.6',
+  './css/utilities.css?v=2.7.7',
+  './css/app-theme.css?v=2.7.7',
+  './css/companion.css?v=2.7.7',
+  './css/companion-refresh.css?v=2.7.7',
+  './css/moment-journal.css?v=2.7.7',
+  './css/visit-map.css?v=2.7.7',
+  './css/essay.css?v=2.7.7',
+  './js/domain/trip-adapter.js?v=2.7.7',
+  './js/domain/currency-wallets.js?v=2.7.7',
+  './js/domain/country-catalog.js?v=2.7.7',
+  './js/domain/korea-map-data.js?v=2.7.7',
+  './js/domain/korea-map-paths.js?v=2.7.7',
+  './js/content/version-history.js?v=2.7.7',
+  './js/domain/travel-places.js?v=2.7.7',
+  './js/domain/travel-essays.js?v=2.7.7',
+  './js/domain/travel-level.js?v=2.7.7',
+  './js/domain/voucher-parser.js?v=2.7.7',
+  './js/domain/ai-draft-validation.js?v=2.7.7',
+  './js/domain/live-itinerary.js?v=2.7.7',
+  './js/presentation/live-itinerary-bridge.js?v=2.7.7',
+  './css/live-itinerary.css?v=2.7.7',
+  './css/expense-mobile.css?v=2.7.7',
+  './js/infrastructure/storage/expense-photo-repository.js?v=2.7.7',
+  './js/infrastructure/storage/document-store.js?v=2.7.7',
+  './js/infrastructure/storage/place-store.js?v=2.7.7',
+  './js/infrastructure/storage/essay-store.js?v=2.7.7',
+  './js/infrastructure/storage/photo-compression.js?v=2.7.7',
+  './js/domain/photo-optimization.js?v=2.7.7',
+  './js/infrastructure/storage/photo-cleanup.js?v=2.7.7',
+  './css/photo-optimization.css?v=2.7.7',
+  './js/domain/schedule-change.js?v=2.7.7',
+  './js/domain/spot-realignment.js?v=2.7.7',
+  './js/domain/travel-records.js?v=2.7.7',
+  './js/domain/travel-story.js?v=2.7.7',
+  './js/infrastructure/storage/media-repository.js?v=2.7.7',
+  './js/infrastructure/storage/record-media-store.js?v=2.7.7',
+  './js/presentation/moment-journal.js?v=2.7.7',
+  './js/presentation/travel-story-ui.js?v=2.7.7',
+  './js/infrastructure/collaboration/supabase-travel-service.js?v=2.7.7',
+  './js/config/collaboration-config.js?v=2.7.7',
+  './js/presentation/collaboration-ui.js?v=2.7.7',
+  './js/presentation/companion-ui.js?v=2.7.7',
+  './js/domain/trip-transfer.js?v=2.7.7',
+  './js/domain/travel-backup.js?v=2.7.7',
+  './js/presentation/storage-health-ui.js?v=2.7.7',
+  './js/presentation/activity-journal.js?v=2.7.7',
+  './js/presentation/ui-actions.js?v=2.7.7',
+  './js/presentation/modal-rules.js?v=2.7.7',
+  './js/presentation/travel-level-ui.js?v=2.7.7',
+  './js/presentation/lazy-script.js?v=2.7.7',
+  './js/presentation/version-history-ui.js?v=2.7.7',
+  './js/presentation/korea-map-loader.js?v=2.7.7',
+  './js/presentation/visit-map-ui.js?v=2.7.7',
+  './js/presentation/essay-ui.js?v=2.7.7',
+  './js/presentation/voucher-import-ui.js?v=2.7.7',
+  './js/presentation/trip-transfer-ui.js?v=2.7.7',
+  './js/presentation/schedule-change-ui.js?v=2.7.7',
+  './js/presentation/photo-optimization-ui.js?v=2.7.7',
+  './js/presentation/travel-backup-ui.js?v=2.7.7',
+  './js/presentation/live-itinerary-ui.js?v=2.7.7',
+  './js/presentation/spot-realignment-ui.js?v=2.7.7',
+  './js/presentation/collaboration-review.js?v=2.7.7',
+  './js/presentation/mobile-navigation.js?v=2.7.7',
+  './js/presentation/workspace-header.js?v=2.7.7',
+  './js/presentation/shell-actions.js?v=2.7.7',
+  './js/presentation/exchange-ui.js?v=2.7.7',
+  './js/presentation/plan-blocks.js?v=2.7.7',
+  './js/presentation/plan-timeline.js?v=2.7.7',
+  './js/presentation/plan-map.js?v=2.7.7',
+  './js/presentation/route-map.js?v=2.7.7',
+  './js/presentation/lifetime-analytics.js?v=2.7.7',
+  './js/presentation/hub-view.js?v=2.7.7',
+  './js/presentation/settings-ui.js?v=2.7.7',
+  './js/presentation/schedule-tuning-ui.js?v=2.7.7',
+  './js/presentation/create-trip-ui.js?v=2.7.7',
+  './js/presentation/draft-studio-ui.js?v=2.7.7',
+  './js/presentation/field-tools-ui.js?v=2.7.7',
+  './js/presentation/report-ui.js?v=2.7.7',
+  './js/presentation/gist-sync-ui.js?v=2.7.7',
+  './js/presentation/ai-chat-ui.js?v=2.7.7',
+  './js/presentation/quick-capsule-ui.js?v=2.7.7',
+  './js/presentation/spot-cards.js?v=2.7.7',
+  './js/presentation/today-view.js?v=2.7.7',
+  './js/presentation/companion-modals-ui.js?v=2.7.7',
+  './js/presentation/plan-guides.js?v=2.7.7',
+  './js/presentation/budget-ui.js?v=2.7.7',
+  './js/presentation/budget-pacing.js?v=2.7.7',
+  './js/presentation/expense-analytics.js?v=2.7.7',
+  './js/presentation/expenses-tab.js?v=2.7.7',
+  './js/presentation/journal-tab.js?v=2.7.7',
+  './js/presentation/checklist-tab.js?v=2.7.7',
+  './js/presentation/expense-editor.js?v=2.7.7',
+  './js/presentation/receipt-scan.js?v=2.7.7',
+  './js/application/ai-engine.js?v=2.7.7',
+  './js/presentation/ai-draft-ui.js?v=2.7.7',
+  './js/presentation/trip-actions.js?v=2.7.7',
   './donate-qr.png',
   './vendor/fontawesome/css/all.min.css',
   './vendor/fontawesome/webfonts/fa-solid-900.woff2',
@@ -115,40 +115,44 @@ const PRECACHE_ASSETS = [
   './vendor/leaflet/images/layers.png',
   './vendor/leaflet/images/layers-2x.png',
   './vendor/lz-string/lz-string.min.js',
-  './manifest.webmanifest?v=2.7.6',
-  './kb-travel.js?v=2.7.6',
+  './manifest.webmanifest?v=2.7.7',
+  './kb-travel.js?v=2.7.7',
   './js/destinations/destination-registry.js',
   './js/destinations/pack-default.js',
-  './js/destinations/pack-south-america.js?v=2.7.6',
+  './js/destinations/pack-south-america.js?v=2.7.7',
   './js/destinations/pack-yunnan.js',
-  './js/destinations/emergency-contacts.js?v=2.7.6',
-  './js/infrastructure/storage/legacy-trip-repository.js?v=2.7.6',
-  './js/infrastructure/storage/idb-trip-repository.js?v=2.7.6',
-  './js/infrastructure/storage/trip-store.js?v=2.7.6',
-  './js/infrastructure/storage/settings-repository.js?v=2.7.6',
-  './js/infrastructure/storage/journal-overflow-repository.js?v=2.7.6',
-  './js/app/trip-commands.js?v=2.7.6',
-  './js/app/modal-control.js?v=2.7.6',
-  './js/app/main.js?v=2.7.6',
-  './js/application/orchestration.mjs?v=2.7.6',
-  './js/domain/replan.mjs?v=2.7.6',
+  './js/destinations/emergency-contacts.js?v=2.7.7',
+  './js/infrastructure/storage/legacy-trip-repository.js?v=2.7.7',
+  './js/infrastructure/storage/idb-trip-repository.js?v=2.7.7',
+  './js/infrastructure/storage/trip-store.js?v=2.7.7',
+  './js/infrastructure/storage/settings-repository.js?v=2.7.7',
+  './js/infrastructure/storage/journal-overflow-repository.js?v=2.7.7',
+  './js/app/trip-commands.js?v=2.7.7',
+  './js/app/modal-control.js?v=2.7.7',
+  './js/app/main.js?v=2.7.7',
+  './js/application/orchestration.mjs?v=2.7.7',
+  './js/domain/replan.mjs?v=2.7.7',
   './icons/sulsul_bear_mascot.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
-  './icons/icon-192-v115.png?v=2.7.6',
+  './icons/icon-192-v115.png?v=2.7.7',
   './icons/icon-512-v115.png',
   './icons/icon-maskable-192-v115.png',
   './icons/icon-maskable-512-v115.png',
-  './icons/apple-touch-icon-v115.png?v=2.7.6',
-  './favicon.png?v=2.7.6',
+  './icons/apple-touch-icon-v115.png?v=2.7.7',
+  './favicon.png?v=2.7.7',
   './favicon.ico'
 ];
 
 // 공개 앱 자산만 저장한다. API·외부 응답 및 다른 버전의 URL은 캐시하지 않는다.
 const SHELL_URL = new URL('./index.html', self.registration.scope).href;
+const ROOT_URL = new URL('./', self.registration.scope).href;
+// 저장된 앱이 있으면 앱을 열 때 네트워크를 이만큼만 기다린다(v2.7.7). 연결은 됐는데 응답이 없는 와이파이에서 앱이 열리지 않는 것을 막는다.
+const SHELL_WAIT_MS = 2000;
+const NETWORK_GIVE_UP_MS = 20000;
 const ASSET_URLS = new Set(PRECACHE_ASSETS.map(asset => new URL(asset, self.registration.scope).href));
 const APP_ORIGIN = new URL(self.registration.scope).origin;
 const APP_VERSION = V.replace('st-shell-v', '');
@@ -167,6 +171,32 @@ async function currentShell(response) {
   if (!response || response.status !== 200) return false;
   const html = await response.clone().text();
   return html.match(/\bconst\s+APP_VER\s*=\s*['"]([^'"]+)['"]/)?.[1] === APP_VERSION;
+}
+
+function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+async function cachedShell() {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    return await cache.match(SHELL_URL) || await cache.match(ROOT_URL);
+  } catch (_) { return undefined; }
+}
+
+// 저장된 셸이 없으면 네트워크를 끝까지 기다린다. 있으면 제때 온 정상 응답만 쓰고, 늦거나 실패하거나 서버 오류(4xx·5xx)면 저장된 셸로 연다.
+// 저장된 셸과 자산은 같은 버전이라 섞이지 않는다. 새 버전은 앱을 연 뒤 서비스 워커 갱신이 알린다.
+async function openShell(network) {
+  const shell = await cachedShell();
+  if (!shell) return network.catch(() => offlinePage());
+  const live = network.then(response => response.status >= 400 ? shell : response, () => shell);
+  return Promise.race([live, wait(SHELL_WAIT_MS).then(() => shell)]);
+}
+
+// 최초 설치 전에 오프라인이 되어도 빈 화면 대신 재시도 안내를 표시한다.
+function offlinePage() {
+  return new Response(
+    '<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>술술트래블</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#F7F5F0;color:#1E2B24;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;padding:20px;box-sizing:border-box;text-align:center;}h1{font-size:20px;margin-bottom:8px;}p{font-size:13px;color:#6B5E51;margin-bottom:24px;}button{padding:12px 28px;border-radius:16px;background:#a2601b;color:#fff;border:none;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(162,96,27,0.3);}</style></head><body><h1>술술트래블 오프라인 연결</h1><p>저장된 여행 데이터를 불러오기 위해 앱을 다시 시작합니다.</p><button onclick="location.reload()">새로고침</button></body></html>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+  );
 }
 
 self.addEventListener('install', (event) => {
@@ -207,12 +237,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== APP_ORIGIN || hasPrivateHeaders(req)) return;
 
-  // 앱 진입은 네트워크를 먼저 확인하고 오프라인일 때 현재 버전의 앱 셸을 사용한다.
+  // 앱 진입은 네트워크를 먼저 확인하되 오래 기다리지 않는다(openShell).
   if (req.mode === 'navigate') {
     const shellPath = new URL(SHELL_URL).pathname;
-    if (url.pathname !== shellPath && url.pathname !== new URL('./', self.registration.scope).pathname) return;
+    if (url.pathname !== shellPath && url.pathname !== new URL(ROOT_URL).pathname) return;
     let updatePromise;
-    const navigation = fetch(req)
+    const network = fetch(req)
         .then(async (networkResponse) => {
           if (cacheableResponse(networkResponse) && await currentShell(networkResponse)) {
             try { await (await caches.open(CACHE_NAME)).put(SHELL_URL, networkResponse.clone()); }
@@ -222,20 +252,10 @@ self.addEventListener('fetch', (event) => {
             try { updatePromise = self.registration.update().catch(() => {}); } catch (_) {}
           }
           return networkResponse;
-        })
-        .catch(async () => {
-          const cache = await caches.open(CACHE_NAME);
-          const cachedIndex = await cache.match(SHELL_URL) || await cache.match(new URL('./', self.registration.scope).href);
-          if (cachedIndex) return cachedIndex;
-
-          // 최초 설치 전에 오프라인이 되어도 빈 화면 대신 재시도 안내를 표시한다.
-          return new Response(
-            '<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>술술트래블</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#F7F5F0;color:#1E2B24;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;padding:20px;box-sizing:border-box;text-align:center;}h1{font-size:20px;margin-bottom:8px;}p{font-size:13px;color:#6B5E51;margin-bottom:24px;}button{padding:12px 28px;border-radius:16px;background:#a2601b;color:#fff;border:none;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(162,96,27,0.3);}</style></head><body><h1>술술트래블 오프라인 연결</h1><p>저장된 여행 데이터를 불러오기 위해 앱을 다시 시작합니다.</p><button onclick="location.reload()">새로고침</button></body></html>',
-            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-          );
         });
-    event.respondWith(navigation);
-    event.waitUntil(navigation.then(() => updatePromise));
+    event.respondWith(openShell(network));
+    // 저장본으로 연 뒤 늦게 온 응답도 마저 처리한다. 끝내 응답이 없으면 놓아준다. 붙잡고 있으면 새 워커로 바뀌지 못한다.
+    event.waitUntil(Promise.race([network.then(() => updatePromise, () => {}), wait(NETWORK_GIVE_UP_MS)]));
     return;
   }
 

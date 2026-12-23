@@ -89,6 +89,8 @@
       btnPush.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> 백업 중...';
     }
 
+    const timer = connectionTimer();
+    let sent = false, answered = false;
     try {
       const backup = await collectTravelBackup();
       const contentStr = backup.json;
@@ -111,8 +113,11 @@
         method = 'PATCH';
       }
 
+      timer.restart(uploadWaitMs(contentStr));
+      sent = true;
       const res = await fetch(url, {
         method,
+        signal: timer.signal,
         headers: {
           Authorization: `Bearer ${cfg.pat}`,
           Accept: 'application/vnd.github+json',
@@ -121,6 +126,7 @@
         body: JSON.stringify(gistBody)
       });
 
+      answered = true;
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.message || `HTTP ${res.status}`);
@@ -143,14 +149,42 @@
       return true;
     } catch (err) {
       console.error('[GistPush] error:', err);
-      alert(`GitHub Gist 백업 실패: ${err.message}\nPAT 권한(gist 체크 여부)을 확인해주세요.`);
+      // 연결이 끊긴 것과 GitHub가 거절한 것은 할 일이 다르다. 보낸 뒤 끊겼으면 저장됐는지 알 수 없다.
+      if (sent && (!answered || timer.signal.aborted)) alert('GitHub에서 응답이 없어 백업을 멈췄습니다. 여행 자료는 이 기기에 그대로 있습니다.\n인터넷 연결을 확인한 뒤 다시 백업해 주세요. 이번 백업이 GitHub에 저장됐는지는 확인하지 못했습니다.');
+      else alert(`GitHub Gist 백업 실패: ${err.message}\nPAT 권한(gist 체크 여부)을 확인해주세요.`);
       return false;
     } finally {
+      timer.stop();
       pushingGist = false;
       if (btnPush) {
         btnPush.disabled = false;
         btnPush.innerHTML = origText;
       }
+    }
+  }
+
+  // 응답 없는 연결에서 버튼이 '백업 중…'으로 멈춰 있지 않게 한다(v2.7.7).
+  // 보내기: 사진까지 담으면 몇 MB라 크기만큼 더 기다린다(200kbps 기준). 받기: 크기를 모르므로 새 자료가 30초 동안 오지 않을 때만 멈춘다.
+  const REQUEST_WAIT_MS = 30000;
+  const uploadWaitMs = text => REQUEST_WAIT_MS + new Blob([text]).size / 25;
+
+  function connectionTimer() {
+    const controller = new AbortController();
+    let timer = null;
+    const stop = () => clearTimeout(timer);
+    const restart = ms => { stop(); timer = setTimeout(() => controller.abort(), ms); };
+    return { signal: controller.signal, restart, stop };
+  }
+
+  async function readText(response, timer) {
+    if (!response.body) return response.text();
+    const reader = response.body.getReader(), decoder = new TextDecoder();
+    let text = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      timer.restart(REQUEST_WAIT_MS);
+      text += decoder.decode(value, { stream: true });
     }
   }
 
@@ -177,14 +211,17 @@
       button.disabled = true;
       button.textContent = '불러오는 중…';
     }
+    const timer = connectionTimer();
     try {
+      timer.restart(REQUEST_WAIT_MS);
       const response = await fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), {
+        signal: timer.signal,
         headers: { Authorization: 'Bearer ' + cfg.pat, Accept: 'application/vnd.github+json' }
       });
       if (!response.ok) {
         throw new Error('GitHub에서 백업을 읽지 못했습니다. 토큰과 Gist ID를 확인해 주세요. (HTTP ' + response.status + ')');
       }
-      const data = await response.json();
+      const data = JSON.parse(await readText(response, timer));
       const files = data.files || {};
       const file = files['sulsul_travel_data.json'] || Object.values(files)[0];
       if (!file) throw new Error('Gist에 백업 파일이 없습니다.');
@@ -194,9 +231,10 @@
         if (rawUrl.protocol !== 'https:' || rawUrl.hostname !== 'gist.githubusercontent.com') {
           throw new Error('백업 원본 주소를 확인하지 못했습니다.');
         }
-        const raw = await fetch(rawUrl.href, { redirect: 'error' });
+        timer.restart(REQUEST_WAIT_MS);
+        const raw = await fetch(rawUrl.href, { redirect: 'error', signal: timer.signal });
         if (!raw.ok) throw new Error('백업 원본을 읽지 못했습니다. JSON 파일로 내려받아 불러와 주세요.');
-        content = await raw.text();
+        content = await readText(raw, timer);
       }
       if (typeof content !== 'string') throw new Error('Gist 파일 내용을 찾을 수 없습니다.');
       if (previewToken !== root.SulsulTravel.TravelBackupUI.state.token) {
@@ -206,9 +244,10 @@
       showToast('Gist 백업을 읽었습니다. 복원할 내용을 확인해 주세요.');
       return ready;
     } catch (error) {
-      alert('GitHub Gist를 불러오지 못했습니다. 기존 여행은 유지됩니다. ' + error.message);
+      alert('GitHub Gist를 불러오지 못했습니다. 기존 여행은 유지됩니다. ' + (timer.signal.aborted ? '응답이 없어 멈췄습니다. 인터넷 연결을 확인한 뒤 다시 불러와 주세요.' : error.message));
       return false;
     } finally {
+      timer.stop();
       pullingGist = false;
       if (button) {
         button.disabled = false;

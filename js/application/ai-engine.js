@@ -65,9 +65,7 @@
           body: JSON.stringify(reqBody),
           signal: controller.signal
         });
-        clearTimeout(timeoutId);
-        options.signal?.removeEventListener('abort', upstreamAbort);
-
+        // 본문을 다 받을 때까지 제한 시간을 유지한다(v2.7.7). 머리말만 오고 끊기면 끝없이 기다렸다.
         if (res.ok) {
           const data = await res.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -81,7 +79,7 @@
           lastError = { status: 200, message: '빈 AI 응답', model };
         } else {
           let errBody = null;
-          try { errBody = await res.json(); } catch (_) {}
+          try { errBody = await res.json(); } catch (error) { if (controller.signal.aborted) throw error; }
           const errMsg = errBody?.error?.message || res.statusText || `HTTP ${res.status}`;
           console.warn(`[AI] Model ${model} returned HTTP ${res.status}:`, errMsg);
           lastError = { status: res.status, message: errMsg, model };
@@ -98,8 +96,6 @@
           }
         }
       } catch (e) {
-        if (timeoutId) clearTimeout(timeoutId);
-        if (upstreamAbort) options.signal?.removeEventListener('abort', upstreamAbort);
         if (options.signal?.aborted || e.code === 'CANCELLED') throw e;
         if (e.code === 'INVALID_API_KEY' || e.code === 'QUOTA_EXCEEDED') throw e;
         const isTimeout = controller.signal.aborted && controller.signal.reason?.message === 'TIMEOUT';
@@ -111,6 +107,9 @@
             model
           };
         }
+      } finally {
+        clearTimeout(timeoutId);
+        options.signal?.removeEventListener('abort', upstreamAbort);
       }
     }
 

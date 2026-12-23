@@ -9,7 +9,7 @@ const asset=source.match(/'\.\/css\/companion\.css\?v=([^']+)'/)[1];
 const assetUrl=scope+'css/companion.css?v='+asset;
 function harness() {
   const listeners={},stores=new Map(),calls=[],puts=[],addFailures=new Set();
-  let skips=0,updates=0;
+  let skips=0,updates=0;const timers=[];
   let online=true,nextResponse=()=>new Response('새 자산');
   const shellVersion=version.replace('st-shell-v','');
   let shellText=`<script>const APP_VER = '${shellVersion}';</script>새 셸`;
@@ -25,9 +25,10 @@ function harness() {
     self:{registration:{scope,update:async()=>{updates++;}},addEventListener:(type,fn)=>{listeners[type]=fn;},skipWaiting:async()=>{skips++;},clients:{claim:async()=>{}}},
     caches:{open:async name=>cache(name),keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)},
     fetch:async request=>{calls.push(key(request));if(!online)throw new Error('오프라인');return nextResponse();},
-    URL,Response,console
+    URL,Response,console,setTimeout:(fire,ms)=>{timers.push({fire,ms});}
   });
-  return {calls,puts,stores,cache,get skips(){return skips;},get updates(){return updates;},failAdd:url=>addFailures.add(url),setShell:value=>{shellText=value;},setOnline:value=>{online=value;},setResponse:fn=>{nextResponse=fn;},
+  return {calls,puts,stores,cache,timers,
+    open(url){let response;const pending=[];listeners.fetch({request:{url,method:'GET',mode:'navigate',headers:new Headers()},respondWith:value=>{response=Promise.resolve(value);},waitUntil:value=>{pending.push(value);}});return {response,settled:Promise.all(pending)};},get skips(){return skips;},get updates(){return updates;},failAdd:url=>addFailures.add(url),setShell:value=>{shellText=value;},setOnline:value=>{online=value;},setResponse:fn=>{nextResponse=fn;},
     async request(url,{method='GET',mode='cors',headers={}}={}) {
       let response;const pending=[];
       listeners.fetch({request:{url,method,mode,headers:new Headers(headers)},respondWith:value=>{response=Promise.resolve(value);},waitUntil:value=>{pending.push(value);}});
@@ -90,4 +91,32 @@ test('새 버전 HTML을 받더라도 구 워커의 정상 셸을 덮어쓰지 �
 test('활성화할 때 과거 앱 캐시를 제거하고 다른 앱의 저장소는 보존한다',async()=>{
   const h=harness();await h.cache(version).put(assetUrl,new Response('현재'));await h.cache('st-shell-old').put(assetUrl,new Response('과거'));await h.cache('another-app').put(assetUrl,new Response('다른 앱'));
   await h.activate();assert.equal(h.stores.has('st-shell-old'),false);assert.equal(h.stores.has(version),true);assert.equal(h.stores.has('another-app'),true);
+});
+
+const current=`<script>const APP_VER = '${version.replace('st-shell-v','')}';</script>`,settle=()=>new Promise(resolve=>setImmediate(resolve));
+test('연결은 됐는데 응답이 없으면 정한 시간 뒤 저장된 앱으로 연다',async()=>{
+  const h=harness();await h.cache(version).put(scope+'index.html',new Response(current+'저장된 앱'));h.setResponse(()=>new Promise(()=>{}));
+  const {response,settled}=h.open(scope);let opened=false;response.then(()=>{opened=true;});await settle();assert.equal(opened,false);
+  const [wait,giveUp]=[...h.timers].sort((a,b)=>a.ms-b.ms);assert.ok(wait.ms>=1000&&wait.ms<=3000,String(wait.ms));wait.fire();
+  assert.match(await (await response).text(),/저장된 앱/);
+  let released=false;settled.then(()=>{released=true;});await settle();assert.equal(released,false);
+  giveUp.fire();await settled; // 끝내 응답이 없어도 워커를 놓아 새 워커로 바뀔 수 있다
+});
+test('저장된 앱이 없으면 느린 첫 응답을 끊지 않고 기다린다',async()=>{
+  const h=harness();let answer;h.setResponse(()=>new Promise(resolve=>{answer=resolve;}));
+  const {response}=h.open(scope);let opened=false;response.then(()=>{opened=true;});await settle();for(const timer of h.timers)timer.fire();await settle();assert.equal(opened,false);
+  answer(new Response(current+'늦은 첫 화면'));assert.match(await (await response).text(),/늦은 첫 화면/);
+});
+test('저장된 앱으로 연 뒤 늦게 온 새 버전도 갱신을 부르고 저장된 앱은 덮지 않는다',async()=>{
+  const h=harness(),shell=scope+'index.html';await h.cache(version).put(shell,new Response(current+'저장된 앱'));let answer;h.setResponse(()=>new Promise(resolve=>{answer=resolve;}));
+  const {response,settled}=h.open(scope);await settle();h.timers.sort((a,b)=>a.ms-b.ms)[0].fire();assert.match(await (await response).text(),/저장된 앱/);assert.equal(h.updates,0);
+  answer(new Response("<script>const APP_VER = '999.0.0';</script>"));await settled;assert.equal(h.updates,1);
+  assert.match(await (await h.cache(version).match(shell)).text(),/저장된 앱/);
+});
+test('서버 오류 화면 대신 저장된 앱을 연다. 저장된 앱이 없으면 서버 응답을 그대로 보인다',async()=>{
+  for(const status of [404,500,503]){
+    const h=harness();await h.cache(version).put(scope+'index.html',new Response(current+'저장된 앱'));h.setResponse(()=>new Response('서버 오류',{status}));
+    assert.match(await (await h.request(scope,{mode:'navigate'})).text(),/저장된 앱/,String(status));
+    const first=harness();first.setResponse(()=>new Response('서버 오류',{status}));assert.equal((await first.request(scope,{mode:'navigate'})).status,status);
+  }
 });
