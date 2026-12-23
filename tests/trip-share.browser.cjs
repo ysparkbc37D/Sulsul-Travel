@@ -5,6 +5,8 @@
  * - 링크로 가져온 사본을 같은 링크로 다시 열면 주소의 링크를 지우고 그 여행을 연다. v2.3.8은 링크가 주소에 남아
  *   새로 고칠 때마다 '이미 가져온 여행 사본입니다'가 반복됐고 여행 목록에 머물렀다.
  * - 클립보드 쓰기가 거절되면 링크를 직접 복사할 창을 띄운다. v2.3.8은 링크를 받을 길이 없었다.
+ * - 기록은 '보내지 않음 / 공유 표시한 순간만 / 모든 기록' 중에 고른다. 처음은 늘 '보내지 않음'이고, 공유 표시한 순간이 없으면 고를 수 없다.
+ *   고른 대로 파일에 담기고, 창을 닫은 뒤 설정 창의 링크 복사는 지난번에 고른 기록을 보내지 않는다(v2.8.3, 실록 188호).
  * - 여행 파일 가져오기는 실제 파일 선택(share.importFile)으로 동작하고, ?room= 주소는 정리하고 안내한다. */
 const {chromium}=require('./helpers/playwright.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -63,6 +65,34 @@ try{
   await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>window.SulsulShell?.started);await page.waitForTimeout(300);
   result.afterReload=await page.evaluate(()=>({hash:location.hash,feedback:document.getElementById('share-feedback').textContent}));
   assert.deepEqual(result.afterReload,{hash:'',feedback:''});
+
+  // 4-B) 보낼 기록 고르기: 고른 대로 파일에 담긴다.
+  const scopeState=()=>page.evaluate(()=>({none:document.getElementById('share-include-none').checked,sharedOff:document.getElementById('share-include-shared').disabled,count:document.getElementById('share-shared-count').textContent,options:tripShareOptions()}));
+  await openShare();
+  assert.deepEqual(await scopeState(),{none:true,sharedOff:true,count:'아직 없습니다. 순간 기록에서 ‘공유 표시’를 고르면 보낼 수 있어요.',options:{journals:false,finances:false}});
+  await page.evaluate(()=>closeModal('modal-share-room',true));
+  await page.evaluate(()=>commitTrip('share-src',t=>{const px='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
+    const moment=(id,visibility,photos=[])=>({id,source:'manual',date:'2030-05-01',time:'11:00',dayIndex:0,text:'가상 순간 '+id,originalText:'다듬기 전 '+id,photos,photoThumbnails:[],mediaIds:[],coverIndex:0,visibility,createdAt:'2030-05-01T02:00:00Z',updatedAt:'2030-05-01T02:00:00Z'});
+    t.momentEntries=[moment('나만','private'),moment('함께','shared',[px])];t.journals={0:{text:'나만 보는 하루 회고',photos:[],date:'2030-05-01'}};t.expenses=[{id:'share-exp',title:'가상 지출',curr:'KRW',amount:1000,krw:1000,type:'expense',category:'meal',date:'2030-05-01'}];}));
+  const sentFile=async()=>{const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#modal-share-room [data-on-click="share.sendFile"]').click()]);return fs.readFileSync(await download.path(),'utf8');};
+  await page.evaluate(()=>{Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});});
+  await openShare();assert.deepEqual(await scopeState(),{none:true,sharedOff:false,count:'순간 기록 1개 · 사진 1장',options:{journals:false,finances:false}});
+  const plain=await sentFile();assert.doesNotMatch(plain,/가상 순간|나만 보는|가상 지출/);assert.match(await feedback(),/일정만 담았습니다/);
+  await page.locator('#modal-share-room label',{hasText:'공유 표시한 순간만'}).click();assert.deepEqual((await scopeState()).options,{journals:'shared',finances:false});
+  const sharedOnly=await sentFile();assert.match(sharedOnly,/가상 순간 함께/);assert.match(sharedOnly,/data:image\/png/);assert.doesNotMatch(sharedOnly,/가상 순간 나만|다듬기 전|나만 보는|가상 지출/);assert.match(await feedback(),/담은 내용: 일정, 공유 표시한 순간 1개/);
+  await page.locator('#modal-share-room label',{hasText:'모든 기록'}).click();const all=await sentFile();assert.match(all,/가상 순간 나만/);assert.match(all,/나만 보는 하루 회고/);assert.doesNotMatch(all,/가상 지출/);
+  await page.locator('#modal-share-room .sheet-box button[data-on-click="shell.closeModal"]').first().click();await page.waitForFunction(()=>document.getElementById('modal-share-room').classList.contains('sheet-closed'));
+  result.scopeReset=(await scopeState()).options;assert.deepEqual(result.scopeReset,{journals:false,finances:false});
+  await page.evaluate(()=>{window.__copied=null;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:v=>{window.__copied=v;return Promise.resolve();}}});SulsulTravel.SettingsUI.open('data');});await page.waitForTimeout(400);
+  await page.locator('#modal-settings [data-on-click="share.copyLink"]').click();await page.waitForFunction(()=>!!window.__copied);
+  const settingsLink=await page.evaluate(()=>LZString.decompressFromEncodedURIComponent(window.__copied.split('#share=')[1]));assert.match(settingsLink,/가상 공유 원본/);assert.doesNotMatch(settingsLink,/가상 순간|나만 보는|가상 지출/);
+  await page.evaluate(()=>closeModal('modal-settings',true));
+  // 받은 쪽에서 표시한 순간이 그날 기록으로 보인다.
+  await openShare();const beforeImport=await page.evaluate(()=>State.trips.length);
+  await page.locator('#trip-share-file').setInputFiles({name:'shared.json',mimeType:'application/json',buffer:Buffer.from(sharedOnly)});await page.waitForFunction(n=>State.trips.length===n+1,beforeImport);
+  result.sharedImport=await page.evaluate(()=>{switchTab('journal');const t=getActiveTrip();return {moments:t.momentEntries.map(m=>m.text),journals:Object.keys(t.journals).length,feed:document.querySelectorAll('#journal-moments-feed .moment-feed-list [data-moment-id]').length};});
+  assert.deepEqual(result.sharedImport,{moments:['가상 순간 함께'],journals:0,feed:1});
+  await page.evaluate(async()=>{State.trips=await TripRepository.saveAll(State.trips.filter(t=>t.id!==State.activeTripId));await commitTrip('share-src',t=>{t.momentEntries=[];t.journals={};t.expenses=[];});});
 
   // 5) 여행 파일 가져오기: 실제 파일 선택이 share.importFile로 이어진다.
   const fileJson=await page.evaluate(()=>{const t=structuredClone(State.trips.find(x=>x.id==='share-src'));t.title='가상 파일 여행';return JSON.stringify(SulsulTravel.TripTransfer.create(t,{},APP_VER));});

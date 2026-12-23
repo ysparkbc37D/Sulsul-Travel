@@ -274,7 +274,8 @@
   }
 
   function resolveTripStage(trip, now = new Date()) {
-    if (!trip || trip.isBucketlist || ['bucket','bucketlist'].includes(trip.status)) return 'bucketlist';
+    // 버킷리스트는 날짜가 없는 여행이다. isBucketlist가 남아 있어도 출발일을 정했으면 날짜로 판단한다(v2.8.3).
+    if (!trip || ['bucket','bucketlist'].includes(trip.status)) return 'bucketlist';
     if (trip.status === 'completed' || trip.completedAt) return 'completed';
     const start = isoDate(trip.startDate);
     if (!start) return 'bucketlist';

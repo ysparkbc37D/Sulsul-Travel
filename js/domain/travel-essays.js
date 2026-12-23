@@ -1,6 +1,6 @@
-/* 여행 에세이 · 공개 범위(비공개/링크/공개) · 방문 한 줄 키우기 · 엽서 데이터 · AI 보조 프롬프트 순수 도메인 (v2.6.6, 확장 2단계).
+/* 여행 에세이 · 누구에게 보일 글인지의 표시(비공개/지인용/공개용) · 방문 한 줄 키우기 · 엽서 데이터 · AI 보조 프롬프트 순수 도메인 (v2.6.6, 확장 2단계).
  * - 기존 비공개 일기(State.trips[].journals) 및 방문 기록과 독립된 에세이 모델을 제공한다.
- * - 기본 공개 범위는 항상 'private'(비공개)이며, 예시 데이터(isSample: true)는 모든 개수·통계에서 제외한다.
+ * - 기본 표시는 항상 'private'(비공개)이며, 예시 데이터(isSample: true)는 모든 개수·통계에서 제외한다.
  * - 브라우저(classic script IIFE)와 Node 단위 테스트(CommonJS module.exports) 모두에서 동작한다. */
 (function (root) {
   'use strict';
@@ -11,27 +11,30 @@
   const MAX_ONE_LINE_LEN = 200;
   const MAX_BODY_LEN = 20000;
 
+  // 분류용 표시다. 어느 쪽을 골라도 글이 공개되거나 보내지지 않는다. 이 앱에는 에세이를 여는 링크도, 공개할 곳도 없다(v2.8.3에서 이름을 바로잡음).
+  // 값(link·public)은 이미 저장된 에세이 때문에 그대로 둔다.
+  const VISIBILITY_NOTE = '이 표시만으로 글이 공개되거나 보내지지 않습니다. 다른 사람에게는 엽서 카드로 보냅니다.';
   const VISIBILITY_MODES = Object.freeze({
     private: Object.freeze({
       id: 'private',
       icon: '🔒',
       label: '비공개',
       badge: '비공개 에세이',
-      desc: '나만 이 기기에서 읽습니다. 라운지·집계에 절대 포함되지 않습니다.'
+      desc: '혼자 간직할 글로 표시합니다.'
     }),
     link: Object.freeze({
       id: 'link',
-      icon: '🔗',
-      label: '링크 공유',
-      badge: '링크 공유',
-      desc: '엽서 카드나 공유 링크를 직접 건넨 사람에게만 보여줄 수 있습니다.'
+      icon: '🤝',
+      label: '지인용',
+      badge: '지인용 에세이',
+      desc: '가까운 사람에게 보여 줄 글로 표시합니다.'
     }),
     public: Object.freeze({
       id: 'public',
       icon: '🌍',
-      label: '공개',
-      badge: '공개 에세이',
-      desc: '라운지 공개에 동의한 에세이입니다(현재는 이 기기에 저장되며 4단계 라운지와 연결됩니다).'
+      label: '공개용',
+      badge: '공개용 에세이',
+      desc: '누구에게 보여도 괜찮은 글로 표시합니다.'
     })
   });
 
@@ -652,6 +655,7 @@ ${metaLines}`;
 
   const api = Object.freeze({
     APP_SHARE_URL,
+    VISIBILITY_NOTE,
     MAX_PHOTOS,
     MAX_TITLE_LEN,
     MAX_ONE_LINE_LEN,

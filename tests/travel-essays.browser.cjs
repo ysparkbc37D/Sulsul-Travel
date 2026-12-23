@@ -159,7 +159,11 @@ async function clearDeviceStorage(page) {
 
       await page.locator('#es-detail-vis-group [data-vis="public"]').click();
       await page.waitForFunction(() => document.querySelector('#es-detail-vis-group [data-vis="public"]')?.getAttribute('aria-pressed') === 'true');
-      assert.match(await page.locator('#es-summary-counts').textContent(), /공개 1/);
+      assert.match(await page.locator('#es-summary-counts').textContent(), /공개용 1/);
+      // 이 앱에는 에세이를 여는 링크도 공개할 곳도 없다. 있는 것처럼 말하지 않는다(v2.8.3).
+      const visText = await page.evaluate(() => document.getElementById('essay-modal-body').innerText);
+      assert.doesNotMatch(visText, /링크 공유|공개 범위|라운지/);
+      assert.match(visText, /이 표시만으로 글이 공개되거나 보내지지 않습니다/);
 
       // AI로 다듬기 원문 보존 확인
       await page.locator('#es-detail-edit-btn').click();

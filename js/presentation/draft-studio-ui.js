@@ -551,9 +551,14 @@
     }).join('');
   }
 
-  function handleDraftStudioDatesChange() {
+  // 출발일을 종료일 뒤로 옮기면 종료일도 같은 길이만큼 옮긴다. 예전에는 경고만 떠서 종료일을 따로 고쳐야 했다(v2.8.3).
+  function handleDraftStudioDatesChange(element) {
     const start = $('draft-studio-start-date')?.value || '';
-    const end = $('draft-studio-end-date')?.value || '';
+    let end = $('draft-studio-end-date')?.value || '';
+    if (element?.id === 'draft-studio-start-date' && T.TripDates.iso(start) && end && end < start) {
+      end = T.TripDates.addDays(start, Math.max(1, Number(state.durationDays) || 1) - 1);
+      $('draft-studio-end-date').value = end;
+    }
     if (!start || !end) return;
     if (end < start) {
       if (typeof showToast === 'function') showToast('⚠️ 종료일은 출발일보다 빠를 수 없습니다.');
@@ -673,6 +678,20 @@
     };
   }
 
+  // 설정을 저장한다. 기간이 바뀌면 하루 날짜도 함께 옮긴다(domain/trip-dates.js). 물어본 창을 닫으면 저장하지 않고 null을 돌려준다.
+  async function commitSettings(trip, expectedRevision, settings) {
+    const decision = await T.TripDatesUI.decide(trip, settings);
+    if (!decision) return null;
+    const saved = T.TripDates.capture(trip);
+    const done = await commitTripCommand({ tripId: trip.id, expectedRevision, change: target => {
+      Object.assign(target, settings);
+      // 날짜를 정하면 더는 버킷리스트가 아니다.
+      if (settings.startDate) target.isBucketlist = false;
+      T.TripDatesUI.apply(target, decision);
+    } });
+    return done ? { decision, saved } : null;
+  }
+
   async function saveDraftStudioSettingsOnly() {
     const genBtn = $('btn-generate-ai-itinerary');
     if (savingSettings || genBtn?.disabled) return false;
@@ -690,12 +709,11 @@
     if (btn) btn.disabled = true;
     if (genBtn) genBtn.disabled = true;
     try {
-      if (!await commitTripCommand({ tripId: trip.id, expectedRevision: trip.revision, change: target => Object.assign(target, settings) })) {
-        return false;
-      }
+      const result = await commitSettings(trip, trip.revision, settings);
+      if (!result) return false;
       renderActiveTripWorkspace();
       closeModal('modal-ai-trip', true);
-      showToast('여행 설정을 저장했습니다. 기존 일정은 초안 승인 후 변경됩니다.');
+      if (!T.TripDatesUI.announce(trip.id, result.saved, result.decision)) showToast('여행 설정을 저장했습니다. 기존 일정은 초안 승인 후 변경됩니다.');
       return true;
     } finally {
       savingSettings = false;
@@ -726,9 +744,9 @@
     if (saveBtn) saveBtn.disabled = true;
     if (engine !== 'smart_local') {
       try {
-        if (!await commitTripCommand({ tripId, expectedRevision: revision, change: target => Object.assign(target, settings) })) {
-          return false;
-        }
+        const saved = await commitSettings(trip, revision, settings);
+        if (!saved) return false;
+        T.TripDatesUI.announce(tripId, saved.saved, saved.decision, { undo: false });
         // generateAiItinerary()는 button.disabled를 자체 중복 실행 가드로 확인하므로 호출 직전에 풀어 준다.
         if (button) button.disabled = false;
         await generateAiItinerary();
@@ -757,9 +775,9 @@
       if (getActiveTrip()?.id !== tripId) {
         throw new Error('다른 여행으로 이동했습니다. 원래 여행에서 다시 생성해 주세요.');
       }
-      if (!await commitTripCommand({ tripId, expectedRevision: revision, change: target => Object.assign(target, settings) })) {
-        return false;
-      }
+      const saved = await commitSettings(trip, revision, settings);
+      if (!saved) return false;
+      T.TripDatesUI.announce(tripId, saved.saved, saved.decision, { undo: false });
       const current = State.trips.find(item => item.id === tripId);
       const result = await startAiDraftJob({
         id: 'local-itinerary:' + tripId + ':' + Date.now(),
@@ -800,7 +818,7 @@
     addCustomCountry: el => addCustomDraftStudioCountry(el.dataset.query || ''),
     toggleCity: el => toggleDraftStudioCity(el.dataset.code, el.dataset.city),
     addCustomCity: el => addCustomDraftStudioCity(el.dataset.code),
-    datesChange: () => handleDraftStudioDatesChange(),
+    datesChange: element => handleDraftStudioDatesChange(element),
     autoBalance: () => autoBalanceDraftStudioHubs(),
     adjustHubDays: el => adjustDraftStudioHubDays(Number(el.dataset.hubIndex), Number(el.dataset.delta)),
     toggleConcept: el => toggleDraftStudioConcept(el.dataset.concept),

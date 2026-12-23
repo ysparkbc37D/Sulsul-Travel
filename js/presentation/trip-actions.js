@@ -1,18 +1,15 @@
-/* 삭제 확인 창과 여행 삭제·복제, 일정·지출 삭제 요청 (v2.3.8, 계획 4단계 화면 분리 29차).
- * index.html 인라인 스크립트의 [8] 안전 삭제 확인 창(showConfirmDelete·requestDeleteTrip·duplicateTrip·requestDeleteSpot·
+/* 삭제 확인 창과 여행 삭제, 지난 일정으로 새 여행 만들기, 일정·지출 삭제 요청 (v2.3.8, 계획 4단계 화면 분리 29차).
+ * index.html 인라인 스크립트의 [8] 안전 삭제 확인 창(showConfirmDelete·requestDeleteTrip·requestDeleteSpot·
  * requestDeleteExpense)을 SulsulTravel.TripActions 하나로 옮겼다. 확인 창은 준비물·통화·환전·기록 사진 삭제도 함께 쓴다.
  * 확인 버튼은 예전처럼 #confirm-delete-btn의 onclick 속성에 붙인다. 검사들이 이 속성을 직접 불러 저장 실패와 재시도를 확인한다.
  * 동작이 false를 돌려주면 창을 남겨 다시 누를 수 있게 하고, 누르는 동안은 한 번만 실행한다.
- * 여행 복제는 일정·지출 ID를 그대로 둔다. 예전에는 모두 새 ID로 바꿔 사본의 일정 변경 기록(planHistory)이 없는 일정을 가리켰고,
- * 사본에서 '마지막 일정 변경 되돌리기'가 늘 "변경할 일정이 이동되거나 없어졌습니다"로 실패했다(v2.3.7에서 재현, 실록 143호).
- * ID는 여행 안에서만 겹치지 않으면 되고 여행 사이에서 같은 ID를 찾는 코드는 없다. ID가 없는 항목에만 새 ID를 준다.
+ * 여행 전체 복제(cloneTrip·duplicateTrip)는 v2.8.3에서 지웠다. v1.6.8에 버튼이 빠진 뒤로 부르는 화면이 없었고, 지난 지출·기록까지 복사했다.
  * 셸 함수(State·getActiveTrip·openModal·closeModal·showToast·isDemoTrip·persistDemoChoice·TripRepository·JournalOverflowRepository·
  * commitTripsCommand·commitTripCommand·commitLiveSchedule·requireSharedPlanEdit·renderActiveTripWorkspace)는 부를 때 찾는다. */
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const $ = id => document.getElementById(id);
-  const newId = prefix => prefix + Math.random().toString(36).slice(2, 11);
 
   function confirmDelete(title, targetName, desc, onConfirm) {
     $('confirm-delete-title').innerText = title;
@@ -64,31 +61,61 @@
     );
   }
 
-  // 사본은 원본과 같은 일정·지출 ID를 쓴다(위 설명). ID가 비어 있는 예전 항목만 새로 준다.
-  function cloneTrip(trip, id) {
-    const cloned = JSON.parse(JSON.stringify(trip));
-    cloned.id = id;
-    cloned.title = `${cloned.title} (사본)`;
-    cloned.createdAt = new Date().toISOString();
-    delete cloned.isSample;
-    if (Array.isArray(cloned.expenses)) cloned.expenses = cloned.expenses.map(e => e.id ? e : { ...e, id: newId('exp_') });
-    if (Array.isArray(cloned.days)) {
-      cloned.days.forEach(day => {
-        if (Array.isArray(day.spots)) day.spots = day.spots.map(s => s.id ? s : { ...s, id: newId('spot_') });
-      });
-    }
-    return cloned;
-  }
-
-  async function duplicateTrip(tripId, event) {
-    if (event) event.stopPropagation();
+  /* 지난 여행의 일정으로 새 여행 만들기 (v2.8.3). 여행 관리 창에서 연다. 무엇을 가져오는지는 TripTransfer.planCopy가 정한다. */
+  const REUSE_MODAL_ID = 'modal-trip-reuse';
+  let reusing = false;
+  function openReuse(tripId) {
     const trip = State.trips.find(t => t.id === tripId);
     if (!trip) return;
-    const cloned = cloneTrip(trip, 'trip_' + Date.now());
-    if (!await commitTripsCommand(current => [cloned, ...current], { bumpTripId: cloned.id, activeTripId: cloned.id })) return;
-    T.HubView.updateFilterDropdowns();
-    T.HubView.render();
-    showToast(`📋 [${cloned.title}] 여정이 성공적으로 복제되었습니다!`);
+    let modal = $(REUSE_MODAL_ID);
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = REUSE_MODAL_ID;
+      modal.className = 'sheet-container sheet-closed';
+      document.body.append(modal);
+    }
+    const spots = (trip.days || []).reduce((sum, day) => sum + (day.spots || []).filter(spot => !spot.removed && !spot.replacedBySpotId).length, 0);
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(REUSE_MODAL_ID)}"></div>
+      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="trip-reuse-heading">
+        <header class="activity-sheet-header"><div><p>${escapeHtml(trip.title || '여행')}</p><h3 id="trip-reuse-heading">이 일정으로 새 여행</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(REUSE_MODAL_ID)}">닫기</button></header>
+        <div class="activity-sheet-body trip-reuse-body" data-trip-id="${escapeHtml(trip.id)}">
+          <label for="trip-reuse-title">새 여행 이름</label><input id="trip-reuse-title" type="text" maxlength="80" value="${escapeHtml(trip.title || '여행')} (새 계획)">
+          <label for="trip-reuse-start">출발일</label><input id="trip-reuse-start" type="date" aria-describedby="trip-reuse-start-help">
+          <p id="trip-reuse-start-help">비워 두면 날짜 미정(버킷리스트)으로 둡니다. 나중에 초안 편집에서 정할 수 있어요.</p>
+          <p><strong>가져와요</strong> ${Number((trip.days || []).length)}일 · 일정 ${Number(spots)}개, 거점, 준비물, 메모, 예산</p>
+          <p><strong>두고 와요</strong> 지출·환전, 일기·사진, 완료·취소 표시</p>
+          <p>메모는 그대로 가져옵니다. 지난 예약 번호가 있으면 새로 고쳐 주세요.</p>
+          <button type="button" id="trip-reuse-submit" class="companion-button companion-primary" data-on-click="tripActions.reuse">새 여행 만들기</button>
+        </div>
+      </section>`;
+    openModal(REUSE_MODAL_ID);
+  }
+  async function reuseTrip(tripId, { title = '', startDate = '' } = {}) {
+    const trip = State.trips.find(t => t.id === tripId);
+    if (!trip || reusing) return null;
+    reusing = true;
+    try {
+      const copy = T.TripTransfer.planCopy(trip, { id: 'trip_' + Date.now(), title: title.trim() || `${trip.title} (새 계획)`, startDate });
+      copy.createdAt = new Date().toISOString();
+      if (!await commitTripsCommand(current => [copy, ...current], { bumpTripId: copy.id, activeTripId: copy.id })) return null;
+      T.HubView.updateFilterDropdowns();
+      T.HubView.render();
+      return copy.id;
+    } finally {
+      reusing = false;
+    }
+  }
+  async function submitReuse() {
+    const body = document.querySelector(`#${REUSE_MODAL_ID} [data-trip-id]`), button = $('trip-reuse-submit');
+    if (!body || button.disabled) return;
+    button.disabled = true;
+    const id = await reuseTrip(body.dataset.tripId, { title: $('trip-reuse-title').value, startDate: $('trip-reuse-start').value });
+    button.disabled = false;
+    if (!id) return;
+    closeModal(REUSE_MODAL_ID, true);
+    openTripWorkspace(id);
+    switchTab('plan');
+    showToast('새 여행을 만들었습니다. 지난 여행은 그대로 남아 있습니다.');
   }
 
   function deleteSpot(dayIdx, spotIdx, event) {
@@ -144,5 +171,7 @@
 
   T.ModalRules.define('modal-confirm-delete', { busy: () => $('confirm-delete-btn')?.dataset.busy === 'true' && '삭제 처리를 마친 뒤 닫아 주세요.' });
 
-  T.TripActions = Object.freeze({ confirmDelete, deleteTrip, cloneTrip, duplicateTrip, deleteSpot, deleteExpense, offerListItem });
+  T.ModalRules.define(REUSE_MODAL_ID, { busy: () => reusing && '새 여행을 저장한 뒤 닫아 주세요.' });
+  T.UiActions.define('tripActions', { reuse: () => submitReuse() });
+  T.TripActions = Object.freeze({ confirmDelete, deleteTrip, openReuse, reuseTrip, deleteSpot, deleteExpense, offerListItem });
 })(typeof window !== 'undefined' ? window : globalThis);

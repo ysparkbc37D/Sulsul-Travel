@@ -304,7 +304,7 @@
     const completedHtml = completed.map(item => T.SpotCards.spotHtml(item.spot, dayIndex, item.spotIndex, { today: true })).join('');
     const retiredHtml = retiredItems.map(item => T.SpotCards.spotHtml(item.spot, dayIndex, item.spotIndex)).join('');
 
-    target.innerHTML = `<div class="companion-section-title"><h3>하루의 여행</h3><div class="flex items-center gap-1.5"><button type="button" class="companion-button" data-on-click="capsule.open" title="음성·사진으로 빠르게 남기기"><i class="fa-solid fa-microphone" aria-hidden="true"></i> 퀵 캡슐</button><button type="button" class="companion-button" data-on-click="today.openMap"><i class="fa-solid fa-map" aria-hidden="true"></i> 지도</button></div></div>
+    target.innerHTML = `${T.TripDatesUI.noticeHtml(trip)}<div class="companion-section-title"><h3>하루의 여행</h3><div class="flex items-center gap-1.5"><button type="button" class="companion-button" data-on-click="capsule.open" title="음성·사진으로 빠르게 남기기"><i class="fa-solid fa-microphone" aria-hidden="true"></i> 퀵 캡슐</button><button type="button" class="companion-button" data-on-click="today.openMap"><i class="fa-solid fa-map" aria-hidden="true"></i> 지도</button></div></div>
     ${pickerHtml}
     ${preview ? `<p class="companion-preview">${day.date < today ? '지난 여행일을 보고 있어요' : '미리 보는 하루'} · ${escapeHtml(day.date)}</p>` : ''}
     <section class="companion-next ${nextIsActive(next, preview, localTime) ? 'is-active' : ''}">

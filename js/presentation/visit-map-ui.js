@@ -862,7 +862,7 @@
       '  <div class="p-3 rounded-xl bg-[var(--surface2)] border border-[var(--line)] flex items-center justify-between gap-2 flex-wrap">',
       '    <div class="min-w-0">',
       `      <div class="text-xs font-extrabold text-[var(--ink)]">독립 에세이 <strong id="stat-lt-essays-total" class="text-[var(--accent)]">${Number(essaySummary.total)}편</strong></div>`,
-      `      <div class="text-[11px] text-[var(--ink2)]">🔒 비공개 ${Number(essaySummary.privateCount)} · 🔗 링크 ${Number(essaySummary.linkCount)} · 🌍 공개 ${Number(essaySummary.publicCount)} (예시 제외)</div>`,
+      `      <div class="text-[11px] text-[var(--ink2)]">🔒 비공개 ${Number(essaySummary.privateCount)} · 🤝 지인용 ${Number(essaySummary.linkCount)} · 🌍 공개용 ${Number(essaySummary.publicCount)} (예시 제외)</div>`,
       '    </div>',
       '    <button type="button" data-on-click="essay.openFromAnalytics" class="vm-btn vm-btn-sm">에세이 열기</button>',
       '  </div>',

@@ -70,7 +70,46 @@
     }
     return trip;
   }
-  function snapshot(trip, {journals = false, finances = false} = {}) {
+  /* 공유 표시한 순간 하나. 화면에 보이는 글과 사진만 담는다. AI로 다듬기 전 원문과 일정 기록(나만 보는 글)의 연결은 보내지 않는다. */
+  const MOMENT_FIELDS = ['id','source','title','date','time','dayIndex','text','mood','photos','photoThumbnails','coverIndex','visibility','aiDraftAcceptedAt','createdAt','updatedAt'];
+  const LINK_FIELDS = ['dayIndex','spotIndex','spotId','title','date','time','city'];
+  const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]));
+  function sharedMoments(trip) {
+    return (Array.isArray(trip?.momentEntries) ? trip.momentEntries : []).filter(entry => entry?.visibility === 'shared');
+  }
+  function publicMoment(entry) {
+    return {...pick(entry, MOMENT_FIELDS), activityLink:entry.activityLink && typeof entry.activityLink === 'object' ? pick(entry.activityLink, LINK_FIELDS) : null};
+  }
+  // 일정·거점·준비물만 담은 사본. 기록·사진·지출·인증 정보와 기록으로 이어지는 값은 빠진다.
+  function planOnly(trip) {
+    return Object.fromEntries(PLAN_FIELDS.filter(key => trip[key] !== undefined).map(key => [key, projectFields(clone(trip[key]), true)]));
+  }
+  /* 지난 여행의 일정으로 만드는 새 여행 (v2.8.3). 일정·거점·준비물만 가져온다.
+   * 완료·건너뜀·취소 표시와 다녀온 시각은 지우고, 지운 일정과 다른 곳으로 바꾼 일정은 뺀다. '나중에 갈 곳'은 남긴다.
+   * 출발일이 있으면 하루 사이의 간격을 지키며 옮기고, 없으면 날짜 미정으로 둔다. */
+  const SPOT_STATE = ['completedAt','visitedAt','skipped','cancelled','cancelReason','cancelledAt','removed','removedAt','replacesSpotId','replacedBySpotId'];
+  function planCopy(trip, {id, title, startDate = ''}) {
+    const dates = root.SulsulTravel.TripDates, copy = planOnly(trip);
+    const start = dates.iso(startDate), from = dates.iso(trip.startDate), to = dates.iso(trip.endDate), length = from && to >= from ? dates.daysBetween(from, to) : Math.max(0, (trip.days?.length || 1) - 1);
+    const anchor = from && !dates.mismatch(trip) ? from : dates.range(trip)?.first, moved = date => dates.addDays(start, dates.daysBetween(anchor, date));
+    copy.days = (copy.days || []).map((day, index) => {
+      const {sourceDate, ...rest} = day, date = dates.iso(day.date);
+      return {...rest, date:!start ? `Day ${index + 1}` : date ? moved(date) : dates.addDays(start, index),
+        spots:(day.spots || []).filter(spot => !spot.removed && !spot.replacedBySpotId).map(spot => ({...Object.fromEntries(Object.entries(spot).filter(([key]) => !SPOT_STATE.includes(key))), completed:false}))};
+    });
+    copy.planBlockMeta = Object.fromEntries(Object.entries(copy.planBlockMeta || {}).map(([key, meta]) => {
+      const {startDate:blockStart, endDate:blockEnd, status, ...rest} = meta || {}, first = dates.iso(blockStart), last = dates.iso(blockEnd);
+      return [key, start && anchor && first && last ? {...rest, startDate:moved(first), endDate:moved(last)} : rest];
+    }));
+    copy.checklist = (copy.checklist || []).map(item => ({...item, checked:false}));
+    delete copy.status;
+    const currencies = Array.isArray(trip.activeCurrencies) && trip.activeCurrencies.length ? [...trip.activeCurrencies] : [trip.currency || 'KRW'];
+    return canonicalTrip({...copy, id, title, startDate:start, endDate:start ? dates.addDays(start, length) : '', isBucketlist:!start, revision:0,
+      expenses:[], exchanges:[], journals:{}, momentEntries:[], activeCurrencies:currencies});
+  }
+  // journals: false 보내지 않음 / 'shared' 공유 표시한 순간만 / true 나만 보기 기록까지 모두
+  function snapshot(trip, {journals: scope = false, finances = false} = {}) {
+    const journals = scope === true;
     if (!trip || typeof trip !== 'object' || Array.isArray(trip)) throw new Error('여행 자료 형식을 확인해 주세요.');
     const fields = [...PLAN_FIELDS, ...(journals ? ['journals','activityRecords','momentEntries'] : []), ...(finances ? MONEY_FIELDS : [])];
     const result = {};
@@ -78,7 +117,7 @@
       if (trip[key] !== undefined) result[key] = projectFields(clone(trip[key]), !journals && PLAN_FIELDS.includes(key));
     });
     result.journals = journals ? result.journals || {} : {};
-    result.momentEntries = journals ? result.momentEntries || [] : [];
+    result.momentEntries = journals ? result.momentEntries || [] : scope === 'shared' ? clone(sharedMoments(trip).map(publicMoment)) : [];
     result.expenses = finances ? result.expenses || [] : [];
     result.exchanges = finances ? result.exchanges || [] : [];
     // 선택하지 않은 개인 기록의 내용·형식은 일정 사본 검증에 참여하지 않는다.
@@ -89,7 +128,7 @@
     return canonicalTrip(result);
   }
   function create(trip, options = {}, version = '') {
-    return {format:'sulsul-trip',schemaVersion:1,ver:version,shareId:root.crypto?.randomUUID?.() || `share-${Date.now()}-${Math.random().toString(36).slice(2)}`,exportedAt:new Date().toISOString(),scope:{journals:!!options.journals,finances:!!options.finances},trip:snapshot(trip, options)};
+    return {format:'sulsul-trip',schemaVersion:1,ver:version,shareId:root.crypto?.randomUUID?.() || `share-${Date.now()}-${Math.random().toString(36).slice(2)}`,exportedAt:new Date().toISOString(),scope:{journals:options.journals === true,...(options.journals === 'shared' ? {moments:'shared'} : {}),finances:!!options.finances},trip:snapshot(trip, options)};
   }
   function parse(text) {
     if (typeof text !== 'string' || new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('공유 파일은 20MB 이하만 지원합니다.');
@@ -99,7 +138,7 @@
     validateTrip(payload.trip);
     return {...payload,trip:snapshot(payload.trip,{journals:true,finances:true})};
   }
-  const api = {MAX_BYTES,MAX_LINK_LENGTH:2000,create,parse,validateTrip,safePhoto};
+  const api = {MAX_BYTES,MAX_LINK_LENGTH:2000,create,parse,validateTrip,safePhoto,planCopy,sharedMoments};
   root.SulsulTravel = root.SulsulTravel || {};
   root.SulsulTravel.TripTransfer = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

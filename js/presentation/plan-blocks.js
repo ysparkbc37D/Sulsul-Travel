@@ -229,7 +229,7 @@
       ? `<div class="companion-route" aria-label="거점 바로가기">${blocks.map(routeButtonHtml).join('<i class="fa-solid fa-arrow-right" aria-hidden="true"></i>')}</div>`
       : '';
     const blocksHtml = blocks.map(blockCardHtml).join('') || '<div class="companion-empty">아직 계획이 없어요. AI와 첫 여정을 만들어 보세요.</div>';
-    container.innerHTML = `
+    container.innerHTML = `${T.TripDatesUI.noticeHtml(trip)}
     <section class="companion-intro">
       <div><p class="companion-eyebrow">PLAN YOUR JOURNEY</p><h3>우리의 큰 계획</h3>
       <p class="companion-muted">머무를 도시를 정하고, 하루의 여행을 채워 보세요.</p></div>
@@ -525,7 +525,10 @@
           ...form
         };
         const targetBlock = buildBlocks(target).find(item => item.id === id);
+        // 하루 날짜를 고치면 여행 기간도 따라간다. 예전에는 기간이 옛 날짜에 남아 여행 중에 '완료'로 보였다(실록 188호).
+        const before = { ...target, days: target.days.map(day => ({ date: day.date })) };
         if (targetBlock) syncDayDates(targetBlock, form.startDate, form.endDate || form.startDate);
+        if (T.TripDates.follow(target, before)) delete target.dateMismatchKept;
         const blockCities = buildBlocks(target).flatMap(item => splitTravelList(item.place)).filter(Boolean);
         if (blockCities.length) target.cities = blockCities.filter((city, index, list) => list.indexOf(city) === index).slice(0, 10);
         if (!target.subtitle || target.subtitle === '자유여행') target.subtitle = form.title || form.place || '사용자 계획';

@@ -381,3 +381,23 @@ body:not(.live-order-editing) .live-toolbar > [data-live-order-help] { display:n
 }
 /* 가장 작은 글자 11px. 작업 공간·통계·지출 창에만 걸었던 것을 앱 전체로 넓혔다(v2.8.1). */
 body :is(.text-\[7px\],.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[10\.5px\]) { font-size:11px; }
+/* 여행 기간과 하루 날짜 맞추기, 지난 일정으로 새 여행, 보낼 기록 고르기 (v2.8.3) */
+.trip-dates-notice { margin-bottom:14px; padding:14px; border:1px solid #d97706; border-radius:14px; background:var(--surface); color:var(--ink); }
+.trip-dates-notice p { margin:0 0 10px; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+.trip-dates-notice div { display:flex; flex-wrap:wrap; gap:8px; }
+.trip-dates-notice .companion-button { flex:1 1 150px; min-height:44px; padding:8px 12px; justify-content:center; text-align:center; }
+.trip-dates-body,.trip-reuse-body { display:grid; gap:12px; }
+.trip-dates-body p,.trip-reuse-body p { margin:0; font-size:14px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
+.trip-dates-body .companion-button,.trip-reuse-body .companion-button { min-height:48px; justify-content:center; }
+.trip-dates-body .companion-muted,.trip-reuse-body #trip-reuse-start-help { color:var(--ink2); font-size:13px; }
+.trip-reuse-body label { font-size:14px; font-weight:700; color:var(--ink); }
+.trip-reuse-body input { width:100%; min-width:0; min-height:48px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:16px; }
+.transfer-records { display:grid; gap:2px; }
+.transfer-records p { margin:0; font-weight:700; color:var(--ink); }
+.transfer-records label span { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
+.transfer-records small { font-size:12px; line-height:1.5; color:var(--ink2); }
+.moment-stray { margin-top:14px; border-top:1px solid var(--line); padding-top:6px; }
+.moment-stray summary { display:flex; align-items:center; min-height:44px; font-size:14px; font-weight:700; color:var(--ink); cursor:pointer; }
+.moment-stray summary::before { content:'▸'; margin-right:8px; }
+.moment-stray[open] summary::before { content:'▾'; }
+.moment-stray > p { margin:0 0 10px; font-size:13px; line-height:1.6; color:var(--ink2); }

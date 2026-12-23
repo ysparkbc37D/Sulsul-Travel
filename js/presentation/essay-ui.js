@@ -1,6 +1,6 @@
 /* 독립 여행 에세이 목록·상세·작성기(방문 한 줄 키우기 · AI 초안/다듬기) · 여행 엽서 카드 UI (v2.6.6, 확장 2단계).
  * - 비공개 일기(State.trips[].journals)와 분리된 독립 에세이 저장소(EssayStore)를 사용한다.
- * - 기본 공개 범위는 비공개('private')이며, 예시 에세이는 '예시' 표기와 함께 모든 개수·통계에서 제외한다.
+ * - 기본 표시는 비공개('private')이며, 예시 에세이는 '예시' 표기와 함께 모든 개수·통계에서 제외한다.
  * - 엽서 카드는 지도+사진+한 줄+앱 주소를 합성해 2탭(엽서 열기 → 공유)으로 전달한다.
  * - 불러올 때는 UiActions.define('essay', ...)만 등록하고 DOM/저장소를 건드리지 않는다(UI02 준수). */
 (function (root) {
@@ -206,7 +206,7 @@
       '<section id="essay-sample-preview-box" class="p-3 rounded-2xl border border-dashed border-[var(--vm-wish-stroke,#b45309)] bg-[var(--vm-wish-fill,#fef3c7)]/30 space-y-2">',
       '  <div class="flex items-center justify-between gap-2 flex-wrap">',
       '    <div class="flex items-center gap-1.5"><span class="es-sample-pill">예시</span><strong class="text-xs text-[var(--ink)]">예시 에세이 미리보기</strong></div>',
-      '    <span class="text-[11px] font-bold text-[var(--ink2)]">편수·통계·공유·라운지 집계에서 100% 제외됩니다</span>',
+      '    <span class="text-[11px] font-bold text-[var(--ink2)]">편수·통계·공유에서 제외됩니다</span>',
       '  </div>',
       `  <div class="space-y-2">${cardsHtml}</div>`,
       '</section>'
@@ -222,9 +222,7 @@
 
     const filterTabsHtml = [
       ['all', '전체'],
-      ['private', '🔒 비공개'],
-      ['link', '🔗 링크'],
-      ['public', '🌍 공개']
+      ...(domain.VISIBILITY_LIST || []).map(mode => [mode.id, `${mode.icon} ${mode.label}`])
     ].map(([id, label]) => `<button type="button" class="es-tab-btn" data-on-click="essay.setVisFilter" data-vis="${escapeHtml(id)}" aria-pressed="${ui.visFilter === id ? 'true' : 'false'}">${escapeHtml(label)}</button>`).join('');
 
     const cardsHtml = items.map(e => {
@@ -266,7 +264,7 @@
     ].join('');
 
     return [
-      `<div class="es-tabs" role="tablist" aria-label="에세이 공개 범위 필터">${filterTabsHtml}</div>`,
+      `<div class="es-tabs" role="tablist" aria-label="보일 사람 표시로 거르기">${filterTabsHtml}</div>`,
       `<input id="essay-search-input" type="search" class="vm-field" data-on-input="essay.search" value="${escapeHtml(ui.searchQuery)}" placeholder="제목·한 줄·본문·태그 검색" aria-label="에세이 검색">`,
       `<div id="essay-list-items" class="space-y-2.5">${cardsHtml || emptyHtml}</div>`
     ].join('');
@@ -310,9 +308,9 @@
       tagsHtml,
       '  </section>',
       '  <section class="space-y-1.5">',
-      '    <div class="text-xs font-extrabold text-[var(--ink)]">공개 범위 (언제든 바꿀 수 있습니다)</div>',
+      '    <div class="text-xs font-extrabold text-[var(--ink)]">누구에게 보일 글인가요?</div>',
       `    <div id="es-detail-vis-group" class="es-vis-grid">${visButtonsHtml}</div>`,
-      `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${escapeHtml(visObj.desc)}</p>`,
+      `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${escapeHtml(visObj.desc)} ${escapeHtml(domain.VISIBILITY_NOTE)}</p>`,
       '  </section>',
       photosHtml,
       `<article id="es-detail-body" class="es-body-view">${escapeHtml(essay.body || essay.oneLine || '')}</article>`,
@@ -334,7 +332,7 @@
     const summaryHtml = [
       '<section class="es-summary-bar">',
       '  <div class="space-y-0.5 min-w-0">',
-      `    <div id="es-summary-counts" class="font-extrabold">총 ${Number(summary.total)}편 · 🔒 비공개 ${Number(summary.privateCount)} · 🔗 링크 ${Number(summary.linkCount)} · 🌍 공개 ${Number(summary.publicCount)}</div>`,
+      `    <div id="es-summary-counts" class="font-extrabold">총 ${Number(summary.total)}편 · 🔒 비공개 ${Number(summary.privateCount)} · 🤝 지인용 ${Number(summary.linkCount)} · 🌍 공개용 ${Number(summary.publicCount)}</div>`,
       `    <div class="text-[11px] text-[var(--ink2)]">기준: ${escapeHtml(summary.basisLabel)} · 비공개 일기와 분리 보관</div>`,
       '  </div>',
       `  <button type="button" id="es-toggle-sample-btn" data-on-click="essay.toggleSample" class="vm-btn vm-btn-sm" aria-pressed="${ui.samplePreview ? 'true' : 'false'}">예시 ${ui.samplePreview ? '닫기' : '보기'}</button>`,
@@ -526,9 +524,9 @@
         : '<p class="text-[11px] text-[var(--ink2)]">사진은 최대 6장까지 첨부할 수 있습니다.</p>',
       '  </div>',
       '  <div class="space-y-1.5">',
-      '    <div class="text-xs font-extrabold text-[var(--ink)]">공개 범위</div>',
+      '    <div class="text-xs font-extrabold text-[var(--ink)]">누구에게 보일 글인가요?</div>',
       `    <div class="es-vis-grid">${visButtonsHtml}</div>`,
-      `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${escapeHtml(activeVis.desc)}</p>`,
+      `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${escapeHtml(activeVis.desc)} ${escapeHtml(domain.VISIBILITY_NOTE)}</p>`,
       '  </div>',
       `  <button type="button" id="essay-save-btn" data-on-click="essay.save" class="vm-btn vm-btn-primary w-full" ${editor.saving ? 'disabled' : ''}>${editor.saving ? '저장 중…' : (editor.editEssayId ? '에세이 수정 저장' : '에세이 저장하기')}</button>`,
       '</div>'
@@ -1052,7 +1050,7 @@
       await store.mutate(draft => domain.setVisibility(draft, essayId, vis).state);
       refreshLinkedViews();
       const v = visMeta(vis);
-      notify(`공개 범위를 '${v.icon} ${v.label}'(으)로 바꿨습니다.`);
+      notify(`${v.icon} ${v.label} 표시로 바꿨습니다. 표시만으로 공개되지는 않습니다.`);
       return true;
     } catch (error) {
       notify(`변경하지 못했습니다. ${error?.message || ''}`);

@@ -561,6 +561,7 @@
           <button type="button" class="companion-button" data-on-click="hub.uploadCover" data-trip-id="${idHtml}"><i class="fa-solid fa-camera" aria-hidden="true"></i> ${custom ? '대표 사진 변경' : '대표 사진 등록'}</button>
           ${custom ? `<button type="button" class="companion-button" data-on-click="hub.removeCover" data-trip-id="${idHtml}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 기본 표지로 되돌리기</button>` : ''}
           <button type="button" class="companion-button" data-on-click="hub.openPdf" data-trip-id="${idHtml}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF 여행 보고서</button>
+          <button type="button" class="companion-button" data-on-click="hub.reuseTrip" data-trip-id="${idHtml}"><i class="fa-regular fa-copy" aria-hidden="true"></i> 이 일정으로 새 여행</button>
           <button type="button" class="companion-button hub-trip-menu-delete" data-on-click="hub.deleteTrip" data-trip-id="${idHtml}"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> 여행 삭제</button>
         </div>
       </section>`;
@@ -969,6 +970,7 @@
     uploadCover: (element, event) => { closeTripMenu(); triggerCoverUpload(element.dataset.tripId, event); },
     removeCover: (element, event) => { closeTripMenu(); return removeCover(element.dataset.tripId, event); },
     openPdf: (element, event) => { closeTripMenu(); return T.ReportUI.openTripReport(element.dataset.tripId, event); },
+    reuseTrip: element => { closeTripMenu(); T.TripActions.openReuse(element.dataset.tripId); },
     deleteTrip: (element, event) => { closeTripMenu(); return requestDeleteTrip(element.dataset.tripId, event); },
     createTrip: () => T.CreateTrip.open(),
     noop: () => {}

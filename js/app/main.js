@@ -839,8 +839,6 @@ window.calculateTripWallets = calculateTripWallets;
 // 다른 화면과 검사가 부르는 이름은 아래 입구로 남긴다.
 function showConfirmDelete(title, targetName, desc, onConfirm) { return SulsulTravel.TripActions.confirmDelete(title, targetName, desc, onConfirm); }
 function requestDeleteTrip(tripId, event) { return SulsulTravel.TripActions.deleteTrip(tripId, event); }
-function duplicateTrip(tripId, event) { return SulsulTravel.TripActions.duplicateTrip(tripId, event); }
-window.duplicateTrip = duplicateTrip;
 function requestDeleteSpot(dayIdx, spotIdx, event) { return SulsulTravel.TripActions.deleteSpot(dayIdx, spotIdx, event); }
 function requestDeleteExpense(expIdx, event) { return SulsulTravel.TripActions.deleteExpense(expIdx, event); }
 

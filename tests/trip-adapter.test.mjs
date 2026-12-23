@@ -165,7 +165,10 @@ test('여행 단계와 오늘은 종료일을 포함하고 미리보기·회고 
   assert.equal(adapter.resolveTodayDayIndex(trip,new Date('2027-01-01T01:00:00Z')),1);
   assert.equal(adapter.resolveTripStage(trip,new Date('2027-01-02T15:00:00Z')),'completed');
   assert.equal(adapter.resolveTodayDayIndex(trip,new Date('2027-01-03T01:00:00Z')),2);
-  assert.equal(adapter.resolveTripStage({...trip,isBucketlist:true}),'bucketlist');
+  // 날짜를 정한 여행은 예전 버킷리스트 표시가 남아 있어도 날짜로 판단한다(v2.8.3).
+  assert.equal(adapter.resolveTripStage({...trip,isBucketlist:true},new Date('2027-01-02T00:00:00Z')),'ongoing');
+  assert.equal(adapter.resolveTripStage({...trip,isBucketlist:true,startDate:'',endDate:''}),'bucketlist');
+  assert.equal(adapter.resolveTripStage({...trip,status:'bucketlist'}),'bucketlist');
   assert.equal(adapter.resolveTripStage({...trip,status:'completed'},new Date('2026-12-30T00:00:00Z')),'completed');
 });
 

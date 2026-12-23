@@ -84,7 +84,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.evaluate(()=>switchView('hub'));
       const open=()=>page.locator('[data-on-click="hub.openMenu"][data-trip-id="place-now"]').first().click();
       await open();assert.equal(await closed('modal-hub-trip-menu'),false);assert.equal(await page.evaluate(()=>State.currentView),'hub','카드가 함께 열리지 않는다');
-      const labels=await page.locator('.hub-trip-menu button').evaluateAll(list=>list.map(b=>b.textContent.trim()));assert.deepEqual(labels,['대표 사진 등록','PDF 여행 보고서','여행 삭제']);
+      const labels=await page.locator('.hub-trip-menu button').evaluateAll(list=>list.map(b=>b.textContent.trim()));assert.deepEqual(labels,['대표 사진 등록','PDF 여행 보고서','이 일정으로 새 여행','여행 삭제']);
       assert.equal(await page.locator('#xss-menu').count(),0);assert.match(await page.textContent('#hub-trip-menu-title'),/<b id="xss-menu">/);
       await page.locator('#modal-hub-trip-menu .activity-sheet-header button').click();assert.equal(await closed('modal-hub-trip-menu'),true);
       await open();await page.locator('.hub-trip-menu [data-on-click="hub.deleteTrip"]').click();

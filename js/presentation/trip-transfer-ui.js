@@ -15,8 +15,24 @@
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const $ = id => document.getElementById(id);
 
+  // 공유 창이 닫혀 있으면(설정 창의 링크 복사) 늘 일정만 보낸다. 지난번에 고른 값이나 새로고침 때 브라우저가 되살린 선택을 쓰지 않는다.
   function tripShareOptions() {
-    return {journals:!!$('share-include-journals')?.checked,finances:!!$('share-include-finances')?.checked};
+    if ($('modal-share-room')?.classList.contains('sheet-closed')) return {journals:false,finances:false};
+    const journals = $('share-include-journals')?.checked ? true : $('share-include-shared')?.checked ? 'shared' : false;
+    return {journals,finances:!!$('share-include-finances')?.checked};
+  }
+  // 공유 표시한 순간이 몇 개인지 보인다. 하나도 없으면 고를 수 없다.
+  function renderSharedCount() {
+    const trip = getActiveTrip();
+    const moments = T.TripTransfer.sharedMoments(trip), photos = moments.reduce((sum, entry) => sum + (entry.photos?.length || 0), 0);
+    $('share-include-shared').disabled = !moments.length;
+    $('share-shared-count').textContent = moments.length
+      ? `순간 기록 ${moments.length}개${photos ? ` · 사진 ${photos}장` : ''}`
+      : '아직 없습니다. 순간 기록에서 ‘공유 표시’를 고르면 보낼 수 있어요.';
+  }
+  function includedText(trip, options) {
+    const parts = [options.journals === true ? '모든 기록' : options.journals === 'shared' ? `공유 표시한 순간 ${T.TripTransfer.sharedMoments(trip).length}개` : '', options.finances ? '지출 내역' : ''].filter(Boolean);
+    return parts.length ? `담은 내용: 일정, ${parts.join(', ')}. ` : '일정만 담았습니다. ';
   }
   function downloadTravelFile(content, name, type = 'application/json') {
     const blob = new Blob([content], {type});
@@ -29,7 +45,14 @@
     if (el) el.textContent = message;
     showToast(message, 5000);
   }
+  // 새로 여는 때마다 '보내지 않음'에서 시작한다.
+  function prepareShareOptions() {
+    $('share-include-none').checked = true;
+    $('share-include-finances').checked = false;
+    renderSharedCount();
+  }
   function showTravelFileAlternative(message) {
+    if ($('modal-share-room').classList.contains('sheet-closed')) prepareShareOptions();
     openModal('modal-share-room');
     shareFeedback(message);
   }
@@ -37,8 +60,7 @@
   function open() {
     const trip = getActiveTrip();
     if (!trip) return;
-    $('share-include-journals').checked = false;
-    $('share-include-finances').checked = false;
+    prepareShareOptions();
     $('share-feedback').textContent = '';
     mountTravelCollaboration();
     openModal('modal-share-room');
@@ -54,17 +76,18 @@
   async function sendTripSnapshotFile() {
     const trip = getActiveTrip();
     if (!trip) return;
+    const options = tripShareOptions(), included = includedText(trip, options);
     try {
-      const content = JSON.stringify(T.TripTransfer.create(trip, tripShareOptions(), APP_VER),null,2);
-      if (new TextEncoder().encode(content).length > T.TripTransfer.MAX_BYTES) throw new Error('파일이 20MB를 넘습니다. 사진 포함을 해제하거나 전체 백업을 사용해 주세요.');
+      const content = JSON.stringify(T.TripTransfer.create(trip, options, APP_VER),null,2);
+      if (new TextEncoder().encode(content).length > T.TripTransfer.MAX_BYTES) throw new Error('파일이 20MB를 넘습니다. 보낼 기록을 줄이거나 전체 백업을 사용해 주세요.');
       const filename = `sulsul-trip-${new Date().toISOString().slice(0,10)}.json`;
       const file = new File([content],filename,{type:'application/json'});
       if (navigator.canShare?.({files:[file]})) {
-        try { await navigator.share({files:[file],title:trip.title}); shareFeedback('공유 창으로 여행 사본을 전달했습니다.'); return; }
+        try { await navigator.share({files:[file],title:trip.title}); shareFeedback(`${included}공유 창으로 여행 사본을 전달했습니다.`); return; }
         catch (error) { if (error.name === 'AbortError') return; }
       }
       downloadTravelFile(content,filename);
-      shareFeedback('여행 파일을 내려받았습니다. 동행자는 앱의 여행 파일 가져오기로 열 수 있습니다.');
+      shareFeedback(`${included}여행 파일을 내려받았습니다. 동행자는 앱의 여행 파일 가져오기로 열 수 있습니다.`);
     } catch (error) { shareFeedback(error.message); }
   }
   async function copyTravelSnapshotLink() {
@@ -72,9 +95,10 @@
     if (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) {
       showTravelFileAlternative('이 주소는 내 컴퓨터에서만 열립니다. 여행 파일을 보내거나 배포된 앱에서 링크를 만들어 주세요.'); return;
     }
+    const options = tripShareOptions(), included = includedText(trip, options);
     let url;
     try {
-      url = buildTripShareUrl(trip.id,tripShareOptions());
+      url = buildTripShareUrl(trip.id,options);
       if (url.length > T.TripTransfer.MAX_LINK_LENGTH) {
         showTravelFileAlternative(`링크가 ${url.length.toLocaleString()}자로 길어 복사하지 않았습니다. 여행 파일 보내기를 사용해 주세요.`); return;
       }
@@ -82,7 +106,7 @@
     if (!navigator.clipboard?.writeText) { prompt('여행 사본 링크를 복사하세요.',url); return; }
     try {
       await navigator.clipboard.writeText(url);
-      shareFeedback('여행 사본 링크를 복사했습니다. 이후 수정은 서로 자동 반영되지 않습니다.');
+      shareFeedback(`${included}여행 사본 링크를 복사했습니다. 이후 수정은 서로 자동 반영되지 않습니다.`);
     } catch (error) {
       // 창이 포커스를 잃었거나 권한이 막히면 쓰기가 거절된다. 링크는 이미 만들었으므로 직접 복사할 수 있게 보여 준다.
       prompt('자동 복사가 막혔습니다. 여행 사본 링크를 직접 복사하세요.',url);
