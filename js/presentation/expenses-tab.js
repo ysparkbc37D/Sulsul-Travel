@@ -250,7 +250,14 @@
   const NOTE_BADGE_HTML = '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-500/10 text-slate-400 border border-slate-500/20 shrink-0">📝 단순 기록</span>';
   const emeraldBadgeHtml = contentHtml => `<span class="sulsul-badge-emerald px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 shrink-0">${contentHtml}</span>`;
   const skyBadgeHtml = contentHtml => `<span class="sulsul-badge-sky px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-800 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800 shrink-0">${contentHtml}</span>`;
+  // 나눈 지출은 누가 냈는지 보인다. 이름은 목록을 그릴 때 한 번만 모은다(v2.8.7).
+  let splitNames = new Map();
+  function readSplitNames(trip) {
+    splitNames = new Map(T.ExpenseSplit.people(trip).map(person => [person.id, person.id === trip.splitSelfId ? T.ExpenseSplit.SELF_NAME : person.name]));
+  }
+  const splitBadgeHtml = exp => T.ExpenseSplit.isShared(exp) ? `<span class="split-badge">${escapeHtml(splitNames.get(exp.paidBy) || '')} 냄 · ${Number(T.ExpenseSplit.membersOf(exp).length)}명</span>` : '';
   function paymentBadgeHtml(exp) {
+    if (T.ExpenseSplit.paidByOther(getActiveTrip(), exp)) return '';
     const walletCurr = exp.walletCurr || exp.curr || 'KRW';
     const fromKrwCard = exp.paymentSource === 'wallet_krw' || (exp.curr !== 'KRW' && exp.walletCurr === 'KRW');
     if (exp.type === 'income') {
@@ -294,7 +301,7 @@
       <article class="expense-entry">
         <button type="button" class="expense-entry-open" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집 및 사진 보기">
           ${expensePhotoHtml(exp)}
-          <span class="expense-entry-copy"><strong>${titleHtml}</strong><span class="expense-entry-badges">${typeBadgeHtml}${paymentBadgeHtml(exp)}</span><small>${escapeHtml([exp.date, exp.time].filter(Boolean).join(' '))} · ${escapeHtml(exp.curr)} ${(exp.amount || 0).toLocaleString()}</small>${memoHtml}</span>
+          <span class="expense-entry-copy"><strong>${titleHtml}</strong><span class="expense-entry-badges">${typeBadgeHtml}${splitBadgeHtml(exp)}${paymentBadgeHtml(exp)}</span><small>${escapeHtml([exp.date, exp.time].filter(Boolean).join(' '))} · ${escapeHtml(exp.curr)} ${(exp.amount || 0).toLocaleString()}</small>${memoHtml}</span>
           <span class="expense-entry-amount"><strong>${isIncome ? '+' : ''}₩${(exp.krw || 0).toLocaleString()}</strong><small>원화 환산</small></span>
         </button>
         <div class="expense-entry-actions"><button type="button" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button type="button" data-on-click="expenses.remove" data-index="${expIdx}" aria-label="${titleHtml} 삭제"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
@@ -368,6 +375,7 @@
     if (!container) return;
     const expenses = trip.expenses || [];
     updateMatches(trip, expenses);
+    readSplitNames(trip);
     if (!expenses.length) {
       container.innerHTML = `
         <div class="p-8 text-center rounded-2xl bg-[#0f1422] border border-[#1e263c] space-y-3 shadow-lg">

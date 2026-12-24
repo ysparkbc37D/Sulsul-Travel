@@ -4,6 +4,7 @@
  * 지출 편집은 기존 거래를 교체하며 저장 전 목록과 지갑을 변경하지 않는다.
  * 공용 환율 계산(CURRENCY_INFO·getCurrencyRate·calculateTripWallets)과 셸 함수(getActiveTrip·openModal·closeModal·showToast·escapeHtml·
  * resolveCountryInfo·TripRepository)는 부를 때 찾는다. 카테고리 목록은 expense-analytics.js의 하나를 같이 쓴다.
+ * 낸 사람과 함께한 사람을 고르는 칸(#exp-split)은 expense-split-ui.js가 그리고, 저장할 때 changeDraft가 받아 적는다(v2.8.7).
  * SulsulTravel.ExpenseEditor는 얼리지 않는다. 검사가 compressPhoto를 바꿔 늦게 끝나는 사진 준비를 재현하므로 안에서도 api.compressPhoto를 부른다.
  * 동작은 data-on-click·data-on-change·data-on-input="expense.*"로 잇는다. 불러올 때는 등록만 하고 문서를 건드리지 않는다. */
 (function (root) {
@@ -17,10 +18,11 @@
 
   const state = { mode: 'simple', payMethod: 'card', type: 'expense', selectedCat: 'meal', photos: [], primaryPhotoIndex: 0 };
   let api = null;
+  const splitForm = () => T.ExpenseSplitUI.editor;
 
   // ---- 폼 스냅샷·안내·초기화 ----
   function snapshot() {
-    return JSON.stringify({ fields: ['title', 'amount', 'curr', 'date', 'time', 'memo', 'payment-source'].map(k => $('exp-form-' + k)?.value || ''), payMethod: state.payMethod, type: state.type, cat: state.selectedCat, photos: state.photos, primary: state.primaryPhotoIndex });
+    return JSON.stringify({ fields: ['title', 'amount', 'curr', 'date', 'time', 'memo', 'payment-source'].map(k => $('exp-form-' + k)?.value || ''), payMethod: state.payMethod, type: state.type, cat: state.selectedCat, photos: state.photos, primary: state.primaryPhotoIndex, split: splitForm().snapshot() });
   }
   function feedback(message) { $('expense-editor-feedback').textContent = message; }
   function reset() {
@@ -97,6 +99,7 @@
     }
     updatePaymentSources();
     updateKrwPreview();
+    splitForm().setType(state.type);
   }
 
   function renderCategories() {
@@ -117,6 +120,7 @@
 
   function onAmountOrCurrChange() { updateKrwPreview(); updatePaymentSources(); }
   function updateKrwPreview() {
+    splitForm().showEach();
     const preview = $('exp-form-krw-preview'); if (!preview) return;
     const amount = parseFloat($('exp-form-amount')?.value) || 0, curr = $('exp-form-curr')?.value || 'KRW';
     if (amount <= 0) { preview.textContent = '≈ ₩0'; return; }
@@ -263,6 +267,7 @@
     const time = $('exp-form-time'); if (time) time.value = SulsulTravel.TripAdapter.localTimeKey(now, trip?.timeZone);
     Object.assign(state, { mode: 'simple', payMethod: 'card', type: 'expense', selectedCat: 'meal', photos: [], primaryPhotoIndex: 0 });
     const cat = $('exp-form-cat'); if (cat) cat.value = 'meal';
+    splitForm().reset(trip);
     setMode('simple');
     setPayMethod('card');
     setType('expense');
@@ -309,6 +314,7 @@
     openAdd();
     state.edit = { id: original.id, snapshot: JSON.stringify(original) };
     state.photos = [...(original.photos || [])]; state.primaryPhotoIndex = original.primaryPhotoIndex || 0;
+    splitForm().reset(trip, original);
     const missing = !fillForm(original, sourceOf(original));
     setMode('detailed'); renderPhotos(); updateKrwPreview();
     markEditing();
@@ -397,6 +403,8 @@
     if (original?.expensePhotoArchive && JSON.stringify(original.photos) !== JSON.stringify(entry.photos)) delete entry.expensePhotoArchive;
     const copy = { ...trip, expenses: [...(trip.expenses || [])] }, next = State.trips.map(item => item.id === trip.id ? copy : item);
     if (original) copy.expenses[index] = entry; else copy.expenses.unshift(entry);
+    const splitProblem = splitForm().write(entry, copy);
+    if (splitProblem) { feedback(splitProblem); return false; }
     copy.activeCurrencies = [...new Set([...(copy.activeCurrencies || ['KRW']), curr, ...(walletCurr ? [walletCurr] : [])])];
     return { trip, entry, original, next };
   }
@@ -484,7 +492,7 @@
       if (!state.sessionId) return null;
       const fields = Object.fromEntries(DRAFT_FIELDS.map(key => [key, $('exp-form-' + key)?.value || '']));
       if (!fields.title.trim() && !fields.amount && !fields.memo.trim()) return null;
-      return { tripId: state.tripId, editId: state.edit?.id || '', fields, curr: $('exp-form-curr').value, source: $('exp-form-payment-source').value, mode: state.mode, payMethod: state.payMethod, type: state.type, cat: state.selectedCat,
+      return { tripId: state.tripId, editId: state.edit?.id || '', fields, curr: $('exp-form-curr').value, source: $('exp-form-payment-source').value, mode: state.mode, payMethod: state.payMethod, type: state.type, cat: state.selectedCat, split: splitForm().draft(),
         photoCount: state.photos.length, text: [fields.title, fields.amount && `${fields.amount} ${$('exp-form-curr').value}`, fields.memo].filter(Boolean).join(' · ') };
     },
     restore: data => {
@@ -493,6 +501,7 @@
       const index = data.editId ? (trip.expenses || []).findIndex(expense => expense.id === data.editId) : -1;
       if (index >= 0) openEdit(index); else openAdd();
       fillForm({ ...data.fields, curr: data.curr, payMethod: data.payMethod, type: data.type, cat: data.cat }, data.source);
+      splitForm().restore(data.split);
       setMode(data.mode); updateKrwPreview();
       if (index >= 0) markEditing();
       return true;

@@ -91,6 +91,8 @@ try{
   const late=await page.evaluate(async()=>JSON.parse(await SulsulTravel.ShareLink.unpack(window.__copied[0].split('#share=')[1])).trip.days[0].spots[0].title);assert.equal(late,'창을 연 뒤 고친 가상 장소');
 
   // 8) 받는 쪽: 두 링크를 새로 열면 동의를 받은 뒤 들어온다. 잘린 링크는 여행을 만들지 않는다.
+  // 같은 여행을 가진 기기에서는 바뀐 곳을 견주는 창이 열리므로(share-update 검사), 보낸 여행이 없는 기기로 만든다.
+  await page.evaluate(async()=>{State.trips=await TripRepository.saveAll(State.trips.map(t=>t.id==='a'?t:{...t,id:'own-'+t.id}));State.activeTripId='a';});
   const count=()=>page.evaluate(()=>State.trips.length);dialogs.length=0;
   await boot(five.link);assert.equal(await count(),4);assert.match(dialogs[0],/공유 당시의 여행 사본/);
   result.received=await page.evaluate(()=>({title:getActiveTrip().title,spots:getActiveTrip().days.map(d=>d.spots.map(s=>[s.time,s.title,s.desc])),hash:location.hash}));

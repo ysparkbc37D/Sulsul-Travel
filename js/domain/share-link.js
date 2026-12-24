@@ -20,7 +20,8 @@
   // brief: 일정의 설명·메모·팁까지 뺀다. 시간·장소·날짜는 남는다.
   function slim(payload, { brief = false } = {}) {
     const days = (payload.trip.days || []).map(day => ({ ...dropBlank(day), spots: (day.spots || []).map(spot => dropBlank(spot, brief ? NOTE_FIELDS : [])) }));
-    return { ...payload, trip: { ...payload.trip, days } };
+    // 받는 쪽이 빈 메모를 '지웠다'로 읽지 않게 뺐다고 적는다(v2.8.7).
+    return { ...payload, ...(brief ? { brief: true } : {}), trip: { ...payload.trip, days } };
   }
 
   const supported = () => typeof root.CompressionStream === 'function' && typeof root.DecompressionStream === 'function';

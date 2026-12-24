@@ -128,6 +128,8 @@
   });
 
   const ZERO_DECIMAL_CURRENCIES = new Set(['KRW', 'JPY', 'VND', 'CLP']);
+  // 이 앱이 금액을 보이는 소수 자리
+  const decimals = curr => ZERO_DECIMAL_CURRENCIES.has(curr) ? 0 : 2;
   const finiteNumber = value => {
     const n = Number(value);
     return Number.isFinite(n) ? n : 0;
@@ -298,6 +300,8 @@
         }
 
         if (pSource === 'none') return;
+        // 동행이 낸 지출은 내 지갑에서 나간 돈이 아니다(v2.8.7).
+        if (root.SulsulTravel?.ExpenseSplit?.paidByOther(trip, exp)) return;
 
         const field = isIncome ? 'income' : 'spent';
         if (pSource === 'wallet_krw' || wCurr === 'KRW') {
@@ -334,6 +338,7 @@
     getRateSource,
     formatManwon,
     getSymbol,
+    decimals,
     formatRate,
     convert,
     calculate,

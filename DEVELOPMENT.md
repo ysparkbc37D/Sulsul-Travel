@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.6`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.7`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -39,8 +39,12 @@
 | `js/domain/itinerary-lines.js` | 붙여넣은 글을 날짜별 일정으로 나누기(v2.8.6, `SulsulTravel.ItineraryLines`, 고정): `parse`는 날짜 줄·시각·메모를 읽고 짐작한 시각은 `guessed`, 여행에 없는 날은 `dayIndex: null`로 돌려준다. `toCommand`는 한 번에 넣는 `batch` 명령을 만든다. |
 | `js/domain/schedule-overlap.js` | 하루 안에서 시간이 겹치는 일정 찾기(v2.8.6, `SulsulTravel.ScheduleOverlap`, 고정). 다녀온 일정과 취소한 일정은 보지 않는다. 알리기만 하고 저장을 막지 않는다. |
 | `js/domain/trip-calendar.js` | 달력 파일(.ics) 만들기와 여행지 시간대 표(v2.8.6, `SulsulTravel.TripCalendar`, 고정). 나라나 도시를 더하면 `tests/trip-calendar.test.mjs`가 빠진 시간대를 알린다. |
+| `js/domain/trip-update.js` | 받은 계획의 새 판 견주기(v2.8.7, `SulsulTravel.TripUpdate`, 고정): `find`는 같은 여행을 찾고, `compare`는 기준(`shareSource.base`)·내 여행·새 판을 견줘 보낸 쪽이 바꾼 곳만 돌려주며, `apply`는 고른 것만 반영한 새 여행을 만든다. 받은 여행을 고치지 않는다. 규칙은 `docs/companion-plan-design-v2.8.7-2026-12-25.md`. |
+| `js/domain/expense-split.js` | 함께 쓴 돈 셈하기(v2.8.7, `SulsulTravel.ExpenseSplit`, 고정): 정산(`settle`), 정산 글(`toText`), 사람 목록과 합치기. `paidByOther`인 지출은 `currency-wallets.js`가 내 지갑에서 빼지 않는다. |
 | `js/presentation/itinerary-paste-ui.js` | 여러 줄 붙여넣기 창(`#modal-itinerary-paste`)(v2.8.6, `SulsulTravel.ItineraryPasteUI`, 고정): `itineraryPaste.*` 동작. 확인한 뒤 한 번에 넣고 되돌리기를 건넨다. |
 | `js/presentation/trip-calendar-ui.js` | 달력에 넣기 창(`#modal-trip-calendar`)(v2.8.6, `SulsulTravel.TripCalendarUI`, 고정): `tripCalendar.*` 동작. 어느 시각으로 넣는지 보여 준 뒤 파일을 받거나 보낸다. |
+| `js/presentation/share-update-ui.js` | 바뀐 계획 확인 창(`#modal-share-update`)(v2.8.7, `SulsulTravel.ShareUpdate`, 고정): `shareUpdate.*` 동작. `trip-transfer-ui.js`가 같은 여행을 찾았을 때 연다. 저장 직전에 여행의 판을 다시 확인하고, 되돌리기는 그 사이 고치지 않았을 때만 한다. |
+| `js/presentation/expense-split-ui.js` | 정산 창(`#modal-expense-split`)과 지출 입력창의 나누기 칸(`#exp-split`)(v2.8.7, `SulsulTravel.ExpenseSplitUI`, 고정): `split.*` 동작. 나누기 칸은 `expense-editor.js`가 `editor`의 함수로 열고 저장하고 되살린다. |
 | `js/domain/essay-source.js` | 여행 기록에서 에세이 엮기(v2.8.5, `SulsulTravel.EssaySource`, 고정): `TravelRecords`의 순간·일정 기록·하루 회고를 날마다 시각 순서로 모으고 고른 글과 사진을 한 편으로 엮는 순수 도메인 |
 | `js/presentation/trip-essays.js` | 담을 기록 고르는 창(`#modal-essay-source`)과 기록 탭의 '이 여행의 에세이'(`#journal-trip-essays`)(v2.8.5, `SulsulTravel.TripEssays`, 고정): `tripEssays.*` 동작 등록. 원래 기록은 고치지 않고 사진은 사본을 만든다 |
 | `js/domain/travel-level.js` | 여행 레벨·XP·칭호·업적 순수 도메인(v2.5.5, `SulsulTravel.TravelLevel`, 고정): 1~1000+ XP 곡선, 7단계 여행가 칭호, 6대 활동 XP(가상 예제 제외), 8종 여행 업적 배지 |
@@ -201,6 +205,8 @@ node .\tests\draft-recovery.browser.cjs
 node .\tests\trip-dates.browser.cjs
 node .\tests\trip-text.browser.cjs
 node .\tests\trip-essays.browser.cjs
+node .\tests\share-update.browser.cjs
+node .\tests\expense-split.browser.cjs
 node .\tests\quick-plan.browser.cjs
 node .\tests\trip-calendar.browser.cjs
 node .\tests\device-theme.browser.cjs

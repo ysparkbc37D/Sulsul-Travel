@@ -55,6 +55,7 @@ const otherTrip={id:'other_trip',title:'다른 가상 여행',startDate:'2030-06
     await check('기록을 포함한 공유는 시각 없는 순간 기록이 있어도 만들어지고 확인 창이 순간 기록까지 센다',async() => {
       const message=await page.evaluate(async () => {
         const payload=SulsulTravel.TripTransfer.create(State.trips.find(trip => trip.id==='records_trip'),{journals:true,finances:false});
+        payload.trip.id='records_sender'; // 다른 기기가 보낸 여행처럼 만든다. 같은 여행이면 바뀐 곳을 견주는 창이 열린다(v2.8.7).
         let asked='';const original=window.confirm;window.confirm=text => {asked=text;return false;};
         try{await acceptTravelSnapshot(JSON.parse(JSON.stringify(payload)));}finally{window.confirm=original;}
         return asked;

@@ -37,6 +37,12 @@ try{
     oldJoin:typeof window.joinTripByRoomCode}));
   assert.deepEqual(result.shape,{frozen:true,inline:0,actions:6,globals:true,oldJoin:'undefined'});
 
+  // 1-B) 화면보다 긴 창도 끝까지 넘겨 볼 수 있다. v2.8.6까지는 낮은 화면에서 아래쪽 버튼을 누를 수 없었다.
+  result.reach=[];for(const [width,height] of [[320,568],[390,740],[1280,640]]){await page.setViewportSize({width,height});for(const id of ['modal-share-room','modal-install-guide']){await page.evaluate(id=>openModal(id),id);await page.waitForTimeout(150);
+    result.reach.push(await page.evaluate(id=>{const box=document.querySelector('#'+id+' .sheet-box'),all=[...box.querySelectorAll('button,summary')].filter(e=>e.offsetParent),last=all.at(-1),close=box.querySelector('[data-on-click="shell.closeModal"]');last.scrollIntoView({block:'nearest'});
+      const inside=e=>{const r=e.getBoundingClientRect();return r.top>=-0.5&&r.bottom<=innerHeight+0.5&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));};return inside(last)&&inside(close);},id));await page.evaluate(id=>closeModal(id,true),id);}}
+  assert.deepEqual(result.reach,Array(6).fill(true));await page.setViewportSize({width:390,height:844});
+
   // 2) 받은 링크가 없을 때 '받은 링크 다시 가져오기'는 이유를 알린다.
   await openShare();
   await page.locator('#modal-share-room [data-on-click="share.reimport"]').click();
@@ -54,7 +60,9 @@ try{
   result.clipboardRefused={prompted:String(prompts.at(-1)).startsWith('https://travel.test/#share=')};assert.deepEqual(result.clipboardRefused,{prompted:true});
 
   // 4) 링크로 가져오기 → 같은 링크로 다시 열기: 주소를 정리하고 가져온 여행을 연다. 다시 새로 고쳐도 안내가 반복되지 않는다.
-  await boot(link);
+  // 같은 기기에서 열면 이미 가진 여행이므로 바뀐 곳부터 보인다(v2.8.7). 여기서는 새 여행으로 따로 더한다.
+  const asNew=async()=>{await page.waitForSelector('#modal-share-update:not(.sheet-closed)');await page.waitForTimeout(100);await page.click('#share-update-copy');await page.waitForFunction(()=>document.getElementById('modal-share-update').classList.contains('sheet-closed'));};
+  await boot(link);assert.equal(await page.evaluate(()=>State.trips.length),1);await asNew();
   result.imported=await page.evaluate(()=>({count:State.trips.length,hash:location.hash,active:getActiveTrip()?.title,view:State.currentView}));
   assert.deepEqual(result.imported,{count:2,hash:'',active:'가상 공유 원본 (공유받음)',view:'workspace'});
   const importedId=await page.evaluate(()=>State.activeTripId);
@@ -73,7 +81,7 @@ try{
   await page.evaluate(()=>closeModal('modal-share-room',true));
   await page.evaluate(()=>commitTrip('share-src',t=>{const px='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
     const moment=(id,visibility,photos=[])=>({id,source:'manual',date:'2030-05-01',time:'11:00',dayIndex:0,text:'가상 순간 '+id,originalText:'다듬기 전 '+id,photos,photoThumbnails:[],mediaIds:[],coverIndex:0,visibility,createdAt:'2030-05-01T02:00:00Z',updatedAt:'2030-05-01T02:00:00Z'});
-    t.momentEntries=[moment('나만','private'),moment('함께','shared',[px])];t.journals={0:{text:'나만 보는 하루 회고',photos:[],date:'2030-05-01'}};t.expenses=[{id:'share-exp',title:'가상 지출',curr:'KRW',amount:1000,krw:1000,type:'expense',category:'meal',date:'2030-05-01'}];}));
+    t.momentEntries=[moment('나만','private'),moment('함께','shared',[px])];t.journals={0:{text:'나만 보는 하루 회고',photos:[],date:'2030-05-01'}};t.expenses=[{id:'share-exp',title:'가상 지출',curr:'KRW',amount:1000,krw:1000,type:'expense',category:'meal',date:'2030-05-01'},{id:'split-exp',title:'가상 함께 저녁',curr:'KRW',amount:9000,krw:9000,type:'expense',cat:'meal',date:'2030-05-01',time:'19:00',paidBy:'p1',sharedWith:['p1','p2']}];t.splitPeople=[{id:'p1',name:'나'},{id:'p2',name:'가상 민지'}];t.splitSelfId='p1';}));
   const sentFile=async()=>{const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#modal-share-room [data-on-click="share.sendFile"]').click()]);return fs.readFileSync(await download.path(),'utf8');};
   await page.evaluate(()=>{Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});});
   await openShare();assert.deepEqual(await scopeState(),{none:true,sharedOff:false,count:'순간 기록 1개 · 사진 1장',options:{journals:false,finances:false}});
@@ -81,6 +89,9 @@ try{
   await page.locator('#modal-share-room label',{hasText:'공유 표시한 순간만'}).click();assert.deepEqual((await scopeState()).options,{journals:'shared',finances:false});
   const sharedOnly=await sentFile();assert.match(sharedOnly,/가상 순간 함께/);assert.match(sharedOnly,/data:image\/png/);assert.doesNotMatch(sharedOnly,/가상 순간 나만|다듬기 전|나만 보는|가상 지출/);assert.match(await feedback(),/담은 내용: 일정, 공유 표시한 순간 1개/);
   await page.locator('#modal-share-room label',{hasText:'모든 기록'}).click();const all=await sentFile();assert.match(all,/가상 순간 나만/);assert.match(all,/나만 보는 하루 회고/);assert.doesNotMatch(all,/가상 지출/);
+  // 함께 쓴 지출만 고르면 나누지 않은 지출과 누가 나인지는 빠지고, 이름을 적지 않은 나는 보낸 사람으로 적힌다(v2.8.7).
+  await page.locator('#modal-share-room label',{hasText:'보내지 않음'}).click();assert.match(await page.textContent('#share-split-count'),/지출 1건/);await page.locator('#modal-share-room label',{hasText:'함께 쓴 지출만'}).click();assert.deepEqual((await scopeState()).options,{journals:false,finances:'shared'});
+  const splitOnly=await sentFile();assert.match(splitOnly,/가상 함께 저녁/);assert.match(splitOnly,/계획을 보낸 사람/);assert.doesNotMatch(splitOnly,/가상 지출|splitSelfId|가상 순간/);assert.match(await feedback(),/함께 쓴 지출 1건/);
   await page.locator('#modal-share-room .sheet-box button[data-on-click="shell.closeModal"]').first().click();await page.waitForFunction(()=>document.getElementById('modal-share-room').classList.contains('sheet-closed'));
   result.scopeReset=(await scopeState()).options;assert.deepEqual(result.scopeReset,{journals:false,finances:false});
   await page.evaluate(()=>{window.__copied=null;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:v=>{window.__copied=v;return Promise.resolve();}}});SulsulTravel.SettingsUI.open('data');});await page.waitForTimeout(400);
@@ -89,15 +100,15 @@ try{
   await page.evaluate(()=>closeModal('modal-settings',true));
   // 받은 쪽에서 표시한 순간이 그날 기록으로 보인다.
   await openShare();const beforeImport=await page.evaluate(()=>State.trips.length);
-  await page.locator('#trip-share-file').setInputFiles({name:'shared.json',mimeType:'application/json',buffer:Buffer.from(sharedOnly)});await page.waitForFunction(n=>State.trips.length===n+1,beforeImport);
+  await page.locator('#trip-share-file').setInputFiles({name:'shared.json',mimeType:'application/json',buffer:Buffer.from(sharedOnly)});await asNew();await page.waitForFunction(n=>State.trips.length===n+1,beforeImport);
   result.sharedImport=await page.evaluate(()=>{switchTab('journal');const t=getActiveTrip();return {moments:t.momentEntries.map(m=>m.text),journals:Object.keys(t.journals).length,feed:document.querySelectorAll('#journal-moments-feed .moment-feed-list [data-moment-id]').length};});
   assert.deepEqual(result.sharedImport,{moments:['가상 순간 함께'],journals:0,feed:1});
-  await page.evaluate(async()=>{State.trips=await TripRepository.saveAll(State.trips.filter(t=>t.id!==State.activeTripId));await commitTrip('share-src',t=>{t.momentEntries=[];t.journals={};t.expenses=[];});});
+  await page.evaluate(async()=>{State.trips=await TripRepository.saveAll(State.trips.filter(t=>t.id!==State.activeTripId));await commitTrip('share-src',t=>{t.momentEntries=[];t.journals={};t.expenses=[];delete t.splitPeople;delete t.splitSelfId;});});
 
   // 5) 여행 파일 가져오기: 실제 파일 선택이 share.importFile로 이어진다.
   const fileJson=await page.evaluate(()=>{const t=structuredClone(State.trips.find(x=>x.id==='share-src'));t.title='가상 파일 여행';return JSON.stringify(SulsulTravel.TripTransfer.create(t,{},APP_VER));});
   await openShare();
-  await page.locator('#trip-share-file').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(fileJson)});
+  await page.locator('#trip-share-file').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(fileJson)});await asNew();
   await page.waitForFunction(()=>State.trips.length===3);
   result.file=await page.evaluate(()=>({title:getActiveTrip().title,value:document.getElementById('trip-share-file').value}));
   assert.deepEqual(result.file,{title:'가상 파일 여행 (공유받음)',value:''});
@@ -114,7 +125,7 @@ try{
     return JSON.stringify(SulsulTravel.TripTransfer.create(t,{journals:true,finances:true},APP_VER));
   });
   await openShare();
-  await page.locator('#trip-share-file').setInputFiles({name:'trip-photos.json',mimeType:'application/json',buffer:Buffer.from(photoFileJson)});
+  await page.locator('#trip-share-file').setInputFiles({name:'trip-photos.json',mimeType:'application/json',buffer:Buffer.from(photoFileJson)});await asNew();
   await page.waitForFunction(()=>State.trips.length===4);
   const photoTripId=await page.evaluate(()=>State.activeTripId);
   result.photoImportRaw=await page.evaluate(async id=>{

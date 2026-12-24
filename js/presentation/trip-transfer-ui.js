@@ -10,6 +10,7 @@
  *  - 브라우저가 클립보드 쓰기를 거절하면 링크를 받을 길이 없었다. 이제 클립보드가 없을 때처럼 링크를 직접 복사할 창을 띄운다.
  * 링크(v2.8.4, 실록 189호): 주소에 담고 꺼내는 일은 SulsulTravel.ShareLink가 한다. 창을 열거나 내용을 고를 때 링크를 미리 만들어 둔다.
  * 누른 뒤에 만들면 압축을 기다리는 사이 iOS가 복사를 거절할 수 있다. 한도를 넘으면 설명·메모·팁을 뺀 링크를 따로 권한다.
+ * 받은 사본이 이미 가진 여행의 새 판이면 여행을 하나 더 만들지 않고 바뀐 곳을 보여 준다(v2.8.7, share-update-ui.js·domain/trip-update.js).
  * 셸 함수(State·getActiveTrip·openModal·closeModal·showToast·switchView·replaceAppUrl·commitTrip·renderActiveTripWorkspace·
  * mountTravelCollaboration·TripRepository·APP_VER)는 부를 때 찾는다. */
 (function (root) {
@@ -21,7 +22,7 @@
   function tripShareOptions() {
     if ($('modal-share-room')?.classList.contains('sheet-closed')) return {journals:false,finances:false};
     const journals = $('share-include-journals')?.checked ? true : $('share-include-shared')?.checked ? 'shared' : false;
-    return {journals,finances:!!$('share-include-finances')?.checked};
+    return {journals,finances:$('share-include-finances')?.checked ? true : $('share-include-split')?.checked ? 'shared' : false};
   }
   // 공유 표시한 순간이 몇 개인지 보인다. 하나도 없으면 고를 수 없다.
   function renderSharedCount() {
@@ -31,9 +32,13 @@
     $('share-shared-count').textContent = moments.length
       ? `순간 기록 ${moments.length}개${photos ? ` · 사진 ${photos}장` : ''}`
       : '아직 없습니다. 순간 기록에서 ‘공유 표시’를 고르면 보낼 수 있어요.';
+    const split = sharedExpenseCount(trip);
+    $('share-include-split').disabled = !split;
+    $('share-split-count').textContent = split ? `지출 ${split}건. 환전과 지갑, 나누지 않은 지출은 빠집니다.` : '아직 없습니다. 지출에 낸 사람과 함께한 사람을 적으면 보낼 수 있어요.';
   }
+  const sharedExpenseCount = trip => (trip?.expenses || []).filter(expense => T.ExpenseSplit.isShared(expense)).length;
   function includedText(trip, options) {
-    const parts = [options.journals === true ? '모든 기록' : options.journals === 'shared' ? `공유 표시한 순간 ${T.TripTransfer.sharedMoments(trip).length}개` : '', options.finances ? '지출 내역' : ''].filter(Boolean);
+    const parts = [options.journals === true ? '모든 기록' : options.journals === 'shared' ? `공유 표시한 순간 ${T.TripTransfer.sharedMoments(trip).length}개` : '', options.finances === 'shared' ? `함께 쓴 지출 ${sharedExpenseCount(trip)}건` : options.finances ? '지출 내역' : ''].filter(Boolean);
     return parts.length ? `담은 내용: 일정, ${parts.join(', ')}. ` : '일정만 담았습니다. ';
   }
   function downloadTravelFile(content, name, type = 'application/json') {
@@ -51,6 +56,7 @@
   function prepareShareOptions() {
     $('share-include-none').checked = true;
     $('share-include-finances').checked = false;
+    $('share-include-split').checked = false;
     renderSharedCount();
   }
   function showTravelFileAlternative(message) {
@@ -144,11 +150,11 @@
     if (!navigator.clipboard?.writeText) { prompt('여행 사본 링크를 복사하세요.',url); return; }
     try {
       await navigator.clipboard.writeText(url);
-      shareFeedback(`${included}여행 사본 링크를 복사했습니다. 이후 수정은 서로 자동 반영되지 않습니다.`);
+      shareFeedback(`${included}여행 사본 링크를 복사했습니다. 고친 뒤 다시 보내면 받는 쪽에서 바뀐 곳을 골라 반영할 수 있습니다.`);
     } catch (error) {
       // 창이 포커스를 잃었거나 권한이 막히면 쓰기가 거절된다. 링크는 이미 만들었으므로 직접 복사할 수 있게 보여 준다.
       prompt('자동 복사가 막혔습니다. 여행 사본 링크를 직접 복사하세요.',url);
-      shareFeedback('자동 복사가 막혀 링크를 직접 복사할 수 있게 띄웠습니다. 이후 수정은 서로 자동 반영되지 않습니다.');
+      shareFeedback('자동 복사가 막혀 링크를 직접 복사할 수 있게 띄웠습니다. 고친 뒤 다시 보내면 받는 쪽에서 바뀐 곳을 골라 반영할 수 있습니다.');
     }
   }
 
@@ -184,18 +190,20 @@
     return prepared[0] || incoming;
   }
 
-  async function acceptTravelSnapshot(payload, {fromUrl = false} = {}) {
+  // asNew: 같은 여행이 있어도 묻지 않고 따로 추가한다. 비교 창에서 이미 고른 뒤에만 쓴다.
+  async function acceptTravelSnapshot(payload, {fromUrl = false, asNew = false} = {}) {
     if (acceptingSnapshot) return false;
     acceptingSnapshot = true;
     try {
       const transfer = T.TripTransfer;
       const parsed = transfer.parse(JSON.stringify(payload));
-      const existing = parsed.shareId && State.trips.find(t => t.importedShareId === parsed.shareId);
-      if (existing) return openAlreadyImported(existing, fromUrl);
-      const incoming = parsed.trip;
+      const known = asNew ? null : T.TripUpdate.find(State.trips, parsed, {usable:trip => T.CollaborationUI.canEditSharedTrip(trip)});
+      if (known?.how === 'seen') return openAlreadyImported(known.trip, fromUrl);
+      if (known) { T.ShareUpdate.open(known.trip, parsed, {fromUrl}); return false; }
+      const incoming = T.TripUpdate.accept(parsed.trip, parsed);
       // 순간 기록까지 같은 기록 모델로 센다.
       const incomingRecords = T.TravelRecords.summary(incoming);
-      if (!confirm(`공유 당시의 여행 사본을 내 기기에 추가할까요?\n\n${incoming.title}\n${incoming.days.length}일 · 기록 ${incomingRecords.count}편 · 사진 ${incomingRecords.photoCount}장 · 지출 ${(incoming.expenses || []).length}건\n\n앱 업데이트는 링크 안의 일정을 바꾸지 않습니다. 기존 여행은 유지됩니다. 이후 동료의 수정은 자동 반영되지 않습니다.`)) return false;
+      if (!asNew && !confirm(`공유 당시의 여행 사본을 내 기기에 추가할까요?\n\n${incoming.title}\n${incoming.days.length}일 · 기록 ${incomingRecords.count}편 · 사진 ${incomingRecords.photoCount}장 · 지출 ${(incoming.expenses || []).length}건\n\n앱 업데이트는 링크 안의 일정을 바꾸지 않습니다. 기존 여행은 유지됩니다. 동행이 고친 계획을 다시 보내면 바뀐 곳을 골라 반영할 수 있습니다.`)) return false;
       incoming.id = `trip_imp_${crypto.randomUUID()}`;
       incoming.title += ' (공유받음)';
       if (parsed.shareId) incoming.importedShareId = parsed.shareId;
@@ -257,7 +265,7 @@
   }
 
   T.TripShare = Object.freeze({ open, options: tripShareOptions, buildUrl: buildTripShareUrl, sendFile: sendTripSnapshotFile, copyLink: copyTravelSnapshotLink,
-    accept: acceptTravelSnapshot, importHash: importTravelSnapshotHash, reimportLink, importFile: importTravelSnapshotFile, saveToDevice, checkRoomParam,
+    accept: acceptTravelSnapshot, archivePhotos: archiveIncomingPhotos, importHash: importTravelSnapshotHash, reimportLink, importFile: importTravelSnapshotFile, saveToDevice, checkRoomParam,
     download: downloadTravelFile });
   T.UiActions.define('share', {
     open: () => open(),

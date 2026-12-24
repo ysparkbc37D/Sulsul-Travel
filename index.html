@@ -21,7 +21,7 @@
 
   <script>
     // 앱 버전. 서비스 워커가 이 줄을 읽어 셸과 자산의 버전을 맞춘다(sw.js currentShell).
-    const APP_VER = '2.8.6';
+    const APP_VER = '2.8.7';
   </script>
   <script>
     // 구 워커가 다른 배포본의 자산을 반환하면 여행을 읽고 쓰기 전에 복구한다.
@@ -44,6 +44,10 @@
         typeof window.SulsulTravel?.DraftRecovery?.define === 'function' &&
         typeof window.SulsulTravel?.TripDates?.moveFor === 'function' &&
         typeof window.SulsulTravel?.TripDatesUI?.decide === 'function' &&
+        typeof window.SulsulTravel?.TripUpdate?.find === 'function' &&
+        typeof window.SulsulTravel?.ShareUpdate?.open === 'function' &&
+        typeof window.SulsulTravel?.ExpenseSplit?.settle === 'function' &&
+        typeof window.SulsulTravel?.ExpenseSplitUI?.open === 'function' &&
         typeof window.SulsulTravel?.EssaySource?.compose === 'function' &&
         typeof window.SulsulTravel?.TripEssays?.render === 'function' &&
         typeof window.SulsulTravel?.ModalFocus?.opened === 'function' &&
@@ -224,17 +228,17 @@
   </script>
 
   <!-- PWA Meta & Icons -->
-  <link rel="manifest" href="manifest.webmanifest?v=2.8.6">
+  <link rel="manifest" href="manifest.webmanifest?v=2.8.7">
   <meta name="theme-color" content="#F7F5F0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="술술트래블">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.8.6">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.8.6">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.8.7">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.8.7">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.8.6">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.8.6">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.8.7">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.8.7">
 
   <!-- Google Fonts: Great Vibes, Dancing Script (Cursive Calligraphy), Cormorant Garamond, Noto Serif KR, Playfair Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -252,24 +256,24 @@
   </script>
 
   <!-- Local Utilities Bundle (CDN fallback & tailwind utilities) -->
-  <link rel="stylesheet" href="css/utilities.css?v=2.8.6" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
+  <link rel="stylesheet" href="css/utilities.css?v=2.8.7" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g">
 
   <!-- Leaflet Map CSS -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" integrity="sha384-Eg+NzzpxiHf8n8FR0ootH/p/s0a33ljAFe4AqhcVbsQfR/WmVsHNIR1Uh37E0omq">
 
-  <link rel="stylesheet" href="css/app-theme.css?v=2.8.6" integrity="sha384-z5G4BBrjkgjzGNPMksQKgkq0iCeBjb5ntu9+A0dqAmNLZxP9+Dk5UX3+c2x+2P9b">
-  <link rel="stylesheet" href="css/companion.css?v=2.8.6" integrity="sha384-wAeEHnLD49t8tHGht4NYCnIaADQXKzDhdMysgVEpeXslaijrbUhpP3tOPVRnN7ZA">
-  <link rel="stylesheet" href="css/companion-refresh.css?v=2.8.6" integrity="sha384-7UrznEcp4KBSsPl7EayEAk4VFQ0GiXDj9Ho4L4kvC2V4kRkgOKXKYaqFPvcipArt">
-  <link rel="stylesheet" href="css/live-itinerary.css?v=2.8.6" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
-  <link rel="stylesheet" href="css/expense-mobile.css?v=2.8.6" integrity="sha384-TjwUNZnMLjQH0A0sEbzEpQWBblM8HqJBWxKKkbqCKWwJ3Ohzz162jBoJB+gGVarY">
-  <link rel="stylesheet" href="css/moment-journal.css?v=2.8.6" integrity="sha384-g1EihgfyPDJ5o5eWSsQgT1WDTRKDtUfzVatlx6T/t+DhApDBY8dznSrwmelasv91">
-  <link rel="stylesheet" href="css/visit-map.css?v=2.8.6" integrity="sha384-R/I2MTV8Wl+OEZnPcBynIpeKmEv1tCLiJlxreCi+earFY7P3pwXyJWo0EMpnRbNU">
-  <link rel="stylesheet" href="css/essay.css?v=2.8.6" integrity="sha384-+TjfngUbzF7gviPyav8SpnuMPdFLh9XN799v0DG0e3UxkpdAG2Ugy79SMvOBTL3c">
+  <link rel="stylesheet" href="css/app-theme.css?v=2.8.7" integrity="sha384-z5G4BBrjkgjzGNPMksQKgkq0iCeBjb5ntu9+A0dqAmNLZxP9+Dk5UX3+c2x+2P9b">
+  <link rel="stylesheet" href="css/companion.css?v=2.8.7" integrity="sha384-wAeEHnLD49t8tHGht4NYCnIaADQXKzDhdMysgVEpeXslaijrbUhpP3tOPVRnN7ZA">
+  <link rel="stylesheet" href="css/companion-refresh.css?v=2.8.7" integrity="sha384-xhK6kqr3q73KiPNjxDn0pPBV8EoEqiilxX8RTptmNfQ7k/AcePPF+eWiMQstXFkd">
+  <link rel="stylesheet" href="css/live-itinerary.css?v=2.8.7" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
+  <link rel="stylesheet" href="css/expense-mobile.css?v=2.8.7" integrity="sha384-TjwUNZnMLjQH0A0sEbzEpQWBblM8HqJBWxKKkbqCKWwJ3Ohzz162jBoJB+gGVarY">
+  <link rel="stylesheet" href="css/moment-journal.css?v=2.8.7" integrity="sha384-g1EihgfyPDJ5o5eWSsQgT1WDTRKDtUfzVatlx6T/t+DhApDBY8dznSrwmelasv91">
+  <link rel="stylesheet" href="css/visit-map.css?v=2.8.7" integrity="sha384-R/I2MTV8Wl+OEZnPcBynIpeKmEv1tCLiJlxreCi+earFY7P3pwXyJWo0EMpnRbNU">
+  <link rel="stylesheet" href="css/essay.css?v=2.8.7" integrity="sha384-+TjfngUbzF7gviPyav8SpnuMPdFLh9XN799v0DG0e3UxkpdAG2Ugy79SMvOBTL3c">
   <!-- 지도 경계선은 시작할 때 받지 않는다(v2.7.0). template 안의 스크립트는 실행되지 않고, lazy-script.js가 여기서 주소와 해시를 읽어 필요할 때 받는다. 변경 이력도 같다(v2.7.5). -->
-  <template id="lazy-korea-map-paths"><script defer src="js/domain/korea-map-paths.js?v=2.8.6" integrity="sha384-gIMQG0MH3OGz/Ul+tAjx1o4r3e17qf+gzUKEV7xKexAlOhwdi16smKfh/reHkPKp"></script></template>
-  <template id="lazy-version-history"><script defer src="js/content/version-history.js?v=2.8.6" integrity="sha384-+hc8kSz43C+gboFPyMT5RIXYSLZ8kIAMTwdRIO5txbKylmrfVccSscMuDILqxnsn"></script></template>
-  <link rel="stylesheet" href="css/photo-optimization.css?v=2.8.6" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
+  <template id="lazy-korea-map-paths"><script defer src="js/domain/korea-map-paths.js?v=2.8.7" integrity="sha384-gIMQG0MH3OGz/Ul+tAjx1o4r3e17qf+gzUKEV7xKexAlOhwdi16smKfh/reHkPKp"></script></template>
+  <template id="lazy-version-history"><script defer src="js/content/version-history.js?v=2.8.7" integrity="sha384-/MKwKYWVCx62FjoJOGvnv/8vJUgA2MiCcEICUvNrmxilTuMxBfI7p5nk+V9bm1+4"></script></template>
+  <link rel="stylesheet" href="css/photo-optimization.css?v=2.8.7" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-200">
   <p id="app-boot-status" role="status"><strong>술술트래블</strong><span>여행을 불러오는 중이에요…</span></p>
@@ -283,7 +287,7 @@
       <div class="app-brand flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer select-none" data-on-click="shell.switchView" data-view="hub">
         <img src="icons/sulsul_bear_mascot.png" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#e6e2d8] dark:border-stone-800 shadow-sm shrink-0" alt="Sulsul Travel">
           <h1 class="font-brand-script text-xl sm:text-2xl md:text-3xl font-bold tracking-normal text-[#1E2B24] dark:text-[#ededed] whitespace-nowrap leading-tight">Sulsul Travel</h1>
-            <button id="app-ver-badge" type="button" data-on-click="versionHistory.open" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.8.6</button>
+            <button id="app-ver-badge" type="button" data-on-click="versionHistory.open" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.8.7</button>
             <p id="header-trip-name" class="sr-only">A Deep Life Essay</p>
       </div>
 
@@ -867,6 +871,7 @@
           <button type="button" data-on-click="expenses.receiptPick" data-target="exp-tab-receipt-camera" title="영수증 촬영 후 AI 판독"><i class="fa-solid fa-camera" aria-hidden="true"></i> 영수증</button>
           <button type="button" data-on-click="expenses.receiptPick" data-target="exp-tab-receipt-file" title="앨범에서 영수증 선택 후 AI 판독"><i class="fa-regular fa-image" aria-hidden="true"></i> 앨범</button>
           <button type="button" data-on-click="expenses.analytics"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> 통계</button>
+          <button type="button" data-on-click="split.open" title="함께 쓴 돈 정산"><i class="fa-solid fa-users" aria-hidden="true"></i> 정산</button>
         </div>
         <input type="file" id="exp-tab-receipt-camera" accept="image/*" capture="environment" hidden data-on-change="expenses.receiptFile">
         <input type="file" id="exp-tab-receipt-file" accept="image/*" hidden data-on-change="expenses.receiptFile">
@@ -1129,7 +1134,7 @@
             </span>
             <div>
               <h3 class="text-base font-black text-white">동행자 공유 링크 & 백업</h3>
-              <p class="text-xs text-slate-400 mt-0.5">공유 링크는 여행 사본입니다. 각자 수정한 내용은 자동으로 합쳐지지 않습니다.</p>
+              <p class="text-xs text-slate-400 mt-0.5">공유 링크는 여행 사본입니다. 각자 수정한 내용은 자동으로 합쳐지지 않습니다. 고친 뒤 다시 보내면 받는 쪽에서 바뀐 곳을 골라 반영합니다.</p>
             </div>
           </div>
           <button data-on-click="share.open" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs shadow-md transition shrink-0">
@@ -1388,7 +1393,7 @@
           </span>
           <div>
             <h3 class="text-base font-black text-white">여행 사본 보내기</h3>
-            <p class="text-[11px] text-slate-400">동행자에게 계획을 전달합니다. 이후 수정은 자동으로 합쳐지지 않습니다.</p>
+            <p class="text-[11px] text-slate-400">동행자에게 계획을 전달합니다. 고친 뒤 다시 보내면 받는 사람이 바뀐 곳을 골라 반영합니다.</p>
           </div>
         </div>
         <button type="button" data-on-click="shell.closeModal" data-modal="modal-share-room" class="text-slate-400 hover:text-white text-base">✕</button>
@@ -1396,6 +1401,7 @@
 
       <details class="companion-context"><summary>공유 방식 안내</summary>
         <p class="companion-muted">링크와 파일은 현재 시점의 여행 사본이며 실시간 공동편집은 아닙니다. 같은 계획을 함께 수정하려면 아래 공동 여행 서버 연결을 사용합니다.</p>
+        <p class="companion-muted">고친 계획을 다시 보내면 받는 쪽은 여행을 하나 더 만들지 않고 바뀐 곳을 골라 반영합니다. 각자의 기록과 사진, 완료 표시, 지갑은 바뀌지 않습니다.</p>
       </details>
 
       <fieldset class="transfer-options" data-on-change="share.prepareLink">
@@ -1407,7 +1413,8 @@
           <label><input id="share-include-shared" name="share-records" type="radio" aria-describedby="share-shared-count" disabled> <span>공유 표시한 순간만<small id="share-shared-count"></small></span></label>
           <label><input id="share-include-journals" name="share-records" type="radio"> <span>모든 기록<small>하루 회고와 나만 보기 기록, 사진까지 보냅니다.</small></span></label>
         </div>
-        <label><input id="share-include-finances" type="checkbox"> 지출·환전·지갑 내역도 포함</label>
+        <label><input id="share-include-split" type="checkbox" aria-describedby="share-split-count" disabled> <span>함께 쓴 지출만 포함<small id="share-split-count"></small></span></label>
+        <label><input id="share-include-finances" type="checkbox"> 지출·환전·지갑 내역 모두 포함</label>
       </fieldset>
       <p id="share-feedback" class="transfer-feedback" role="status" aria-live="polite"></p>
       <!-- 원클릭 복사 액션 -->
@@ -1435,7 +1442,7 @@
       <details class="companion-context"><summary>동행 초대 · 공동 계획 연결</summary><div id="travel-collaboration"></div></details>
 
       <div class="pt-3 border-t border-[#1e263c]">
-        <p class="text-[11px] leading-relaxed text-slate-400">받은 파일은 이 화면의 여행 파일 가져오기에서 열 수 있습니다. 각자 수정한 내용은 서로 자동 반영되지 않습니다.</p>
+        <p class="text-[11px] leading-relaxed text-slate-400">받은 파일은 이 화면의 여행 파일 가져오기에서 열 수 있습니다. 이미 가진 여행의 새 계획이면 바뀐 곳을 먼저 보여 줍니다. 자동으로 합쳐지지는 않습니다.</p>
       </div>
     </div>
   </div>
@@ -2010,7 +2017,14 @@
           </div>
         </div>
 
-        <div>
+        <!-- 함께 쓴 돈 (v2.8.7): SulsulTravel.ExpenseSplitUI.editor가 낸 사람과 함께한 사람을 그린다 -->
+        <section id="exp-split" class="exp-split" aria-label="함께 쓴 돈">
+          <label class="trip-text-check"><input id="exp-split-on" type="checkbox" data-on-change="split.toggle"> <span>함께 쓴 돈<small>낸 사람과 함께한 사람을 적으면 정산에서 셈합니다.</small></span></label>
+          <div id="exp-split-body" hidden></div>
+          <p id="exp-split-wallet-note" class="companion-muted" hidden>내가 낸 돈이 아니어서 내 지갑에서 빼지 않습니다.</p>
+        </section>
+
+        <div id="exp-form-wallet-section">
           <div class="flex items-center justify-between mb-1.5">
             <label id="exp-form-wallet-label" class="font-bold exp-heading block text-xs">출금 지갑 / 결제 상세</label>
             <span id="exp-form-wallet-active-badge" class="text-[10px] font-bold text-amber-600 dark:text-amber-400"></span>
@@ -3862,7 +3876,7 @@
             <span>다통화 스마트 가계부 & MEP 현지 환율</span>
           </div>
           <p class="text-stone-600 dark:text-stone-400 leading-relaxed text-xs">
-            달러(USD), 유로(EUR), 엔화(JPY)뿐 아니라 아르헨티나 페소(ARS, MEP 블루 환율), 페루 솔(PEN), 볼리비아노(BOB) 등 다중 통화를 지원합니다. 지출 시 현지 통화로 입력하면 원화(KRW)로 자동 환산되어 목표 예산 대비 지출율(%)을 실시간 추적할 수 있습니다.
+            달러(USD), 유로(EUR), 엔화(JPY)뿐 아니라 아르헨티나 페소(ARS, MEP 블루 환율), 페루 솔(PEN), 볼리비아노(BOB) 등 다중 통화를 지원합니다. 지출 시 현지 통화로 입력하면 원화(KRW)로 자동 환산되어 목표 예산 대비 지출율(%)을 실시간 추적할 수 있습니다. 동행과 함께 쓴 돈은 지출에 낸 사람과 함께한 사람을 적어 두면 [정산]에서 누가 누구에게 얼마를 보낼지 셈합니다.
           </p>
         </div>
 
@@ -4079,119 +4093,123 @@
        스타일시트는 head에만, 처음 쓸 때 받는 큰 자료는 head의 template(lazy-...)에 둔다. -->
   <script defer fetchpriority="high" src="vendor/leaflet/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
   <script defer fetchpriority="high" src="vendor/lz-string/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-adapter.js?v=2.8.6" integrity="sha384-bN9uwZJGPB5PucS1gMpOYm7pbxqXdk73A3OA+oI4EJgLye76VRSq+tv+iWgTT1/p"></script>
-  <script defer fetchpriority="high" src="js/domain/currency-wallets.js?v=2.8.6" integrity="sha384-hHSF1fgzlEuUMqRwzrSbwZ684Qwd97roX0onXoSdXAGYVy1OAJbNelGcLHxtVLw0"></script>
-  <script defer fetchpriority="high" src="js/domain/country-catalog.js?v=2.8.6" integrity="sha384-sdY8AytPURcBtY0e2WDZceyoEMjg90os+VoHJ5HsbnAuFzWy3F6W0mf3oHvJ/jDI"></script>
-  <script defer fetchpriority="high" src="js/domain/korea-map-data.js?v=2.8.6" integrity="sha384-INwRGUraH0NmMcgoPT0zLZI/Neb28Un/+Pf9l5h77EIyUmLeFW/YE5BroCnswOaQ"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-places.js?v=2.8.6" integrity="sha384-czhkAdKVWhGjFSufKZP8LAhwUuqni8BDV20/qsDAbX9VMjwJ/lY1VsEA+CzHlrt/"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-essays.js?v=2.8.6" integrity="sha384-+kQMkb7YdrXLR8jKBU/5OjTazP8u2ZGTmJBPW2M7aQWbBnmPeKsSNv7Jm+Mtv6Vu"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-level.js?v=2.8.6" integrity="sha384-nFQwYvCHjp3yGZaZhxQtvp/noesNuVSiBCcKc0mK+p1oYctBQTOui2q5dQMj79Nl"></script>
-  <script defer fetchpriority="high" src="js/domain/voucher-parser.js?v=2.8.6" integrity="sha384-ZR5SrTU56WqERn1XAI0Ewcq+ewiQjYJD5vYZq+uixu+4fN5sNXfFkz5W7cotWMI0"></script>
-  <script defer fetchpriority="high" src="js/domain/ai-draft-validation.js?v=2.8.6" integrity="sha384-+KSlhd1MQGjLeHphQOJK58WuMPqxbSIJX0dzKFtN0p4KoPVIU8WHG/k7nFunI/HF"></script>
-  <script defer fetchpriority="high" src="js/domain/live-itinerary.js?v=2.8.6" integrity="sha384-pKHQe27D4AuTMzvf6q4SEmdo3jE3Ydkco9USY12GIv8hAxPkuK1yFwDirXugq1SS"></script>
-  <script defer fetchpriority="high" src="js/presentation/live-itinerary-bridge.js?v=2.8.6" integrity="sha384-jmAFk8jQaKbsqO0x7oFwZhubNlfnGWtTlLEEat60EydxFOdCer7hbS5Lkrt1ScaK"></script>
-  <script defer fetchpriority="high" src="js/domain/schedule-change.js?v=2.8.6" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
-  <script defer fetchpriority="high" src="js/domain/spot-realignment.js?v=2.8.6" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-records.js?v=2.8.6" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-story.js?v=2.8.6" integrity="sha384-LdRxM4wRjAv4xYNGQk8V4QG/q6HWbt0Y3p8LFLIaXkUWlH9Rz0rgkn3NlTrgov6y"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-compression.js?v=2.8.6" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
-  <script defer fetchpriority="high" src="js/domain/photo-optimization.js?v=2.8.6" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-cleanup.js?v=2.8.6" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/media-repository.js?v=2.8.6" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/record-media-store.js?v=2.8.6" integrity="sha384-gr7f8bANqa9EQGev8wUF1lf/edoKZnEwOyM+B3FR8Z0Jjzi2hC5JXOic9kc+TRyQ"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/expense-photo-repository.js?v=2.8.6" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/document-store.js?v=2.8.6" integrity="sha384-GCGJ2Q9VqlSmzISpg46onK3dYZ4KxRbP6aBhQToYIqbNkivNeDuJZ98NoxYV8Uxt"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/place-store.js?v=2.8.6" integrity="sha384-SjchK8iC6n7x1cNaEp32jyuwFFzNy1tMeN6BfJyB1BwlcqZ3edyFOiasfa0vS7bh"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/essay-store.js?v=2.8.6" integrity="sha384-b4sQxczpfrjWcLpMOd0/I32wKssxFCdOQUUJsPzN0mEh/zema/IFOJD5Ro2fSJPu"></script>
-  <script defer fetchpriority="high" src="js/presentation/companion-ui.js?v=2.8.6" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-dates.js?v=2.8.6" integrity="sha384-WqA3UAW4id79wjLkb4VMn++Cc/bUvngRjWVWVehGyYg7+SUY7iBbjmRxSLxZu5qX"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-transfer.js?v=2.8.6" integrity="sha384-KnHp9K1fdYTc/tBKRQwAYaGK2za1j+zKHDOu7m11cvJJ4XrxAtBnsvhl7ou/AroM"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-text.js?v=2.8.6" integrity="sha384-BCvwSdjLMdfR5eABWx20/qrkws6kbIFeDfM8Mgk8uxNMbsg5yNEDxJ/tsh8ohJ/D"></script>
-  <script defer fetchpriority="high" src="js/domain/schedule-overlap.js?v=2.8.6" integrity="sha384-gFCMGcROHn0fq/LYODDudocqW7+ITuLwNehJcm35fU+XQvEztCqF6sCxS+HTx3Ie"></script>
-  <script defer fetchpriority="high" src="js/domain/itinerary-lines.js?v=2.8.6" integrity="sha384-crIzevvsvyTMygBslGVhVQLqcsZU6StUQDUH3qJDmVI1nInKMtx6PikNPPofh6ce"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-calendar.js?v=2.8.6" integrity="sha384-FEVhWk3gPk8ZlF2qvvSf093sdAh1NRlGGyZhMfiPI/GRP5H5YmaxBbbfmyeugOJ8"></script>
-  <script defer fetchpriority="high" src="js/domain/essay-source.js?v=2.8.6" integrity="sha384-buVDR2zHpkxq7uYP8E8Y3PV0cdBgLbBTdK+MbXKEQfWF7PAc7ci+HZgSCETPDAFS"></script>
-  <script defer fetchpriority="high" src="js/domain/share-link.js?v=2.8.6" integrity="sha384-NuNkhNRYXVZoO1WG8NCrjVTLdatw6dWoXfgvw0lZgFW0nrDjsCPf8RqyFC27PYvU"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-backup.js?v=2.8.6" integrity="sha384-GYtv8hNWiIRSpuHqRAL2u/i0Pp+5yruRaw5YGiZmbzXMj54MzaEde1LVkGUowQAn"></script>
-  <script defer fetchpriority="high" src="js/presentation/travel-story-ui.js?v=2.8.6" integrity="sha384-oCHFZtcpW/IgDY/fffLBUzJ/gvOCkJM2tJVqkEYPbMSKmSVTejAKTFxqrCpVSgVT"></script>
-  <script defer fetchpriority="high" src="js/config/collaboration-config.js?v=2.8.6" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.8.6" integrity="sha384-RDhNc5SbC9ApNL0V+mCn0qUcym5CXZMY8nGfBPkpnSE70eRekAvAKBFaR7ZHJBYe"></script>
-  <script defer fetchpriority="high" src="js/presentation/collaboration-ui.js?v=2.8.6" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
-  <script defer fetchpriority="high" src="js/presentation/ui-actions.js?v=2.8.6" integrity="sha384-PkEcjfcvTCBYmDpz0ORyzNKf/Te7Y/ZzYp6vXzUwM+E9wuAhHIb45v+h6dDSS8p/"></script>
-  <script defer fetchpriority="high" src="js/presentation/draft-recovery.js?v=2.8.6" integrity="sha384-3wQCniMcjQGmXY/fNcKpGIITnlN0wLESK/+5VmRxMec4gq5qMFMo6vbtM6fwjRoY"></script>
-  <script defer fetchpriority="high" src="js/presentation/modal-rules.js?v=2.8.6" integrity="sha384-/+m6C5DRWSjYx869dpgaJ1MIX4RvqmtJ02U2oIoL4y8/kE40/hQJHmyToUf09/D0"></script>
-  <script defer fetchpriority="high" src="js/presentation/travel-level-ui.js?v=2.8.6" integrity="sha384-JvxP1UkYIOOwc5Kj8AG49kXTpNSnyMxcZbvMl8/lu4/P7qQsNeZ1JLujDDJj3CTq"></script>
-  <script defer fetchpriority="high" src="js/presentation/lazy-script.js?v=2.8.6" integrity="sha384-YePpXzPVg/sfKE6YB/jK+tFdK0nVwJJeEb9/23Zl1vwzMB/RjIpe4O2ZZ1ohQq6U"></script>
-  <script defer fetchpriority="high" src="js/presentation/version-history-ui.js?v=2.8.6" integrity="sha384-k045lasiOcLgGqYZe0tfjeY1emUUIk2135NomO5edwROXuC3MJk6TuHFGdtnXqX0"></script>
-  <script defer fetchpriority="high" src="js/presentation/korea-map-loader.js?v=2.8.6" integrity="sha384-yBl7nxhUo8GLgr7lJRzOL0j65k6n0A5nMJ/3j98KRlSuizW1siatQ/yBzdwhMjV8"></script>
-  <script defer fetchpriority="high" src="js/presentation/visit-map-ui.js?v=2.8.6" integrity="sha384-E2ufDU1pzxHb4ckwFKJMzFqfSk5FlaApzDzsXNxx0qRpqPNkgOUDwrAaL3QX9Y87"></script>
-  <script defer fetchpriority="high" src="js/presentation/essay-ui.js?v=2.8.6" integrity="sha384-5NTMXpgjruzFX4Wh1QsW7UeVpAQIpLAkVi8AJVKhAHQr+veLRPECBT4nDbROLc+D"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-essays.js?v=2.8.6" integrity="sha384-T6Q1USsJACVZIXOQ7YxxjQs1UowiNHPZwBRHvhojMAUgDSbZdfKqBFZLLGmhJvVI"></script>
-  <script defer fetchpriority="high" src="js/presentation/voucher-import-ui.js?v=2.8.6" integrity="sha384-knNl+uGG8viiRqzDb6cLVXFyY1zg/N3FBib3s7h+kevoKA1eGluri6bkU1tgvu2C"></script>
-  <script defer fetchpriority="high" src="js/presentation/storage-health-ui.js?v=2.8.6" integrity="sha384-U+fkopoESTa9hIAQFqk719vCwrt6NGip8ZCxbmrJtjzlD/zAkbqHLKqyDGZCf1rI"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-transfer-ui.js?v=2.8.6" integrity="sha384-JawXK982i3/MY5zLBmW0oFj/thEP5ZxQkjCxF2o5Ru/v/16eDogWHMBmWt4ip3pP"></script>
-  <script defer fetchpriority="high" src="js/presentation/schedule-change-ui.js?v=2.8.6" integrity="sha384-QCL4klR5bU3QoOdfgGgp8jXl99/0J9NegHWPAdslgI7ZB6hPyZ3w5TZUQzHEJTKZ"></script>
-  <script defer fetchpriority="high" src="js/presentation/photo-optimization-ui.js?v=2.8.6" integrity="sha384-3GPBerrDHfG72XrOsViQENNNporvASUiFvs5kV5Lx1IhYNlZgjfSLZVLETzlvUdg"></script>
-  <script defer fetchpriority="high" src="js/presentation/travel-backup-ui.js?v=2.8.6" integrity="sha384-0Du9do9hpRVznWBDTk0vonBLzJ9n1i/evPblTUB5RJnIuaXyH9UlbP/mT4mjoBlT"></script>
-  <script defer fetchpriority="high" src="js/presentation/live-itinerary-ui.js?v=2.8.6" integrity="sha384-XGH6c0pbepQKVVMwQUzma6TzKWJNkEawymSs5CY0uXc4B3zolqhBvxSdzF98o9cR"></script>
-  <script defer fetchpriority="high" src="js/presentation/spot-realignment-ui.js?v=2.8.6" integrity="sha384-KJXfPi0fMfGixgd32Fz6naB/PNa0ieD8xwuuV1SPxMv66/6BmwB7Y20AD/4FJ3t8"></script>
-  <script defer fetchpriority="high" src="js/presentation/collaboration-review.js?v=2.8.6" integrity="sha384-rtRt7lYgSTWrTE16e50gZDdyBYwQjSEJvtyklyms7bgh5gzZyygtI//W1coOB3/f"></script>
-  <script defer fetchpriority="high" src="js/presentation/mobile-navigation.js?v=2.8.6" integrity="sha384-VDrhqeSPzen+0eM7UXqYRNoWx/kG/pQuAoiLmSoY4Cv1GgQdKasV9LEJ/rAaL9RE"></script>
-  <script defer fetchpriority="high" src="js/presentation/workspace-header.js?v=2.8.6" integrity="sha384-Vg2YxvCDtLUte1owCSkjhIHgHRUZnOmcEF/QB7UYF98ukVHFM0bkhi8rD4Yz914x"></script>
-  <script defer fetchpriority="high" src="js/presentation/shell-actions.js?v=2.8.6" integrity="sha384-b4DQlKpWMGZf+eZ0+1nFKIKy1+TpB1134rMhAamc2EfXHlyuyXmsvAvc2dRcrX6N"></script>
-  <script defer fetchpriority="high" src="js/presentation/activity-journal.js?v=2.8.6" integrity="sha384-Zhm8r2xXtB123WrxZR049yRdUp5WsFKjGbvnCWuz+uA6izC3zaZmmg9fcfbAAFK3"></script>
-  <script defer fetchpriority="high" src="js/presentation/moment-journal.js?v=2.8.6" integrity="sha384-7SCaTjxilk4Ar5eIBn8aDpnbVzRpLotKasR3CavzIMY1/NqW23h2rIRr/V+rVUyk"></script>
-  <script defer fetchpriority="high" src="js/presentation/exchange-ui.js?v=2.8.6" integrity="sha384-UUlRiBU7skjDO3ZS0szbmQ7JGgYXnmicrx2f/kmS/skN0c/NUbAC+raxWNG/kjX6"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-blocks.js?v=2.8.6" integrity="sha384-/7SpU9fDFdRC5nJrnnqLq1m9fqhBbgq61UdIJdR+45fAsarVR0SPdzKg/Czb5vdD"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-timeline.js?v=2.8.6" integrity="sha384-FDym7hm1NOuDPwUdgo0LjGFMsjlFw7ufacTdGybGUUPnDxFwpofpSDcOTIIyP4fI"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-map.js?v=2.8.6" integrity="sha384-0OlLZ0bUUiXZuwYhNS2aMffI0AX1uAMWN2paW87DaD7DGwQa+qBKr1jEKwx9mwQ7"></script>
-  <script defer fetchpriority="high" src="js/presentation/route-map.js?v=2.8.6" integrity="sha384-DWgY17xepXb5iZC1e/HWK80r8lIm0eswdPFotKimmSBOhIqjCEpF7RW9T7Z6wKZb"></script>
-  <script defer fetchpriority="high" src="js/presentation/lifetime-analytics.js?v=2.8.6" integrity="sha384-Nh2GgWuFNiPWZfww0xImuBOHbRR+G7umnbnDDyZpHz7BTA6eeddyjhKkaskuGmGV"></script>
-  <script defer fetchpriority="high" src="js/presentation/hub-view.js?v=2.8.6" integrity="sha384-0YWpmkZ0XXWLtNNW1CmtSBN7t97PE0ozBI0hTGLqcU1D2YyTONfTOS2al/JfU8bc"></script>
-  <script defer fetchpriority="high" src="js/presentation/settings-ui.js?v=2.8.6" integrity="sha384-x4rkGW8YKA1vOiiBDNfZlQAbwXar2+lDNaG4nzCIUhttWg33vdl9OlJrJoYOZ0kV"></script>
-  <script defer fetchpriority="high" src="js/presentation/schedule-tuning-ui.js?v=2.8.6" integrity="sha384-TZvWHjbfRz1hQ4IubrDh3doqTFapWhB7FJu8YnnaXLuOFivXS+aiaTH/33SxhbHj"></script>
-  <script defer fetchpriority="high" src="js/presentation/create-trip-ui.js?v=2.8.6" integrity="sha384-zYv5nEOs0Kk1JJs7Y+vPssXRS7vYvMa31Ievn4n2bbmES//uxKV78d4u1aLRNYf9"></script>
-  <script defer fetchpriority="high" src="js/presentation/draft-studio-ui.js?v=2.8.6" integrity="sha384-i5B6JIoCUWRXKOVEhMuNXqGgAdyUlmgTkZpMrSrQbbv0Ld7vtJ785NrsMw5VJe8N"></script>
-  <script defer fetchpriority="high" src="js/presentation/field-tools-ui.js?v=2.8.6" integrity="sha384-oF6xVcdG5Tst8CV3/ym/MixkO4OOftUHe/tC2foRot3j6GNPJ1pGwC/6ukZT1e2F"></script>
-  <script defer fetchpriority="high" src="js/presentation/report-ui.js?v=2.8.6" integrity="sha384-uh1O3c8WBv2nUi7p+QDiSsFPV4OI0aAzlNyTTkFbdFjNqR4oiq5ZonMujjt1Geb5"></script>
-  <script defer fetchpriority="high" src="js/presentation/gist-sync-ui.js?v=2.8.6" integrity="sha384-GxceIbB1AtK6DfBeFkxCDrosCKAhU2tZLCEQD1zvBjg/2XaQGcQgsndaQQymRH4T"></script>
-  <script defer fetchpriority="high" src="js/presentation/ai-chat-ui.js?v=2.8.6" integrity="sha384-OhtOg24as5ymg4WXkFf5bGZO8onBg9z7+gWewU+rhKfo1uvgVDQ3tZPsyPlBBp6W"></script>
-  <script defer fetchpriority="high" src="js/presentation/quick-capsule-ui.js?v=2.8.6" integrity="sha384-CsA21CGmvENAD/eLepyzbJU/BxKsXmqGs9Rdgha607IpEWQXFRGolZN7B4PAiExf"></script>
-  <script defer fetchpriority="high" src="js/presentation/spot-cards.js?v=2.8.6" integrity="sha384-GwE6M2ZesfTwzxPd1Cjan+thUSjAUhvFM8gEdNnrp6XcEkIvsY/hzuAipdF835wu"></script>
-  <script defer fetchpriority="high" src="js/presentation/today-view.js?v=2.8.6" integrity="sha384-P3h2Bd4dnXqRa+A4qGS2XNzc8iH77tXCVU/Vv9HTRhMKkKpi+SoZji1G6mGTEFPo"></script>
-  <script defer fetchpriority="high" src="js/presentation/companion-modals-ui.js?v=2.8.6" integrity="sha384-IRTScBxRVbk/hDP+N95UVxVpN++dw2SRU31FjlPYuOVbzqgNHEOE92hdPQrsAoVd"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-guides.js?v=2.8.6" integrity="sha384-iV5wOXsBlaAvq3tGJ0IoAtzm5bcH4c2+pOt5L6b1N+gXC1Avla6tg59D9kG1Z9aQ"></script>
-  <script defer fetchpriority="high" src="js/presentation/budget-ui.js?v=2.8.6" integrity="sha384-p+A7x64rZuPWhGaUzTMoNYo60aTQzp7UXhZzMfXABMyWqrG32b4LDPZ/SGwoEKjs"></script>
-  <script defer fetchpriority="high" src="js/presentation/budget-pacing.js?v=2.8.6" integrity="sha384-YxuAc10F9brzqDFM014AAjYiVQcorhZqeK4m0xYK2wziIvMcUwfwl45N2JrynV35"></script>
-  <script defer fetchpriority="high" src="js/presentation/expense-analytics.js?v=2.8.6" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
-  <script defer fetchpriority="high" src="js/presentation/expenses-tab.js?v=2.8.6" integrity="sha384-rfTfpAZgVqB1XJ5NZrnE5OrfLSHKTFwd+a4qxyVGx6/xwGp7vow/uzZR54zOsfnT"></script>
-  <script defer fetchpriority="high" src="js/presentation/journal-tab.js?v=2.8.6" integrity="sha384-TS6smZ1ooFr+RrJh4MXBVUVbp4FBI44nqQj7a5y/ApcKFhwFDrm5+lru3LHzhVZA"></script>
-  <script defer fetchpriority="high" src="js/presentation/checklist-tab.js?v=2.8.6" integrity="sha384-y3QOLZgqEUNtM9R/3Ubs1jrSBFl38Gccnvq0BmxCJ2zbWz4nc1zbE99JQgEsi/R9"></script>
-  <script defer fetchpriority="high" src="js/presentation/expense-editor.js?v=2.8.6" integrity="sha384-wNvzlP4zTJaYLy2TwT2yq4HV9ruyR2Li/HePW0a3DAOtFFVxv4wM3+UccQ/robUH"></script>
-  <script defer fetchpriority="high" src="js/presentation/receipt-scan.js?v=2.8.6" integrity="sha384-g2smr7J2vMmYh+ErD/cztTJsgwa/Eg3X48RpJcbcGZaXrAxwVtaogatnerIT5Cjc"></script>
-  <script defer fetchpriority="high" src="js/application/ai-engine.js?v=2.8.6" integrity="sha384-y7fPbph1R14E+e73B+ezKxmsCGDPZa0WrEt9MSV8bRCTo/P3A5Je19iwr5aMLHmf"></script>
-  <script defer fetchpriority="high" src="js/presentation/ai-draft-ui.js?v=2.8.6" integrity="sha384-yBHKE9DHFEtWr95HUzSVAp0A6kPIuf0rZJvwMlwVH/Pqi4zZ6TL5d794CexNcG+J"></script>
-  <script defer fetchpriority="high" src="js/domain/record-search.js?v=2.8.6" integrity="sha384-3bbqsbMHdOaRnOfwiUMMnQyr9h6Lkj6K2JCEDpEjDB2zQbTaWYY0aLhliJezaBAG"></script>
-  <script defer fetchpriority="high" src="js/presentation/modal-focus.js?v=2.8.6" integrity="sha384-w5IDhDl1AbKaP7pc0l64aUunQF48X2+FFl2EWIOA1eU7kJgxJLGlx6+sa6znzxPm"></script>
-  <script defer fetchpriority="high" src="js/presentation/undo-delete.js?v=2.8.6" integrity="sha384-mmttXEDxZ6mCUDHt1CHX7c5gpl0Hq9m4xZSs5T2DGqeXzN4c/akZJHIY6NIdc7+I"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-dates-ui.js?v=2.8.6" integrity="sha384-315oyUYxJbzNV2wa5zUqQaY7w+rTCHmutFyOJGVN+fuHZjZP/403cja/k8o3R9nO"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-text-ui.js?v=2.8.6" integrity="sha384-TrIu4d9Seh3DaaqR/v3lIVZ2pw0OdIUpnbNdbvXhpzl7rKurHcdhFZg8SSTLh37n"></script>
-  <script defer fetchpriority="high" src="js/presentation/itinerary-paste-ui.js?v=2.8.6" integrity="sha384-A4t8wh7m5x8h1kyRCQA2+20uR0+i+Poc2rfFcnQIn1PchSiRSMKRm7Q/jdzNPFd/"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-calendar-ui.js?v=2.8.6" integrity="sha384-UzI5DamyFNpahGFgCmujFFExonHsiL2fwJKWtIUq5qbC7yuCZCeWpSzfNiMgM32U"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-actions.js?v=2.8.6" integrity="sha384-TIDuQuzFIY00hmTE3ez0AuzK1rNH1N+w/KArrmvOiKIwV7wDP7AsoHv0K48cqGHK"></script>
-  <script defer fetchpriority="high" src="kb-travel.js?v=2.8.6" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-adapter.js?v=2.8.7" integrity="sha384-bN9uwZJGPB5PucS1gMpOYm7pbxqXdk73A3OA+oI4EJgLye76VRSq+tv+iWgTT1/p"></script>
+  <script defer fetchpriority="high" src="js/domain/currency-wallets.js?v=2.8.7" integrity="sha384-kniA5rvSiiI4iOAGX2J3dbux8W+GKq1kkql5ledC4407M+bAhhIk2d89g5tjwhIn"></script>
+  <script defer fetchpriority="high" src="js/domain/country-catalog.js?v=2.8.7" integrity="sha384-sdY8AytPURcBtY0e2WDZceyoEMjg90os+VoHJ5HsbnAuFzWy3F6W0mf3oHvJ/jDI"></script>
+  <script defer fetchpriority="high" src="js/domain/korea-map-data.js?v=2.8.7" integrity="sha384-INwRGUraH0NmMcgoPT0zLZI/Neb28Un/+Pf9l5h77EIyUmLeFW/YE5BroCnswOaQ"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-places.js?v=2.8.7" integrity="sha384-czhkAdKVWhGjFSufKZP8LAhwUuqni8BDV20/qsDAbX9VMjwJ/lY1VsEA+CzHlrt/"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-essays.js?v=2.8.7" integrity="sha384-+kQMkb7YdrXLR8jKBU/5OjTazP8u2ZGTmJBPW2M7aQWbBnmPeKsSNv7Jm+Mtv6Vu"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-level.js?v=2.8.7" integrity="sha384-nFQwYvCHjp3yGZaZhxQtvp/noesNuVSiBCcKc0mK+p1oYctBQTOui2q5dQMj79Nl"></script>
+  <script defer fetchpriority="high" src="js/domain/voucher-parser.js?v=2.8.7" integrity="sha384-ZR5SrTU56WqERn1XAI0Ewcq+ewiQjYJD5vYZq+uixu+4fN5sNXfFkz5W7cotWMI0"></script>
+  <script defer fetchpriority="high" src="js/domain/ai-draft-validation.js?v=2.8.7" integrity="sha384-+KSlhd1MQGjLeHphQOJK58WuMPqxbSIJX0dzKFtN0p4KoPVIU8WHG/k7nFunI/HF"></script>
+  <script defer fetchpriority="high" src="js/domain/live-itinerary.js?v=2.8.7" integrity="sha384-pKHQe27D4AuTMzvf6q4SEmdo3jE3Ydkco9USY12GIv8hAxPkuK1yFwDirXugq1SS"></script>
+  <script defer fetchpriority="high" src="js/presentation/live-itinerary-bridge.js?v=2.8.7" integrity="sha384-jmAFk8jQaKbsqO0x7oFwZhubNlfnGWtTlLEEat60EydxFOdCer7hbS5Lkrt1ScaK"></script>
+  <script defer fetchpriority="high" src="js/domain/schedule-change.js?v=2.8.7" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
+  <script defer fetchpriority="high" src="js/domain/spot-realignment.js?v=2.8.7" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-records.js?v=2.8.7" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-story.js?v=2.8.7" integrity="sha384-LdRxM4wRjAv4xYNGQk8V4QG/q6HWbt0Y3p8LFLIaXkUWlH9Rz0rgkn3NlTrgov6y"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-compression.js?v=2.8.7" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
+  <script defer fetchpriority="high" src="js/domain/photo-optimization.js?v=2.8.7" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-cleanup.js?v=2.8.7" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/media-repository.js?v=2.8.7" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/record-media-store.js?v=2.8.7" integrity="sha384-gr7f8bANqa9EQGev8wUF1lf/edoKZnEwOyM+B3FR8Z0Jjzi2hC5JXOic9kc+TRyQ"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/expense-photo-repository.js?v=2.8.7" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/document-store.js?v=2.8.7" integrity="sha384-GCGJ2Q9VqlSmzISpg46onK3dYZ4KxRbP6aBhQToYIqbNkivNeDuJZ98NoxYV8Uxt"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/place-store.js?v=2.8.7" integrity="sha384-SjchK8iC6n7x1cNaEp32jyuwFFzNy1tMeN6BfJyB1BwlcqZ3edyFOiasfa0vS7bh"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/essay-store.js?v=2.8.7" integrity="sha384-b4sQxczpfrjWcLpMOd0/I32wKssxFCdOQUUJsPzN0mEh/zema/IFOJD5Ro2fSJPu"></script>
+  <script defer fetchpriority="high" src="js/presentation/companion-ui.js?v=2.8.7" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-dates.js?v=2.8.7" integrity="sha384-WqA3UAW4id79wjLkb4VMn++Cc/bUvngRjWVWVehGyYg7+SUY7iBbjmRxSLxZu5qX"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-transfer.js?v=2.8.7" integrity="sha384-NP0hggzFYtIbKnazrd6stYxD7kMK0UpUwNfaFAo4qfwffOsoSl1PKAvUFPvkF4N+"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-text.js?v=2.8.7" integrity="sha384-BCvwSdjLMdfR5eABWx20/qrkws6kbIFeDfM8Mgk8uxNMbsg5yNEDxJ/tsh8ohJ/D"></script>
+  <script defer fetchpriority="high" src="js/domain/schedule-overlap.js?v=2.8.7" integrity="sha384-gFCMGcROHn0fq/LYODDudocqW7+ITuLwNehJcm35fU+XQvEztCqF6sCxS+HTx3Ie"></script>
+  <script defer fetchpriority="high" src="js/domain/itinerary-lines.js?v=2.8.7" integrity="sha384-crIzevvsvyTMygBslGVhVQLqcsZU6StUQDUH3qJDmVI1nInKMtx6PikNPPofh6ce"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-calendar.js?v=2.8.7" integrity="sha384-FEVhWk3gPk8ZlF2qvvSf093sdAh1NRlGGyZhMfiPI/GRP5H5YmaxBbbfmyeugOJ8"></script>
+  <script defer fetchpriority="high" src="js/domain/expense-split.js?v=2.8.7" integrity="sha384-8STB+Xr+QihphUoeYuceVCUK59G7Qq7FjTAgHclZe7fbz4JTUShGWd7jnogT0m+S"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-update.js?v=2.8.7" integrity="sha384-TQ6xb6ZDPmJjHdMyQFCzYFwfXX1KbCB6QsDOzpP5FCJMAv62C5kAb7Ph6zaOcZ7P"></script>
+  <script defer fetchpriority="high" src="js/domain/essay-source.js?v=2.8.7" integrity="sha384-buVDR2zHpkxq7uYP8E8Y3PV0cdBgLbBTdK+MbXKEQfWF7PAc7ci+HZgSCETPDAFS"></script>
+  <script defer fetchpriority="high" src="js/domain/share-link.js?v=2.8.7" integrity="sha384-wSZ268vrenvmS+hkTjHtIn9yFFtlkm9IrXpz0qB6Hxc9kl3yLUrA6n3LztzJ8Elv"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-backup.js?v=2.8.7" integrity="sha384-GYtv8hNWiIRSpuHqRAL2u/i0Pp+5yruRaw5YGiZmbzXMj54MzaEde1LVkGUowQAn"></script>
+  <script defer fetchpriority="high" src="js/presentation/travel-story-ui.js?v=2.8.7" integrity="sha384-oCHFZtcpW/IgDY/fffLBUzJ/gvOCkJM2tJVqkEYPbMSKmSVTejAKTFxqrCpVSgVT"></script>
+  <script defer fetchpriority="high" src="js/config/collaboration-config.js?v=2.8.7" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.8.7" integrity="sha384-RDhNc5SbC9ApNL0V+mCn0qUcym5CXZMY8nGfBPkpnSE70eRekAvAKBFaR7ZHJBYe"></script>
+  <script defer fetchpriority="high" src="js/presentation/collaboration-ui.js?v=2.8.7" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
+  <script defer fetchpriority="high" src="js/presentation/ui-actions.js?v=2.8.7" integrity="sha384-PkEcjfcvTCBYmDpz0ORyzNKf/Te7Y/ZzYp6vXzUwM+E9wuAhHIb45v+h6dDSS8p/"></script>
+  <script defer fetchpriority="high" src="js/presentation/draft-recovery.js?v=2.8.7" integrity="sha384-3wQCniMcjQGmXY/fNcKpGIITnlN0wLESK/+5VmRxMec4gq5qMFMo6vbtM6fwjRoY"></script>
+  <script defer fetchpriority="high" src="js/presentation/modal-rules.js?v=2.8.7" integrity="sha384-/+m6C5DRWSjYx869dpgaJ1MIX4RvqmtJ02U2oIoL4y8/kE40/hQJHmyToUf09/D0"></script>
+  <script defer fetchpriority="high" src="js/presentation/travel-level-ui.js?v=2.8.7" integrity="sha384-JvxP1UkYIOOwc5Kj8AG49kXTpNSnyMxcZbvMl8/lu4/P7qQsNeZ1JLujDDJj3CTq"></script>
+  <script defer fetchpriority="high" src="js/presentation/lazy-script.js?v=2.8.7" integrity="sha384-YePpXzPVg/sfKE6YB/jK+tFdK0nVwJJeEb9/23Zl1vwzMB/RjIpe4O2ZZ1ohQq6U"></script>
+  <script defer fetchpriority="high" src="js/presentation/version-history-ui.js?v=2.8.7" integrity="sha384-k045lasiOcLgGqYZe0tfjeY1emUUIk2135NomO5edwROXuC3MJk6TuHFGdtnXqX0"></script>
+  <script defer fetchpriority="high" src="js/presentation/korea-map-loader.js?v=2.8.7" integrity="sha384-yBl7nxhUo8GLgr7lJRzOL0j65k6n0A5nMJ/3j98KRlSuizW1siatQ/yBzdwhMjV8"></script>
+  <script defer fetchpriority="high" src="js/presentation/visit-map-ui.js?v=2.8.7" integrity="sha384-E2ufDU1pzxHb4ckwFKJMzFqfSk5FlaApzDzsXNxx0qRpqPNkgOUDwrAaL3QX9Y87"></script>
+  <script defer fetchpriority="high" src="js/presentation/essay-ui.js?v=2.8.7" integrity="sha384-5NTMXpgjruzFX4Wh1QsW7UeVpAQIpLAkVi8AJVKhAHQr+veLRPECBT4nDbROLc+D"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-essays.js?v=2.8.7" integrity="sha384-T6Q1USsJACVZIXOQ7YxxjQs1UowiNHPZwBRHvhojMAUgDSbZdfKqBFZLLGmhJvVI"></script>
+  <script defer fetchpriority="high" src="js/presentation/voucher-import-ui.js?v=2.8.7" integrity="sha384-knNl+uGG8viiRqzDb6cLVXFyY1zg/N3FBib3s7h+kevoKA1eGluri6bkU1tgvu2C"></script>
+  <script defer fetchpriority="high" src="js/presentation/storage-health-ui.js?v=2.8.7" integrity="sha384-U+fkopoESTa9hIAQFqk719vCwrt6NGip8ZCxbmrJtjzlD/zAkbqHLKqyDGZCf1rI"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-transfer-ui.js?v=2.8.7" integrity="sha384-lB1t8vCkBMOzGkxaU8rh4HeQL/J2c7RhIMNBtuNGv0bVcXwWvjJIvR7uBOLqPfTp"></script>
+  <script defer fetchpriority="high" src="js/presentation/schedule-change-ui.js?v=2.8.7" integrity="sha384-QCL4klR5bU3QoOdfgGgp8jXl99/0J9NegHWPAdslgI7ZB6hPyZ3w5TZUQzHEJTKZ"></script>
+  <script defer fetchpriority="high" src="js/presentation/photo-optimization-ui.js?v=2.8.7" integrity="sha384-3GPBerrDHfG72XrOsViQENNNporvASUiFvs5kV5Lx1IhYNlZgjfSLZVLETzlvUdg"></script>
+  <script defer fetchpriority="high" src="js/presentation/travel-backup-ui.js?v=2.8.7" integrity="sha384-0Du9do9hpRVznWBDTk0vonBLzJ9n1i/evPblTUB5RJnIuaXyH9UlbP/mT4mjoBlT"></script>
+  <script defer fetchpriority="high" src="js/presentation/live-itinerary-ui.js?v=2.8.7" integrity="sha384-XGH6c0pbepQKVVMwQUzma6TzKWJNkEawymSs5CY0uXc4B3zolqhBvxSdzF98o9cR"></script>
+  <script defer fetchpriority="high" src="js/presentation/spot-realignment-ui.js?v=2.8.7" integrity="sha384-KJXfPi0fMfGixgd32Fz6naB/PNa0ieD8xwuuV1SPxMv66/6BmwB7Y20AD/4FJ3t8"></script>
+  <script defer fetchpriority="high" src="js/presentation/collaboration-review.js?v=2.8.7" integrity="sha384-rtRt7lYgSTWrTE16e50gZDdyBYwQjSEJvtyklyms7bgh5gzZyygtI//W1coOB3/f"></script>
+  <script defer fetchpriority="high" src="js/presentation/mobile-navigation.js?v=2.8.7" integrity="sha384-VDrhqeSPzen+0eM7UXqYRNoWx/kG/pQuAoiLmSoY4Cv1GgQdKasV9LEJ/rAaL9RE"></script>
+  <script defer fetchpriority="high" src="js/presentation/workspace-header.js?v=2.8.7" integrity="sha384-Vg2YxvCDtLUte1owCSkjhIHgHRUZnOmcEF/QB7UYF98ukVHFM0bkhi8rD4Yz914x"></script>
+  <script defer fetchpriority="high" src="js/presentation/shell-actions.js?v=2.8.7" integrity="sha384-b4DQlKpWMGZf+eZ0+1nFKIKy1+TpB1134rMhAamc2EfXHlyuyXmsvAvc2dRcrX6N"></script>
+  <script defer fetchpriority="high" src="js/presentation/activity-journal.js?v=2.8.7" integrity="sha384-Zhm8r2xXtB123WrxZR049yRdUp5WsFKjGbvnCWuz+uA6izC3zaZmmg9fcfbAAFK3"></script>
+  <script defer fetchpriority="high" src="js/presentation/moment-journal.js?v=2.8.7" integrity="sha384-7SCaTjxilk4Ar5eIBn8aDpnbVzRpLotKasR3CavzIMY1/NqW23h2rIRr/V+rVUyk"></script>
+  <script defer fetchpriority="high" src="js/presentation/exchange-ui.js?v=2.8.7" integrity="sha384-UUlRiBU7skjDO3ZS0szbmQ7JGgYXnmicrx2f/kmS/skN0c/NUbAC+raxWNG/kjX6"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-blocks.js?v=2.8.7" integrity="sha384-/7SpU9fDFdRC5nJrnnqLq1m9fqhBbgq61UdIJdR+45fAsarVR0SPdzKg/Czb5vdD"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-timeline.js?v=2.8.7" integrity="sha384-FDym7hm1NOuDPwUdgo0LjGFMsjlFw7ufacTdGybGUUPnDxFwpofpSDcOTIIyP4fI"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-map.js?v=2.8.7" integrity="sha384-0OlLZ0bUUiXZuwYhNS2aMffI0AX1uAMWN2paW87DaD7DGwQa+qBKr1jEKwx9mwQ7"></script>
+  <script defer fetchpriority="high" src="js/presentation/route-map.js?v=2.8.7" integrity="sha384-DWgY17xepXb5iZC1e/HWK80r8lIm0eswdPFotKimmSBOhIqjCEpF7RW9T7Z6wKZb"></script>
+  <script defer fetchpriority="high" src="js/presentation/lifetime-analytics.js?v=2.8.7" integrity="sha384-Nh2GgWuFNiPWZfww0xImuBOHbRR+G7umnbnDDyZpHz7BTA6eeddyjhKkaskuGmGV"></script>
+  <script defer fetchpriority="high" src="js/presentation/hub-view.js?v=2.8.7" integrity="sha384-0YWpmkZ0XXWLtNNW1CmtSBN7t97PE0ozBI0hTGLqcU1D2YyTONfTOS2al/JfU8bc"></script>
+  <script defer fetchpriority="high" src="js/presentation/settings-ui.js?v=2.8.7" integrity="sha384-x4rkGW8YKA1vOiiBDNfZlQAbwXar2+lDNaG4nzCIUhttWg33vdl9OlJrJoYOZ0kV"></script>
+  <script defer fetchpriority="high" src="js/presentation/schedule-tuning-ui.js?v=2.8.7" integrity="sha384-TZvWHjbfRz1hQ4IubrDh3doqTFapWhB7FJu8YnnaXLuOFivXS+aiaTH/33SxhbHj"></script>
+  <script defer fetchpriority="high" src="js/presentation/create-trip-ui.js?v=2.8.7" integrity="sha384-zYv5nEOs0Kk1JJs7Y+vPssXRS7vYvMa31Ievn4n2bbmES//uxKV78d4u1aLRNYf9"></script>
+  <script defer fetchpriority="high" src="js/presentation/draft-studio-ui.js?v=2.8.7" integrity="sha384-i5B6JIoCUWRXKOVEhMuNXqGgAdyUlmgTkZpMrSrQbbv0Ld7vtJ785NrsMw5VJe8N"></script>
+  <script defer fetchpriority="high" src="js/presentation/field-tools-ui.js?v=2.8.7" integrity="sha384-oF6xVcdG5Tst8CV3/ym/MixkO4OOftUHe/tC2foRot3j6GNPJ1pGwC/6ukZT1e2F"></script>
+  <script defer fetchpriority="high" src="js/presentation/report-ui.js?v=2.8.7" integrity="sha384-uh1O3c8WBv2nUi7p+QDiSsFPV4OI0aAzlNyTTkFbdFjNqR4oiq5ZonMujjt1Geb5"></script>
+  <script defer fetchpriority="high" src="js/presentation/gist-sync-ui.js?v=2.8.7" integrity="sha384-GxceIbB1AtK6DfBeFkxCDrosCKAhU2tZLCEQD1zvBjg/2XaQGcQgsndaQQymRH4T"></script>
+  <script defer fetchpriority="high" src="js/presentation/ai-chat-ui.js?v=2.8.7" integrity="sha384-OhtOg24as5ymg4WXkFf5bGZO8onBg9z7+gWewU+rhKfo1uvgVDQ3tZPsyPlBBp6W"></script>
+  <script defer fetchpriority="high" src="js/presentation/quick-capsule-ui.js?v=2.8.7" integrity="sha384-CsA21CGmvENAD/eLepyzbJU/BxKsXmqGs9Rdgha607IpEWQXFRGolZN7B4PAiExf"></script>
+  <script defer fetchpriority="high" src="js/presentation/spot-cards.js?v=2.8.7" integrity="sha384-GwE6M2ZesfTwzxPd1Cjan+thUSjAUhvFM8gEdNnrp6XcEkIvsY/hzuAipdF835wu"></script>
+  <script defer fetchpriority="high" src="js/presentation/today-view.js?v=2.8.7" integrity="sha384-P3h2Bd4dnXqRa+A4qGS2XNzc8iH77tXCVU/Vv9HTRhMKkKpi+SoZji1G6mGTEFPo"></script>
+  <script defer fetchpriority="high" src="js/presentation/companion-modals-ui.js?v=2.8.7" integrity="sha384-IRTScBxRVbk/hDP+N95UVxVpN++dw2SRU31FjlPYuOVbzqgNHEOE92hdPQrsAoVd"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-guides.js?v=2.8.7" integrity="sha384-iV5wOXsBlaAvq3tGJ0IoAtzm5bcH4c2+pOt5L6b1N+gXC1Avla6tg59D9kG1Z9aQ"></script>
+  <script defer fetchpriority="high" src="js/presentation/budget-ui.js?v=2.8.7" integrity="sha384-p+A7x64rZuPWhGaUzTMoNYo60aTQzp7UXhZzMfXABMyWqrG32b4LDPZ/SGwoEKjs"></script>
+  <script defer fetchpriority="high" src="js/presentation/budget-pacing.js?v=2.8.7" integrity="sha384-YxuAc10F9brzqDFM014AAjYiVQcorhZqeK4m0xYK2wziIvMcUwfwl45N2JrynV35"></script>
+  <script defer fetchpriority="high" src="js/presentation/expense-analytics.js?v=2.8.7" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
+  <script defer fetchpriority="high" src="js/presentation/expenses-tab.js?v=2.8.7" integrity="sha384-e3/29MqFkub7UiDOJsR+yewdiLC3q7AXOadcDly7Ax5EOykxTxJln5rzVJXP07eW"></script>
+  <script defer fetchpriority="high" src="js/presentation/journal-tab.js?v=2.8.7" integrity="sha384-TS6smZ1ooFr+RrJh4MXBVUVbp4FBI44nqQj7a5y/ApcKFhwFDrm5+lru3LHzhVZA"></script>
+  <script defer fetchpriority="high" src="js/presentation/checklist-tab.js?v=2.8.7" integrity="sha384-y3QOLZgqEUNtM9R/3Ubs1jrSBFl38Gccnvq0BmxCJ2zbWz4nc1zbE99JQgEsi/R9"></script>
+  <script defer fetchpriority="high" src="js/presentation/expense-editor.js?v=2.8.7" integrity="sha384-xhwB4TAm+MbC2KbV5s5aGV6gtJUisrJo1qc17S8CVwnDxwWD56JUNLOnzH6I3398"></script>
+  <script defer fetchpriority="high" src="js/presentation/receipt-scan.js?v=2.8.7" integrity="sha384-g2smr7J2vMmYh+ErD/cztTJsgwa/Eg3X48RpJcbcGZaXrAxwVtaogatnerIT5Cjc"></script>
+  <script defer fetchpriority="high" src="js/application/ai-engine.js?v=2.8.7" integrity="sha384-y7fPbph1R14E+e73B+ezKxmsCGDPZa0WrEt9MSV8bRCTo/P3A5Je19iwr5aMLHmf"></script>
+  <script defer fetchpriority="high" src="js/presentation/ai-draft-ui.js?v=2.8.7" integrity="sha384-yBHKE9DHFEtWr95HUzSVAp0A6kPIuf0rZJvwMlwVH/Pqi4zZ6TL5d794CexNcG+J"></script>
+  <script defer fetchpriority="high" src="js/domain/record-search.js?v=2.8.7" integrity="sha384-3bbqsbMHdOaRnOfwiUMMnQyr9h6Lkj6K2JCEDpEjDB2zQbTaWYY0aLhliJezaBAG"></script>
+  <script defer fetchpriority="high" src="js/presentation/modal-focus.js?v=2.8.7" integrity="sha384-w5IDhDl1AbKaP7pc0l64aUunQF48X2+FFl2EWIOA1eU7kJgxJLGlx6+sa6znzxPm"></script>
+  <script defer fetchpriority="high" src="js/presentation/undo-delete.js?v=2.8.7" integrity="sha384-mmttXEDxZ6mCUDHt1CHX7c5gpl0Hq9m4xZSs5T2DGqeXzN4c/akZJHIY6NIdc7+I"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-dates-ui.js?v=2.8.7" integrity="sha384-315oyUYxJbzNV2wa5zUqQaY7w+rTCHmutFyOJGVN+fuHZjZP/403cja/k8o3R9nO"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-text-ui.js?v=2.8.7" integrity="sha384-TrIu4d9Seh3DaaqR/v3lIVZ2pw0OdIUpnbNdbvXhpzl7rKurHcdhFZg8SSTLh37n"></script>
+  <script defer fetchpriority="high" src="js/presentation/itinerary-paste-ui.js?v=2.8.7" integrity="sha384-A4t8wh7m5x8h1kyRCQA2+20uR0+i+Poc2rfFcnQIn1PchSiRSMKRm7Q/jdzNPFd/"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-calendar-ui.js?v=2.8.7" integrity="sha384-UzI5DamyFNpahGFgCmujFFExonHsiL2fwJKWtIUq5qbC7yuCZCeWpSzfNiMgM32U"></script>
+  <script defer fetchpriority="high" src="js/presentation/expense-split-ui.js?v=2.8.7" integrity="sha384-HFEHLY1rStbLOA78zC00WIL5SuRkkbT978jLQhLV6iHXIITChWI6qXiGG/HGwQq/"></script>
+  <script defer fetchpriority="high" src="js/presentation/share-update-ui.js?v=2.8.7" integrity="sha384-hJmqhnQRCe+CC/Gu3GQISRvv3P52EXxZVQGpLssjng2gxgT/C336z711sFhFGYW4"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-actions.js?v=2.8.7" integrity="sha384-TIDuQuzFIY00hmTE3ez0AuzK1rNH1N+w/KArrmvOiKIwV7wDP7AsoHv0K48cqGHK"></script>
+  <script defer fetchpriority="high" src="kb-travel.js?v=2.8.7" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
   <script defer fetchpriority="high" src="js/destinations/destination-registry.js" integrity="sha384-PV7EnpqZusutqYxhFc0vICq72coA/C+TMYaBkk+BFy52dmgfk/RDzf/DAgW7dmvC"></script>
   <script defer fetchpriority="high" src="js/destinations/pack-default.js" integrity="sha384-mCe4oKfrN+8fbLFCJJexsHJXBZkw6b6q1bOg5skoupZ9hXUrhZ92sTRRTF831vDt"></script>
-  <script defer fetchpriority="high" src="js/destinations/pack-south-america.js?v=2.8.6" integrity="sha384-p6i8pSXkYDEndehBEqNlXK7ZIZia6Tsxw4TD2LUf7TJPUSlPd2AzXbp3wyyAvDG7"></script>
+  <script defer fetchpriority="high" src="js/destinations/pack-south-america.js?v=2.8.7" integrity="sha384-p6i8pSXkYDEndehBEqNlXK7ZIZia6Tsxw4TD2LUf7TJPUSlPd2AzXbp3wyyAvDG7"></script>
   <script defer fetchpriority="high" src="js/destinations/pack-yunnan.js" integrity="sha384-MIgviqt+QV/b06eH6w7DO42JTPFr7Q2kFTi8TRQT4MCouBcFBGiC7x1jnKgVatOX"></script>
-  <script defer fetchpriority="high" src="js/destinations/emergency-contacts.js?v=2.8.6" integrity="sha384-/xXWQsZYRf+4Q6fR/geJRA5s5YO2k4Hi0vd97FyK0XzRSeA7wlC3Fs0EMRs/3n1h"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/legacy-trip-repository.js?v=2.8.6" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/idb-trip-repository.js?v=2.8.6" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/trip-store.js?v=2.8.6" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/settings-repository.js?v=2.8.6" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/journal-overflow-repository.js?v=2.8.6" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
-  <script defer fetchpriority="high" src="js/app/trip-commands.js?v=2.8.6" integrity="sha384-vmHaky3/n0rHFctHXmXR3KbrwgUbFE0CHsBUlnzDPdXysAEqYxWjVYfuukqCPura"></script>
-  <script defer fetchpriority="high" src="js/app/modal-control.js?v=2.8.6" integrity="sha384-4d7Mz0gFPGYlE0o7q1N3XV0L3a3Se34E2aDnTZGHcfro6DzbdDGGG5ngqAANpjU4"></script>
-  <script defer fetchpriority="high" src="js/app/main.js?v=2.8.6" integrity="sha384-VjpIbCu38aZiGmHN30Qe30SQx5brSQG7e18zvu6XAzXUmfl5szI5GrbAXaAnaryk"></script>
+  <script defer fetchpriority="high" src="js/destinations/emergency-contacts.js?v=2.8.7" integrity="sha384-/xXWQsZYRf+4Q6fR/geJRA5s5YO2k4Hi0vd97FyK0XzRSeA7wlC3Fs0EMRs/3n1h"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/legacy-trip-repository.js?v=2.8.7" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/idb-trip-repository.js?v=2.8.7" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/trip-store.js?v=2.8.7" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/settings-repository.js?v=2.8.7" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/journal-overflow-repository.js?v=2.8.7" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
+  <script defer fetchpriority="high" src="js/app/trip-commands.js?v=2.8.7" integrity="sha384-vmHaky3/n0rHFctHXmXR3KbrwgUbFE0CHsBUlnzDPdXysAEqYxWjVYfuukqCPura"></script>
+  <script defer fetchpriority="high" src="js/app/modal-control.js?v=2.8.7" integrity="sha384-4d7Mz0gFPGYlE0o7q1N3XV0L3a3Se34E2aDnTZGHcfro6DzbdDGGG5ngqAANpjU4"></script>
+  <script defer fetchpriority="high" src="js/app/main.js?v=2.8.7" integrity="sha384-VjpIbCu38aZiGmHN30Qe30SQx5brSQG7e18zvu6XAzXUmfl5szI5GrbAXaAnaryk"></script>
 </body>
 </html>

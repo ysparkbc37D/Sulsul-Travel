@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
    SulsulTravel.JournalTab.selectDay(1);SulsulTravel.JournalTab.selectDay(0);const draftRetained=document.getElementById('journal-text-input').value;
    const retry=await SulsulTravel.JournalTab.saveText();const saved=JSON.parse((await TripRepository.readRaw()))[0].journals[0].text;
    await withFailure(()=>SulsulTravel.ScheduleTuning.toggleSpotCompleted(0,2));const completedOnFailure=getActiveTrip().days[0].spots[2].completed===true;
-   const payload=SulsulTravel.TripTransfer.create(getActiveTrip(),{journals:true},APP_VER);
+   const payload=SulsulTravel.TripTransfer.create(getActiveTrip(),{journals:true},APP_VER);payload.trip.id='sender-link'; // 다른 기기가 보낸 여행
    const link=`${location.origin}/#share=${LZString.compressToEncodedURIComponent(JSON.stringify(payload))}`;
    history.replaceState(null,'',link);const before=State.trips.length;
    const failedImport=await withFailure(()=>checkUrlShareImportOnStartup());
@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
    const successfulImport=await checkUrlShareImportOnStartup(),after=State.trips.length;
    history.replaceState(null,'',link);await checkUrlShareImportOnStartup();const duplicateCount=State.trips.length;
    const metadata=getActiveTrip().planBlockMeta.b1.notes;
-   const file=new File([JSON.stringify(SulsulTravel.TripTransfer.create(t,{},APP_VER))],'trip.json',{type:'application/json'});
+   const file=new File([JSON.stringify(SulsulTravel.TripTransfer.create({...t,id:'sender-file'},{},APP_VER))],'trip.json',{type:'application/json'});
    await importTravelSnapshotFile({target:{files:[file],value:'trip.json'}});const fileImported=State.trips.length===after+1;
    const reportTrip=JSON.parse(JSON.stringify(t));reportTrip.title='<span data-probe="title">문자열</span>';SulsulTravel.ReportUI.render(reportTrip);
    const report=document.getElementById('pdf-report-content');

@@ -3,7 +3,8 @@
   'use strict';
   const MAX_BYTES = 20 * 1024 * 1024;
   const PLAN_FIELDS = ['id','title','subtitle','style','startDate','endDate','durationDays','arrivalTime','departureTime','currency','budget','countries','cities','coverEmoji','concepts','wishlist','hubAllocations','planSource','isBucketlist','status','days','planBlockMeta','checklist','timeZone'];
-  const MONEY_FIELDS = ['expenses','exchanges','activeCurrencies','initialBalances','wallets'];
+  const MONEY_FIELDS = ['expenses','exchanges','activeCurrencies','initialBalances','wallets','splitPeople'];
+  const split = () => root.SulsulTravel?.ExpenseSplit || (typeof require === 'function' ? require('./expense-split.js') : null);
   const clone = value => JSON.parse(JSON.stringify(value));
   const canonicalTrip = trip => root.SulsulTravel?.TripAdapter?.normalizeTrip(trip) || trip;
   const fieldName = key => key.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -42,7 +43,7 @@
       if (!day || typeof day !== 'object' || !Array.isArray(day.spots) || day.spots.length > 500) throw new Error('일별 일정 형식이 올바르지 않습니다.');
       if (day.spots.some(s => !s || typeof s !== 'object' || Array.isArray(s) || (typeof s.title !== 'string' && typeof s.name !== 'string'))) throw new Error('장소 이름을 확인해 주세요.');
     }
-    for (const key of ['countries','cities','concepts','checklist','expenses','exchanges','activeCurrencies','momentEntries']) {
+    for (const key of ['countries','cities','concepts','checklist','expenses','exchanges','activeCurrencies','momentEntries','splitPeople']) {
       if (trip[key] != null && !Array.isArray(trip[key])) throw new Error(`${key} 형식이 올바르지 않습니다.`);
     }
     for (const key of ['journals','activityRecords','planBlockMeta','initialBalances']) {
@@ -58,7 +59,9 @@
       momentIds.add(record.id);
       if(record.visibility != null && !['private','shared'].includes(record.visibility)) throw new Error('순간 기록 공개 범위를 확인해 주세요.');
     }
+    if ((trip.splitPeople || []).some(person => !person || typeof person !== 'object' || typeof person.id !== 'string' || !person.id || typeof person.name !== 'string')) throw new Error('함께 쓴 사람 목록의 형식이 올바르지 않습니다.');
     for (const expense of trip.expenses || []) {
+      if (expense && ((expense.paidBy != null && typeof expense.paidBy !== 'string') || (expense.sharedWith != null && (!Array.isArray(expense.sharedWith) || expense.sharedWith.some(id => typeof id !== 'string'))))) throw new Error('함께 쓴 지출의 형식이 올바르지 않습니다.');
       if (!expense || typeof expense !== 'object' || (expense.photos != null && (!Array.isArray(expense.photos) || expense.photos.some(p=>!safePhoto(p))))) throw new Error('지출 사진 형식이 올바르지 않습니다.');
       if (expense.expensePhotoArchive && (!Array.isArray(expense.photos) || expense.photos.length !== expense.expensePhotoArchive.count)) throw new Error('보관 지출 사진 원본을 읽지 못했습니다. 사진을 확인한 뒤 사본을 만들어 주세요.');
     }
@@ -108,10 +111,11 @@
       expenses:[], exchanges:[], journals:{}, momentEntries:[], activeCurrencies:currencies});
   }
   // journals: false 보내지 않음 / 'shared' 공유 표시한 순간만 / true 나만 보기 기록까지 모두
+  // finances: false 보내지 않음 / 'shared' 함께 쓴 지출만(환전·지갑 제외) / true 지출·환전·지갑 모두
   function snapshot(trip, {journals: scope = false, finances = false} = {}) {
     const journals = scope === true;
     if (!trip || typeof trip !== 'object' || Array.isArray(trip)) throw new Error('여행 자료 형식을 확인해 주세요.');
-    const fields = [...PLAN_FIELDS, ...(journals ? ['journals','activityRecords','momentEntries'] : []), ...(finances ? MONEY_FIELDS : [])];
+    const fields = [...PLAN_FIELDS, ...(journals ? ['journals','activityRecords','momentEntries'] : []), ...(finances === 'shared' ? ['expenses','splitPeople'] : finances ? MONEY_FIELDS : [])];
     const result = {};
     fields.forEach(key => {
       if (trip[key] !== undefined) result[key] = projectFields(clone(trip[key]), !journals && PLAN_FIELDS.includes(key));
@@ -119,6 +123,8 @@
     result.journals = journals ? result.journals || {} : {};
     result.momentEntries = journals ? result.momentEntries || [] : scope === 'shared' ? clone(sharedMoments(trip).map(publicMoment)) : [];
     result.expenses = finances ? result.expenses || [] : [];
+    if (finances === 'shared') result.expenses = result.expenses.filter(expense => split().isShared(expense));
+    if (result.splitPeople) result.splitPeople = split().peopleToSend({...trip, splitPeople:result.splitPeople});
     result.exchanges = finances ? result.exchanges || [] : [];
     // 선택하지 않은 개인 기록의 내용·형식은 일정 사본 검증에 참여하지 않는다.
     // 정규화가 잘못된 원본 구조를 기본값으로 바꾸기 전에 실제 전송 자료를 검증한다.
@@ -127,8 +133,10 @@
     // 적용된 AI 작업, 인증 정보 및 서버 멤버십은 내보내지 않는다.
     return canonicalTrip(result);
   }
+  // 받은 사본을 다시 보낼 때 처음 만든 여행의 ID와 내가 고친 곳을 함께 적는다(v2.8.7, domain/trip-update.js).
+  const shareTrail = trip => root.SulsulTravel?.TripUpdate?.trail(trip) || {};
   function create(trip, options = {}, version = '') {
-    return {format:'sulsul-trip',schemaVersion:1,ver:version,shareId:root.crypto?.randomUUID?.() || `share-${Date.now()}-${Math.random().toString(36).slice(2)}`,exportedAt:new Date().toISOString(),scope:{journals:options.journals === true,...(options.journals === 'shared' ? {moments:'shared'} : {}),finances:!!options.finances},trip:snapshot(trip, options)};
+    return {format:'sulsul-trip',schemaVersion:1,ver:version,shareId:root.crypto?.randomUUID?.() || `share-${Date.now()}-${Math.random().toString(36).slice(2)}`,exportedAt:new Date().toISOString(),scope:{journals:options.journals === true,...(options.journals === 'shared' ? {moments:'shared'} : {}),finances:!!options.finances,...(options.finances === 'shared' ? {money:'shared'} : {})},...shareTrail(trip),trip:snapshot(trip, options)};
   }
   function parse(text) {
     if (typeof text !== 'string' || new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('공유 파일은 20MB 이하만 지원합니다.');
