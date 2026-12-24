@@ -35,7 +35,7 @@ try{
     actions:document.querySelectorAll('#modal-share-room [data-on-click^="share."],#modal-share-room [data-on-change^="share."]').length,
     globals:['downloadTravelFile','acceptTravelSnapshot','importTravelSnapshotFile','copyTravelSnapshotLink','sendTripSnapshotFile','tripShareOptions','buildTripShareUrl','importTravelSnapshotHash'].every(n=>typeof window[n]==='function'),
     oldJoin:typeof window.joinTripByRoomCode}));
-  assert.deepEqual(result.shape,{frozen:true,inline:0,actions:4,globals:true,oldJoin:'undefined'});
+  assert.deepEqual(result.shape,{frozen:true,inline:0,actions:6,globals:true,oldJoin:'undefined'});
 
   // 2) 받은 링크가 없을 때 '받은 링크 다시 가져오기'는 이유를 알린다.
   await openShare();

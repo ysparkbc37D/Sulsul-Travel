@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const files=['index.html','kb-travel.js','sw.js','manifest.webmanifest','guide.html','privacy.html','sync.html','docs.css','donate-qr.png','favicon.png','favicon.ico','apple-touch-icon.png','icon-192.png','icon-512.png'];
+const files=['index.html','kb-travel.js','sw.js','manifest.webmanifest','guide.html','privacy.html','sync.html','docs.css','donate-qr.png','favicon.png','favicon.ico','apple-touch-icon.png','icon-192.png','icon-512.png','og-image.jpg'];
 // 서비스워커의 명시적 공개 자산 목록을 사용한다. 폴더 내부의 새 자료를 자동 배포하지 않는다.
 function publicAssets() {
   const source=fs.readFileSync(path.join(root,'sw.js'),'utf8');

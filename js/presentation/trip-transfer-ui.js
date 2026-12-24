@@ -8,8 +8,10 @@
  *  - 이미 가져온 링크를 다시 열면 링크가 주소에 남아 새로 고칠 때마다 같은 안내가 떴고 여행 목록에 머물렀다.
  *    이제 주소에서 링크를 지우고 이미 가져온 그 여행을 연다.
  *  - 브라우저가 클립보드 쓰기를 거절하면 링크를 받을 길이 없었다. 이제 클립보드가 없을 때처럼 링크를 직접 복사할 창을 띄운다.
+ * 링크(v2.8.4, 실록 189호): 주소에 담고 꺼내는 일은 SulsulTravel.ShareLink가 한다. 창을 열거나 내용을 고를 때 링크를 미리 만들어 둔다.
+ * 누른 뒤에 만들면 압축을 기다리는 사이 iOS가 복사를 거절할 수 있다. 한도를 넘으면 설명·메모·팁을 뺀 링크를 따로 권한다.
  * 셸 함수(State·getActiveTrip·openModal·closeModal·showToast·switchView·replaceAppUrl·commitTrip·renderActiveTripWorkspace·
- * mountTravelCollaboration·TripRepository·APP_VER·LZString)는 부를 때 찾는다. */
+ * mountTravelCollaboration·TripRepository·APP_VER)는 부를 때 찾는다. */
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
@@ -64,14 +66,47 @@
     $('share-feedback').textContent = '';
     mountTravelCollaboration();
     openModal('modal-share-room');
+    prepareLink();
   }
 
-  function buildTripShareUrl(tripId, options = {}) {
+  const linkBase = () => `${location.origin}${location.pathname}#share=`;
+  // 이 주소는 다른 사람의 기기에서 열리지 않는다.
+  const localAddress = () => location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+  // 담을 내용 자체를 열쇠로 쓴다. 여행을 고치거나 보낼 내용을 바꾸면 열쇠가 달라져 미리 만든 링크를 쓰지 않는다.
+  const linkKey = (trip, options, brief) => JSON.stringify([T.TripTransfer.create(trip, options, APP_VER).trip, options, brief]);
+  let readyLinks = new Map(); // 미리 만든 링크. 한도에 든 것만 둔다.
+
+  /* 여행 사본 링크를 만든다. 결과: {url, length, fits}. 자료가 너무 커서 만들지 않았으면 length가 0이다.
+   * brief는 일정의 설명·메모·팁을 뺀 링크다. */
+  async function buildTripShareUrl(tripId, options = {}, { brief = false } = {}) {
     const trip = State.trips.find(t => t.id === tripId);
     if (!trip) return null;
-    const payload = T.TripTransfer.create(trip, options, APP_VER);
-    const packed = LZString.compressToEncodedURIComponent(JSON.stringify(payload));
-    return `${location.origin}${location.pathname}#share=${packed}`;
+    const base = linkBase(), payload = T.TripTransfer.create(trip, options, APP_VER);
+    const { packed, fits } = await T.ShareLink.pack(payload, T.TripTransfer.MAX_LINK_LENGTH - base.length, { brief });
+    return { url: packed && base + packed, length: packed && base.length + packed.length, fits };
+  }
+  function showShortLink(link) {
+    const button = $('share-short-link');
+    button.hidden = !link;
+    button.textContent = link ? `설명·메모·팁을 뺀 링크 복사 (${link.length.toLocaleString()}자)` : '';
+  }
+  async function buildReady(trip, options, brief) {
+    const key = linkKey(trip, options, brief), link = await buildTripShareUrl(trip.id, options, { brief });
+    if (link?.fits) readyLinks.set(key, link);
+    return !!link?.fits;
+  }
+  let preparing = 0;
+  // 링크가 한도를 넘으면 설명·메모·팁을 뺀 링크도 만들어 본다. 그 링크가 한도에 들 때만 권한다.
+  async function prepareLink() {
+    const trip = getActiveTrip();
+    showShortLink(null);
+    readyLinks = new Map();
+    if (!trip || localAddress()) return;
+    const turn = ++preparing, options = tripShareOptions();
+    try {
+      const brief = !(await buildReady(trip, options, false)) && !!(await buildReady(trip, options, true));
+      if (turn === preparing && brief) showShortLink(readyLinks.get(linkKey(trip, options, true)));
+    } catch (_) {} // 누를 때 다시 만들고 이유를 알린다
   }
   async function sendTripSnapshotFile() {
     const trip = getActiveTrip();
@@ -90,18 +125,21 @@
       shareFeedback(`${included}여행 파일을 내려받았습니다. 동행자는 앱의 여행 파일 가져오기로 열 수 있습니다.`);
     } catch (error) { shareFeedback(error.message); }
   }
-  async function copyTravelSnapshotLink() {
+  async function copyTravelSnapshotLink({ brief = false } = {}) {
     const trip = getActiveTrip(); if (!trip) return;
-    if (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) {
+    if (localAddress()) {
       showTravelFileAlternative('이 주소는 내 컴퓨터에서만 열립니다. 여행 파일을 보내거나 배포된 앱에서 링크를 만들어 주세요.'); return;
     }
-    const options = tripShareOptions(), included = includedText(trip, options);
+    const options = tripShareOptions(), included = `${includedText(trip, options)}${brief ? '설명·메모·팁은 뺐습니다. ' : ''}`;
     let url;
     try {
-      url = buildTripShareUrl(trip.id,options);
-      if (url.length > T.TripTransfer.MAX_LINK_LENGTH) {
-        showTravelFileAlternative(`링크가 ${url.length.toLocaleString()}자로 길어 복사하지 않았습니다. 여행 파일 보내기를 사용해 주세요.`); return;
+      const link = readyLinks.get(linkKey(trip, options, brief)) || await buildTripShareUrl(trip.id, options, { brief });
+      if (!link.fits) {
+        showTravelFileAlternative(`${link.length ? `링크가 ${link.length.toLocaleString()}자로 길어` : '내용이 많아 링크가 너무 길어'} 복사하지 않았습니다. 여행 파일이나 글로 보내 주세요.`);
+        prepareLink();
+        return;
       }
+      url = link.url;
     } catch (error) { shareFeedback('링크를 만들지 못했습니다. 여행 파일 보내기를 사용해 주세요.'); return; }
     if (!navigator.clipboard?.writeText) { prompt('여행 사본 링크를 복사하세요.',url); return; }
     try {
@@ -180,11 +218,7 @@
   async function importTravelSnapshotHash() {
     if (!location.hash.startsWith('#share=')) return;
     try {
-      const packed = location.hash.slice(7);
-      if (packed.length > 250000) throw new Error('링크가 너무 큽니다. 여행 파일로 전달받아 주세요.');
-      let json = LZString.decompressFromEncodedURIComponent(packed);
-      if (!json) { try { json = decodeURIComponent(escape(atob(decodeURIComponent(packed)))); } catch (_) {} }
-      if (!json) throw new Error('링크가 잘렸거나 손상되었습니다. 여행 파일을 요청해 주세요.');
+      const json = await T.ShareLink.unpack(location.hash.slice(7));
       return await acceptTravelSnapshot(T.TripTransfer.parse(json),{fromUrl:true});
     } catch (error) { shareFeedback(error.message || '공유 링크를 읽지 못했습니다. 원본 링크를 다시 확인해 주세요.'); return false; }
   }
@@ -228,6 +262,8 @@
   T.UiActions.define('share', {
     open: () => open(),
     copyLink: () => copyTravelSnapshotLink(),
+    copyShortLink: () => copyTravelSnapshotLink({ brief: true }),
+    prepareLink: () => prepareLink(),
     sendFile: () => sendTripSnapshotFile(),
     reimport: () => reimportLink(),
     importFile: (element, event) => importTravelSnapshotFile(event),

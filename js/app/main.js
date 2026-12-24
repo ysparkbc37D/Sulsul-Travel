@@ -848,7 +848,7 @@ function requestDeleteExpense(expIdx, event) { return SulsulTravel.TripActions.d
 // js/presentation/trip-transfer-ui.js(SulsulTravel.TripShare)로 합쳤다(v2.3.9, 4단계). 아래는 부팅과 검사가 부르는 입구다.
 function openShareModal() { return SulsulTravel.TripShare.open(); }
 function copyTripShareLink() { return SulsulTravel.TripShare.copyLink(); }
-function exportTripAsShareUrl(tripId, options = {}) { return SulsulTravel.TripShare.buildUrl(tripId, options); }
+async function exportTripAsShareUrl(tripId, options = {}) { return (await SulsulTravel.TripShare.buildUrl(tripId, options))?.url || null; }
 function exportActiveTripShareLink() { return SulsulTravel.TripShare.copyLink(); }
 function checkUrlShareImportOnStartup() { return SulsulTravel.TripShare.importHash(); }
 function checkUrlParamsForSharedRoom() { return SulsulTravel.TripShare.checkRoomParam(); }

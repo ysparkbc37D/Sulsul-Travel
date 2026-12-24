@@ -401,3 +401,20 @@ body :is(.text-\[7px\],.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[10\.5p
 .moment-stray summary::before { content:'▸'; margin-right:8px; }
 .moment-stray[open] summary::before { content:'▾'; }
 .moment-stray > p { margin:0 0 10px; font-size:13px; line-height:1.6; color:var(--ink2); }
+
+/* 일정을 글로 보내기 (v2.8.4) */
+.trip-text-body { display:grid; gap:12px; }
+.trip-text-body p { margin:0; font-size:14px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
+.trip-text-body p.companion-muted { font-size:13px; color:var(--ink2); }
+.trip-text-body > label:not(.trip-text-check) { font-size:14px; font-weight:700; color:var(--ink); }
+.trip-text-body select,.trip-text-body textarea { width:100%; min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:16px; }
+.trip-text-body select { min-height:48px; }
+.trip-text-body textarea { line-height:1.6; resize:vertical; font-family:inherit; }
+.trip-text-check { display:flex; align-items:flex-start; gap:10px; min-height:44px; padding:6px 0; font-size:14px; color:var(--ink); cursor:pointer; }
+.trip-text-check input { flex:none; width:22px; height:22px; margin:0; accent-color:var(--ink); }
+.trip-text-check span { display:grid; gap:2px; min-width:0; line-height:22px; overflow-wrap:anywhere; }
+.trip-text-check small { font-size:12px; line-height:1.5; color:var(--ink2); }
+.trip-text-check:has(input:disabled) { cursor:default; color:var(--ink2); }
+.trip-text-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.trip-text-actions .companion-button { flex:1 1 130px; min-height:48px; justify-content:center; }
+#share-short-link[hidden] { display:none; }

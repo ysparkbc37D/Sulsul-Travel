@@ -319,7 +319,7 @@
     ${smartHudHtml(trip, day, { preview })}
     ${toolbarHtml}
     <div class="companion-change-reason" aria-label="상황에 맞게 일정 조정">${reasonsHtml}<button type="button" data-on-click="scheduleTuning.open" data-day="${Number(dayIndex)}">⚙️ 직접 조정</button></div>
-    <div class="companion-section-title"><h3>하루의 흐름</h3></div>
+    <div class="companion-section-title"><h3>하루의 흐름</h3>${liveCount ? `<button type="button" class="companion-button" data-on-click="tripText.open" data-day="${Number(dayIndex)}"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> 글로 보내기</button>` : ''}</div>
     <div class="companion-timeline">${timelineHtml}</div>
     ${completed.length ? `<details class="companion-completed"><summary>완료한 일정 ${Number(completed.length)}개 보기</summary>${completedHtml}</details>` : ''}
     ${retiredItems.length ? `<details class="companion-cancelled"><summary>보관·취소·나중에 갈 곳 ${Number(retiredItems.length)}개 보기</summary>${retiredHtml}</details>` : ''}
