@@ -43,7 +43,7 @@
     const previousSelection = State.pdfReportTripId === trip.id ? State.pdfReportSelection : null;
     const selected = { textMode: 'original', includePhotos: true, ...previousSelection, ...selection };
     const photoSource = T.MediaRepository?.photoSource;
-    const storyModel = T.TravelStory.build(trip, { ...selected, photoSource });
+    const storyModel = T.TravelStory.build(trip, { ...selected, photoSource, essays: T.TripEssays.list(trip.id) });
     State.pdfReportTripId = trip.id;
     State.pdfReportSelection = storyModel.selection;
     State.pdfReportManifest = storyModel.manifest;
@@ -136,11 +136,15 @@
     ];
 
     container.innerHTML = parts.join('');
-    T.TravelStoryUI.mountControls($('pdf-story-controls'), () => State.trips.find(item => item.id === State.pdfReportTripId) || trip, {
+    // 고를 때마다 칸을 새로 그리므로 키보드로 고르던 자리를 되돌린다.
+    const controls = $('pdf-story-controls'), at = [...controls.querySelectorAll('select,input,button')].indexOf(document.activeElement);
+    T.TravelStoryUI.mountControls(controls, () => State.trips.find(item => item.id === State.pdfReportTripId) || trip, {
       ...storyModel.selection,
       photoSource,
+      essays: item => T.TripEssays.list(item.id),
       onChange: (_model, nextSelection) => renderPdfReport(State.trips.find(item => item.id === State.pdfReportTripId) || trip, nextSelection)
     });
+    if (at >= 0) controls.querySelectorAll('select,input,button')[at]?.focus({ preventScroll: true });
   }
 
   function triggerPrintReport() {

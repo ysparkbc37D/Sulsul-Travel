@@ -27,24 +27,35 @@
     }
     return result;
   }
-  function controlsHtml(selection = {}) {
+  // 에세이는 고를 때만 들어간다. 비공개로 표시한 글인지 함께 보인다.
+  function essayPickHtml(essays, selection) {
+    if (!essays.length) return '';
+    const chosen = new Set(selection.essayIds || []);
+    return `<fieldset class="travel-story-essay-pick"><legend>함께 넣을 에세이</legend>${essays.map(essay => `<label><input type="checkbox" data-story-essay="${story.escapeHtml(essay.id)}"${chosen.has(String(essay.id)) ? ' checked' : ''}><span>${story.escapeHtml(essay.title)}<small>${story.escapeHtml([essay.date,essay.visibility === 'private' ? '비공개로 표시한 글' : ''].filter(Boolean).join(' · '))}</small></span></label>`).join('')}</fieldset>`;
+  }
+  function controlsHtml(selection = {}, essays = []) {
     const approved = selection.textMode === 'approved';
-    return `<div class="travel-story-controls"><label>출력할 글 <select data-story-text-mode aria-label="여행 이야기 원문 또는 승인문 선택"><option value="original"${approved ? '' : ' selected'}>원문</option><option value="approved"${approved ? ' selected' : ''}>사용자가 승인한 AI 문장 우선</option></select></label><label><input type="checkbox" data-story-photos${selection.includePhotos === false ? '' : ' checked'}> 사진 포함</label><div class="travel-story-downloads"><button type="button" data-story-download="markdown">블로그용 Markdown 저장</button><button type="button" data-story-download="text">글 파일 저장</button></div><p data-story-feedback role="status" aria-live="polite">승인문이 없는 기록은 원문으로 출력합니다.</p></div>`;
+    return `<div class="travel-story-controls"><label>출력할 글 <select data-story-text-mode aria-label="여행 이야기 원문 또는 승인문 선택"><option value="original"${approved ? '' : ' selected'}>원문</option><option value="approved"${approved ? ' selected' : ''}>사용자가 승인한 AI 문장 우선</option></select></label><label><input type="checkbox" data-story-photos${selection.includePhotos === false ? '' : ' checked'}> 사진 포함</label>${essayPickHtml(essays,selection)}<div class="travel-story-downloads"><button type="button" data-story-download="markdown">블로그용 Markdown 저장</button><button type="button" data-story-download="text">글 파일 저장</button></div><p data-story-feedback role="status" aria-live="polite">승인문이 없는 기록은 원문으로 출력합니다.</p></div>`;
   }
   function mountControls(container,tripOrGetter,options = {}) {
     if (!container) return null;
     mounts.get(container)?.destroy();
-    let selection = {textMode:options.textMode === 'approved' ? 'approved' : 'original',includePhotos:options.includePhotos !== false};
-    container.innerHTML=controlsHtml(selection);
     const getTrip = typeof tripOrGetter === 'function' ? tripOrGetter : () => tripOrGetter;
-    const buildOptions = () => ({...selection,photoSource:options.photoSource});
+    const essaysOf = () => typeof options.essays === 'function' ? options.essays(getTrip() || {}) : [];
+    const essays = essaysOf(), known = new Set(essays.map(essay => String(essay.id)));
+    let selection = {textMode:options.textMode === 'approved' ? 'approved' : 'original',includePhotos:options.includePhotos !== false,essayIds:(options.essayIds || []).filter(id => known.has(String(id)))};
+    container.innerHTML=controlsHtml(selection,essays);
+    const buildOptions = () => ({...selection,photoSource:options.photoSource,essays:essaysOf()});
     const getModel = () => story.build(getTrip() || {},buildOptions());
     const feedback = message => { const target=container.querySelector('[data-story-feedback]');if(target)target.textContent=message; };
     const onChange = event => {
-      if (!event.target?.matches?.('[data-story-text-mode], [data-story-photos]')) return;
-      selection={textMode:container.querySelector('[data-story-text-mode]')?.value === 'approved' ? 'approved' : 'original',includePhotos:!!container.querySelector('[data-story-photos]')?.checked};
+      if (!event.target?.matches?.('[data-story-text-mode], [data-story-photos], [data-story-essay]')) return;
+      const essayChanged = event.target.matches('[data-story-essay]');
+      selection={textMode:container.querySelector('[data-story-text-mode]')?.value === 'approved' ? 'approved' : 'original',includePhotos:!!container.querySelector('[data-story-photos]')?.checked,
+        essayIds:Array.from(container.querySelectorAll?.('[data-story-essay]') || []).filter(input => input.checked).map(input => input.dataset.storyEssay)};
       if (typeof options.onChange === 'function') options.onChange(getModel(),{...selection});
-      feedback(selection.textMode === 'approved' ? '사용자가 승인한 AI 문장만 선택합니다. 승인문이 없는 기록은 원문으로 출력합니다.' : '직접 남긴 원문을 출력합니다.');
+      if (essayChanged) feedback(selection.essayIds.length ? `에세이 ${selection.essayIds.length}편을 지출 부록 앞에 넣습니다.` : '에세이를 넣지 않습니다.');
+      else feedback(selection.textMode === 'approved' ? '사용자가 승인한 AI 문장만 선택합니다. 승인문이 없는 기록은 원문으로 출력합니다.' : '직접 남긴 원문을 출력합니다.');
     };
     const onClick = event => {
       const button = event.target?.closest?.('[data-story-download]');

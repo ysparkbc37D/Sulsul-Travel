@@ -588,6 +588,18 @@
     box.innerHTML = `<h3>찾은 장소 ${Number(hits.length)}곳</h3><ul>${rowsHtml}</ul>${restHtml}`;
   }
 
+  // 검색어가 든 에세이(v2.8.5). 여행과 잇지 않은 글도 있으므로 여행 필터와 상관없이 보인다.
+  function renderEssayResults() {
+    const box = $('hub-essay-results');
+    if (!box) return;
+    const hits = T.EssayStore.read(state => T.RecordSearch.findEssays(state.essays, State.hubFilters?.search).map(({ essay }) => ({ id: essay.id, title: essay.title, about: [essay.date, essay.oneLine === essay.title ? '' : essay.oneLine].filter(Boolean).join(' · ') })));
+    box.hidden = !hits.length;
+    if (!hits.length) { box.innerHTML = ''; return; }
+    const rowsHtml = hits.slice(0, SPOT_RESULTS).map(essay => `<li><button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(essay.id)}"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><span><strong>${escapeHtml(essay.title)}</strong><small>${escapeHtml(essay.about)}</small></span></button></li>`).join('');
+    const restHtml = hits.length > SPOT_RESULTS ? `<p>${Number(hits.length - SPOT_RESULTS)}편이 더 있습니다. 낱말을 더 적으면 좁혀집니다.</p>` : '';
+    box.innerHTML = `<h3>찾은 에세이 ${Number(hits.length)}편</h3><ul>${rowsHtml}</ul>${restHtml}`;
+  }
+
   function openSpot(tripId, dayIndex, spotId) {
     if (!(State.trips || []).some(trip => trip.id === tripId)) return;
     openTripWorkspace(tripId);
@@ -688,6 +700,7 @@
     });
 
     renderSpotResults(spotHits.filter(hit => filtered.includes(hit.trip)));
+    renderEssayResults();
 
     // 정렬 적용 (기본값 latest: 최신 여행 일정 최상단 배치; 예산 정렬은 원화 환산 기준)
     if (State.hubFilters.sort === 'latest' || !State.hubFilters.sort) {
@@ -979,6 +992,7 @@
   T.HubView = Object.freeze({
     render,
     renderCards,
+    renderEssayResults,
     setStatusFilter,
     onCountryChange,
     onFilterChange,

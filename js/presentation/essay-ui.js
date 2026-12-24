@@ -286,6 +286,16 @@
       : '';
 
     const regChipHtml = regionChipHtml(essay.regionId, catalog);
+    const trip = essay.tripId ? currentTrips().find(item => item.id === essay.tripId) : null;
+    const tripChipHtml = trip ? `<button type="button" class="vm-chip" data-on-click="essay.openTrip" data-trip-id="${escapeHtml(trip.id)}">🧳 ${escapeHtml(trip.title || '여행')} 기록</button>` : '';
+    // 읽으러 연 화면이므로 글을 먼저 보이고, 보낼 때와 표시를 바꿀 때 쓰는 칸은 글 뒤에 둔다.
+    const visibilityHtml = [
+      '  <section class="space-y-1.5">',
+      '    <div class="text-xs font-extrabold text-[var(--ink)]">누구에게 보일 글인가요?</div>',
+      `    <div id="es-detail-vis-group" class="es-vis-grid">${visButtonsHtml}</div>`,
+      `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${escapeHtml(visObj.desc)} ${escapeHtml(domain.VISIBILITY_NOTE)}</p>`,
+      '  </section>'
+    ].join('');
     const originalHtml = essay.originalBody && essay.originalBody !== essay.body
       ? `<details class="p-3 rounded-xl border border-[var(--line)] bg-[var(--surface2)]"><summary class="text-xs font-bold cursor-pointer text-[var(--ink2)]">AI 다듬기 전 원문 보기</summary><p class="text-xs text-[var(--ink)] whitespace-pre-wrap mt-2 leading-relaxed">${escapeHtml(essay.originalBody)}</p></details>`
       : '';
@@ -304,17 +314,23 @@
       `    <div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-xs font-mono font-bold text-[var(--ink2)]">${escapeHtml(essay.date)}</span>${visPillHtml(essay.visibility)}</div>`,
       `    <h4 id="es-detail-title" class="text-lg font-black text-[var(--ink)] leading-snug break-words">${escapeHtml(essay.title)}</h4>`,
       essay.oneLine ? `<p id="es-detail-oneline" class="text-xs font-bold text-[var(--accent)] leading-relaxed">“${escapeHtml(essay.oneLine)}”</p>` : '',
-      reg ? `<div class="flex items-center gap-2 flex-wrap">${regChipHtml}</div>` : '',
+      reg || trip ? `<div class="flex items-center gap-2 flex-wrap">${regChipHtml}${tripChipHtml}</div>` : '',
       tagsHtml,
-      '  </section>',
-      '  <section class="space-y-1.5">',
-      '    <div class="text-xs font-extrabold text-[var(--ink)]">누구에게 보일 글인가요?</div>',
-      `    <div id="es-detail-vis-group" class="es-vis-grid">${visButtonsHtml}</div>`,
-      `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${escapeHtml(visObj.desc)} ${escapeHtml(domain.VISIBILITY_NOTE)}</p>`,
       '  </section>',
       photosHtml,
       `<article id="es-detail-body" class="es-body-view">${escapeHtml(essay.body || essay.oneLine || '')}</article>`,
       originalHtml,
+      '  <section id="es-send" class="es-send" aria-labelledby="es-send-title">',
+      '    <div id="es-send-title" class="text-xs font-extrabold text-[var(--ink)]">이 글 보내기</div>',
+      `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${essay.visibility === 'private' ? '비공개로 표시한 글입니다. 보내면 받은 사람이 읽습니다. ' : ''}제목·날짜·지역·본문을 보냅니다. 사진은 들어가지 않습니다.</p>`,
+      '    <div class="es-send-actions">',
+      canShare() ? '      <button type="button" data-on-click="essay.sendText" class="vm-btn vm-btn-primary">📤 글 보내기</button>' : '',
+      `      <button type="button" data-on-click="essay.copyText" class="vm-btn ${canShare() ? '' : 'vm-btn-primary'}">글 복사</button>`,
+      '    </div>',
+      '    <textarea id="es-send-manual" class="vm-field" rows="5" readonly hidden aria-label="보낼 글"></textarea>',
+      '    <p id="es-send-feedback" class="text-[11px] text-[var(--ink2)]" role="status" aria-live="polite"></p>',
+      '  </section>',
+      visibilityHtml,
       '</div>'
     ].join('');
   }
@@ -368,6 +384,7 @@
   function editorSnapshot() {
     return JSON.stringify({
       regionId: editor.regionId,
+      tripId: editor.tripId,
       date: editor.date,
       title: editor.title,
       oneLine: editor.oneLine,
@@ -414,7 +431,7 @@
     editor.regionId = draft.regionId || options.regionId || '';
     editor.regionSearch = '';
     editor.visitId = draft.visitId || '';
-    editor.tripId = draft.tripId || '';
+    editor.tripId = draft.tripId || options.tripId || '';
     editor.date = draft.date || todayKey;
     editor.title = draft.title || '';
     editor.oneLine = draft.oneLine || '';
@@ -475,6 +492,12 @@
       ].join('');
     }
 
+    // 여행을 이으면 그 여행의 기록 탭에서 이 글을 찾을 수 있고, 순간 기록과 사진을 골라 담을 수 있다.
+    const trips = currentTrips(), linkedTrip = trips.find(trip => trip.id === editor.tripId);
+    const tripOptionsHtml = trips.slice().sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || ''))).map(trip => `<option value="${escapeHtml(trip.id)}" ${trip.id === editor.tripId ? 'selected' : ''}>${escapeHtml([trip.title || '이름 없는 여행', trip.startDate].filter(Boolean).join(' · '))}</option>`).join('');
+    const goneTripHtml = editor.tripId && !linkedTrip ? `<option value="${escapeHtml(editor.tripId)}" selected>지금은 없는 여행</option>` : '';
+    const tripHtml = tripOptionsHtml || goneTripHtml ? `<div><label for="essay-trip-select" class="text-xs font-extrabold text-[var(--ink)] block mb-1">연결 여행 (선택)</label><select id="essay-trip-select" class="vm-field" data-on-change="essay.selectTrip"><option value="">여행과 잇지 않음</option>${goneTripHtml}${tripOptionsHtml}</select></div>` : '';
+
     const originNoteHtml = editor.sourceOneLine
       ? `<div class="p-2.5 rounded-xl bg-[var(--surface2)] border border-[var(--line)] text-xs text-[var(--ink2)]">남겼던 한 줄: <strong class="text-[var(--ink)]">“${escapeHtml(editor.sourceOneLine)}”</strong></div>`
       : '';
@@ -492,6 +515,7 @@
       '<div class="space-y-3">',
       originNoteHtml,
       regionHtml,
+      tripHtml,
       '  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">',
       '    <div>',
       '      <label for="essay-date-input" class="text-xs font-extrabold text-[var(--ink)] block mb-1">날짜</label>',
@@ -510,6 +534,7 @@
       '    <div class="flex items-center justify-between gap-2 flex-wrap">',
       '      <label for="essay-body-input" class="text-xs font-extrabold text-[var(--ink)]">에세이 본문</label>',
       '      <div class="flex items-center gap-1.5 flex-wrap">',
+      linkedTrip ? '        <button type="button" id="essay-add-records-btn" data-on-click="essay.addRecords" class="vm-btn vm-btn-sm">🧳 여행 기록에서 담기</button>' : '',
       '        <button type="button" id="essay-ai-draft-btn" data-on-click="essay.aiDraft" class="vm-btn vm-btn-sm">✨ 한 줄에서 AI 초안</button>',
       '        <button type="button" id="essay-ai-polish-btn" data-on-click="essay.aiPolish" class="vm-btn vm-btn-sm">🪄 AI로 다듬기</button>',
       '      </div>',
@@ -889,6 +914,8 @@
 
   function refreshLinkedViews() {
     ns().VisitMapUI?.refreshAllViews?.();
+    ns().TripEssays?.refresh();
+    ns().HubView?.renderEssayResults();
     const listModal = $(ESSAYS_MODAL_ID);
     if (listModal && !listModal.classList.contains('sheet-closed')) {
       renderEssaysModal();
@@ -940,8 +967,8 @@
     ns().VisitMapUI?.open?.({ regionId });
   }
 
-  function openEditor({ essayId = '', regionId = '', draft = null } = {}) {
-    resetEditorDraft({ editEssayId: essayId, regionId, draft });
+  function openEditor({ essayId = '', regionId = '', tripId = '', draft = null } = {}) {
+    resetEditorDraft({ editEssayId: essayId, regionId, tripId, draft });
     ensureEditorModal();
     renderEditorModal();
     root.openModal(EDITOR_MODAL_ID);
@@ -980,28 +1007,64 @@
     return true;
   }
 
-  function openFromJournal() {
-    const domain = ns().TravelEssays;
-    if (!domain) return false;
-    const trip = typeof root.getActiveTrip === 'function' ? root.getActiveTrip() : null;
-    if (!trip) return false;
-    const dayIndex = Number.isInteger(State?.activeJournalDay) ? State.activeJournalDay : 0;
-    const day = trip.days?.[dayIndex] || null;
-    const adapter = ns().TripAdapter;
-    const journalEntry = adapter ? adapter.getJournalEntry(trip, dayIndex) : null;
-    const liveInput = $('journal-text-input');
-    const text = (liveInput && typeof liveInput.value === 'string') ? liveInput.value : (journalEntry?.text || '');
-    const photos = [];
-    const mediaRepo = ns().mediaRepository;
-    if (journalEntry?.photos?.length) {
-      for (let i = 0; i < journalEntry.photos.length; i++) {
-        const src = mediaRepo?.photoSource ? mediaRepo.photoSource(journalEntry, i) : journalEntry.photos[i];
-        if (src) photos.push(src);
-      }
+  // 여행 기록에서 고른 글과 사진을 쓰고 있는 글 뒤에 붙인다. 고르는 창은 trip-essays.js가 연다.
+  function addContent({ text = '', photos = [], oneLine = '' } = {}) {
+    captureEditorInputs();
+    if (text) editor.body = [editor.body.trimEnd(), text].filter(Boolean).join('\n\n');
+    if (!editor.oneLine.trim()) editor.oneLine = oneLine;
+    editor.photos = [...editor.photos, ...photos].slice(0, ns().TravelEssays.MAX_PHOTOS);
+    renderEditorModal();
+  }
+  function addRecords() {
+    captureEditorInputs();
+    return ns().TripEssays.openAppend({ tripId: editor.tripId, date: editor.date, photoCount: editor.photos.length, bodyLength: editor.body.length });
+  }
+  function selectEditorTrip(tripId) {
+    captureEditorInputs();
+    editor.tripId = tripId;
+    renderEditorModal();
+    $('essay-trip-select')?.focus();
+  }
+  function openLinkedTrip(tripId) {
+    closeListModal();
+    root.openTripWorkspace(tripId);
+    root.switchTab('journal');
+  }
+
+  // 에세이를 글로 보낸다. 화면에 보이는 글이 그대로 나가므로 따로 미리 보이지 않는다.
+  const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const sendFeedback = message => { const box = $('es-send-feedback'); if (box) box.textContent = message; };
+  function selectedText() {
+    const essay = currentEssayState().essays.find(item => item.id === ui.selectedEssayId);
+    return essay ? ns().TravelEssays.shareText(essay, { place: buildRegionCatalog()?.byId?.get(essay.regionId)?.name || '' }) : '';
+  }
+  async function copyText() {
+    const text = selectedText();
+    if (!text) return false;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('복사 기능 없음');
+      await navigator.clipboard.writeText(text);
+      sendFeedback('글을 복사했습니다. 메신저에 붙여 넣으세요.');
+      return true;
+    } catch (_) {
+      const manual = $('es-send-manual');
+      if (manual) { manual.hidden = false; manual.value = text; manual.focus(); manual.setSelectionRange(0, text.length); }
+      sendFeedback('자동 복사가 막혔습니다. 골라 둔 글을 길게 누르거나 Ctrl+C로 복사하세요.');
+      return false;
     }
-    const draft = domain.buildDraftFromJournal({ trip, day, text, photos });
-    openEditor({ draft });
-    return true;
+  }
+  async function sendText() {
+    const text = selectedText();
+    if (!text) return false;
+    if (!canShare()) return copyText();
+    try {
+      await navigator.share({ text });
+      sendFeedback('공유 창으로 글을 보냈습니다.');
+      return true;
+    } catch (error) {
+      if (error?.name === 'AbortError') return false;
+      return copyText();
+    }
   }
 
   function searchEditorRegion(val) {
@@ -1415,7 +1478,7 @@
     search: el => setSearchQuery(el.value),
     toggleSample: () => toggleSamplePreview(),
     openRegion: el => openRegionOnMap(el.dataset.regionId || ''),
-    openNew: el => openEditor({ regionId: el.dataset.regionId || '' }),
+    openNew: el => openEditor({ regionId: el.dataset.regionId || '', tripId: el.dataset.tripId || '' }),
     openEdit: el => openEditor({ essayId: el.dataset.essayId || '' }),
     closeEditor: () => closeEditorModal(),
     searchRegion: el => searchEditorRegion(el.value),
@@ -1430,7 +1493,12 @@
     save: () => saveEditor(),
     delete: el => deleteEssayById(el.dataset.essayId || ''),
     growFromVisit: el => openFromVisitId(el.dataset.visitId || '', el.dataset.regionId || ''),
-    promoteFromJournal: () => openFromJournal(),
+    promoteFromJournal: () => ns().TripEssays.start(),
+    selectTrip: el => selectEditorTrip(el.value),
+    addRecords: () => addRecords(),
+    openTrip: el => openLinkedTrip(el.dataset.tripId || ''),
+    sendText: () => sendText(),
+    copyText: () => copyText(),
     openPostcard: el => openPostcard(el.dataset.essayId || '', { sample: el.dataset.sample === 'true' }),
     closePostcard: () => closePostcardModal(),
     setPostcardTheme: el => setPostcardTheme(el.dataset.theme || 'paper'),
@@ -1447,7 +1515,7 @@
     openEditor,
     closeEditor: closeEditorModal,
     openFromVisitId,
-    openFromJournal,
+    addContent,
     openPostcard,
     closePostcard: closePostcardModal,
     applyAiDraft,

@@ -237,12 +237,15 @@
     });
 
     const getState = () => clone(cache || (cache = normalize(null)));
+    // 목록이나 찾기처럼 자주 읽는 화면이 쓴다. 사진까지 통째로 복사하지 않는다. 받은 문서를 고치거나 들고 있지 않는다.
+    const read = pick => pick(cache || (cache = normalize(null)));
 
     return Object.freeze({
       DB_NAME: dbName,
       LS_KEY: lsKey,
       load,
       getState,
+      read,
       save,
       mutate,
       replaceAll: save,

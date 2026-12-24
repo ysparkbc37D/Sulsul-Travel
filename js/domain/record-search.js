@@ -1,4 +1,4 @@
-/* 지출과 장소 찾기 (v2.7.9, SulsulTravel.RecordSearch). 자료와 검색어만 받는 순수 함수다. 화면·저장소를 부르지 않는다.
+/* 지출·장소·에세이 찾기 (v2.7.9, SulsulTravel.RecordSearch). 자료와 검색어만 받는 순수 함수다. 화면·저장소를 부르지 않는다.
  * - 띄어 쓴 낱말은 모두 맞아야 한다. 대소문자와 낱말 순서는 상관없다.
  * - 숫자는 이름·메모에 들어 있거나, 두 자리부터는 금액(현지·원화)이 그 숫자로 시작할 때 맞는다.
  *   날짜는 '8월', '12일', '8/12', '2030-08'처럼 적어야 찾는다. 숫자만으로 날짜까지 찾으면 '1'에 거의 모든 지출이 걸린다.
@@ -55,7 +55,20 @@
     return found.sort((a, b) => Number(b.inTitle) - Number(a.inTitle));
   }
 
-  const api = Object.freeze({ expenseMatches, expenseIndexes, findSpots });
+  /* 에세이를 제목·한 줄·본문·태그·날짜에서 찾는다. 예시는 뺀다. 제목이 맞는 글을 먼저, 그다음은 최근 날짜 순으로 보인다. */
+  function findEssays(essays, query) {
+    const list = words(query);
+    if (!list.length || list.join('').length < 2) return [];
+    const found = [];
+    for (const essay of essays || []) {
+      if (!essay || essay.isSample === true) continue;
+      const copy = [essay.title, essay.oneLine, essay.body, ...(essay.tags || [])].map(text).join(' ');
+      if (list.every(word => copy.includes(word) || dateMatches(essay.date, word))) found.push({ essay, inTitle: list.every(word => text(essay.title).includes(word)) });
+    }
+    return found.sort((a, b) => Number(b.inTitle) - Number(a.inTitle) || String(b.essay.date || '').localeCompare(String(a.essay.date || '')));
+  }
+
+  const api = Object.freeze({ expenseMatches, expenseIndexes, findSpots, findEssays });
   root.SulsulTravel = root.SulsulTravel || {};
   root.SulsulTravel.RecordSearch = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

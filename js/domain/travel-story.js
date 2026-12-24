@@ -70,8 +70,15 @@
     const budget = Number.isFinite(Number(trip.budget)) ? Number(trip.budget) : 0;
     return {totalSpentKrw,incomeKrw,budget,remainingKrw:Math.max(0,budget-totalSpentKrw),overspendKrw:Math.max(0,totalSpentKrw-budget),categoryTotals,unconvertedCount,records,byCategory:Object.keys(CATEGORY_LABELS).map(key => ({key,label:CATEGORY_LABELS[key],totalKrw:categoryTotals[key],count:categoryCounts[key]}))};
   }
+  // 에세이는 고른 것만 넣는다. 기록과 따로 쓴 글이라 기록 수와 출처 목록(manifest)에는 넣지 않는다.
+  function chosenEssays(options) {
+    const wanted = new Set(array(options.essayIds).map(String));
+    return array(options.essays).filter(essay => essay && wanted.has(String(essay.id))).map(essay => ({id:String(essay.id),title:firstText(essay.title,'제목 없는 에세이'),date:dateOf(essay.date),text:firstText(essay.body,essay.oneLine),
+      photos:photoList(essay,{includePhotos:options.includePhotos},`essay:${essay.id}`).map((photo,index) => ({...photo,alt:`에세이 사진 ${index+1}`}))}));
+  }
   function build(trip = {}, options = {}) {
-    const selection = {textMode:options.textMode === 'approved' ? 'approved' : 'original',includePhotos:options.includePhotos !== false};
+    const essays = chosenEssays(options);
+    const selection = {textMode:options.textMode === 'approved' ? 'approved' : 'original',includePhotos:options.includePhotos !== false,essayIds:essays.map(essay => essay.id)};
     const tripId = String(trip.id || 'trip');
     const days = array(trip.days).flatMap((day,index) => {
       if (!day || typeof day !== 'object') return [];
@@ -118,23 +125,30 @@
     days.sort((a,b) => a.date && b.date ? a.date.localeCompare(b.date) || a.sourceIndex-b.sourceIndex : a.date ? -1 : b.date ? 1 : a.sourceIndex-b.sourceIndex);
     days.forEach(day => day.timeline.sort((a,b) => (a.sortTime || '99:99').localeCompare(b.sortTime || '99:99') || a.order-b.order));
     const records = days.flatMap(day => [...day.records,...day.reflections]);
-    return {schemaVersion:1,tripId,selection,cover:{title:firstText(trip.title,trip.name,'여행 이야기'),subtitle:firstText(trip.subtitle,trip.style),emoji:text(trip.coverEmoji),startDate:dateOf(trip.startDate),endDate:dateOf(trip.endDate),countries:array(trip.countries).map(String),dayCount:array(trip.days).length},days,timeline:days.flatMap(day => [...day.timeline,...day.reflections]),expenses:summarizeExpenses(trip),stats:{recordCount:records.length,photoCount:records.reduce((sum,record) => sum+record.photoCount,0),includedPhotoCount:records.reduce((sum,record) => sum+record.photos.length,0)},manifest:{schemaVersion:1,tripId,facts,constraints:['예정 일정은 방문 사실로 쓰지 않는다.','출처에 없는 시각, 사건, 인물, 감정, 비용은 만들지 않는다.','작성 시각 미상은 미상으로 유지한다.','사진 출처 ID만으로 사진을 분석했다고 말하지 않는다.','AI 제안은 사용자 승인 후 적용한다.']}};
+    return {schemaVersion:1,tripId,selection,cover:{title:firstText(trip.title,trip.name,'여행 이야기'),subtitle:firstText(trip.subtitle,trip.style),emoji:text(trip.coverEmoji),startDate:dateOf(trip.startDate),endDate:dateOf(trip.endDate),countries:array(trip.countries).map(String),dayCount:array(trip.days).length},days,essays,timeline:days.flatMap(day => [...day.timeline,...day.reflections]),expenses:summarizeExpenses(trip),stats:{recordCount:records.length,photoCount:records.reduce((sum,record) => sum+record.photoCount,0),includedPhotoCount:records.reduce((sum,record) => sum+record.photos.length,0)},manifest:{schemaVersion:1,tripId,facts,constraints:['예정 일정은 방문 사실로 쓰지 않는다.','출처에 없는 시각, 사건, 인물, 감정, 비용은 만들지 않는다.','작성 시각 미상은 미상으로 유지한다.','사진 출처 ID만으로 사진을 분석했다고 말하지 않는다.','AI 제안은 사용자 승인 후 적용한다.']}};
   }
   function dayLabel(day) { return [day.dayNum ? `Day ${day.dayNum}` : '',day.date || day.dateLabel,day.city].filter(Boolean).join(' · '); }
   function recordMeta(record) {
     return [record.time ? `기록 시각 ${record.time}` : '실제 기록 시각 미상',record.scheduledTime ? `연결 일정 ${record.scheduledTime}` : '',record.orphaned ? '일정 변경 전 기록' : '',record.textOrigin === 'approved' ? '사용자가 승인한 AI 문장' : '원문',record.weather,record.mood].filter(Boolean).join(' · ');
   }
-  function recordHtml(record) {
-    return `<article class="travel-story-entry travel-story-${record.kind}" data-source-id="${escapeHtml(record.sourceId)}"><h4>${escapeHtml(record.title)}</h4><p class="travel-story-meta">${escapeHtml(recordMeta(record))}</p>${record.text ? `<p class="travel-story-text">${escapeHtml(record.text)}</p>` : ''}${record.photos.length ? `<div class="travel-story-photos">${record.photos.map(photo => `<figure><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" loading="lazy" style="max-width:100%;width:100%;height:auto;object-fit:contain">${photo.caption ? `<figcaption>${escapeHtml(photo.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}</article>`;
+  function photosHtml(photos) {
+    return photos.length ? `<div class="travel-story-photos">${photos.map(photo => `<figure><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" loading="lazy" style="max-width:100%;width:100%;height:auto;object-fit:contain">${photo.caption ? `<figcaption>${escapeHtml(photo.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
   }
-  const PRINT_CSS = '.travel-story{overflow-wrap:anywhere;font-size:14px}.travel-story h2{font-size:20px;font-weight:800;margin:24px 0 10px}.travel-story h3{font-size:17px;font-weight:700;margin:10px 0}.travel-story h4{font-size:15px;font-weight:700;margin:12px 0 6px}.travel-story-text{white-space:pre-wrap;line-height:1.8;orphans:3;widows:3}.travel-story-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.travel-story-photos figure{margin:0}.travel-story-photos img{height:auto;max-width:100%;object-fit:contain}.travel-story-entry{margin:14px 0}.travel-story-meta{font-size:.86em}.travel-story-expenses table{width:100%;border-collapse:collapse}.travel-story-expenses th,.travel-story-expenses td{padding:8px;text-align:left;border-bottom:1px solid #ccc}@media print{.travel-story{font-size:13px}.travel-story-day{break-before:page}.travel-story-day:first-of-type{break-before:auto}.travel-story-entry,.travel-story-text{break-inside:auto}.travel-story h2,.travel-story h3,.travel-story h4{break-after:avoid}.travel-story-photos figure{break-inside:avoid}.travel-story-photos img{max-height:130mm;width:auto!important;max-width:100%}.travel-story-expenses{break-before:page}.travel-story-controls{display:none!important}}';
+  function recordHtml(record) {
+    return `<article class="travel-story-entry travel-story-${record.kind}" data-source-id="${escapeHtml(record.sourceId)}"><h4>${escapeHtml(record.title)}</h4><p class="travel-story-meta">${escapeHtml(recordMeta(record))}</p>${record.text ? `<p class="travel-story-text">${escapeHtml(record.text)}</p>` : ''}${photosHtml(record.photos)}</article>`;
+  }
+  function essaysHtml(essays) {
+    if (!essays.length) return '';
+    return `<section class="travel-story-essays"><h2>여행 에세이</h2>${essays.map(essay => `<article class="travel-story-entry travel-story-essay" data-source-id="essay:${escapeHtml(essay.id)}"><h3>${escapeHtml(essay.title)}</h3><p class="travel-story-meta">${escapeHtml(essay.date || '날짜 미상')}</p><p class="travel-story-text">${escapeHtml(essay.text)}</p>${photosHtml(essay.photos)}</article>`).join('')}</section>`;
+  }
+  const PRINT_CSS = '.travel-story{overflow-wrap:anywhere;font-size:14px}.travel-story h2{font-size:20px;font-weight:800;margin:24px 0 10px}.travel-story h3{font-size:17px;font-weight:700;margin:10px 0}.travel-story h4{font-size:15px;font-weight:700;margin:12px 0 6px}.travel-story-text{white-space:pre-wrap;line-height:1.8;orphans:3;widows:3}.travel-story-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.travel-story-photos figure{margin:0}.travel-story-photos img{height:auto;max-width:100%;object-fit:contain}.travel-story-entry{margin:14px 0}.travel-story-meta{font-size:.86em}.travel-story-expenses table{width:100%;border-collapse:collapse}.travel-story-expenses th,.travel-story-expenses td{padding:8px;text-align:left;border-bottom:1px solid #ccc}@media print{.travel-story{font-size:13px}.travel-story-day{break-before:page}.travel-story-day:first-of-type{break-before:auto}.travel-story-entry,.travel-story-text{break-inside:auto}.travel-story h2,.travel-story h3,.travel-story h4{break-after:avoid}.travel-story-photos figure{break-inside:avoid}.travel-story-photos img{max-height:130mm;width:auto!important;max-width:100%}.travel-story-expenses,.travel-story-essays{break-before:page}.travel-story-controls{display:none!important}}';
   function renderHtml(model, options = {}) {
     const cover = options.includeCover !== false ? `<header class="travel-story-cover"><h1>${escapeHtml(model.cover.emoji)} ${escapeHtml(model.cover.title)}</h1>${model.cover.subtitle ? `<p>${escapeHtml(model.cover.subtitle)}</p>` : ''}<p>${escapeHtml([model.cover.startDate || '날짜 미정',model.cover.endDate || '날짜 미정'].join(' ~ '))}</p><p>${escapeHtml(model.cover.countries.join(' · '))}</p><p>기록 ${model.stats.recordCount}편 · 사진 ${model.stats.includedPhotoCount}장 · ${model.selection.textMode === 'approved' ? '승인문 우선' : '원문'}</p></header>` : '';
     const dates = model.days.map(day => `<section class="travel-story-day" data-day-id="${escapeHtml(day.id)}"><h2>${escapeHtml(dayLabel(day))}</h2><h3>${escapeHtml(day.title)}</h3><p class="travel-story-meta">예정과 실제 방문 · 순간 기록</p>${day.timeline.map(item => item.kind === 'itinerary' ? `<article class="travel-story-itinerary" data-source-id="${escapeHtml(item.sourceId)}"><h4><span>${escapeHtml(item.statusLabel)}</span> · ${escapeHtml(item.title)}</h4><p class="travel-story-meta">${escapeHtml([item.scheduledTime ? `예정 ${item.scheduledTime}` : '예정 시각 미정',item.timeSource === 'actual' ? `방문 시각 ${item.time}` : item.status === 'completed' ? '방문 시각 미상' : ''].filter(Boolean).join(' · '))}</p>${item.description ? `<p class="travel-story-text">${escapeHtml(item.description)}</p>` : ''}</article>` : recordHtml(item)).join('')}${day.reflections.map(recordHtml).join('')}${!day.timeline.length && !day.reflections.length ? '<p>이날 남긴 일정과 기록이 없습니다.</p>' : ''}</section>`).join('');
     const expense = model.expenses;
     const money = value => `₩${Number(value).toLocaleString('ko-KR')}`;
     const appendix = options.includeExpenses !== false ? `<section class="travel-story-expenses"><h2>지출 부록</h2><p>총 실지출 ${money(expense.totalSpentKrw)} · 예산 ${money(expense.budget)}</p><table><thead><tr><th scope="col">분류</th><th scope="col">원화 환산 합계</th></tr></thead><tbody>${expense.byCategory.map(category => `<tr><th scope="row">${category.label}</th><td>${money(category.totalKrw)}</td></tr>`).join('')}</tbody></table>${expense.unconvertedCount ? `<p>원화 환산액이 없는 지출 ${expense.unconvertedCount}건은 합계에 포함하지 않았습니다.</p>` : ''}${expense.records.length ? `<ul>${expense.records.map(record => `<li>${escapeHtml([record.date || '날짜 미상',record.categoryLabel,record.title,record.krw === null ? '원화 환산 미입력' : money(record.krw)].join(' · '))}</li>`).join('')}</ul>` : ''}</section>` : '';
-    return `<section class="travel-story">${options.includeStyles === false ? '' : `<style>${PRINT_CSS}</style>`}${cover}${dates}${appendix}</section>`;
+    return `<section class="travel-story">${options.includeStyles === false ? '' : `<style>${PRINT_CSS}</style>`}${cover}${dates}${essaysHtml(model.essays)}${appendix}</section>`;
   }
   function markdownText(value) {
     return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/([\\`*_{}\[\]()#+.!|~-])/g,'\\$1');
@@ -142,6 +156,12 @@
   function exportLines(model, markdown) {
     const out = [], fmt = markdown ? markdownText : value => String(value ?? '');
     const heading = (title,level) => out.push(`${markdown ? '#'.repeat(level)+' ' : ''}${fmt(title)}`,'');
+    // 데이터 URI도 내보내므로 원본 파일 하나로 글과 사진을 함께 보관한다.
+    const photos = list => list.forEach(photo => {
+      out.push(markdown ? `![${markdownText(photo.alt)}](<${photo.src}>)` : `[사진 ${photo.index+1}] ${photo.src}`);
+      if (photo.caption) out.push(fmt(photo.caption));
+      out.push('');
+    });
     heading(model.cover.title,1);
     if (model.cover.subtitle) out.push(fmt(model.cover.subtitle),'');
     out.push(fmt(`${model.cover.startDate || '날짜 미정'} ~ ${model.cover.endDate || '날짜 미정'}`),fmt(model.cover.countries.join(' · ')),'');
@@ -156,14 +176,14 @@
         } else {
           heading(item.title,3);out.push(fmt(recordMeta(item)),'');
           if (item.text) out.push(fmt(item.text),'');
-          item.photos.forEach(photo => {
-            // 데이터 URI도 내보내므로 원본 파일 하나로 글과 사진을 함께 보관한다.
-            out.push(markdown ? `![${markdownText(photo.alt)}](<${photo.src}>)` : `[사진 ${photo.index+1}] ${photo.src}`);
-            if (photo.caption) out.push(fmt(photo.caption));
-            out.push('');
-          });
+          photos(item.photos);
         }
       });
+    });
+    if (model.essays.length) heading('여행 에세이',2);
+    model.essays.forEach(essay => {
+      heading(essay.title,3);out.push(fmt(essay.date || '날짜 미상'),'',fmt(essay.text),'');
+      photos(essay.photos);
     });
     heading('지출 부록',2);
     out.push(fmt(`총 실지출: ₩${model.expenses.totalSpentKrw.toLocaleString('ko-KR')}`),'');

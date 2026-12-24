@@ -13,7 +13,7 @@
 
   // 분류용 표시다. 어느 쪽을 골라도 글이 공개되거나 보내지지 않는다. 이 앱에는 에세이를 여는 링크도, 공개할 곳도 없다(v2.8.3에서 이름을 바로잡음).
   // 값(link·public)은 이미 저장된 에세이 때문에 그대로 둔다.
-  const VISIBILITY_NOTE = '이 표시만으로 글이 공개되거나 보내지지 않습니다. 다른 사람에게는 엽서 카드로 보냅니다.';
+  const VISIBILITY_NOTE = '이 표시만으로 글이 공개되거나 보내지지 않습니다. ‘글 보내기’나 엽서 카드로 직접 보낼 때만 전해집니다.';
   const VISIBILITY_MODES = Object.freeze({
     private: Object.freeze({
       id: 'private',
@@ -356,7 +356,7 @@
     };
   }
 
-  function buildDraftFromJournal({ trip = null, day = null, text = '', photos = [], regionId = '' } = {}) {
+  function buildDraftFromJournal({ trip = null, day = null, text = '', photos = [], regionId = '', oneLine = '' } = {}) {
     let resolvedRegionId = isSafeId(regionId) ? regionId : '';
     const places = travelPlaces();
     if (!resolvedRegionId && places && typeof places.buildCatalog === 'function') {
@@ -382,7 +382,7 @@
     }
 
     const cleanBody = cleanBodyText(text, MAX_BODY_LEN);
-    const firstNonEmpty = cleanText(cleanBody.split('\n').find(l => l.trim()) || '', MAX_ONE_LINE_LEN);
+    const firstNonEmpty = cleanText(oneLine, MAX_ONE_LINE_LEN) || cleanText(cleanBody.split('\n').find(l => l.trim()) || '', MAX_ONE_LINE_LEN);
     const titleBase = cleanText(day?.title || '', MAX_TITLE_LEN)
       || (day?.city ? `${cleanText(day.city, 40)}에서 남긴 기록` : '')
       || cleanText(trip?.title || '', MAX_TITLE_LEN)
@@ -394,7 +394,7 @@
       tripId: isSafeId(trip?.id) ? trip.id : '',
       date: normalizeDateKey(day?.date || trip?.startDate),
       title: titleBase,
-      oneLine: firstNonEmpty || titleBase,
+      oneLine: firstNonEmpty,
       body: cleanBody,
       originalBody: '',
       photos: normalizePhotos(photos),
@@ -405,9 +405,16 @@
         mood: '',
         regionName: cleanText(day?.city || (trip?.countries || [])[0] || '', 60),
         pathLabel: cleanText(day?.city || trip?.title || '', 120),
-        sourceOneLine: firstNonEmpty
+        sourceOneLine: '' // 옮긴 글이 본문에 그대로 있어 따로 보이지 않는다
       }
     };
+  }
+
+  // 메신저에 보낼 글. 제목, 날짜와 지역, 본문만 담는다. 태그와 보일 사람 표시는 넣지 않는다.
+  function shareText(essay, { place = '' } = {}) {
+    const [year, month, day] = normalizeDateKey(essay?.date).split('-').map(Number);
+    const body = cleanBodyText(essay?.body) || cleanText(essay?.oneLine, MAX_ONE_LINE_LEN);
+    return [[cleanText(essay?.title, MAX_TITLE_LEN), [`${year}년 ${month}월 ${day}일`, cleanText(place, 120)].filter(Boolean).join(' · ')].filter(Boolean).join('\n'), body].filter(Boolean).join('\n\n');
   }
 
   function compareNewest(a, b) {
@@ -415,16 +422,17 @@
       || String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
   }
 
+  // 띄어 쓴 낱말은 모두 맞아야 한다. 홈의 찾기(RecordSearch)와 같다.
   function listEssays(state, { visibility = 'all', regionId = '', query = '', includeSample = false } = {}) {
     const norm = normalizeEssayState(state);
-    const q = cleanText(query, 80).toLowerCase();
+    const words = cleanText(query, 80).toLowerCase().split(/\s+/).filter(Boolean);
     const list = norm.essays.filter(e => {
       if (!includeSample && e.isSample === true) return false;
       if (visibility !== 'all' && e.visibility !== visibility) return false;
       if (regionId && e.regionId !== regionId) return false;
-      if (q) {
+      if (words.length) {
         const hay = `${e.title}\n${e.oneLine}\n${e.body}\n${(e.tags || []).join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        if (!words.every(word => hay.includes(word))) return false;
       }
       return true;
     });
@@ -542,7 +550,8 @@ ${metaLines}`;
     if (pathLabel || regionName) headParts.push(pathLabel || regionName);
     const header = headParts.length ? `[${headParts.join(' · ')}]` : '';
 
-    const core = cleanCurrent && cleanLine && cleanCurrent !== cleanLine
+    // 기록에서 옮긴 본문에는 한 줄이 이미 들어 있다. 되풀이하지 않는다.
+    const core = cleanCurrent && cleanLine && !cleanCurrent.includes(cleanLine)
       ? `${cleanLine}\n\n${cleanCurrent}`
       : (cleanCurrent || cleanLine || `${regionName || '그곳'}에 머물렀던 시간을 기록으로 남긴다.`);
 
@@ -671,6 +680,7 @@ ${metaLines}`;
     deleteEssay,
     buildDraftFromVisit,
     buildDraftFromJournal,
+    shareText,
     listEssays,
     getEssaysByRegion,
     findEssayByVisitId,

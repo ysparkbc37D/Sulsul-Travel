@@ -100,7 +100,17 @@
       <details class="journal-story-export"><summary>전체 여행기 PDF · 블로그 파일</summary><button type="button" class="companion-button" data-on-click="journal.storyPdf">날짜별 여행기 · PDF 미리보기</button><div id="journal-story-tools"></div></details>
     `;
     mountMomentJournalFeed('journal-moments-feed', dayIndex);
-    SulsulTravel.TravelStoryUI.mountControls(document.getElementById('journal-story-tools'), getActiveTrip, { textMode: 'original' });
+    mountStoryTools();
+    T.TripEssays.render();
+  }
+
+  // 여행기 내보내기 칸. 에세이를 저장하거나 지운 뒤에는 이 칸만 다시 그린다. 같은 여행이면 고른 것을 지킨다.
+  let storyTools = null;
+  function mountStoryTools() {
+    const box = document.getElementById('journal-story-tools'), trip = getActiveTrip();
+    if (!box || !trip) return;
+    const kept = storyTools?.tripId === trip.id && storyTools.box.isConnected ? storyTools.control.getSelection() : { textMode: 'original' };
+    storyTools = { tripId: trip.id, box, control: SulsulTravel.TravelStoryUI.mountControls(box, getActiveTrip, { ...kept, essays: item => T.TripEssays.list(item.id) }) };
   }
 
   function selectDay(index) {
@@ -310,6 +320,6 @@
     closePhoto: () => closeModal('modal-journal-photo')
   });
 
-  Object.assign(api, { render, selectDay, rememberDraft, saveText, downloadDraft, uploadPhoto, savePhotoDraft, downloadPhotoDraft, viewPhoto, removePhoto });
+  Object.assign(api, { render, mountStoryTools, selectDay, rememberDraft, saveText, downloadDraft, uploadPhoto, savePhotoDraft, downloadPhotoDraft, viewPhoto, removePhoto });
   T.JournalTab = api;
 })(typeof window !== 'undefined' ? window : globalThis);
