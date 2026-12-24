@@ -563,7 +563,7 @@
     const essayDomain = ns().TravelEssays;
     const essayState = ns().EssayStore?.getState?.() || null;
     const reg = snap.catalog.byId.get(regionId) || { id: regionId, name: regionId, pathLabel: regionId, flag: '📍', level: 'district', tags: [] };
-    const entry = snap.regionStates.get(regionId) || { visited: false, wishlisted: false, wishlistReason: '', revisit: false, recommend: false, tags: reg.tags || [], visits: [] };
+    const entry = snap.regionStates.get(regionId) || { visited: false, visitCount: 0, wishlisted: false, wishlistReason: '', revisit: false, recommend: false, tags: reg.tags || [], visits: [] };
     const activeTags = entry.tags || reg.tags || [];
 
     const tagTogglesHtml = (domain?.PLACE_TAGS || []).map(tag => {
@@ -626,6 +626,7 @@
       '    <div class="flex items-center gap-2 flex-wrap">',
       `      <button type="button" id="vm-detail-quick-record" data-on-click="visitMap.openQuickForRegion" data-region-id="${escapeHtml(regionId)}" class="vm-btn vm-btn-primary flex-1"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>이 지역 10초 기록</span></button>`,
       `      <button type="button" id="vm-detail-wishlist-btn" data-on-click="visitMap.toggleWishlist" data-region-id="${escapeHtml(regionId)}" class="vm-btn" aria-pressed="${entry.wishlisted ? 'true' : 'false'}">${entry.wishlisted ? '💛 찜 해제' : '🤍 찜(가고 싶다)'}</button>`,
+      `      <button type="button" id="vm-detail-create-trip" data-on-click="visitMap.createTrip" data-region-id="${escapeHtml(regionId)}" class="vm-btn flex-1"><i class="fa-solid fa-suitcase" aria-hidden="true"></i><span>이곳으로 여행 만들기</span></button>`,
       '    </div>',
       wishlistReasonHtml,
       '  </section>',
@@ -1123,6 +1124,15 @@
     if (typeof root.openTripWorkspace === 'function') root.openTripWorkspace(tripId);
   }
 
+  // 지역 상세에서 새 여행 창을 연다. 나라·도시와 찜한 이유를 채워 둔다(v2.8.6).
+  function createTripHere(regionId) {
+    const snap = snapshot(), region = snap?.catalog.byId.get(regionId);
+    if (!region) return;
+    const { country, city } = ns().TravelPlaces.destinationOf(region);
+    closeMapModal();
+    ns().CreateTrip.openFor({ country, city, note: snap.regionStates.get(regionId)?.wishlistReason || '' });
+  }
+
   function openWorldRouteMap() {
     closeMapModal();
     ns().RouteMap?.openGlobal?.();
@@ -1439,6 +1449,7 @@
     editVisit: el => openQuickVisit({ editVisitId: el.dataset.visitId || '' }),
     deleteVisit: el => deleteVisit(el.dataset.visitId || ''),
     openLinkedTrip: el => openLinkedTrip(el.dataset.tripId || ''),
+    createTrip: el => createTripHere(el.dataset.regionId || ''),
     openWorldRouteMap: () => openWorldRouteMap(),
     openQuick: () => openQuickVisit(),
     openQuickFromMap: () => openQuickVisit({ regionId: ui.selectedRegionId || ui.selectedSidoId || '' }),

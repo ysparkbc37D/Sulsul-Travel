@@ -403,7 +403,7 @@ body :is(.text-\[7px\],.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[10\.5p
 .moment-stray > p { margin:0 0 10px; font-size:13px; line-height:1.6; color:var(--ink2); }
 
 /* 일정을 글로 보내기 (v2.8.4) */
-.trip-text-body { display:grid; gap:12px; }
+.trip-text-body { display:grid; grid-auto-rows:max-content; gap:12px; }
 .trip-text-body p { margin:0; font-size:14px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
 .trip-text-body p.companion-muted { font-size:13px; color:var(--ink2); }
 .trip-text-body > label:not(.trip-text-check) { font-size:14px; font-weight:700; color:var(--ink); }
@@ -418,3 +418,47 @@ body :is(.text-\[7px\],.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[10\.5p
 .trip-text-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .trip-text-actions .companion-button { flex:1 1 130px; min-height:48px; justify-content:center; }
 #share-short-link[hidden] { display:none; }
+
+/* 여러 줄 붙여넣기, 달력에 넣기, 겹치는 시각, 여행 시작 방법 (v2.8.6) */
+.schedule-overlap { margin:6px 0 0; font-size:12px; line-height:1.5; font-weight:700; color:#92400e; overflow-wrap:anywhere; }
+.schedule-overlap-badge { display:inline-flex; align-items:center; padding:2px 8px; border:1px solid #d97706; border-radius:8px; background:#fef3c7; color:#92400e; font-size:11px; font-weight:800; }
+:root:is([data-theme="deepblack"],[data-theme="dark"]) .schedule-overlap { color:#fcd34d; }
+:root:is([data-theme="deepblack"],[data-theme="dark"]) .schedule-overlap-badge { background:#451a03; color:#fcd34d; }
+.paste-body { display:grid; grid-auto-rows:max-content; gap:12px; }
+.paste-body p { margin:0; font-size:14px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
+.paste-body label { font-size:14px; font-weight:700; line-height:1.5; color:var(--ink); overflow-wrap:anywhere; }
+.paste-body :is(select,textarea,input) { width:100%; min-width:0; min-height:48px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:16px; font-family:inherit; }
+.paste-body textarea { line-height:1.6; resize:vertical; }
+.paste-body [aria-invalid="true"] { border:2px solid #dc2626; }
+.paste-group { display:grid; gap:8px; padding:14px; border:1px solid var(--line); border-radius:16px; background:var(--surface2); }
+.paste-group.is-unset { border-color:#d97706; }
+.paste-group ul { display:grid; gap:12px; margin:4px 0 0; padding:0; list-style:none; }
+.paste-entry { display:grid; grid-template-columns:minmax(96px,132px) minmax(0,1fr) 44px; gap:8px; align-items:center; }
+.paste-entry + .paste-entry { padding-top:12px; border-top:1px solid var(--line); }
+.paste-entry .paste-drop { width:44px; height:44px; border:0; border-radius:12px; background:transparent; color:var(--ink2); font-size:16px; cursor:pointer; }
+.paste-entry :is(.paste-memo,.paste-hint) { grid-column:1 / -1; font-size:13px; line-height:1.5; color:var(--ink2); white-space:pre-line; }
+.paste-entry .paste-hint { font-weight:700; color:#92400e; }
+:root:is([data-theme="deepblack"],[data-theme="dark"]) .paste-entry .paste-hint { color:#fcd34d; }
+.paste-entry .paste-merge { grid-column:1 / -1; justify-self:start; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:700; cursor:pointer; }
+.paste-skipped { display:grid; gap:4px; margin:0; padding:0 0 0 18px; font-size:13px; line-height:1.5; color:var(--ink2); overflow-wrap:anywhere; }
+#modal-itinerary-paste #paste-summary:focus { outline:none; }
+@media (max-width:420px) {
+  .paste-group { padding:10px; }
+  .paste-entry { grid-template-columns:minmax(0,1fr) 44px; }
+  .paste-entry .paste-time { grid-column:1; }
+  .paste-entry .paste-drop { grid-column:2; grid-row:1; }
+  .paste-entry .paste-title { grid-column:1 / -1; }
+}
+.calendar-zones { display:grid; gap:4px; margin:0; padding:0 0 0 18px; list-style:disc; font-size:13px; line-height:1.6; color:var(--ink2); overflow-wrap:anywhere; }
+.calendar-zones:empty { display:none; }
+.calendar-list { display:grid; gap:6px; max-height:260px; margin:0; padding:0 16px 14px; overflow-y:auto; list-style:none; font-size:13px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere; }
+.calendar-list time { font-weight:700; }
+#calendar-send[hidden],#spot-form-next-btn[hidden],#spot-form-paste[hidden] { display:none; }
+:is(#vm-detail-quick-record,#vm-detail-wishlist-btn,#vm-detail-create-trip) { flex:1 1 150px; min-height:44px; justify-content:center; }
+.plan-start { display:grid; gap:4px; min-width:0; margin:0; padding:12px 14px; border:1px solid var(--line); border-radius:14px; }
+.plan-start legend { padding:0 4px; font-size:13px; font-weight:800; color:var(--ink); }
+.plan-start label { display:flex; align-items:flex-start; gap:10px; min-height:44px; padding:6px 0; font-size:14px; font-weight:700; color:var(--ink); cursor:pointer; }
+.plan-start input { flex:none; width:20px; height:20px; margin:1px 0 0; accent-color:var(--ink); }
+.plan-start span { display:grid; gap:2px; min-width:0; line-height:22px; overflow-wrap:anywhere; }
+.plan-start small { font-size:12px; font-weight:400; line-height:1.5; color:var(--ink2); }
+.plan-start label:has(input:disabled) { cursor:default; color:var(--ink2); }

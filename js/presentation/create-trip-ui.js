@@ -448,8 +448,7 @@
     if (depInput) depInput.value = '17:00';
     const wishlistInput = $('trip-form-wishlist');
     if (wishlistInput) wishlistInput.value = '';
-    const aiAutoCheck = $('trip-form-ai-auto');
-    if (aiAutoCheck) aiAutoCheck.checked = true;
+    preparePlanStart();
 
     State.createTripSelectedConcepts = ['배낭', '자연'];
     renderConceptChips();
@@ -462,7 +461,34 @@
     }
 
     updateCreateTripTzBanner();
+    openedWith = createFormSnapshot();
     openModal('modal-create-trip');
+  }
+
+  const hasGeminiKey = () => Boolean(cleanApiKey(State.geminiKey || localStorage.getItem('st_gemini_key')));
+  // 일정을 어떻게 시작할지 고른다(v2.8.6). AI 키가 없으면 빈 일정이 기본이고, 예시 문구는 고를 때만 넣는다.
+  function preparePlanStart() {
+    const ready = hasGeminiKey();
+    $('trip-form-plan-ai').disabled = !ready;
+    $(ready ? 'trip-form-plan-ai' : 'trip-form-plan-empty').checked = true;
+    $('trip-form-plan-ai-help').textContent = ready ? '입력한 도시와 기간으로 초안을 만듭니다. 확인한 뒤에 넣습니다.' : '설정에서 Gemini API 키를 넣으면 고를 수 있습니다.';
+  }
+  // 창을 열 때 채워 둔 값은 사용자가 쓴 글이 아니다. 그대로 닫으면 묻지 않는다.
+  let openedWith = '';
+  const createFormSnapshot = () => ['trip-form-title', 'trip-form-countries', 'trip-form-cities', 'trip-form-style'].map(id => $(id)?.value.trim() || '').join('\u0001');
+
+  // 방문 지도에서 고른 곳으로 연다. country는 나라 코드, city는 도시 이름(나라 전체면 빈 글)이다.
+  function openFor({ country, city = '', note = '' }) {
+    openCreateTripModal();
+    if (!COUNTRY_DATABASE.some(item => item.code === country)) return;
+    toggleCreateTripCountry(country);
+    if (city) {
+      const known = COUNTRY_DATABASE.find(item => item.code === country).popularCities || [];
+      if (!known.includes(city)) State.createTripCustomCities[country] = [city];
+      toggleCreateTripCity(country, city);
+    }
+    $('trip-form-style').value = note;
+    openedWith = createFormSnapshot();
   }
 
   function handleTripFormCountryInput() {
@@ -1241,7 +1267,7 @@
       const arrivalTime = $('trip-form-arrival-time') ? $('trip-form-arrival-time').value.trim() : '14:00';
       const departureTime = $('trip-form-departure-time') ? $('trip-form-departure-time').value.trim() : '17:00';
       const wishlist = $('trip-form-wishlist') ? $('trip-form-wishlist').value.trim() : '';
-      const aiAuto = $('trip-form-ai-auto') ? $('trip-form-ai-auto').checked : true;
+      const planStart = document.querySelector('input[name="trip-form-plan"]:checked')?.value || 'empty';
 
       if (!title) {
         alert('여행 제목을 입력해 주세요.');
@@ -1286,7 +1312,6 @@
 
       let days = [];
       let shouldGenerateAi = false;
-      const hasGeminiKey = Boolean(cleanApiKey(State.geminiKey || localStorage.getItem('st_gemini_key')));
       const tempTrip = { title, countries, cities: Array.from(normalizedCitiesSet) };
       const pack = resolveTripPack(tempTrip);
       const isYN = isYunnanTrip(tempTrip);
@@ -1303,7 +1328,7 @@
 
       const calculatedHubs = allocateTripHubs(countries, requestedCities, durationDays);
 
-      if (aiAuto && hasGeminiKey) {
+      if (planStart === 'ai' && hasGeminiKey()) {
         shouldGenerateAi = true;
         for (let i = 1; i <= durationDays; i++) {
           const currentHub = calculatedHubs.find(h => i >= h.startDayNum && i <= h.endDayNum) || calculatedHubs[0];
@@ -1319,7 +1344,7 @@
             spots: []
           });
         }
-      } else if (aiAuto) {
+      } else if (planStart === 'sample') {
         if (pack && pack.hasGoldenCourse && typeof pack.getGoldenItinerary === 'function') {
           days = pack.getGoldenItinerary(durationDays);
         } else {
@@ -1333,14 +1358,16 @@
         for (let i = 1; i <= durationDays; i++) {
           const currentHub = calculatedHubs.find(h => i >= h.startDayNum && i <= h.endDayNum) || calculatedHubs[0];
           const hubCity = (currentHub.cities && currentHub.cities.length > 0) ? currentHub.cities[0] : currentHub.name;
+          // 도시를 하나만 골랐으면 그 도시로 적는다. 나라 이름이면 지도 검색과 하루 이름이 넓어진다.
+          const place = currentHub.cities?.length === 1 ? hubCity : currentHub.name;
           days.push({
             dayNum: i,
-            title: `Day ${i} ${currentHub.name} 여행 일정`,
+            title: `Day ${i} ${place} 여행 일정`,
             date: formatCalendarDateOffset(start, i - 1),
-            city: currentHub.name,
+            city: place,
             subCity: hubCity,
             hub: currentHub.name,
-            blockPlace: currentHub.name,
+            blockPlace: place,
             spots: []
           });
         }
@@ -1442,7 +1469,7 @@
         concepts: concepts,
         wishlist: wishlist,
         hubAllocations: calculatedHubs,
-        planSource: shouldGenerateAi ? 'ai_pending' : (aiAuto ? 'local_draft' : 'manual'),
+        planSource: shouldGenerateAi ? 'ai_pending' : planStart === 'sample' ? 'local_draft' : 'manual',
         isBucketlist: (!start && !end),
         days: days,
         expenses: [],
@@ -1464,10 +1491,10 @@
         if (aiPromptInput) aiPromptInput.value = [style, wishlist, requestedCities.length ? `주요 도시: ${requestedCities.join(', ')}` : ''].filter(Boolean).join(' · ');
         showToast('🤖 입력한 도시와 기간을 바탕으로 AI 일정 초안을 만드는 중입니다.', 3500);
         void generateAiItinerary();
-      } else if (aiAuto) {
-        showToast('⚠️ Gemini API 키가 없어 기본 일정으로 생성했습니다. 키를 등록하면 AI 일정으로 다시 설계할 수 있습니다.', 5000);
       } else {
-        T.DraftStudio.open();
+        showToast(planStart === 'sample'
+          ? '예시 일정을 채웠습니다. 실제로 갈 곳과 시간으로 고쳐 주세요.'
+          : '빈 일정으로 시작합니다. 한 곳씩 추가하거나 여러 줄을 붙여넣어 채워 보세요.', 5000);
       }
     } catch (err) {
       console.error('Failed to submitCreateTrip:', err);
@@ -1478,7 +1505,7 @@
     }
   }
 
-  T.ModalRules.define('modal-create-trip', { dirty: () => T.ModalRules.filled('trip-form-title', 'trip-form-countries', 'trip-form-style') });
+  T.ModalRules.define('modal-create-trip', { dirty: () => T.ModalRules.filled('trip-form-title', 'trip-form-countries', 'trip-form-style') && createFormSnapshot() !== openedWith });
 
   T.UiActions.define('createTrip', {
     open: () => openCreateTripModal(),
@@ -1517,6 +1544,7 @@
     handleDatesChange: handleTripDatesChange,
     populateCurrencyOptions: populateCreateTripCurrencyOptions,
     open: openCreateTripModal,
+    openFor,
     handleCountryInput: handleTripFormCountryInput,
     selectQuickCountry: selectQuickFormCountry,
     detectDestinationTimezone,

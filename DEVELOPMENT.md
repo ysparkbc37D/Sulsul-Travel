@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.5`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.6`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -36,6 +36,11 @@
 | `js/domain/travel-essays.js` | 독립 여행 에세이·공개 범위(기본 비공개/링크/공개)·방문 한 줄/비공개 일기 변환·엽서 지도/텍스트 데이터 추출·AI 프롬프트/로컬 정리 제안 순수 도메인(v2.6.6, `SulsulTravel.TravelEssays`, 고정): `isSample` 예시 데이터 100% 제외 및 원문 보존 계약 |
 | `js/infrastructure/storage/essay-store.js` | 독립 에세이 전용 IndexedDB 저장소(`sulsul-travel-essays-v1`, `localStorage['st_essays_v1']` 폴백, v2.6.6, `SulsulTravel.EssayStore`, 고정): `TripRepository`와 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
 | `js/presentation/essay-ui.js` | 독립 에세이 목록·상세(`#modal-essays`), 에세이 작성기·방문 한 줄 키우기·AI 초안/다듬기(`#modal-essay-editor`), 캔버스 `1080×1350` 여행 엽서 카드 2탭 공유(`#modal-essay-postcard`, v2.6.6, `SulsulTravel.EssayUI`, 고정): `essay.*` 동작 등록 |
+| `js/domain/itinerary-lines.js` | 붙여넣은 글을 날짜별 일정으로 나누기(v2.8.6, `SulsulTravel.ItineraryLines`, 고정): `parse`는 날짜 줄·시각·메모를 읽고 짐작한 시각은 `guessed`, 여행에 없는 날은 `dayIndex: null`로 돌려준다. `toCommand`는 한 번에 넣는 `batch` 명령을 만든다. |
+| `js/domain/schedule-overlap.js` | 하루 안에서 시간이 겹치는 일정 찾기(v2.8.6, `SulsulTravel.ScheduleOverlap`, 고정). 다녀온 일정과 취소한 일정은 보지 않는다. 알리기만 하고 저장을 막지 않는다. |
+| `js/domain/trip-calendar.js` | 달력 파일(.ics) 만들기와 여행지 시간대 표(v2.8.6, `SulsulTravel.TripCalendar`, 고정). 나라나 도시를 더하면 `tests/trip-calendar.test.mjs`가 빠진 시간대를 알린다. |
+| `js/presentation/itinerary-paste-ui.js` | 여러 줄 붙여넣기 창(`#modal-itinerary-paste`)(v2.8.6, `SulsulTravel.ItineraryPasteUI`, 고정): `itineraryPaste.*` 동작. 확인한 뒤 한 번에 넣고 되돌리기를 건넨다. |
+| `js/presentation/trip-calendar-ui.js` | 달력에 넣기 창(`#modal-trip-calendar`)(v2.8.6, `SulsulTravel.TripCalendarUI`, 고정): `tripCalendar.*` 동작. 어느 시각으로 넣는지 보여 준 뒤 파일을 받거나 보낸다. |
 | `js/domain/essay-source.js` | 여행 기록에서 에세이 엮기(v2.8.5, `SulsulTravel.EssaySource`, 고정): `TravelRecords`의 순간·일정 기록·하루 회고를 날마다 시각 순서로 모으고 고른 글과 사진을 한 편으로 엮는 순수 도메인 |
 | `js/presentation/trip-essays.js` | 담을 기록 고르는 창(`#modal-essay-source`)과 기록 탭의 '이 여행의 에세이'(`#journal-trip-essays`)(v2.8.5, `SulsulTravel.TripEssays`, 고정): `tripEssays.*` 동작 등록. 원래 기록은 고치지 않고 사진은 사본을 만든다 |
 | `js/domain/travel-level.js` | 여행 레벨·XP·칭호·업적 순수 도메인(v2.5.5, `SulsulTravel.TravelLevel`, 고정): 1~1000+ XP 곡선, 7단계 여행가 칭호, 6대 활동 XP(가상 예제 제외), 8종 여행 업적 배지 |
@@ -196,6 +201,8 @@ node .\tests\draft-recovery.browser.cjs
 node .\tests\trip-dates.browser.cjs
 node .\tests\trip-text.browser.cjs
 node .\tests\trip-essays.browser.cjs
+node .\tests\quick-plan.browser.cjs
+node .\tests\trip-calendar.browser.cjs
 node .\tests\device-theme.browser.cjs
 node .\tests\small-text.browser.cjs
 node .\tests\trip-share.browser.cjs

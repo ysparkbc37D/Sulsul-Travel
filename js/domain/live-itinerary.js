@@ -174,7 +174,12 @@
       const items = writable(dayId), position = placement.position || 'end';
       let index;
       if (position === 'start') index = 0;
-      else if (position === 'end') index = items.length;
+      else if (position === 'time') {
+        // 시각이 더 늦은 첫 일정 앞에 둔다(v2.8.6). 시각이 없으면 맨 끝이다.
+        const at = minutes(spot.time);
+        index = at === null ? -1 : items.findIndex(item => active(item) && minutes(item.time) !== null && minutes(item.time) > at);
+        if (index < 0) index = items.length;
+      } else if (position === 'end') index = items.length;
       else if (position === 'before' || position === 'after') {
         index = items.findIndex(item => item.id === placement.anchorId);
         if (index < 0 || placement.anchorId === spot.id) throw new Error('삽입 기준 일정이 변경되었습니다.');
@@ -270,18 +275,31 @@
       title = undoneEvent.title || '';
     } else if (command.type === 'batch') {
       if (!Array.isArray(command.commands) || !command.commands.length) throw new Error('함께 변경할 일정이 없습니다.');
-      const seen = new Set();
-      for (const child of command.commands) {
-        if (!object(child) || child.type !== 'update' || child.position !== undefined || child.anchorId !== undefined || (child.targetDayId && child.targetDayId !== child.dayId) || seen.has(child.itemId)) throw new Error('일괄 조정은 서로 다른 일정의 내용 변경만 지원합니다.');
-        seen.add(child.itemId);
-        const location = find(child.itemId,child.dayId), changes = child.changes || {};
-        validateUpdate(location.spot,changes);
-        const keys = Object.keys(changes), before = capture(location,keys);
-        modify(location,changes);
-        inverse.push(patch(child.itemId,before,keys));
+      // 여러 일정을 한 번에 넣는다(v2.8.6). 이웃 자리는 모두 넣은 뒤에 적어야 되돌리기가 순서를 맞게 비교한다.
+      if (command.commands.every(child => object(child) && child.type === 'insert')) {
+        const added = command.commands.map(child => {
+          const spot = newItem(child.item);
+          ids.itemIds.add(spot.id);
+          place(child.dayId,spot,child);
+          return spot;
+        });
+        inverse = added.map(spot => patch(spot.id,null,Object.keys(projection(spot)).filter(key => key !== 'id'),true));
+        itemId = added[0].id;
+        title = '일정 ' + added.length + '개 추가';
+      } else {
+        const seen = new Set();
+        for (const child of command.commands) {
+          if (!object(child) || child.type !== 'update' || child.position !== undefined || child.anchorId !== undefined || (child.targetDayId && child.targetDayId !== child.dayId) || seen.has(child.itemId)) throw new Error('일괄 조정은 서로 다른 일정의 내용 변경만 지원합니다.');
+          seen.add(child.itemId);
+          const location = find(child.itemId,child.dayId), changes = child.changes || {};
+          validateUpdate(location.spot,changes);
+          const keys = Object.keys(changes), before = capture(location,keys);
+          modify(location,changes);
+          inverse.push(patch(child.itemId,before,keys));
+        }
+        itemId = command.commands[0].itemId;
+        title = '일정 ' + command.commands.length + '개 조정';
       }
-      itemId = command.commands[0].itemId;
-      title = '일정 ' + command.commands.length + '개 조정';
     } else if (command.type === 'insert') {
       const spot = newItem(command.item);
       place(command.dayId || command.targetDayId,spot,command);

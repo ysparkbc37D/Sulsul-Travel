@@ -83,22 +83,29 @@
     if (formIcon) formIcon.className = 'fa-solid fa-location-dot text-amber-400';
     const submitBtn = $('spot-form-submit-btn');
     if (submitBtn) submitBtn.innerText = '스팟 저장';
-
-    const timeInput = $('spot-form-time');
-    if (timeInput) timeInput.value = '';
-    const catSelect = $('spot-form-cat');
-    if (catSelect) catSelect.value = 'tour';
-    const titleInput = $('spot-form-title');
-    if (titleInput) titleInput.value = '';
-    const memoInput = $('spot-form-memo');
-    if (memoInput) memoInput.value = '';
-    const tipInput = $('spot-form-tip');
-    if (tipInput) tipInput.value = '';
-    const costInput = $('spot-form-cost');
-    if (costInput) costInput.value = '';
+    showAddTools(true);
+    clearSpotFields();
 
     syncLiveSpotPosition();
     openModal('modal-spot');
+  }
+
+  // 새 일정을 넣을 때만 '저장하고 계속 추가'와 '여러 줄 붙여넣기'를 보인다.
+  function showAddTools(shown) {
+    $('spot-form-next-btn').hidden = !shown;
+    $('spot-form-paste').hidden = !shown;
+  }
+  function clearSpotFields() {
+    for (const [id, value] of [['spot-form-time', ''], ['spot-form-cat', 'tour'], ['spot-form-title', ''], ['spot-form-memo', ''], ['spot-form-tip', ''], ['spot-form-cost', '']]) $(id).value = value;
+    $('spot-form-fixed').checked = false;
+  }
+  // 저장하고 계속 추가: 고른 날과 넣을 위치는 두고 나머지를 비운다. '뒤에'로 넣던 중이면 방금 넣은 일정 뒤로 이어 간다.
+  function readyNextSpot(trip, anchorId) {
+    $('modal-spot').dataset.baseRevision = String(trip.revision);
+    clearSpotFields();
+    syncLiveSpotPosition();
+    if (anchorId) $('spot-form-anchor').value = anchorId;
+    $('spot-form-title').focus();
   }
 
   function openAddSpotToDay(dayIdx) {
@@ -155,6 +162,7 @@
     if (formIcon) formIcon.className = 'fa-solid fa-pen-to-square text-amber-400';
     const submitBtn = $('spot-form-submit-btn');
     if (submitBtn) submitBtn.innerText = '수정 내용 저장';
+    showAddTools(false);
 
     // 시간 미정('') 일정을 열었을 때 '09:00'을 임의로 채워 넣지 않고 원문을 보존한다.
     const timeInput = $('spot-form-time');
@@ -597,6 +605,7 @@ ${JSON.stringify(snapshotDays)}`;
   T.UiActions.define('scheduleTuning', {
     syncPosition: () => syncLiveSpotPosition(),
     submitSpot: () => submitSpot(),
+    submitAndNext: () => submitLiveSpot({ keepOpen: true }),
     openAddSpot: el => el.dataset.day === undefined ? openAddSpotModal() : openAddSpotToDay(Number(el.dataset.day)),
     openEditSpot: (el, evt) => openEditSpotModal(Number(el.dataset.day), Number(el.dataset.spot), evt),
     toggleCompleted: (el, evt) => {
@@ -621,6 +630,7 @@ ${JSON.stringify(snapshotDays)}`;
     openAddSpotModal,
     openAddSpotToDay,
     openEditSpotModal,
+    readyNextSpot,
     sortDaySpotsByTime,
     submitSpot,
     submitAddSpot,

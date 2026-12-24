@@ -91,7 +91,9 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
 
     await check('아코디언·전체 펼치기, 완료·고정 저장, 편집·삭제·튜닝·스팟 추가 창, 일정 없을 때 AI 일정 창',async()=>{
       await show('tl-plain');
-      assert.equal(await page.isVisible('#day-body-0'),false);
+      assert.equal(await page.isVisible('#day-body-0'),true,'앞에서 펼친 날은 다른 여행에 다녀와도 펼쳐 둔다(v2.8.6)');
+      await page.click('#day-chevron-0');await show('tl-plain');
+      assert.equal(await page.isVisible('#day-body-0'),false,'접으면 접힌 채로 둔다');
       await page.click('#days-accordion-container .timeline-day >> nth=0 >> h4');
       assert.deepEqual([await page.isVisible('#day-body-0'),await page.getAttribute('#day-chevron-0','aria-expanded')],[true,'true'],'머리를 누르면 펼친다');
       await page.click('#day-chevron-0');

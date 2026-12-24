@@ -152,6 +152,9 @@
       ? `<div class="companion-spot-foot">${tipHtml}<div class="companion-spot-actions is-compact">${cardActionsHtml}</div></div>`
       : `<div class="companion-spot-actions">${cardActionsHtml}</div>`;
 
+    const others = T.ScheduleOverlap.find(day).get(spot.id);
+    const overlapHtml = others ? `<p class="schedule-overlap"><i class="fa-solid fa-clock" aria-hidden="true"></i> ${escapeHtml(T.ScheduleOverlap.text(others))}</p>` : '';
+
     return `<article data-spot-id="${escapeHtml(spot.id)}" class="companion-spot ${kindClassHtml} ${spot.completed ? 'is-completed' : ''} ${isCurrentNextSpot ? 'is-active-spot' : ''}">
     <div class="companion-spot-header">
       <div class="companion-spot-time"><time>${escapeHtml(spot.time || '시간 미정')}</time>${kindBadgeHtml}${status ? `<span class="companion-status">${escapeHtml(status)}</span>` : ''}${reorderCtrlsHtml}</div>
@@ -167,6 +170,7 @@
       </details>
     </div>
     <h4>${escapeHtml(spot.title || '새 일정')}</h4>
+    ${overlapHtml}
     ${spot.cancelReason ? `<p class="companion-muted">취소 사유: ${escapeHtml(spot.cancelReason)}</p>` : ''}
     ${lodgingBannerHtml}
     ${spot.desc || spot.memo ? `<p>${escapeHtml(spot.desc || spot.memo)}</p>` : ''}

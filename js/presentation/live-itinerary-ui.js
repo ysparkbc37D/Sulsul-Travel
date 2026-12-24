@@ -290,7 +290,7 @@
     body.append(undoButton);
     const list = document.createElement('ol');
     list.className = 'live-history-list';
-    const names = { insert: '일정 추가', update: '시간·내용 수정', move: '날짜·순서 이동', remove: '일정 제거', defer: '일정 보류', restore: '일정 복구', replace: '일정 대체', undo: '변경 되돌리기', batch: '일정 묶음 조정' };
+    const names = { insert: '일정 추가', update: '시간·내용 수정', move: '날짜·순서 이동', remove: '일정 제거', defer: '일정 보류', restore: '일정 복구', replace: '일정 대체', undo: '변경 되돌리기', batch: '일정 묶음' };
     for (const entry of [...changes].reverse()) {
       const row = document.createElement('li');
       row.className = 'live-history-entry';

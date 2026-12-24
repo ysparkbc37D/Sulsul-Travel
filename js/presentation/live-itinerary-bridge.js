@@ -26,17 +26,13 @@ function syncLiveSpotPosition(){
   const pos=document.getElementById('spot-form-position')?.value;
   select.disabled=!['before','after'].includes(pos);
 }
-function liveSpotPlacement(day,position,anchorId,itemTime,excludeId){
+function liveSpotPlacement(position,anchorId){
   if(position==='keep')return {};
-  if(position==='time'){
-    const minute=SulsulTravel.LiveItinerary.minutes(itemTime);
-    const anchor=minute===null?null:day.spots.find(spot=>spot.id!==excludeId&&SulsulTravel.LiveItinerary.active(spot)&&SulsulTravel.LiveItinerary.minutes(spot.time)!==null&&SulsulTravel.LiveItinerary.minutes(spot.time)>minute);
-    return anchor?{position:'before',anchorId:anchor.id}:{position:'end'};
-  }
   return {position,anchorId:['before','after'].includes(position)?anchorId:undefined};
 }
 let submittingLiveSpot=false;
-async function submitLiveSpot(){
+// keepOpen이면 창을 닫지 않고 다음 일정을 바로 적게 한다(v2.8.6). 새 일정을 넣을 때만 쓴다.
+async function submitLiveSpot({keepOpen=false}={}){
   if(submittingLiveSpot)return false;
   const trip=getActiveTrip(),session=document.getElementById('modal-spot').dataset;
   if(!trip||trip.id!==session.tripId){showToast('편집하던 여행으로 돌아가 다시 저장해 주세요.');return false;}
@@ -47,12 +43,13 @@ async function submitLiveSpot(){
   const cat=document.getElementById('spot-form-cat').value;
   const changes={title,time,cat,typeIcon:getCategoryIcon(cat),desc:document.getElementById('spot-form-memo').value.trim(),tip:document.getElementById('spot-form-tip').value.trim(),cost:document.getElementById('spot-form-cost').value.trim(),fixed:document.getElementById('spot-form-fixed').checked};
   const position=document.getElementById('spot-form-position').value;
-  const placement=liveSpotPlacement(day,position,document.getElementById('spot-form-anchor').value,time,session.editSpotId);
+  const placement=liveSpotPlacement(position,document.getElementById('spot-form-anchor').value);
   const editing=!!session.editSpotId,replacement=session.replacement==='true';
   const command={tripId:trip.id,type:replacement?'replace':editing?'update':'insert',dayId:session.sourceDayId||day.id,targetDayId:day.id,itemId:session.editSpotId||undefined,...placement};
   if(editing&&!replacement)command.changes=changes;
   else command.item={...changes,completed:false};
   const submitBtn=document.getElementById('spot-form-submit-btn');
+  SulsulTravel.PlanTimeline.expand([day.id]);
   submittingLiveSpot=true;
   if(submitBtn)submitBtn.disabled=true;
   try{
@@ -61,7 +58,15 @@ async function submitLiveSpot(){
     submittingLiveSpot=false;
     if(submitBtn)submitBtn.disabled=false;
   }
+  const saved=getActiveTrip(),savedId=State.lastLiveScheduleChange.itemId;
+  const overlap=SulsulTravel.ScheduleOverlap.text(SulsulTravel.ScheduleOverlap.find(saved.days.find(item=>item.id===day.id)).get(savedId));
+  if(keepOpen&&!editing){
+    SulsulTravel.ScheduleTuning.readyNextSpot(saved,position==='after'?savedId:'');
+    showToast(['‘'+title+'’을(를) 넣었습니다. 이어서 적어 주세요.',overlap].filter(Boolean).join(' '),4000);
+    return true;
+  }
   closeModal('modal-spot',true);
+  if(overlap){showToast('일정을 저장했습니다. '+overlap,6000);return true;}
   showToast(replacement?'대체 일정을 저장했습니다. 원래 기록은 그대로 남습니다.':editing?'일정을 수정했습니다. 기존 순서와 다른 날짜는 유지합니다.':'새 일정을 넣었습니다. 되돌리기에서 취소할 수 있습니다.');
   return true;
 }

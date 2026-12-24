@@ -1152,6 +1152,16 @@
     return timeline.regionStates.get(regionId)?.visits || [];
   }
 
+  /* 그 지역으로 여행을 만들 때 쓸 나라 코드와 도시 이름(v2.8.6). 나라 전체면 도시는 빈 글이다.
+   * 국내는 '강원특별자치도 > 강릉시'를 '강릉'으로, 이름만으로 알 수 없는 구는 '서울 종로구'처럼 적는다. */
+  function destinationOf(region) {
+    const country = String(region?.countryCode || '').toUpperCase(), name = cleanText(region?.name, 60);
+    if (!country || region.level === 'country') return { country, city: '' };
+    if (country !== 'KR' || region.isCustom) return { country, city: name };
+    const short = cleanText(region.shortName, 60) || name;
+    return { country, city: region.level === 'district' && name.endsWith('구') && !name.includes(' ') ? [region.sidoShortName, name].filter(Boolean).join(' ') : short };
+  }
+
   const api = Object.freeze({
     PLACE_TAGS,
     COMPANION_OPTIONS,
@@ -1165,6 +1175,7 @@
     searchRegions,
     getFeaturedDomesticRegions,
     createCustomRegion,
+    destinationOf,
     setRegionTags,
     toggleRegionTag,
     createVisit,

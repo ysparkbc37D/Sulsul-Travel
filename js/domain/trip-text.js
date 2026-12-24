@@ -79,7 +79,7 @@
     return { text: blocks.map(lines => lines.join('\n')).join('\n\n'), ...found };
   }
 
-  const api = Object.freeze({ build, dateText, dayTitle });
+  const api = Object.freeze({ build, dateText, dayTitle, notesOf });
   T.TripText = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

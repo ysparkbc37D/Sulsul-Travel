@@ -99,7 +99,10 @@
     };
   }
 
-  function transitSpotHtml(spot, day, dayIdx, spotIdx, title) {
+  // 겹치는 일정이 있으면 무엇과 겹치는지 적는다(v2.8.6). 막지 않는다.
+  const overlapHtml = others => others ? `<p class="schedule-overlap"><i class="fa-solid fa-clock" aria-hidden="true"></i> ${escapeHtml(T.ScheduleOverlap.text(others))}</p>` : '';
+
+  function transitSpotHtml(spot, day, dayIdx, spotIdx, title, others) {
     const parts = title.split(/[➔→]/).map(part => part.trim());
     const origin = parts[0] || '출발지', destination = parts[parts.length - 1] || '도착지', waypoints = parts.slice(1, -1);
     const [icon, name, badge] = transitKind(`${title} ${spot.desc || ''}`);
@@ -133,12 +136,13 @@
             <i class="fa-solid fa-diamond-turn-right text-[10px]" aria-hidden="true"></i><span class="hidden sm:inline">길찾기</span>
           </a>
         </div>
+        ${overlapHtml(others)}
         ${notesHtml(spot, '')}
         ${activityCardHtml(spot, dayIdx, spotIdx)}
       </div>`;
   }
 
-  function placeSpotHtml(spot, day, dayIdx, spotIdx) {
+  function placeSpotHtml(spot, day, dayIdx, spotIdx, others) {
     const done = Boolean(spot.completed), fixed = Boolean(spot.fixed);
     const border = done ? 'border-emerald-500/25 bg-emerald-950/5' : fixed ? 'border-indigo-500/25 bg-indigo-950/5' : 'border-[#1a2236]';
     const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${spot.title || ''} ${day.city || ''}`)}`;
@@ -153,6 +157,7 @@
             <span class="timeline-spot-title font-bold ${done ? 'line-through text-slate-400' : 'text-slate-200'}">${escapeHtml(spot.title || '')}</span>
             ${badgesHtml(spot)}
           </div>
+          ${overlapHtml(others)}
           ${notesHtml(spot, 'mt-1')}
           ${activityCardHtml(spot, dayIdx, spotIdx)}
         </div>
@@ -175,10 +180,13 @@
   function dayHtml(day, dayIdx, expanded) {
     const info = dayConditions(day);
     const labelHtml = escapeHtml(day.dayNum || dayIdx + 1);
+    const overlaps = T.ScheduleOverlap.find(day);
+    const overlapBadgeHtml = overlaps.size ? '<span class="schedule-overlap-badge">시간이 겹쳐요</span>' : '';
     const spotsHtml = (day.spots || []).map((spot, spotIdx) => {
       if (!SulsulTravel.LiveItinerary.active(spot)) return '';
       const title = String(spot.title || '');
-      return isTransit(spot, title) ? transitSpotHtml(spot, day, dayIdx, spotIdx, title) : placeSpotHtml(spot, day, dayIdx, spotIdx);
+      const others = overlaps.get(spot.id);
+      return isTransit(spot, title) ? transitSpotHtml(spot, day, dayIdx, spotIdx, title, others) : placeSpotHtml(spot, day, dayIdx, spotIdx, others);
     }).join('');
     const altitudeHtml = info.altitude ? `<span class="timeline-altitude px-2 py-0.5 rounded text-[10px] font-bold ${escapeHtml(info.altBadgeClass)} flex items-center gap-1"><i class="fa-solid fa-mountain" aria-hidden="true"></i> ${escapeHtml(info.altitude)}</span>` : '';
     const weatherHtml = info.weatherBadge ? `<span class="timeline-weather px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1"><i class="fa-solid fa-cloud-sun" aria-hidden="true"></i> ${escapeHtml(info.weatherBadge)}</span>
@@ -207,6 +215,7 @@
               <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                 <h4 class="text-sm font-black text-white">${escapeHtml(day.title || '')}</h4>
                 <span class="text-xs text-slate-400 font-medium">${escapeHtml(day.date || '')}</span>
+                ${overlapBadgeHtml}
                 ${altitudeHtml}
                 ${weatherHtml}
               </div>
@@ -272,13 +281,18 @@
     }
     aiBanner?.classList.add('hidden');
     const expanded = Boolean(State.allTimelinesExpanded);
-    container.innerHTML = (isYunnanTrip(trip) ? yunnanBannerHtml(trip) : '') + trip.days.map((day, dayIdx) => dayHtml(day, dayIdx, expanded)).join('');
+    container.innerHTML = (isYunnanTrip(trip) ? yunnanBannerHtml(trip) : '') + trip.days.map((day, dayIdx) => dayHtml(day, dayIdx, expanded || openDays.has(day.id))).join('');
   }
+
+  // 펼쳐 둔 날은 일정을 고친 뒤에도 펼쳐 둔다(v2.8.6). 예전에는 저장할 때마다 모두 접혀 방금 넣은 일정이 보이지 않았다.
+  const openDays = new Set();
+  const expand = dayIds => dayIds.forEach(id => openDays.add(id));
 
   function toggleDay(dayIdx) {
     const body = $(`day-body-${dayIdx}`), chevron = $(`day-chevron-${dayIdx}`);
     if (!body) return;
-    const open = body.classList.toggle('hidden') === false;
+    const open = body.classList.toggle('hidden') === false, id = getActiveTrip()?.days?.[dayIdx]?.id;
+    if (open) openDays.add(id); else openDays.delete(id);
     if (chevron) {
       chevron.classList.toggle('rotate-180', open);
       chevron.setAttribute('aria-expanded', String(open));
@@ -288,6 +302,7 @@
 
   function toggleAll() {
     State.allTimelinesExpanded = !State.allTimelinesExpanded;
+    openDays.clear();
     const button = $('btn-toggle-all-tl');
     if (button) {
       button.innerHTML = `<i class="fa-solid fa-up-down text-[10px]" aria-hidden="true"></i> ${State.allTimelinesExpanded ? '전체 접기' : '전체 펼치기'}`;
@@ -296,7 +311,7 @@
     render();
   }
 
-  const api = Object.freeze({ dayConditions, transitKind, render, toggleDay, toggleAll });
+  const api = Object.freeze({ dayConditions, transitKind, render, toggleDay, toggleAll, expand });
   T.PlanTimeline = api;
 
   const day = element => Number(element.dataset.day), spot = element => Number(element.dataset.spot);

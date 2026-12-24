@@ -45,6 +45,11 @@ async function openPage(browser, origin, { timezoneId = 'Asia/Seoul', viewport =
   return { context, page, errors, dialogs };
 }
 
+const planStart = page => page.evaluate(() => ({
+  value: document.querySelector('input[name="trip-form-plan"]:checked')?.value,
+  aiDisabled: document.getElementById('trip-form-plan-ai').disabled
+}));
+
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -171,6 +176,9 @@ async function openPage(browser, origin, { timezoneId = 'Asia/Seoul', viewport =
         await page.fill('#trip-form-start', '2026-10-01');
         await page.fill('#trip-form-end', '2026-10-03');
         await page.fill('#trip-form-budget', '0');
+        // 키가 없으면 빈 일정이 기본이고 AI는 고를 수 없다. 예시 일정은 고를 때만 넣는다(v2.8.6).
+        assert.deepEqual(await planStart(page), { value: 'empty', aiDisabled: true });
+        await page.check('#trip-form-plan-sample');
         await page.click('#btn-submit-create-trip');
         await page.waitForFunction(() => document.getElementById('modal-create-trip').classList.contains('sheet-closed'));
         assert.deepEqual(dialogs, [], 'unexpected alert during local submitCreateTrip');
@@ -215,6 +223,7 @@ async function openPage(browser, origin, { timezoneId = 'Asia/Seoul', viewport =
         await page.fill('#trip-form-start', '2026-10-01');
         await page.fill('#trip-form-end', '2026-10-06');
         await page.fill('#trip-form-budget', '0');
+        assert.deepEqual(await planStart(page), { value: 'ai', aiDisabled: false });
         await page.click('#btn-submit-create-trip');
         await page.waitForFunction(() => document.getElementById('modal-create-trip').classList.contains('sheet-closed'));
         assert.deepEqual(dialogs, [], 'unexpected alert during AI submitCreateTrip');
@@ -256,6 +265,63 @@ async function openPage(browser, origin, { timezoneId = 'Asia/Seoul', viewport =
 
         assert.deepEqual(errors, [], 'no pageerror in validation/KST/hub allocation checks');
         results.push({ name: 'reversed date guard, zero budget, KST dates, multi-country hub allocation', passed: true });
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 3. 빈 일정으로 시작 · 방문 지도에서 고른 곳으로 만들기 (v2.8.6)
+    {
+      const { context, page, errors, dialogs } = await openPage(browser, origin);
+      try {
+        const formValues = () => page.evaluate(() => ['title', 'countries', 'cities', 'curr', 'style'].map(id => document.getElementById('trip-form-' + id).value));
+        const closed = () => page.evaluate(() => document.getElementById('modal-create-trip').classList.contains('sheet-closed'));
+        // 3-A. 찜한 이유까지 이어받는다. 채워 둔 값 그대로 닫으면 묻지 않고, 고친 뒤 닫으면 묻는다.
+        const openFrom = async regionId => {
+          await page.evaluate(id => window.SulsulTravel.VisitMapUI.open({ regionId: id }), regionId);
+          await page.click('#vm-detail-create-trip');
+          await page.waitForSelector('#modal-create-trip:not(.sheet-closed)');
+          await page.waitForTimeout(400);
+        };
+        await openFrom('country:JP');
+        assert.deepEqual((await formValues()).slice(1, 4), ['일본', '', 'JPY']);
+        await page.click('#modal-create-trip .sheet-sticky-header button');
+        assert.equal(await closed(), true);
+        assert.deepEqual(dialogs, [], '채워 둔 값은 쓴 글이 아니다');
+        const region = await page.evaluate(() => {
+          const { TravelPlaces } = window.SulsulTravel;
+          const at = (sido, name) => TravelPlaces.destinationOf({ countryCode: 'KR', level: 'district', sidoShortName: sido, name, shortName: name.replace(/[시군구]$/, '') });
+          return [at('강원', '강릉시'), at('서울', '종로구'), TravelPlaces.destinationOf({ countryCode: 'jp', level: 'city', name: '오사카' }), TravelPlaces.destinationOf({ countryCode: 'FR', level: 'country', name: '프랑스' })];
+        });
+        assert.deepEqual(region, [{ country: 'KR', city: '강릉' }, { country: 'KR', city: '서울 종로구' }, { country: 'JP', city: '오사카' }, { country: 'FR', city: '' }]);
+        await openFrom('kr-11-01');
+        assert.deepEqual((await formValues()).slice(1, 4), ['대한민국', '서울 강남구', 'KRW']);
+        await page.click('#modal-create-trip .sheet-sticky-header button');
+        await page.evaluate(() => window.SulsulTravel.CreateTrip.openFor({ country: 'JP', city: '다카마쓰', note: '우동이 먹고 싶어서' }));
+        await page.waitForTimeout(400);
+        assert.deepEqual((await formValues()).slice(1), ['일본', '다카마쓰', 'JPY', '우동이 먹고 싶어서']);
+        await page.fill('#trip-form-title', '우동 여행');
+        await page.click('#modal-create-trip .sheet-sticky-header button');
+        assert.equal(dialogs.length, 1, '고친 뒤에는 묻는다');
+
+        // 3-B. 빈 일정: 뜻 없는 일정을 채우지 않고, 바로 채울 버튼이 앞에 온다.
+        await page.evaluate(() => window.SulsulTravel.CreateTrip.openFor({ country: 'JP', city: '다카마쓰' }));
+        await page.fill('#trip-form-title', '우동 여행');
+        await page.fill('#trip-form-start', '2030-09-01');
+        await page.fill('#trip-form-end', '2030-09-04');
+        await page.click('#btn-submit-create-trip');
+        await page.waitForFunction(() => document.getElementById('modal-create-trip').classList.contains('sheet-closed'));
+        const empty = await page.evaluate(() => {
+          const trip = window.SulsulTravel.State.trips[0];
+          return { source: trip.planSource, days: trip.days.map(day => [day.date, day.city, day.spots.length]), buttons: [...document.querySelectorAll('.companion-intro-actions button')].filter(el => el.offsetParent).map(el => el.dataset.onClick), primary: document.querySelector('.companion-intro-actions .companion-primary')?.dataset.onClick };
+        });
+        assert.equal(empty.source, 'manual');
+        assert.deepEqual(empty.days, [1, 2, 3, 4].map(day => ['2030-09-0' + day, '다카마쓰', 0]));
+        assert.deepEqual(empty.buttons, ['scheduleTuning.openAddSpot', 'itineraryPaste.open', 'draftStudio.open']);
+        assert.equal(empty.primary, 'scheduleTuning.openAddSpot');
+        assert.equal(dialogs.length, 1);
+        assert.deepEqual(errors, [], 'no pageerror in empty start checks');
+        results.push({ name: 'empty start, visit map destination', passed: true });
       } finally {
         await context.close();
       }
