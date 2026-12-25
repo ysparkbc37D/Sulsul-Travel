@@ -122,7 +122,7 @@
       const active = tier.id === data.tierId;
       const reached = data.level >= tier.minLevel;
       return [
-        `<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${active ? 'bg-amber-500/15 border-amber-500/45' : (reached ? 'bg-[#faf8f5] dark:bg-[#1e2028] border-[#e8e2d5] dark:border-stone-800' : 'bg-transparent border-[#e8e2d5]/60 dark:border-stone-800/60 opacity-60')}">`,
+        `<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${active ? 'bg-amber-500/15 border-amber-500/45' : (reached ? 'bg-[#faf8f5] dark:bg-[#1e2028] border-[#e8e2d5] dark:border-stone-800' : 'bg-transparent border-dashed border-[#e8e2d5] dark:border-stone-800')}">`,
         '  <div class="flex items-center gap-2 min-w-0">',
         `    <span class="text-sm shrink-0" aria-hidden="true">${escapeHtml(tier.icon)}</span>`,
         `    <span class="text-xs font-extrabold text-[#1E2B24] dark:text-white truncate">${escapeHtml(tier.title)}</span>`,

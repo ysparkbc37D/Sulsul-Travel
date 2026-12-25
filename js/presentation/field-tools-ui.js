@@ -497,7 +497,7 @@
     }
     const chipsHtml = `<div class="flex flex-wrap gap-1.5 pb-1" role="group" aria-label="회화 언어 선택">${SURVIVAL_LANG_ORDER.map(code => {
       const active = code === lang;
-      return `<button type="button" data-on-click="fieldTools.setPhraseLang" data-lang="${escapeHtml(code)}" aria-pressed="${active ? 'true' : 'false'}" class="${active ? 'px-2.5 py-1 rounded-xl text-[11px] font-black bg-indigo-600 text-white cursor-pointer' : 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#faf8f5] dark:bg-[#1e2028] text-stone-600 dark:text-stone-300 border border-[#e8e2d5] dark:border-stone-700 cursor-pointer'}">${escapeHtml(SURVIVAL_LANG_LABELS[code])}</button>`;
+      return `<button type="button" data-on-click="fieldTools.setPhraseLang" data-lang="${escapeHtml(code)}" aria-pressed="${active ? 'true' : 'false'}" class="${active ? 'sulsul-chip is-active' : 'sulsul-chip'}">${escapeHtml(SURVIVAL_LANG_LABELS[code])}</button>`;
     }).join('')}</div>`;
     const cardsHtml = SURVIVAL_PHRASES[lang].map(item => [
       '<div class="p-3 rounded-2xl bg-[#faf8f5] dark:bg-[#1e2028] border border-[#e8e2d5] dark:border-stone-800 space-y-1.5">',

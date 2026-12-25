@@ -42,6 +42,9 @@ async function submitLiveSpot({keepOpen=false}={}){
   if(!day||!SulsulTravel.LiveItinerary.validTime(time,{allowEmpty:true})){showToast('시간은 비워 두거나 09:30, 09:30~10:00, +1일 00:30 형식으로 입력해 주세요.');return false;}
   const cat=document.getElementById('spot-form-cat').value;
   const changes={title,time,cat,typeIcon:getCategoryIcon(cat),desc:document.getElementById('spot-form-memo').value.trim(),tip:document.getElementById('spot-form-tip').value.trim(),cost:document.getElementById('spot-form-cost').value.trim(),fixed:document.getElementById('spot-form-fixed').checked};
+  // 주소를 적지 않은 일정에 빈 칸을 만들지 않는다. 지운 것은 빈 글로 남긴다.
+  const address=document.getElementById('spot-form-address').value.trim(),before=session.editSpotId&&trip.days.flatMap(item=>item.spots||[]).find(item=>item.id===session.editSpotId)?.address;
+  if(address||before)changes.address=address;
   const position=document.getElementById('spot-form-position').value;
   const placement=liveSpotPlacement(position,document.getElementById('spot-form-anchor').value);
   const editing=!!session.editSpotId,replacement=session.replacement==='true';

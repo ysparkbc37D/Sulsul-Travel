@@ -180,10 +180,11 @@
     ${liveActionsHtml(spot, dayIndex, spotIndex)}</article>`;
   }
 
-  // 지도 검색어: 믿을 만한 좌표가 있으면 좌표, 없으면 '도시 장소명'.
+  // 지도 검색어: 믿을 만한 좌표가 있으면 좌표, 번지까지 적은 주소가 있으면 주소, 없으면 '도시 장소명'.
   function mapQuery(day, spot) {
     const lat = Number(spot?.lat), lng = Number(spot?.lng);
     if (spot?.lat != null && spot?.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng) && !spot.coordinateFallback) return `${lat},${lng}`;
+    if (/\d/.test(spot?.address || '')) return spot.address;
     return [spot?.city || day?.city || day?.loc, spot?.title || spot?.name].filter(Boolean).join(' ');
   }
 

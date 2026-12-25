@@ -146,8 +146,10 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline:3px solid
 .taxi-card-display.is-huge .taxi-card-title { font-size:32px; line-height:1.25; }
 .taxi-card-address { font-size:16px; font-weight:700; color:#fcd34d; line-height:1.5; margin-top:10px; word-break:break-word; }
 .taxi-card-display.is-huge .taxi-card-address { font-size:21px; }
-.taxi-card-memo { font-size:13px; color:#cbd5e1; line-height:1.6; margin-top:10px; padding-top:10px; border-top:1px dashed #334155; }
-.taxi-card-display.is-huge .taxi-card-memo { font-size:16px; }
+.taxi-card-note { margin-top:12px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--surface2); color:var(--ink); font-size:13px; line-height:1.6; }
+.taxi-card-note summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:700; }
+.taxi-card-note p { margin:0; overflow-wrap:anywhere; white-space:pre-line; }
+.taxi-card-note .companion-button { margin-top:8px; }
 .taxi-card-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:14px; }
 .taxi-card-actions button, .taxi-card-actions a { min-height:44px; font-size:12px; font-weight:700; border-radius:12px; }
 .companion-tip summary { color:var(--accent); font-size:12px; min-height:44px; display:flex; align-items:center; cursor:pointer; }
@@ -820,7 +822,7 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
   color: #b45309;
 }
 .exp-scan-btn {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(180, 83, 9, 0.25);
 }
@@ -1016,8 +1018,8 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
 .exp-curr-chip-add {
   border-style: dashed !important;
   background: transparent !important;
-  color: #0284c7 !important;
-  border-color: #38bdf8 !important;
+  color: #075985 !important;
+  border-color: #0284c7 !important;
 }
 :root:is([data-theme="deepblack"],[data-theme="dark"]) .exp-curr-chip-add {
   color: #38bdf8 !important;

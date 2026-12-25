@@ -252,11 +252,11 @@ function content(trip) {
       const afterId = await api.insert('anchor', 'after', '현장에서 추가한 짧은 산책', '06:00');
       expected0.splice(expected0.indexOf('anchor') + 1, 0, afterId); commands++; await verify();
       await page.locator('#today-overview-container [data-live-toolbar="insert"]').click();
-      await page.locator('#spot-form-title').fill('시간 미정 이름만 일정'); await page.locator('#spot-form-time').fill('');
+      await page.locator('#spot-form-title').fill('시간 미정 이름만 일정'); await page.locator('#spot-form-time').fill(''); await page.locator('#spot-form-address').fill(' 가상구 가상동 1-7 ');
       await page.locator('#spot-form-submit-btn').click();
       let trip = await api.trip();
       const untimed = trip.days[0].spots.find(spot => spot.title === '시간 미정 이름만 일정');
-      assert.ok(untimed); assert.equal(untimed.time || '', ''); expected0.push(untimed.id); commands++; await verify();
+      assert.ok(untimed); assert.equal(untimed.time || '', ''); assert.equal(untimed.address, '가상구 가상동 1-7'); expected0.push(untimed.id); commands++; await verify();
 
       await (await api.button(untimed.id, 'up')).click();
       const from = expected0.indexOf(untimed.id); [expected0[from - 1], expected0[from]] = [expected0[from], expected0[from - 1]];

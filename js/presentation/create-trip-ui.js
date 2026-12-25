@@ -167,7 +167,7 @@
         `<button type="button" data-on-click="createTrip.toggleCountry" data-code="${escapeHtml(c.code)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip is-active' : 'sulsul-chip'}">`,
         `  <span class="text-sm">${escapeHtml(c.flag)}</span>`,
         `  <span>${escapeHtml(c.name)}</span>`,
-        `  <span class="text-[10px] opacity-70">${escapeHtml(c.currency)}</span>`,
+        `  <span class="text-[10px]">${escapeHtml(c.currency)}</span>`,
         isSelected ? '  <span class="text-[10px] ml-0.5">✓</span>' : '',
         '</button>'
       ].join('');

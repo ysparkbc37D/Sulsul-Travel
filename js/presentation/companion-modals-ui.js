@@ -163,7 +163,8 @@
     const title = spot.title || spot.name || '목적지 미정';
     const city = spot.city || day?.city || day?.loc || (trip?.cities && trip.cities[0]) || '';
     const query = T.SpotCards.mapQuery(day, spot);
-    const address = spot.address || spot.loc || query;
+    // 기사님이 읽을 글: 적어 둔 주소나 현지어 이름이 있으면 그것을 크게 보인다. 없으면 도시와 이름이다(좌표는 읽을 수 없다).
+    const written = spot.address || spot.loc || '', address = written || [city, title].filter(Boolean).join(' ');
     const hint = [spot.desc || spot.memo || '', spot.tip || ''].filter(Boolean).join(' · ');
 
     const lat = Number(spot.lat);
@@ -183,9 +184,11 @@
       return `<button type="button" data-on-click="companionModals.taxiLang" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}" data-lang="${safeHtml(btn.key)}" data-huge="${huge ? 'true' : 'false'}" aria-pressed="${langKey === btn.key ? 'true' : 'false'}" class="flex-1 py-1.5 px-2 rounded-lg font-bold transition ${langKey === btn.key ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'}">${labelHtml}</button>`;
     }).join('');
 
+    // 내 메모는 기사님께 보이는 판 밖에 접어 둔다(v2.8.8). 예약 번호나 숙소 비밀번호를 적어 두는 자리다.
     const hintHtml = hint
-      ? `<div class="taxi-card-memo"><i class="fa-solid fa-circle-info mr-1 text-sky-400" aria-hidden="true"></i> ${safeHtml(hint)}</div>`
+      ? `<details class="taxi-card-note"><summary>내 메모 보기 (기사님께는 보이지 않아요)</summary><p>${safeHtml(hint)}</p></details>`
       : '';
+    const missingHtml = written ? '' : `<div class="taxi-card-note"><p>기사님이 읽을 현지어 주소가 없어요. 예약 확인서나 지도에서 복사해 넣으면 크게 보여 드려요.</p><button type="button" class="companion-button" data-on-click="companionModals.taxiAddress" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 주소 넣기</button></div>`;
 
     container.innerHTML = [
       '<div class="flex items-center justify-between gap-1.5 p-1 bg-[#141c2e] border border-[#23304c] rounded-xl text-xs">',
@@ -197,16 +200,17 @@
       `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${safeHtml(city || '목적지')}</span>`,
       `<button type="button" data-on-click="companionModals.taxiHuge" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}" data-lang="${safeHtml(langKey)}" data-huge="${huge ? 'false' : 'true'}" aria-pressed="${huge ? 'true' : 'false'}" class="px-2.5 py-1 rounded-lg bg-[#1e293b] hover:bg-[#334155] border border-[#475569] text-xs font-bold text-slate-200 flex items-center gap-1 transition cursor-pointer" title="글자 크기 토글"><i class="fa-solid ${huge ? 'fa-compress' : 'fa-magnifying-glass-plus'} text-amber-400" aria-hidden="true"></i><span>${huge ? '보통 글자' : '대형 확대 (AAA)'}</span></button>`,
       '</div>',
-      `<div class="taxi-card-title">${safeHtml(title)}</div>`,
-      `<div class="taxi-card-address"><i class="fa-solid fa-map-pin mr-1 text-amber-400" aria-hidden="true"></i> ${safeHtml(address)}</div>`,
-      hintHtml,
+      `<div class="taxi-card-title">${safeHtml(written || title)}</div>`,
+      `<div class="taxi-card-address"><i class="fa-solid fa-map-pin mr-1 text-amber-400" aria-hidden="true"></i> ${safeHtml(written ? title : address)}</div>`,
       '</div>',
+      missingHtml,
       '<div class="taxi-card-actions">',
       `<button type="button" data-on-click="companionModals.copyTaxi" data-address="${safeHtml(address)}" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-white flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"><i class="fa-solid fa-copy text-amber-400" aria-hidden="true"></i><span>주소 복사</span></button>`,
       `<a href="${safeHtml(googleMapsUrl)}" target="_blank" rel="noopener noreferrer" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-white flex items-center justify-center gap-2 rounded-xl text-xs font-bold transition active:scale-95 no-underline cursor-pointer"><i class="fa-solid fa-map-location-dot text-emerald-400" aria-hidden="true"></i><span>구글 지도</span></a>`,
       `<a href="${safeHtml(uberUrl)}" target="_blank" rel="noopener noreferrer" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-white flex items-center justify-center gap-2 rounded-xl text-xs font-bold transition active:scale-95 no-underline cursor-pointer"><i class="fa-solid fa-car text-sky-400" aria-hidden="true"></i><span>우버(Uber) 호출</span></a>`,
       '<button type="button" data-on-click="shell.closeModal" data-modal="modal-taxi-card" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-300 flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>닫기</span></button>',
-      '</div>'
+      '</div>',
+      hintHtml
     ].join('');
   }
 
@@ -640,7 +644,7 @@
     container.innerHTML = [
       '<div id="story-magazine-container">',
       '<div class="magazine-cover-card">',
-      `<header class="magazine-masthead"><div class="magazine-masthead-title">THE SULSUL CHRONICLE</div><div class="magazine-masthead-meta">VOYAGE MEMOIR · ${safeHtml(story.cover.startDate || '')}</div></header>`,
+      `<div class="magazine-masthead"><div class="magazine-masthead-title">THE SULSUL CHRONICLE</div><div class="magazine-masthead-meta">VOYAGE MEMOIR · ${safeHtml(story.cover.startDate || '')}</div></div>`,
       '<div class="text-center space-y-3 mb-4">',
       `<h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-snug">${safeHtml(story.cover.title)}</h1>`,
       `<div class="text-xs sm:text-sm font-bold text-amber-400 font-mono tracking-wide"><i class="fa-solid fa-route mr-1.5" aria-hidden="true"></i> ${safeHtml(cities.join(' ➔ ') || '여행 여정')}</div>`,
@@ -665,6 +669,7 @@
     openTaxi: (el, ev) => openTaxiCardModal(Number(el.dataset.day), Number(el.dataset.spot), ev),
     taxiLang: el => renderTaxiCardContent(Number(el.dataset.day), Number(el.dataset.spot), el.dataset.lang || 'local', el.dataset.huge === 'true'),
     taxiHuge: el => renderTaxiCardContent(Number(el.dataset.day), Number(el.dataset.spot), el.dataset.lang || 'local', el.dataset.huge === 'true'),
+    taxiAddress: el => { closeModal('modal-taxi-card'); T.ScheduleTuning.openEditSpotModal(Number(el.dataset.day), Number(el.dataset.spot)); $('spot-form-address')?.focus(); },
     copyTaxi: el => copyTaxiCardAddress(el.dataset.address || ''),
     openSos: el => {
       const details = el?.closest?.('details');

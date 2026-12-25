@@ -470,7 +470,7 @@
                 </div>
               </div>
               <div class="pt-1 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2">
-                <button type="button" data-on-click="routeMap.jumpDay" data-day="${Number(st.startDay)}" data-trip="${escapeHtml(trip.id)}" class="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-[#a2601b] dark:text-[#d4af37] text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer">
+                <button type="button" data-on-click="routeMap.jumpDay" data-day="${Number(st.startDay)}" data-trip="${escapeHtml(trip.id)}" class="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-[#d4af37] text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer">
                   <i class="fa-regular fa-calendar-check text-[9px]" aria-hidden="true"></i> 일정보기
                 </button>
                 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${st.cityName} ${st.landmark || ''}`.trim())}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 text-stone-700 dark:text-stone-300 text-[10px] font-bold transition flex items-center gap-1 cursor-pointer">
@@ -619,7 +619,7 @@
                 </div>
               </div>
               <div class="pt-1 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2">
-                <button type="button" data-on-click="routeMap.jumpDay" data-day="${Number(st.startDay)}" data-trip="${escapeHtml(active.id)}" class="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-[#a2601b] dark:text-[#d4af37] text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer">
+                <button type="button" data-on-click="routeMap.jumpDay" data-day="${Number(st.startDay)}" data-trip="${escapeHtml(active.id)}" class="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-[#d4af37] text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer">
                   <i class="fa-regular fa-calendar-check text-[9px]" aria-hidden="true"></i> 일정보기
                 </button>
                 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${st.cityName} ${st.landmark || ''}`.trim())}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 text-stone-700 dark:text-stone-300 text-[10px] font-bold transition flex items-center gap-1 cursor-pointer">

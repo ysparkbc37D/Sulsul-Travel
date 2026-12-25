@@ -96,7 +96,7 @@
     $('spot-form-paste').hidden = !shown;
   }
   function clearSpotFields() {
-    for (const [id, value] of [['spot-form-time', ''], ['spot-form-cat', 'tour'], ['spot-form-title', ''], ['spot-form-memo', ''], ['spot-form-tip', ''], ['spot-form-cost', '']]) $(id).value = value;
+    for (const [id, value] of [['spot-form-time', ''], ['spot-form-cat', 'tour'], ['spot-form-title', ''], ['spot-form-address', ''], ['spot-form-memo', ''], ['spot-form-tip', ''], ['spot-form-cost', '']]) $(id).value = value;
     $('spot-form-fixed').checked = false;
   }
   // 저장하고 계속 추가: 고른 날과 넣을 위치는 두고 나머지를 비운다. '뒤에'로 넣던 중이면 방금 넣은 일정 뒤로 이어 간다.
@@ -171,6 +171,7 @@
     if (catSelect) catSelect.value = spot.cat || 'tour';
     const titleInput = $('spot-form-title');
     if (titleInput) titleInput.value = spot.title || '';
+    $('spot-form-address').value = spot.address || '';
     const memoInput = $('spot-form-memo');
     if (memoInput) memoInput.value = spot.desc || spot.memo || '';
     const tipInput = $('spot-form-tip');
@@ -595,7 +596,7 @@ ${JSON.stringify(snapshotDays)}`;
 
   T.ModalRules.define('modal-spot', {
     busy: () => $('spot-form-submit-btn')?.disabled && '일정 저장을 마친 뒤 닫아 주세요.',
-    dirty: () => T.ModalRules.filled('spot-form-title', 'spot-form-memo', 'spot-form-cost')
+    dirty: () => T.ModalRules.filled('spot-form-title', 'spot-form-address', 'spot-form-memo', 'spot-form-cost')
   });
   T.ModalRules.define('modal-replan-review', {
     busy: () => applyingReplan && '일정 조정 적용을 마친 뒤 닫아 주세요.',

@@ -88,7 +88,7 @@
         $('modal-spot').dataset.replacement = 'true';
         $('spot-form-modal-title').textContent = '대체 일정 만들기';
         $('spot-form-notice').textContent = '저장하면 원래 일정은 취소로 보관하고 새 일정을 추가합니다. 원래 글·사진은 유지됩니다.';
-        for (const id of ['title', 'memo', 'tip', 'cost']) $('spot-form-' + id).value = '';
+        for (const id of ['title', 'address', 'memo', 'tip', 'cost']) $('spot-form-' + id).value = '';
         $('spot-form-fixed').checked = false;
       }
     } catch (error) { feedback(error); }

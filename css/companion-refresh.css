@@ -366,6 +366,13 @@ body:not(.live-order-editing) .live-toolbar > [data-live-order-help] { display:n
 :root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense) .text-rose-600 { color:#9f1239 !important; }
 :root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense) .text-purple-600 { color:#6b21a8 !important; }
 :root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(#modal-analytics,#modal-expense) :is(.text-amber-600,.text-\[\#a2601b\]) { color:#78350f !important; }
+/* 같은 색을 다른 창에서도 쓴다. 베이지 바탕에서는 600대 글자색이 흐려 한 단계 진하게 읽힌다(v2.8.8). */
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(.text-emerald-600,.text-emerald-700) { color:#065f46 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .text-sky-600 { color:#075985 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .text-rose-600 { color:#9f1239 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .text-purple-600 { color:#6b21a8 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .text-indigo-600 { color:#3730a3 !important; }
+:root:not([data-theme="deepblack"]):not([data-theme="dark"]) :is(.text-amber-600,.text-amber-700) { color:#78350f !important; }
 :root:not([data-theme="deepblack"]):not([data-theme="dark"]) .exp-pill-btn:not([class*="active-"]) { color:#475569; }
 :root:not([data-theme="deepblack"]):not([data-theme="dark"]) .exp-pill-btn.active-card { color:#075985; }
 :root:not([data-theme="deepblack"]):not([data-theme="dark"]) .travel-level-chip,:root:not([data-theme="deepblack"]):not([data-theme="dark"]) .travel-level-chip span { color:#78350f !important; }

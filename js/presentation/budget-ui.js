@@ -302,7 +302,7 @@
     container.innerHTML = codes.map(code => {
       const meta = CURRENCY_INFO[code], used = active.has(code), codeHtml = escapeHtml(code);
       return `
-        <button type="button" data-on-click="budget.pickCurrency" data-curr="${codeHtml}" aria-label="${codeHtml} ${escapeHtml(meta.name)} ${used ? '사용 중' : '추가'}" class="add-curr-item w-full text-left p-2.5 rounded-xl bg-[#080b12] border ${used ? 'border-slate-800 opacity-60 cursor-not-allowed' : 'border-[#1e263c] hover:border-sky-500/60 hover:bg-[#111827] cursor-pointer'} transition flex items-center justify-between gap-2">
+        <button type="button" data-on-click="budget.pickCurrency" data-curr="${codeHtml}" aria-label="${codeHtml} ${escapeHtml(meta.name)} ${used ? '사용 중' : '추가'}" class="add-curr-item w-full text-left p-2.5 rounded-xl bg-[#080b12] border ${used ? 'border-dashed border-[#1e263c] cursor-not-allowed' : 'border-[#1e263c] hover:border-sky-500/60 hover:bg-[#111827] cursor-pointer'} transition flex items-center justify-between gap-2">
           <span class="flex items-center gap-2.5 min-w-0">
             <span class="text-2xl shrink-0" aria-hidden="true">${escapeHtml(meta.flag)}</span>
             <span class="min-w-0">

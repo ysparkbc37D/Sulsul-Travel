@@ -191,6 +191,17 @@ function makeSeedTrip() {
       assert.equal(taxiActiveCheck.hugePressed, 'true');
       assert.equal(taxiActiveCheck.hasHugeClass, true);
       assert.match(taxiActiveCheck.phraseText, /Driver, please take me/);
+      // 기사님께 보이는 판에는 주소와 이름만 둔다. 내 메모는 밖에 접혀 있고, 주소가 없으면 넣을 곳으로 이어진다(v2.8.8).
+      const taxiCard = await page.evaluate(() => {
+        const trip = getActiveTrip(), spot = trip.days[0].spots[0], keep = { address: spot.address, desc: spot.desc }, seen = () => { const card = document.getElementById('taxi-card-content'); return { shown: card.querySelector('.taxi-card-display').textContent.replace(/\s+/g, ' '), title: card.querySelector('.taxi-card-title').textContent, note: card.querySelector('details.taxi-card-note')?.open, add: !!card.querySelector('[data-on-click="companionModals.taxiAddress"]') }; };
+        spot.desc = '예약 번호 A-77'; spot.address = '大阪市中央区道頓堀1-7-1'; window.SulsulTravel.CompanionModals.openTaxi(0, 0); const written = seen();
+        delete spot.address; window.SulsulTravel.CompanionModals.openTaxi(0, 0); const missing = seen(); Object.assign(spot, keep); return { written, missing };
+      });
+      assert.deepEqual([taxiCard.written.title, taxiCard.written.note, taxiCard.written.add, /A-77/.test(taxiCard.written.shown)], ['大阪市中央区道頓堀1-7-1', false, false, false]);
+      assert.deepEqual([taxiCard.missing.add, /A-77/.test(taxiCard.missing.shown)], [true, false]);
+      await page.locator('[data-on-click="companionModals.taxiAddress"]').click();
+      await page.waitForFunction(() => document.activeElement?.id === 'spot-form-address');
+      await page.evaluate(() => closeModal('modal-spot', true));
 
       // 빈 일차(index 1)로 다시 열 때 이전 목적지("시부야")가 남지 않는지 확인
       await page.evaluate(() => {
