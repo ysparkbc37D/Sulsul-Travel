@@ -15,10 +15,13 @@
   const money = (value, curr) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: NO_DECIMALS.includes(curr) ? 0 : 2, maximumFractionDigits: 2 });
   const info = curr => CURRENCY_INFO[curr] || {};
 
-  function walletCardHtml(walletData, curr) {
+  // 예산도 넣은 돈도 없는 여행(v2.8.8). 남은 돈을 셀 수 없으므로 쓴 돈을 보인다. v2.8.7까지는 정하지 않은 예산을 850만 원으로 보였다.
+  const isUnfunded = (trip, walletData) => !(Number(trip.budget) > 0) && Object.values(walletData.wallets).every(w => !w.initial && !w.income && !w.exchangedIn && !w.exchangedOut);
+
+  function walletCardHtml(walletData, curr, unfunded) {
     const w = walletData.wallets[curr];
     if (!w) return '';
-    const negative = w.balance < 0;
+    const negative = !unfunded && w.balance < 0;
     const rate = getCurrencyRate(curr);
     const codeHtml = escapeHtml(curr);
     const rateHtml = curr !== 'KRW' ? `<span class="text-[9px] text-slate-400 font-mono">1 ${codeHtml}=₩${rate.toLocaleString()}</span>` : '';
@@ -39,12 +42,12 @@
         </div>
         <div class="my-1">
           <div class="text-sm font-black ${negative ? 'text-rose-400' : 'text-white'} tracking-tight wallet-balance">
-            ${escapeHtml(w.symbol)}${escapeHtml(money(w.balance, curr))}
+            ${unfunded ? '<span class="text-[10px] font-bold text-slate-400">쓴 돈</span> ' : ''}${escapeHtml(w.symbol)}${escapeHtml(money(unfunded ? w.spent : w.balance, curr))}
           </div>
         </div>
         <div class="text-[10px] flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-[#1a2236]/60">
           <span class="exp-wallet-krw">
-            ${curr === 'KRW' ? '원화 자금' : `≈ ₩${(w.krwValue || 0).toLocaleString()}`}
+            ${curr === 'KRW' ? '원화 자금' : `≈ ₩${Number(unfunded ? Math.abs(w.krwValue || 0) : w.krwValue || 0).toLocaleString()}`}
           </span>
           <div class="flex items-center gap-1.5 shrink-0 text-[9px]">
             ${rateHtml}
@@ -59,7 +62,7 @@
     const container = document.getElementById('exp-wallets-container');
     if (countBadge) countBadge.innerText = `${walletData.activeCurrencies.length}개 통화 지갑`;
     if (!container) return;
-    container.innerHTML = walletData.activeCurrencies.map(curr => walletCardHtml(walletData, curr)).join('');
+    container.innerHTML = walletData.activeCurrencies.map(curr => walletCardHtml(walletData, curr, isUnfunded(trip, walletData))).join('');
     initQuickCalc(walletData);
     T.BudgetPacing.renderHud(trip);
   }
@@ -169,7 +172,7 @@
     const baseSymbol = getCurrencySymbol(baseCurr);
     const isBaseDec = (baseCurr !== 'KRW' && baseCurr !== 'JPY' && baseCurr !== 'VND' && baseCurr !== 'CLP');
 
-    const budget = Number(trip.budget) || (baseCurr === 'KRW' ? 8500000 : 5000);
+    const budget = Math.max(0, Number(trip.budget) || 0);
     let totalSpentBase = baseCurr === 'KRW' ? totalSpentKrw : (baseRate > 0 ? (totalSpentKrw / baseRate) : 0);
     if (isBaseDec) {
       totalSpentBase = Math.round(totalSpentBase * 100) / 100;
@@ -177,7 +180,7 @@
       totalSpentBase = Math.round(totalSpentBase);
     }
 
-    const pct = Math.min(100, Math.round((totalSpentBase / (budget || 1)) * 100)) || 0;
+    const pct = budget ? Math.min(100, Math.round((totalSpentBase / budget) * 100)) || 0 : 0;
 
     const formatBase = (num) => {
       return num.toLocaleString(undefined, {
@@ -187,9 +190,10 @@
     };
 
     document.getElementById('stat-ws-spent').innerText = `${baseSymbol}${formatBase(totalSpentBase)}`;
-    document.getElementById('stat-ws-budget').innerText = `${baseSymbol}${formatBase(budget)}`;
+    const budgetText = budget ? `${baseSymbol}${formatBase(budget)}` : '정하지 않음';
+    document.getElementById('stat-ws-budget').innerText = budget ? budgetText : '예산 없음';
     document.getElementById('stat-ws-progress-bar').style.width = `${pct}%`;
-    document.getElementById('stat-ws-progress-text').innerText = `${pct}%`;
+    document.getElementById('stat-ws-progress-text').innerText = budget ? `${pct}%` : '';
 
     // 가계부 지표 바인딩
     const elBudgetLabel = document.getElementById('exp-total-budget-label');
@@ -200,7 +204,7 @@
     const elBal = document.getElementById('exp-total-balance');
 
     if (elBudgetLabel) elBudgetLabel.innerText = `총 예산 (기준 ${baseCurr})`;
-    if (elBudget) elBudget.innerText = `${baseSymbol}${formatBase(budget)}`;
+    if (elBudget) elBudget.innerText = budgetText;
 
     if (elSpentLabel) elSpentLabel.innerText = baseCurr === 'KRW' ? '현재 총 지출액 (원화)' : `현재 총 지출액 (${baseCurr} 환산)`;
     if (elSpent) {
@@ -213,7 +217,9 @@
 
     if (elBalLabel) elBalLabel.innerText = baseCurr === 'KRW' ? '남은 총 자산 (원화)' : `남은 총 자산 (${baseCurr} 환산)`;
     if (elBal) {
-      if (baseCurr === 'KRW') {
+      if (isUnfunded(trip, walletData)) {
+        elBal.innerText = '예산을 정하면 보여요';
+      } else if (baseCurr === 'KRW') {
         elBal.innerText = `₩${walletData.totalAssetKrw.toLocaleString()}`;
       } else {
         elBal.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(walletData.totalAssetBase))} <span class="text-xs text-stone-400 font-normal font-sans">(≈ ₩${walletData.totalAssetKrw.toLocaleString()})</span>`;

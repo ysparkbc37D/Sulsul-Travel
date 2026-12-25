@@ -90,6 +90,7 @@
         typeof window.SulsulTravel?.ItineraryLines?.parse === 'function' &&
         typeof window.SulsulTravel?.ItineraryPasteUI?.open === 'function' &&
         typeof window.SulsulTravel?.TripZone?.zoneFor === 'function' &&
+        typeof window.SulsulTravel?.DestinationSearch?.create === 'function' &&
         typeof window.SulsulTravel?.TripCalendar?.build === 'function' &&
         typeof window.SulsulTravel?.TripCalendarUI?.open === 'function' &&
         typeof window.SulsulTravel?.ScheduleChangeUI?.open === 'function' &&
@@ -266,7 +267,7 @@
 
   <link rel="stylesheet" href="css/app-theme.css?v=2.8.7" integrity="sha384-PoRtBhIV7obzS7FAoX9L8jVen8N3r/htBObkUSPY0OjyrsJmNFWVbR77tj5M4UAo">
   <link rel="stylesheet" href="css/companion.css?v=2.8.7" integrity="sha384-fsnUu7j0F1E/Pd/s3QLajA2OQnp9FLqZuPNB2CBHnBn72Ms+yWLluxzt1iGYO3oG">
-  <link rel="stylesheet" href="css/companion-refresh.css?v=2.8.7" integrity="sha384-Grdt/iCuuQ7S5Za2WuuP1AJntUthhVwPtP3m6kJPWbS1u52/L98w0xJ93IcIF4jL">
+  <link rel="stylesheet" href="css/companion-refresh.css?v=2.8.7" integrity="sha384-E/hkx14k3fEh0pJcuJYkju00hE2liAfgF8RbulR7Z398D7JKqGVxJ8SbDRbbdbWN">
   <link rel="stylesheet" href="css/live-itinerary.css?v=2.8.7" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
   <link rel="stylesheet" href="css/expense-mobile.css?v=2.8.7" integrity="sha384-TjwUNZnMLjQH0A0sEbzEpQWBblM8HqJBWxKKkbqCKWwJ3Ohzz162jBoJB+gGVarY">
   <link rel="stylesheet" href="css/moment-journal.css?v=2.8.7" integrity="sha384-g1EihgfyPDJ5o5eWSsQgT1WDTRKDtUfzVatlx6T/t+DhApDBY8dznSrwmelasv91">
@@ -890,7 +891,7 @@
                 <i class="fa-solid fa-pen text-[9px]"></i> 예산 변경
               </button>
             </div>
-            <div id="exp-total-budget" class="text-base font-black text-white mt-0.5">₩8,500,000</div>
+            <div id="exp-total-budget" class="text-base font-black text-white mt-0.5">₩0</div>
           </div>
           <div class="p-3 bg-[#080b12] rounded-xl border border-[#1a2236]">
             <div id="exp-total-spent-label" class="text-[11px] text-slate-400">현재 총 지출액 (원화 환산)</div>
@@ -898,7 +899,7 @@
           </div>
           <div class="p-3 bg-[#080b12] rounded-xl border border-[#1a2236]">
             <div id="exp-total-balance-label" class="text-[11px] text-slate-400">남은 총 자산 (원화 환산 합산)</div>
-            <div id="exp-total-balance" class="text-base font-black text-emerald-400 mt-0.5">₩8,500,000</div>
+            <div id="exp-total-balance" class="text-base font-black text-emerald-400 mt-0.5">₩0</div>
           </div>
         </div>
 
@@ -1548,7 +1549,7 @@
           <!-- 국가 선택 칩 영역 (실시간 필터 결과) -->
           <div class="space-y-1 w-full max-w-full overflow-hidden">
             <div class="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 px-0.5">
-              <span>국가 선택 (복수 선택 가능):</span>
+              <span>갈 곳 (여러 곳을 고를 수 있어요)</span>
               <span id="create-trip-country-count-badge" class="text-[10px] font-bold"></span>
             </div>
             <div id="create-trip-country-chips" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1.5 bg-white dark:bg-stone-900 rounded-xl border border-[#e8e2d5] dark:border-stone-800 w-full max-w-full">
@@ -1675,8 +1676,8 @@
               </select>
             </div>
             <div class="min-w-0">
-              <label for="trip-form-budget" class="font-bold text-[#1c1917] dark:text-stone-300 block mb-1 truncate">총 목표 예산</label>
-              <input type="number" id="trip-form-budget" placeholder="예: 3000000" class="w-full min-w-0 px-2 sm:px-3 py-2 bg-white dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-700 rounded-xl text-[#1c1917] dark:text-[#ededed] focus:outline-none focus:border-[#a2601b]">
+              <label for="trip-form-budget" class="font-bold text-[#1c1917] dark:text-stone-300 block mb-1 truncate">총 목표 예산 (선택)</label>
+              <input type="number" id="trip-form-budget" placeholder="비워 두어도 돼요" class="w-full min-w-0 px-2 sm:px-3 py-2 bg-white dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-700 rounded-xl text-[#1c1917] dark:text-[#ededed] focus:outline-none focus:border-[#a2601b]">
             </div>
           </div>
 
@@ -3430,7 +3431,7 @@
                   <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-0 group-hover:opacity-100 text-amber-500 transition"></i>
                 </div>
                 <div class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-[#ededed] mt-0.5">
-                  <span id="stat-ws-spent" class="text-[#a2601b] dark:text-amber-400 font-mono">₩0</span> / <span id="stat-ws-budget" class="font-mono text-stone-500">₩8,500,000</span>
+                  <span id="stat-ws-spent" class="text-[#a2601b] dark:text-amber-400 font-mono">₩0</span> / <span id="stat-ws-budget" class="font-mono text-stone-500">₩0</span>
                 </div>
                 <div class="text-[9px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 opacity-80 group-hover:opacity-100">💳 가계부 바로가기 ➔</div>
               </div>
@@ -4103,7 +4104,7 @@
   <script defer fetchpriority="high" src="vendor/lz-string/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7"></script>
   <script defer fetchpriority="high" src="js/domain/trip-adapter.js?v=2.8.7" integrity="sha384-bN9uwZJGPB5PucS1gMpOYm7pbxqXdk73A3OA+oI4EJgLye76VRSq+tv+iWgTT1/p"></script>
   <script defer fetchpriority="high" src="js/domain/currency-wallets.js?v=2.8.7" integrity="sha384-kniA5rvSiiI4iOAGX2J3dbux8W+GKq1kkql5ledC4407M+bAhhIk2d89g5tjwhIn"></script>
-  <script defer fetchpriority="high" src="js/domain/country-catalog.js?v=2.8.7" integrity="sha384-sdY8AytPURcBtY0e2WDZceyoEMjg90os+VoHJ5HsbnAuFzWy3F6W0mf3oHvJ/jDI"></script>
+  <script defer fetchpriority="high" src="js/domain/country-catalog.js?v=2.8.7" integrity="sha384-td0ulMbG3NHwOmXY+BDtP/PX1JLCmYScTac/vcvgCw9xykecjwxZZhvl+e1edycu"></script>
   <script defer fetchpriority="high" src="js/domain/korea-map-data.js?v=2.8.7" integrity="sha384-INwRGUraH0NmMcgoPT0zLZI/Neb28Un/+Pf9l5h77EIyUmLeFW/YE5BroCnswOaQ"></script>
   <script defer fetchpriority="high" src="js/domain/travel-places.js?v=2.8.7" integrity="sha384-czhkAdKVWhGjFSufKZP8LAhwUuqni8BDV20/qsDAbX9VMjwJ/lY1VsEA+CzHlrt/"></script>
   <script defer fetchpriority="high" src="js/domain/travel-essays.js?v=2.8.7" integrity="sha384-+kQMkb7YdrXLR8jKBU/5OjTazP8u2ZGTmJBPW2M7aQWbBnmPeKsSNv7Jm+Mtv6Vu"></script>
@@ -4115,7 +4116,7 @@
   <script defer fetchpriority="high" src="js/domain/schedule-change.js?v=2.8.7" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
   <script defer fetchpriority="high" src="js/domain/spot-realignment.js?v=2.8.7" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
   <script defer fetchpriority="high" src="js/domain/travel-records.js?v=2.8.7" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-story.js?v=2.8.7" integrity="sha384-LdRxM4wRjAv4xYNGQk8V4QG/q6HWbt0Y3p8LFLIaXkUWlH9Rz0rgkn3NlTrgov6y"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-story.js?v=2.8.7" integrity="sha384-JJW1AoHQwTKq5a7QGsr24tKwdIVljJFD8y6xA/TcLdS+2v1tPmUwbIDk5pgiAWpy"></script>
   <script defer fetchpriority="high" src="js/infrastructure/storage/photo-compression.js?v=2.8.7" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
   <script defer fetchpriority="high" src="js/domain/photo-optimization.js?v=2.8.7" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
   <script defer fetchpriority="high" src="js/infrastructure/storage/photo-cleanup.js?v=2.8.7" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
@@ -4172,14 +4173,15 @@
   <script defer fetchpriority="high" src="js/presentation/plan-timeline.js?v=2.8.7" integrity="sha384-FDym7hm1NOuDPwUdgo0LjGFMsjlFw7ufacTdGybGUUPnDxFwpofpSDcOTIIyP4fI"></script>
   <script defer fetchpriority="high" src="js/presentation/plan-map.js?v=2.8.7" integrity="sha384-0OlLZ0bUUiXZuwYhNS2aMffI0AX1uAMWN2paW87DaD7DGwQa+qBKr1jEKwx9mwQ7"></script>
   <script defer fetchpriority="high" src="js/presentation/route-map.js?v=2.8.7" integrity="sha384-Cgd/VjQp82IcJkjxpyAW03C4gyF8yM948zt7zoltc8rfGBTMNW6RVM15j75MaCw9"></script>
-  <script defer fetchpriority="high" src="js/presentation/lifetime-analytics.js?v=2.8.7" integrity="sha384-Nh2GgWuFNiPWZfww0xImuBOHbRR+G7umnbnDDyZpHz7BTA6eeddyjhKkaskuGmGV"></script>
+  <script defer fetchpriority="high" src="js/presentation/lifetime-analytics.js?v=2.8.7" integrity="sha384-X7w25cdg/fDs9P7YtrfeKU5IjwByv0aww23vEwzF+r6hdW37jR59ecGYNakoCXjM"></script>
   <script defer fetchpriority="high" src="js/presentation/hub-view.js?v=2.8.7" integrity="sha384-0YWpmkZ0XXWLtNNW1CmtSBN7t97PE0ozBI0hTGLqcU1D2YyTONfTOS2al/JfU8bc"></script>
   <script defer fetchpriority="high" src="js/presentation/settings-ui.js?v=2.8.7" integrity="sha384-x4rkGW8YKA1vOiiBDNfZlQAbwXar2+lDNaG4nzCIUhttWg33vdl9OlJrJoYOZ0kV"></script>
   <script defer fetchpriority="high" src="js/presentation/schedule-tuning-ui.js?v=2.8.7" integrity="sha384-KlNgZjnatxUoxSEKOuHbThhvmsDZ1xHGG2vRLCHnpnJus+9AXPVvMJYZyhKEmh9v"></script>
-  <script defer fetchpriority="high" src="js/presentation/create-trip-ui.js?v=2.8.7" integrity="sha384-SIpTyUJEz0HO+XuFebwX3x/r1++2dj35GWhk8t4tkGwnrJtqBLJPwU9+shiJ31Ir"></script>
-  <script defer fetchpriority="high" src="js/presentation/draft-studio-ui.js?v=2.8.7" integrity="sha384-J8E2g6f5FN/G5MkDmHDFRclwBDsOcsxpznS+GIBpbjryjFpxPmUusNB2Q3U4HP4V"></script>
+  <script defer fetchpriority="high" src="js/presentation/destination-search.js?v=2.8.7" integrity="sha384-4v+vXsluSXXR2DrWfHk+4UCWMD+ARt9eyn1ifuWFWXMZ+qtRqwlwBaM3iSRlJevv"></script>
+  <script defer fetchpriority="high" src="js/presentation/create-trip-ui.js?v=2.8.7" integrity="sha384-kRbHUMK63qR8BFPmznvhGQ09AWnetrINsb7uAduFM+ZsqLcl3CKcQYxQzt4KkRyL"></script>
+  <script defer fetchpriority="high" src="js/presentation/draft-studio-ui.js?v=2.8.7" integrity="sha384-lKUVEFhodhSGDIhBU9hw8moV1vRPFatBU9UAPhbySRfOe2BcNe3/hbyv7LUKnG/a"></script>
   <script defer fetchpriority="high" src="js/presentation/field-tools-ui.js?v=2.8.7" integrity="sha384-I7fpdQzZqoYNgfps6Y0OrbLeQLDjnK/L6Q6sT+FRs6HXfL/08xjlMVS8iSDBEelK"></script>
-  <script defer fetchpriority="high" src="js/presentation/report-ui.js?v=2.8.7" integrity="sha384-uh1O3c8WBv2nUi7p+QDiSsFPV4OI0aAzlNyTTkFbdFjNqR4oiq5ZonMujjt1Geb5"></script>
+  <script defer fetchpriority="high" src="js/presentation/report-ui.js?v=2.8.7" integrity="sha384-tWMAP7NQDNOM62G8Wgw/XzsmcrYaoiVVyXfBP4K9C7KrUdbEeuk1s0TBIZt9TpRP"></script>
   <script defer fetchpriority="high" src="js/presentation/gist-sync-ui.js?v=2.8.7" integrity="sha384-GxceIbB1AtK6DfBeFkxCDrosCKAhU2tZLCEQD1zvBjg/2XaQGcQgsndaQQymRH4T"></script>
   <script defer fetchpriority="high" src="js/presentation/ai-chat-ui.js?v=2.8.7" integrity="sha384-OhtOg24as5ymg4WXkFf5bGZO8onBg9z7+gWewU+rhKfo1uvgVDQ3tZPsyPlBBp6W"></script>
   <script defer fetchpriority="high" src="js/presentation/quick-capsule-ui.js?v=2.8.7" integrity="sha384-CsA21CGmvENAD/eLepyzbJU/BxKsXmqGs9Rdgha607IpEWQXFRGolZN7B4PAiExf"></script>
@@ -4190,7 +4192,7 @@
   <script defer fetchpriority="high" src="js/presentation/budget-ui.js?v=2.8.7" integrity="sha384-d4feeOz1e6ZWzvB2J74AhE9V4MpAcoxW+fqrX48mg9B9Os5OD68VwCHlMTkWoVDq"></script>
   <script defer fetchpriority="high" src="js/presentation/budget-pacing.js?v=2.8.7" integrity="sha384-YxuAc10F9brzqDFM014AAjYiVQcorhZqeK4m0xYK2wziIvMcUwfwl45N2JrynV35"></script>
   <script defer fetchpriority="high" src="js/presentation/expense-analytics.js?v=2.8.7" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
-  <script defer fetchpriority="high" src="js/presentation/expenses-tab.js?v=2.8.7" integrity="sha384-e3/29MqFkub7UiDOJsR+yewdiLC3q7AXOadcDly7Ax5EOykxTxJln5rzVJXP07eW"></script>
+  <script defer fetchpriority="high" src="js/presentation/expenses-tab.js?v=2.8.7" integrity="sha384-dbPKz1tfwwAUpiuQRnmXFFLYzOAGeCV9YrYCUiiAEQgkYLZ3Xb0jQjpxqapTSfGF"></script>
   <script defer fetchpriority="high" src="js/presentation/journal-tab.js?v=2.8.7" integrity="sha384-TS6smZ1ooFr+RrJh4MXBVUVbp4FBI44nqQj7a5y/ApcKFhwFDrm5+lru3LHzhVZA"></script>
   <script defer fetchpriority="high" src="js/presentation/checklist-tab.js?v=2.8.7" integrity="sha384-y3QOLZgqEUNtM9R/3Ubs1jrSBFl38Gccnvq0BmxCJ2zbWz4nc1zbE99JQgEsi/R9"></script>
   <script defer fetchpriority="high" src="js/presentation/expense-editor.js?v=2.8.7" integrity="sha384-xhwB4TAm+MbC2KbV5s5aGV6gtJUisrJo1qc17S8CVwnDxwWD56JUNLOnzH6I3398"></script>
@@ -4220,6 +4222,6 @@
   <script defer fetchpriority="high" src="js/infrastructure/storage/journal-overflow-repository.js?v=2.8.7" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
   <script defer fetchpriority="high" src="js/app/trip-commands.js?v=2.8.7" integrity="sha384-vmHaky3/n0rHFctHXmXR3KbrwgUbFE0CHsBUlnzDPdXysAEqYxWjVYfuukqCPura"></script>
   <script defer fetchpriority="high" src="js/app/modal-control.js?v=2.8.7" integrity="sha384-4d7Mz0gFPGYlE0o7q1N3XV0L3a3Se34E2aDnTZGHcfro6DzbdDGGG5ngqAANpjU4"></script>
-  <script defer fetchpriority="high" src="js/app/main.js?v=2.8.7" integrity="sha384-VjpIbCu38aZiGmHN30Qe30SQx5brSQG7e18zvu6XAzXUmfl5szI5GrbAXaAnaryk"></script>
+  <script defer fetchpriority="high" src="js/app/main.js?v=2.8.7" integrity="sha384-LiYy3AN2stWbl5PUPvky4vXFVirYqPpdNNGT8yyW3/SfulMzrP432I/Vft5AKtLl"></script>
 </body>
 </html>

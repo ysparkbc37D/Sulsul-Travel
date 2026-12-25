@@ -93,7 +93,8 @@ const planStart = page => page.evaluate(() => ({
         // 검색창 따옴표 XSS 페이로드 차단 + 안전한 직접 추가
         const payload = "x');window.__pwn=1;//";
         await page.fill('#create-trip-search-input', payload);
-        await page.click('[data-on-click="createTrip.addCustomCountry"]');
+        await page.click('#create-trip-country-chips [data-on-click="destinations.askCountry"]');
+        await page.click('#create-trip-country-chips [data-on-click="destinations.addCustomCountry"]');
         const xssState = await page.evaluate(() => ({
           pwn: window.__pwn || 0,
           countriesVal: document.getElementById('trip-form-countries')?.value || '',
@@ -110,7 +111,7 @@ const planStart = page => page.evaluate(() => ({
         assert.equal(await page.inputValue('#create-trip-search-input'), '');
 
         await page.click('#tab-reg-east_asia');
-        await page.click('#create-trip-country-chips [data-on-click="createTrip.toggleCountry"][data-code="JP"]');
+        await page.click('#create-trip-country-chips [data-on-click="destinations.toggleCountry"][data-code="JP"]');
         const jpState = await page.evaluate(() => ({
           curr: document.getElementById('trip-form-curr')?.value,
           aria: document.querySelector('#create-trip-country-chips [data-code="JP"]')?.getAttribute('aria-pressed'),
@@ -143,6 +144,33 @@ const planStart = page => page.evaluate(() => ({
         assert.equal(await page.inputValue('#trip-form-arrival-time'), '10:00');
         await page.click('[data-on-click="createTrip.toggleConcept"][data-concept="맛집"]');
         assert.equal(await page.getAttribute('[data-on-click="createTrip.toggleConcept"][data-concept="맛집"]', 'aria-pressed'), 'true');
+
+        // 도시로 찾으면 나라와 도시가 함께 담긴다. 목록에 없는 도시는 어느 나라인지 묻는다(v2.8.8)
+        const chips = () => page.locator('#create-trip-country-chips button').allTextContents();
+        const board = () => page.evaluate(() => ({ countries: document.getElementById('trip-form-countries').value, cities: document.getElementById('trip-form-cities').value, curr: document.getElementById('trip-form-curr').value }));
+        await page.click('#tab-reg-all');
+        await page.click('#create-trip-selected-destinations-board [data-on-click="createTrip.toggleCountry"][data-code="JP"]');
+        await page.fill('#create-trip-search-input', '타이페이');
+        assert.match((await chips())[0], /타이베이 · 대만/); assert.ok(!(await chips()).some(text => text.includes('직접 추가')), '아는 도시에는 직접 추가를 권하지 않는다');
+        await page.click('#create-trip-country-chips [data-on-click="destinations.pickCity"]');
+        assert.deepEqual(await board(), { countries: '대만', cities: '타이베이', curr: 'TWD' });
+        assert.equal(await page.getAttribute('#create-trip-country-chips [data-on-click="destinations.pickCity"]', 'aria-pressed'), 'true');
+        await page.click('#create-trip-country-chips [data-on-click="destinations.pickCity"]');
+        assert.deepEqual(await board(), { countries: '대만', cities: '', curr: 'TWD' }, '다시 누르면 도시만 뺀다');
+        await page.fill('#create-trip-search-input', '가상온천마을');
+        await page.click('#create-trip-country-chips [data-on-click="destinations.askCountry"]');
+        assert.match(await page.locator('.destination-ask p').innerText(), /가상온천마을 · 어느 나라에 있나요/);
+        assert.ok(await page.evaluate(() => { const box = document.getElementById('create-trip-country-chips'); return box.scrollHeight <= box.clientHeight + 1; }), '묻는 칸은 잘리지 않는다');
+        await page.selectOption('.destination-ask select', 'JP');
+        assert.deepEqual(await board(), { countries: '대만, 일본', cities: '가상온천마을', curr: 'JPY' }, '고른 나라의 도시가 되고 가짜 나라가 생기지 않는다');
+        assert.equal(await page.inputValue('#create-trip-search-input'), ''); assert.equal(await page.locator('.destination-ask').count(), 0);
+        // 고른 나라를 먼저 권하고, 목록에 없는 나라라고 하면 통화를 건드리지 않는다
+        await page.fill('#create-trip-search-input', '없는섬나라'); await page.click('#create-trip-country-chips [data-on-click="destinations.askCountry"]');
+        assert.equal(await page.locator('.destination-ask [data-on-click="destinations.placeIn"]').count(), 2);
+        await page.click('.destination-ask [data-on-click="destinations.addCustomCountry"]');
+        assert.deepEqual(await board(), { countries: '대만, 일본, 없는섬나라', cities: '가상온천마을, 없는섬나라', curr: 'JPY' });
+        assert.match(await page.locator('#create-trip-selected-destinations-board').innerText(), /없는섬나라[\s\S]*통화 미정/);
+        await page.fill('#create-trip-search-input', '구마모토'); await page.fill('#create-trip-search-input', '');
 
         // 320px 모바일 가로 오버플로 0 확인
         await page.setViewportSize({ width: 320, height: 700 });
@@ -182,6 +210,8 @@ const planStart = page => page.evaluate(() => ({
         await page.click('[data-city-chip="true"][data-code="JP"][data-city="도쿄"]');
         await page.fill('#trip-form-start', '2026-10-01');
         await page.fill('#trip-form-end', '2026-10-03');
+        assert.equal(await page.inputValue('#trip-form-budget'), '', '예산을 미리 채우지 않는다(v2.8.8)');
+        assert.equal(await page.locator('[data-on-click="createTrip.toggleConcept"][aria-pressed="true"]').count(), 0, '여행 성격을 미리 고르지 않는다');
         await page.fill('#trip-form-budget', '0');
         // 키가 없으면 빈 일정이 기본이고 AI는 고를 수 없다. 예시 일정은 고를 때만 넣는다(v2.8.6).
         assert.deepEqual(await planStart(page), { value: 'empty', aiDisabled: true });
@@ -206,6 +236,13 @@ const planStart = page => page.evaluate(() => ({
         assert.equal(localTrip.title, '무예산 도쿄 3일');
         assert.equal(localTrip.budget, 0, 'explicit 0 budget must not be replaced by 3000000');
         assert.equal(localTrip.initBal, 0);
+        // 예산을 정하지 않은 여행에 850만 원이나 마이너스 자산을 보이지 않는다(v2.8.8)
+        const unset = () => page.evaluate(() => ['exp-total-budget', 'exp-total-balance', 'stat-ws-budget'].map(id => document.getElementById(id).textContent));
+        await page.evaluate(() => { const t = getActiveTrip(); t.expenses = [{ id: 'e1', title: '점심', amount: 12000, curr: 'KRW', krw: 12000, date: '2026-10-01', cat: 'meal', type: 'expense' }]; SulsulTravel.ExpensesTab.render(); });
+        assert.deepEqual(await unset(), ['정하지 않음', '예산을 정하면 보여요', '예산 없음']);
+        assert.match(await page.evaluate(() => [...document.querySelectorAll('.wallet-balance')].map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('|')), /쓴 돈 ₩12,000/);
+        await page.evaluate(() => { getActiveTrip().budget = 500000; getActiveTrip().initialBalances = {}; getActiveTrip().currency = 'KRW'; SulsulTravel.ExpensesTab.render(); });
+        assert.deepEqual(await unset(), ['₩500,000', '₩488,000', '₩500,000']);
         assert.equal(localTrip.planSource, 'local_draft');
         assert.equal(localTrip.dayCount, 3);
         assert.equal(localTrip.d1, '2026-10-01', 'local draft Day 1 date must match startDate in KST');

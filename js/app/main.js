@@ -109,7 +109,7 @@ const State = {
     concept: 'all',
     sort: 'latest'    // 'latest' | 'date-asc' | 'budget-desc' | 'budget-asc'
   },
-  createTripSelectedConcepts: ['배낭', '자연'],
+  createTripSelectedConcepts: [],
   createTripSelectedRegion: 'all',
   createTripSearchQuery: '',
   createTripSelectedCountries: [], // array of country codes, e.g. ['ES', 'PT']

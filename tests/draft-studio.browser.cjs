@@ -133,12 +133,14 @@ async function openPage(browser, origin, seedOverride = null) {
 
         // 소문자 onclick 따옴표 XSS 차단 + 대소문자 보존
         await page.fill('#draft-studio-search-input', "x');window.__draftpwn=1;//");
-        await page.click('#draft-studio-country-chips [data-on-click="draftStudio.addCustomCountry"]');
+        await page.click('#draft-studio-country-chips [data-on-click="destinations.askCountry"]');
+        await page.click('#draft-studio-country-chips [data-on-click="destinations.addCustomCountry"]');
         assert.equal(await page.evaluate(() => window.__draftpwn || 0), 0, 'quote payload must not execute JS');
 
         // 토스트 HTML XSS 차단 (<img id="toastxss">)
         await page.fill('#draft-studio-search-input', '<img id="toastxss" src=x onerror="window.__toastPwn=1">');
-        await page.click('#draft-studio-country-chips [data-on-click="draftStudio.addCustomCountry"]');
+        await page.click('#draft-studio-country-chips [data-on-click="destinations.askCountry"]');
+        await page.click('#draft-studio-country-chips [data-on-click="destinations.addCustomCountry"]');
         const toastGuard = await page.evaluate(() => ({
           imgInjected: Boolean(document.querySelector('#sulsul-global-toast img#toastxss')),
           pwn: Boolean(window.__toastPwn === 1)

@@ -233,8 +233,8 @@ test('modern theme yellow/amber text has high-contrast override and theme button
   assert.match(appThemeCss, /--bg:\s*#F5EFEB/);
   assert.doesNotMatch(companionCss, /--bg:\s*#F5EFEB/);
   assert.match(appThemeCss, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)\s*\.text-amber-400/);
-  assert.match(appThemeCss, /color:\s*#854d0e\s*!important/);
-  assert.match(appThemeCss, /color:\s*#92400e\s*!important/);
+  assert.match(appThemeCss, /color:\s*var\(--tone-(?:amber|gold), #854d0e\)\s*!important/);
+  assert.match(appThemeCss, /color:\s*var\(--tone-(?:amber|gold), #92400e\)\s*!important/);
 
   // Modern theme selection button active styling
   assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active/);
@@ -287,8 +287,9 @@ test('global country database expanded to 140+ countries and custom destination 
   assert.match(countryCatalog, /name:\s*['"]나미비아['"]/);
 
   // Fallback custom addition function
-  assert.match(createTripUi, /function addCustomCreateTripCountry\(/);
-  assert.match(createTripUi, /addCustomCountry:\s*addCustomCreateTripCountry/);
+  // 두 창이 같은 찾기를 쓴다(v2.8.8)
+  assert.match(createTripUi, /DestinationSearch\.create\(/);
+  assert.match(createTripUi, /addCustomCountry: name => destinations\(\)\.addCustomCountry\(name\)/);
 });
 
 test('footer nav gap spacing, multi-country hub allocation & trip draft studio supported (v1.7.4)', () => {
@@ -346,7 +347,7 @@ test('draft studio destination editor & receipt camera capture supported (v1.7.6
   // 4. Draft Studio destination editor JS engine
   assert.match(draftStudioUi, /function setDraftStudioRegionFilter\(/);
   assert.match(draftStudioUi, /function handleDraftStudioSearch\(/);
-  assert.match(draftStudioUi, /function renderDraftStudioCountryChips\(/);
+  assert.match(draftStudioUi, /renderDraftStudioCountryChips = \(\) => destinations\(\)\.render\(\)/);
   assert.match(draftStudioUi, /function renderDraftStudioSelectedBoard\(/);
   assert.match(draftStudioUi, /function toggleDraftStudioCountry\(/);
   assert.match(draftStudioUi, /function toggleDraftStudioCity\(/);

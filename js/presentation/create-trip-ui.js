@@ -117,7 +117,7 @@
     if (clearBtn) {
       clearBtn.classList.toggle('hidden', !State.createTripSearchQuery);
     }
-    renderCreateTripCountryChips();
+    destinations().typed();
   }
 
   function clearCreateTripSearch() {
@@ -126,108 +126,16 @@
     handleCreateTripSearch('');
   }
 
-  function renderCreateTripCountryChips() {
-    const container = $('create-trip-country-chips');
-    const badge = $('create-trip-country-count-badge');
-    if (!container) return;
-
-    const q = State.createTripSearchQuery || '';
-    const rawInputQuery = ($('create-trip-search-input')?.value || q).trim();
-    const reg = State.createTripSelectedRegion || 'all';
-
-    const filtered = COUNTRY_DATABASE.filter(c => {
-      const matchesReg = (reg === 'all' || c.region === reg || (reg === 'other' && (c.region === 'oceania' || c.region === 'mideast_africa')));
-      if (!matchesReg) return false;
-      if (!q) return true;
-      return c.name.toLowerCase().includes(q) ||
-        c.code.toLowerCase().includes(q) ||
-        c.currency.toLowerCase().includes(q) ||
-        (c.aliases || []).some(a => a.toLowerCase().includes(q)) ||
-        (c.popularCities || []).some(city => city.toLowerCase().includes(q));
-    });
-
-    if (badge) badge.innerText = `${filtered.length}개국 검색됨`;
-
-    if (filtered.length === 0) {
-      container.innerHTML = [
-        '<div class="py-3 px-3 text-[11px] text-stone-500 dark:text-stone-400 w-full text-center space-y-2">',
-        `  <div>'${escapeHtml(rawInputQuery)}' 검색 결과가 데이터베이스에 없습니다.</div>`,
-        `  <button type="button" data-on-click="createTrip.addCustomCountry" data-query="${escapeHtml(rawInputQuery)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs shadow-sm cursor-pointer transition">`,
-        '    <span>🌐</span>',
-        `    <span>'${escapeHtml(rawInputQuery)}' 직접 여행지로 추가</span>`,
-        '  </button>',
-        '</div>'
-      ].join('');
-      return;
-    }
-
-    const parts = filtered.map(c => {
-      const isSelected = State.createTripSelectedCountries.includes(c.code);
-      return [
-        `<button type="button" data-on-click="createTrip.toggleCountry" data-code="${escapeHtml(c.code)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip is-active' : 'sulsul-chip'}">`,
-        `  <span class="text-sm">${escapeHtml(c.flag)}</span>`,
-        `  <span>${escapeHtml(c.name)}</span>`,
-        `  <span class="text-[10px]">${escapeHtml(c.currency)}</span>`,
-        isSelected ? '  <span class="text-[10px] ml-0.5">✓</span>' : '',
-        '</button>'
-      ].join('');
-    });
-
-    if (q) {
-      parts.push([
-        `<button type="button" data-on-click="createTrip.addCustomCountry" data-query="${escapeHtml(rawInputQuery)}" class="sulsul-chip border-dashed font-bold shrink-0" title="직접 입력하여 새 여행지 추가">`,
-        '  <span>🌐</span>',
-        `  <span>+ '${escapeHtml(rawInputQuery)}' 직접 추가</span>`,
-        '</button>'
-      ].join(''));
-    }
-
-    container.innerHTML = parts.join('');
-  }
-
-  function addCustomCreateTripCountry(rawName) {
-    if (!rawName || typeof rawName !== 'string') return;
-    const name = rawName.trim();
-    if (!name) return;
-
-    const existing = COUNTRY_DATABASE.find(c =>
-      c.name.toLowerCase() === name.toLowerCase() ||
-      (c.aliases || []).some(a => a.toLowerCase() === name.toLowerCase())
-    );
-    if (existing) {
-      if (!State.createTripSelectedCountries.includes(existing.code)) {
-        toggleCreateTripCountry(existing.code);
-      }
-      if (typeof showToast === 'function') showToast(`'${existing.name}' 여행지가 선택되었습니다.`);
-      return;
-    }
-
-    const customCode = 'CUST_' + Math.random().toString(36).substring(2, 7).toUpperCase();
-    const newCountry = {
-      name: name,
-      code: customCode,
-      flag: '🌐',
-      currency: 'USD',
-      currName: '달러',
-      symbol: '$',
-      region: 'all',
-      popularCities: [name],
-      aliases: [name.toLowerCase()]
-    };
-    COUNTRY_DATABASE.push(newCountry);
-
-    toggleCreateTripCountry(customCode);
-    if (!State.createTripSelectedCities[customCode]) {
-      State.createTripSelectedCities[customCode] = [];
-    }
-    if (!State.createTripSelectedCities[customCode].includes(name)) {
-      State.createTripSelectedCities[customCode].push(name);
-    }
-    renderCreateTripCountryChips();
-    renderCreateTripSelectedBoard();
-    syncCreateTripHiddenInputs();
-    if (typeof showToast === 'function') showToast(`'${name}'(이)가 여행지로 추가되었습니다.`);
-  }
+  // 찾기와 결과 칩은 AI 일정 창과 함께 쓴다(presentation/destination-search.js, v2.8.8).
+  let picker = null;
+  const destinations = () => picker ||= T.DestinationSearch.create({
+    ns: 'createTrip', chipsId: 'create-trip-country-chips', badgeId: 'create-trip-country-count-badge', inputId: 'create-trip-search-input',
+    region: () => State.createTripSelectedRegion, query: () => State.createTripSearchQuery ? $('create-trip-search-input')?.value || State.createTripSearchQuery : '',
+    selected: () => State.createTripSelectedCountries, cities: () => State.createTripSelectedCities, customCities: () => State.createTripCustomCities,
+    toggleCountry: code => toggleCreateTripCountry(code), search: value => { const input = $('create-trip-search-input'); if (input) input.value = value; handleCreateTripSearch(value); },
+    changed: () => { renderCreateTripSelectedBoard(); syncCreateTripHiddenInputs(); }
+  });
+  const renderCreateTripCountryChips = () => destinations().render();
 
   function toggleCreateTripCountry(countryCode) {
     const country = COUNTRY_DATABASE.find(c => c.code === countryCode);
@@ -306,7 +214,7 @@
         '    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">',
         `      <span class="text-base sm:text-lg shrink-0">${escapeHtml(country.flag)}</span>`,
         `      <span class="font-black text-xs text-[#1c1917] dark:text-stone-100 truncate">${escapeHtml(country.name)}</span>`,
-        `      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 shrink-0">${escapeHtml(country.currency)} (${escapeHtml(country.currName)})</span>`,
+        `      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 shrink-0">${country.currency ? `${escapeHtml(country.currency)} (${escapeHtml(country.currName)})` : '통화 미정'}</span>`,
         `      <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">${Number(selectedCities.length)}개 도시 선택됨</span>`,
         '    </div>',
         `    <button type="button" data-on-click="createTrip.toggleCountry" data-code="${escapeHtml(country.code)}" class="text-stone-400 hover:text-rose-500 text-xs px-1.5 py-0.5 rounded transition cursor-pointer shrink-0 ml-auto" title="이 국가 제외">✕ 제외</button>`,
@@ -437,7 +345,7 @@
     const styleInput = $('trip-form-style');
     if (styleInput) styleInput.value = '';
     const budgetInput = $('trip-form-budget');
-    if (budgetInput) budgetInput.value = '3000000';
+    if (budgetInput) budgetInput.value = '';
     const startInput = $('trip-form-start');
     if (startInput) startInput.value = today;
     const endInput = $('trip-form-end');
@@ -450,7 +358,7 @@
     if (wishlistInput) wishlistInput.value = '';
     preparePlanStart();
 
-    State.createTripSelectedConcepts = ['배낭', '자연'];
+    State.createTripSelectedConcepts = [];
     renderConceptChips();
     initCreateTripDestinationPicker();
 
@@ -609,7 +517,7 @@
           country: cClean,
           code: dbObj ? dbObj.code : '',
           flag: dbObj ? dbObj.flag : '✈️',
-          currency: dbObj ? dbObj.currency : 'KRW',
+          currency: dbObj?.currency || 'KRW',
           cities: myCities
         };
       });
@@ -1389,7 +1297,6 @@
     search: el => handleCreateTripSearch(el.value),
     clearSearch: () => clearCreateTripSearch(),
     toggleCountry: el => toggleCreateTripCountry(el.dataset.code),
-    addCustomCountry: el => addCustomCreateTripCountry(el.dataset.query || ''),
     toggleCity: el => toggleCreateTripCity(el.dataset.code, el.dataset.city),
     addCustomCity: el => addCustomCreateTripCity(el.dataset.code),
     countryInput: () => handleTripFormCountryInput(),
@@ -1410,7 +1317,7 @@
     handleSearch: handleCreateTripSearch,
     clearSearch: clearCreateTripSearch,
     renderCountryChips: renderCreateTripCountryChips,
-    addCustomCountry: addCustomCreateTripCountry,
+    addCustomCountry: name => destinations().addCustomCountry(name),
     toggleCountry: toggleCreateTripCountry,
     renderSelectedBoard: renderCreateTripSelectedBoard,
     toggleCity: toggleCreateTripCity,

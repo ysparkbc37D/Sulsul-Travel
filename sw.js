@@ -93,6 +93,7 @@ const PRECACHE_ASSETS = [
   './js/presentation/hub-view.js?v=2.8.7',
   './js/presentation/settings-ui.js?v=2.8.7',
   './js/presentation/schedule-tuning-ui.js?v=2.8.7',
+  './js/presentation/destination-search.js?v=2.8.7',
   './js/presentation/create-trip-ui.js?v=2.8.7',
   './js/presentation/draft-studio-ui.js?v=2.8.7',
   './js/presentation/field-tools-ui.js?v=2.8.7',

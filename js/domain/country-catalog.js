@@ -23,18 +23,18 @@
   // 전 세계 주요 여행지 국가·국기·통화·도시 마스터 데이터베이스 (ISO 4217 & ISO 3166 기반, 140개국+)
   const COUNTRY_DATABASE = [
     // 1. 동아시아 (east_asia)
-    { name: '대한민국', code: 'KR', flag: '🇰🇷', currency: 'KRW', currName: '원', symbol: '₩', region: 'east_asia', popularCities: ['서울', '제주', '부산', '강릉', '경주', '여수', '전주', '속초', '대구'], aliases: ['한국', '남한', '코리아', 'korea'] },
-    { name: '일본', code: 'JP', flag: '🇯🇵', currency: 'JPY', currName: '엔', symbol: '¥', region: 'east_asia', popularCities: ['도쿄', '오사카', '교토', '후쿠오카', '삿포로', '오키나와', '나고야', '유후인', '나라', '고베', '벳푸', '하코네', '다카마쓰', '마쓰야마', '히로시마', '가고시마'], aliases: ['japan', 'tokyo', 'osaka', '일본국', 'nippon'] },
+    { name: '대한민국', code: 'KR', flag: '🇰🇷', currency: 'KRW', currName: '원', symbol: '₩', region: 'east_asia', popularCities: ['서울', '제주', '부산', '강릉', '경주', '여수', '전주', '속초', '대구', '춘천', '양양', '통영', '거제', '남해', '포항', '울릉도', '목포', '순천', '군산'], aliases: ['한국', '남한', '코리아', 'korea'] },
+    { name: '일본', code: 'JP', flag: '🇯🇵', currency: 'JPY', currName: '엔', symbol: '¥', region: 'east_asia', popularCities: ['도쿄', '오사카', '교토', '후쿠오카', '삿포로', '오키나와', '나고야', '유후인', '나라', '고베', '벳푸', '하코네', '다카마쓰', '마쓰야마', '히로시마', '가고시마', '구마모토', '나가사키', '오타루', '하코다테', '시즈오카', '요코하마', '가나자와', '대마도'], aliases: ['japan', 'tokyo', 'osaka', '일본국', 'nippon'] },
     { name: '대만', code: 'TW', flag: '🇹🇼', currency: 'TWD', currName: '신 타이완 달러', symbol: 'NT$', region: 'east_asia', popularCities: ['타이베이', '가오슝', '타이난', '화롄', '지우펀', '타이중', '예류', '스펀', '단수이', '컨딩', '이란'], aliases: ['타이완', 'taiwan', 'taipei'] },
     { name: '홍콩', code: 'HK', flag: '🇭🇰', currency: 'HKD', currName: '홍콩 달러', symbol: 'HK$', region: 'east_asia', popularCities: ['침사추이', '센트럴', '몽콕', '빅토리아 피크', '디즈니랜드'], aliases: ['hong kong'] },
     { name: '마카오', code: 'MO', flag: '🇲🇴', currency: 'MOP', currName: '파타카', symbol: 'MOP$', region: 'east_asia', popularCities: ['마카오반도', '코타이', '타이파', '콜로안'], aliases: ['macau'] },
-    { name: '중국', code: 'CN', flag: '🇨🇳', currency: 'CNY', currName: '위안', symbol: '¥', region: 'east_asia', popularCities: ['상하이', '베이징', '쿤밍', '리장', '따리', '다리', '샹그릴라', '샹그리아', '호도협', '석림', '칭다오', '청도', '칭따오', '연태', '옌타이', '청두', '장가계', '시안', '광저우', '항저우', '쑤저우', '구채구', '샤먼', '하문', '하이난', '삼아', '싼야', '충칭', '천진', '황산', '계림'], aliases: ['china', '운남', '윈난', '운남성', '중국본토', '중화인민공화국'] },
+    { name: '중국', code: 'CN', flag: '🇨🇳', currency: 'CNY', currName: '위안', symbol: '¥', region: 'east_asia', popularCities: ['상하이', '베이징', '쿤밍', '리장', '따리', '다리', '샹그릴라', '샹그리아', '호도협', '석림', '칭다오', '청도', '칭따오', '연태', '옌타이', '청두', '장가계', '시안', '광저우', '항저우', '쑤저우', '구채구', '샤먼', '하문', '하이난', '삼아', '싼야', '충칭', '천진', '황산', '계림', '백두산'], aliases: ['china', '운남', '윈난', '운남성', '중국본토', '중화인민공화국'] },
     { name: '몽골', code: 'MN', flag: '🇲🇳', currency: 'MNT', currName: '투그릭', symbol: '₮', region: 'east_asia', popularCities: ['울란바토르', '테를지', '고비사막', '홉스골', '차강소브라가'], aliases: ['mongolia', 'mongol'] },
 
     // 2. 동남아시아 (southeast_asia)
     { name: '태국', code: 'TH', flag: '🇹🇭', currency: 'THB', currName: '바트', symbol: '฿', region: 'southeast_asia', popularCities: ['방콕', '치앙마이', '푸켓', '파타야', '끄라비', '코사무이', '후아힌', '치앙라이', '파이', '아유타야'], aliases: ['thailand', 'bangkok'] },
     { name: '베트남', code: 'VN', flag: '🇻🇳', currency: 'VND', currName: '동', symbol: '₫', region: 'southeast_asia', popularCities: ['다낭', '하노이', '호치민', '나트랑', '푸꾸옥', '호이안', '사파', '달랏', '무이네', '하롱베이', '닌빈'], aliases: ['vietnam'] },
-    { name: '싱가포르', code: 'SG', flag: '🇸🇬', currency: 'SGD', currName: '싱가포르 달러', symbol: 'S$', region: 'southeast_asia', popularCities: ['마리나베이', '센토사', '오차드', '차이나타운', '클락키'], aliases: ['singapore'] },
+    { name: '싱가포르', code: 'SG', flag: '🇸🇬', currency: 'SGD', currName: '싱가포르 달러', symbol: 'S$', region: 'southeast_asia', popularCities: ['마리나베이', '센토사', '오차드', '차이나타운', '클락키'], aliases: ['singapore', '싱가폴'] },
     { name: '인도네시아', code: 'ID', flag: '🇮🇩', currency: 'IDR', currName: '루피아', symbol: 'Rp', region: 'southeast_asia', popularCities: ['발리', '자카르타', '롬복', '우붓', '족자카르타', '스미냑'], aliases: ['indonesia', 'bali'] },
     { name: '필리핀', code: 'PH', flag: '🇵🇭', currency: 'PHP', currName: '페소', symbol: '₱', region: 'southeast_asia', popularCities: ['세부', '보라카이', '마닐라', '보홀', '팔라완', '엘니도'], aliases: ['philippines', 'cebu'] },
     { name: '말레이시아', code: 'MY', flag: '🇲🇾', currency: 'MYR', currName: '링깃', symbol: 'RM', region: 'southeast_asia', popularCities: ['쿠알라룸푸르', '코타키나발루', '페낭', '랑카위', '말라카'], aliases: ['malaysia'] },
@@ -177,6 +177,9 @@
     { name: '우간다', code: 'UG', flag: '🇺🇬', currency: 'UGX', currName: '실링', symbol: 'USh', region: 'mideast_africa', popularCities: ['캄팔라', '엔테베', '브윈디', '진자', '퀸엘리자베스'], aliases: ['uganda', 'kampala', 'entebbe'] }
   ];
 
+  // 같은 도시의 다른 표기. 찾을 때와 옛 자료를 읽을 때 대표 이름으로 바꾼다(v2.8.8).
+  const CITY_ALIASES = Object.freeze({ 타이페이: '타이베이', 타이뻬이: '타이베이', 냐짱: '나트랑', 나짱: '나트랑', 사이공: '호치민', 호찌민: '호치민', 푸껫: '푸켓', 엘에이: '로스앤젤레스', LA: '로스앤젤레스', 샌프란: '샌프란시스코', 동경: '도쿄', 삿뽀로: '삿포로', 쓰시마: '대마도', 쿠마모토: '구마모토', 오키나와현: '오키나와', 제주도: '제주', 장백산: '백두산', 바르샐로나: '바르셀로나', 피렌체시: '피렌체' });
+
   const escapeRegex = text => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   // 표준 국가 변환 엔진 (도시/별칭/복합지명 -> 표준 국가 + 소속 도시 분리)
@@ -199,6 +202,10 @@
     // 3. 통화 코드 또는 국가 코드 일치 (예: 'CNY', 'CN', 'USD')
     match = COUNTRY_DATABASE.find(c => (c.currency || '').toLowerCase() === q || (c.code || '').toLowerCase() === q);
     if (match) return { country: match, canonicalName: match.name, extractedCity: null };
+
+    // 4-0. 도시의 다른 표기 (예: '타이페이', '대마도')
+    const alias = Object.keys(CITY_ALIASES).find(name => name.toLowerCase() === q);
+    if (alias) return resolveCanonicalCountry(CITY_ALIASES[alias]);
 
     // 4. 대표 도시명 일치 (예: '리장', '다리', '따리', '칭다오', '오사카')
     match = COUNTRY_DATABASE.find(c => (c.popularCities || []).some(city => city.toLowerCase() === q));
@@ -240,7 +247,31 @@
 
   function getCountryCurrency(query) {
     const info = resolveCountryInfo(query);
-    return info ? info.currency : 'KRW';
+    return info?.currency || 'KRW';
+  }
+
+  // 도시 이름으로 찾는다. [{city, country, exact}] 딱 맞는 것, 앞이 같은 것, 가운데 든 것 순이다. 다른 표기로 찾아도 대표 이름을 돌려준다.
+  function searchCities(query, limit = 8) {
+    const plain = value => String(value || '').toLowerCase().replace(/\s+/g, ''), words = plain(query);
+    if (!words) return [];
+    const hits = [], add = (city, country, name) => {
+      const at = plain(name).indexOf(words);
+      if (at < 0) return;
+      const rank = plain(name) === words ? 0 : at === 0 ? 1 : 2, same = hits.find(hit => hit.city === city && hit.country === country);
+      if (same) same.rank = Math.min(same.rank, rank); else hits.push({ city, country, rank });
+    };
+    COUNTRY_DATABASE.forEach(country => (country.popularCities || []).forEach(city => {
+      add(city, country, city);
+      Object.keys(CITY_ALIASES).forEach(alias => { if (CITY_ALIASES[alias] === city) add(city, country, alias); });
+    }));
+    return hits.sort((a, b) => a.rank - b.rank).slice(0, limit).map(({ city, country, rank }) => ({ city, country, exact: rank === 0 }));
+  }
+
+  // 목록에 없는 나라를 이번에 여는 동안만 더한다. 통화는 모르므로 비워 둔다. v2.8.7까지는 달러로 정했다.
+  function customCountry(name) {
+    const country = { name, code: 'CUST_' + Math.random().toString(36).substring(2, 7).toUpperCase(), flag: '🌐', currency: '', currName: '', symbol: '', region: 'all', popularCities: [name], aliases: [name.toLowerCase()] };
+    COUNTRY_DATABASE.push(country);
+    return country;
   }
 
   function cleanCityName(rawCity, normalizer) {
@@ -340,6 +371,9 @@
   const api = Object.freeze({
     TRAVEL_CONCEPTS,
     COUNTRY_DATABASE,
+    CITY_ALIASES,
+    searchCities,
+    customCountry,
     resolveCanonicalCountry,
     resolveCountryInfo,
     getCountryFlag,

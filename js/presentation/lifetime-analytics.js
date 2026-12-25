@@ -544,8 +544,8 @@
               </div>
             </div>
             <div class="flex items-center justify-between text-[10px] text-stone-400 font-mono">
-              <span>목표 ₩${escapeHtml(formatManwon(item.budget))}원</span>
-              <span>소진율 ${Number(spentPct)}%</span>
+              <span>${item.budget > 0 ? `목표 ₩${escapeHtml(formatManwon(item.budget))}원` : '예산 없음'}</span>
+              <span>${item.budget > 0 ? `소진율 ${Number(spentPct)}%` : ''}</span>
             </div>
             <div class="w-full bg-stone-100 dark:bg-stone-800 rounded-full h-1.5 overflow-hidden">
               <div class="bg-rose-500 h-full rounded-full transition-all duration-300" style="width: ${Number(spentPct)}%"></div>

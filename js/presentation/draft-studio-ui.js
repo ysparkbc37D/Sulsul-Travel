@@ -109,20 +109,7 @@
           state.selectedCountries.push(country.code);
         }
       } else if (clean) {
-        const customCode = 'CUST_' + Math.random().toString(36).substring(2, 7).toUpperCase();
-        const newCountry = {
-          name: clean,
-          code: customCode,
-          flag: '🌐',
-          currency: 'USD',
-          currName: '달러',
-          symbol: '$',
-          region: 'all',
-          popularCities: [clean],
-          aliases: [clean.toLowerCase()]
-        };
-        if (typeof COUNTRY_DATABASE !== 'undefined') COUNTRY_DATABASE.push(newCountry);
-        state.selectedCountries.push(customCode);
+        state.selectedCountries.push(T.CountryCatalog.customCountry(clean).code);
       }
     });
 
@@ -258,7 +245,7 @@
       if (state.searchQuery) clearBtn.classList.remove('hidden');
       else clearBtn.classList.add('hidden');
     }
-    renderDraftStudioCountryChips();
+    destinations().typed();
   }
 
   function clearDraftStudioSearch() {
@@ -267,108 +254,15 @@
     handleDraftStudioSearch('');
   }
 
-  function renderDraftStudioCountryChips() {
-    const container = $('draft-studio-country-chips');
-    const badge = $('draft-studio-country-count-badge');
-    if (!container) return;
-
-    const q = state.searchQuery;
-    const rawQ = state.searchRawQuery || q;
-    const reg = state.selectedRegion;
-
-    const filtered = COUNTRY_DATABASE.filter(c => {
-      const matchesReg = (reg === 'all' || c.region === reg || (reg === 'other' && (c.region === 'oceania' || c.region === 'mideast_africa')));
-      if (!matchesReg) return false;
-      if (!q) return true;
-      return c.name.toLowerCase().includes(q) ||
-        c.code.toLowerCase().includes(q) ||
-        c.currency.toLowerCase().includes(q) ||
-        (c.aliases || []).some(a => a.toLowerCase().includes(q)) ||
-        (c.popularCities || []).some(city => city.toLowerCase().includes(q));
-    });
-
-    if (badge) badge.textContent = `${filtered.length}개국 검색됨`;
-
-    if (filtered.length === 0) {
-      container.innerHTML = [
-        '<div class="py-3 px-3 text-[11px] text-stone-500 dark:text-stone-400 w-full text-center space-y-2">',
-        `  <div>'${escapeHtml(rawQ)}' 검색 결과가 데이터베이스에 없습니다.</div>`,
-        `  <button type="button" data-on-click="draftStudio.addCustomCountry" data-query="${escapeHtml(rawQ)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs shadow-sm cursor-pointer transition">`,
-        '    <span>🌐</span>',
-        `    <span>'${escapeHtml(rawQ)}' 직접 여행지로 추가</span>`,
-        '  </button>',
-        '</div>'
-      ].join('');
-      return;
-    }
-
-    const parts = filtered.map(c => {
-      const isSelected = state.selectedCountries.includes(c.code);
-      return [
-        `<button type="button" data-on-click="draftStudio.toggleCountry" data-code="${escapeHtml(c.code)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip is-active' : 'sulsul-chip'}">`,
-        `  <span class="text-sm">${escapeHtml(c.flag)}</span>`,
-        `  <span>${escapeHtml(c.name)}</span>`,
-        `  <span class="text-[10px]">${escapeHtml(c.currency)}</span>`,
-        isSelected ? '  <span class="text-[10px] ml-0.5">✓</span>' : '',
-        '</button>'
-      ].join('');
-    });
-
-    if (rawQ) {
-      parts.push([
-        `<button type="button" data-on-click="draftStudio.addCustomCountry" data-query="${escapeHtml(rawQ)}" class="sulsul-chip border-dashed font-bold shrink-0" title="직접 입력하여 새 여행지 추가">`,
-        '  <span>🌐</span>',
-        `  <span>+ '${escapeHtml(rawQ)}' 직접 추가</span>`,
-        '</button>'
-      ].join(''));
-    }
-
-    container.innerHTML = parts.join('');
-  }
-
-  function addCustomDraftStudioCountry(rawName) {
-    if (!rawName || typeof rawName !== 'string') return;
-    const name = rawName.trim();
-    if (!name) return;
-
-    const existing = COUNTRY_DATABASE.find(c =>
-      c.name.toLowerCase() === name.toLowerCase() ||
-      (c.aliases || []).some(a => a.toLowerCase() === name.toLowerCase())
-    );
-    if (existing) {
-      if (!state.selectedCountries.includes(existing.code)) {
-        toggleDraftStudioCountry(existing.code);
-      }
-      if (typeof showToast === 'function') showToast(`'${existing.name}' 여행지가 선택되었습니다.`);
-      return;
-    }
-
-    const customCode = 'CUST_' + Math.random().toString(36).substring(2, 7).toUpperCase();
-    const newCountry = {
-      name: name,
-      code: customCode,
-      flag: '🌐',
-      currency: 'USD',
-      currName: '달러',
-      symbol: '$',
-      region: 'all',
-      popularCities: [name],
-      aliases: [name.toLowerCase()]
-    };
-    COUNTRY_DATABASE.push(newCountry);
-
-    toggleDraftStudioCountry(customCode);
-    if (!state.selectedCities[customCode]) {
-      state.selectedCities[customCode] = [];
-    }
-    if (!state.selectedCities[customCode].includes(name)) {
-      state.selectedCities[customCode].push(name);
-    }
-    renderDraftStudioCountryChips();
-    renderDraftStudioSelectedBoard();
-    recalcDraftStudioHubs();
-    if (typeof showToast === 'function') showToast(`'${name}'(이)가 여행지로 추가되었습니다.`);
-  }
+  let picker = null;
+  const destinations = () => picker ||= T.DestinationSearch.create({
+    ns: 'draftStudio', chipsId: 'draft-studio-country-chips', badgeId: 'draft-studio-country-count-badge', inputId: 'draft-studio-search-input',
+    region: () => state.selectedRegion, query: () => state.searchRawQuery || state.searchQuery,
+    selected: () => state.selectedCountries, cities: () => state.selectedCities, customCities: () => state.customCities,
+    toggleCountry: code => toggleDraftStudioCountry(code), search: value => { const input = $('draft-studio-search-input'); if (input) input.value = value; handleDraftStudioSearch(value); },
+    changed: () => { renderDraftStudioSelectedBoard(); recalcDraftStudioHubs(); }
+  });
+  const renderDraftStudioCountryChips = () => destinations().render();
 
   function toggleDraftStudioCountry(countryCode) {
     const country = COUNTRY_DATABASE.find(c => c.code === countryCode);
@@ -437,7 +331,7 @@
         '    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">',
         `      <span class="text-base sm:text-lg shrink-0">${escapeHtml(country.flag)}</span>`,
         `      <span class="font-black text-xs text-[#1c1917] dark:text-stone-100 truncate">${escapeHtml(country.name)}</span>`,
-        `      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 shrink-0">${escapeHtml(country.currency)} (${escapeHtml(country.currName || '')})</span>`,
+        `      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 shrink-0">${country.currency ? `${escapeHtml(country.currency)} (${escapeHtml(country.currName || '')})` : '통화 미정'}</span>`,
         `      <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">${Number(selectedCities.length)}개 도시 선택됨</span>`,
         '    </div>',
         `    <button type="button" data-on-click="draftStudio.toggleCountry" data-code="${escapeHtml(country.code)}" class="text-stone-400 hover:text-rose-500 text-xs px-1.5 py-0.5 rounded transition cursor-pointer shrink-0 ml-auto" title="이 국가 제외">✕ 제외</button>`,
@@ -816,7 +710,6 @@
     search: el => handleDraftStudioSearch(el.value),
     clearSearch: () => clearDraftStudioSearch(),
     toggleCountry: el => toggleDraftStudioCountry(el.dataset.code),
-    addCustomCountry: el => addCustomDraftStudioCountry(el.dataset.query || ''),
     toggleCity: el => toggleDraftStudioCity(el.dataset.code, el.dataset.city),
     addCustomCity: el => addCustomDraftStudioCity(el.dataset.code),
     datesChange: element => handleDraftStudioDatesChange(element),
@@ -835,7 +728,7 @@
     handleSearch: handleDraftStudioSearch,
     clearSearch: clearDraftStudioSearch,
     renderCountryChips: renderDraftStudioCountryChips,
-    addCustomCountry: addCustomDraftStudioCountry,
+    addCustomCountry: name => destinations().addCustomCountry(name),
     toggleCountry: toggleDraftStudioCountry,
     renderSelectedBoard: renderDraftStudioSelectedBoard,
     toggleCity: toggleDraftStudioCity,

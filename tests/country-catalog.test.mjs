@@ -89,3 +89,25 @@ test('normalizeTripDestinations는 복합 지명 분리·도시 역추적·제�
   assert.deepEqual(fromTitle.countries, ['일본']);
   assert.deepEqual(fromTitle.cities, ['도쿄']);
 });
+
+test('도시로 찾으면 나라와 함께 돌려주고 다른 표기도 대표 이름으로 찾는다(v2.8.8)', () => {
+  const names = query => CountryCatalog.searchCities(query).map(hit => `${hit.city}·${hit.country.name}${hit.exact ? '!' : ''}`);
+  assert.deepEqual(names('오사카'), ['오사카·일본!']);
+  assert.deepEqual(names('타이페이'), ['타이베이·대만!']);
+  assert.deepEqual(names('쓰시마'), ['대마도·일본!']);
+  assert.deepEqual(names('LA').slice(0, 1), ['로스앤젤레스·미국!']);
+  assert.equal(names('구마')[0], '구마모토·일본', '앞이 같으면 찾되 딱 맞는 것은 아니다');
+  for (const city of ['구마모토', '오타루', '시즈오카', '통영', '거제', '울릉도', '남해', '포항', '백두산']) assert.ok(names(city)[0]?.endsWith('!'), city);
+  assert.deepEqual(CountryCatalog.searchCities(' '), []);
+  assert.equal(resolveCanonicalCountry('냐짱').extractedCity, '나트랑');
+  assert.equal(resolveCanonicalCountry('싱가폴').country.code, 'SG');
+  assert.equal(resolveCanonicalCountry('인천 → 방콕').country.code, 'TH', '떠나는 공항을 여행지로 읽지 않는다');
+});
+
+test('목록에 없는 나라는 통화를 짐작하지 않는다(v2.8.8)', () => {
+  const country = CountryCatalog.customCountry('어느섬');
+  try {
+    assert.equal(country.currency, '');
+    assert.equal(getCountryCurrency('어느섬'), 'KRW');
+  } finally { COUNTRY_DATABASE.splice(COUNTRY_DATABASE.indexOf(country), 1); }
+});
