@@ -21,7 +21,7 @@
 
   <script>
     // 앱 버전. 서비스 워커가 이 줄을 읽어 셸과 자산의 버전을 맞춘다(sw.js currentShell).
-    const APP_VER = '2.9.1';
+    const APP_VER = '2.9.2';
   </script>
   <script>
     // 구 워커가 다른 배포본의 자산을 반환하면 여행을 읽고 쓰기 전에 복구한다.
@@ -226,7 +226,7 @@
             bar = document.createElement('div');
             bar.id = 'sulsul-boot-watchdog';
             bar.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:#1E2B24;color:#F7F5F0;padding:12px 20px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,0.3);font-family:sans-serif;font-size:12px;font-weight:bold;display:flex;align-items:center;gap:10px;border:1px solid rgba(212,175,55,0.4);max-width:90vw;';
-            bar.innerHTML = '<span>⚡ 앱 로딩이 지연되고 있습니다.</span><button type="button" style="background:#d4af37;color:#1E2B24;border:none;padding:6px 12px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">새로고침</button>';
+            bar.innerHTML = '<span>앱 로딩이 지연되고 있습니다.</span><button type="button" style="background:#d4af37;color:#1E2B24;border:none;padding:6px 12px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">새로고침</button>';
             bar.querySelector('button').onclick = function() { try { localStorage.removeItem('st_theme'); } catch (_) {} location.reload(); };
             document.body.appendChild(bar);
           }
@@ -236,17 +236,17 @@
   </script>
 
   <!-- PWA Meta & Icons -->
-  <link rel="manifest" href="manifest.webmanifest?v=2.9.1">
+  <link rel="manifest" href="manifest.webmanifest?v=2.9.2">
   <meta name="theme-color" content="#F7F5F0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="술술트래블">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.9.1">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.9.1">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v115.png?v=2.9.2">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=2.9.2">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.9.1">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.9.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v115.png?v=2.9.2">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v115.png?v=2.9.2">
 
   <!-- Google Fonts: Great Vibes, Dancing Script (Cursive Calligraphy), Cormorant Garamond, Noto Serif KR, Playfair Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -264,25 +264,25 @@
   </script>
 
   <!-- Local Utilities Bundle (CDN fallback & tailwind utilities) -->
-  <link rel="stylesheet" href="css/utilities.css?v=2.9.1" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
+  <link rel="stylesheet" href="css/utilities.css?v=2.9.2" integrity="sha384-HMVB4SH6xwwGITkNyT8ARmHegAYSuTMocPGl4bpl0JywMIe2PqYrUxqZOgEuZjmP">
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g">
 
   <!-- Leaflet Map CSS -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" integrity="sha384-Eg+NzzpxiHf8n8FR0ootH/p/s0a33ljAFe4AqhcVbsQfR/WmVsHNIR1Uh37E0omq">
 
-  <link rel="stylesheet" href="css/app-theme.css?v=2.9.1" integrity="sha384-2+DDGCZuRDRPGRMFC0lYlNWz2uVg1N0nBFoZ4P6T836Fe+0H67K7pI+oLLSXkQsv">
-  <link rel="stylesheet" href="css/companion.css?v=2.9.1" integrity="sha384-fsnUu7j0F1E/Pd/s3QLajA2OQnp9FLqZuPNB2CBHnBn72Ms+yWLluxzt1iGYO3oG">
-  <link rel="stylesheet" href="css/companion-refresh.css?v=2.9.1" integrity="sha384-YrKgbRZNU9W6Pa2cfl5/+Yu41i7rpAVhXqNgp9l4sEjTwwCjaOzQu5gwoTY5vJEr">
-  <link rel="stylesheet" href="css/live-itinerary.css?v=2.9.1" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
-  <link rel="stylesheet" href="css/expense-mobile.css?v=2.9.1" integrity="sha384-TjwUNZnMLjQH0A0sEbzEpQWBblM8HqJBWxKKkbqCKWwJ3Ohzz162jBoJB+gGVarY">
-  <link rel="stylesheet" href="css/moment-journal.css?v=2.9.1" integrity="sha384-NSGynIAwai5K+pHdSZz+Zz5opPTSjDJ78V4yAcpWJrQmDjezBFwc+Agq8tuqSP3l">
-  <link rel="stylesheet" href="css/visit-map.css?v=2.9.1" integrity="sha384-R/I2MTV8Wl+OEZnPcBynIpeKmEv1tCLiJlxreCi+earFY7P3pwXyJWo0EMpnRbNU">
-  <link rel="stylesheet" href="css/travel-spirit.css?v=2.9.1" integrity="sha384-YrWOzFQ0TGVF/4UzUF5dlx7n0FHDvzBWSt4pSlHqaVe+NWslZyYQGQk6BI+7msHf">
-  <link rel="stylesheet" href="css/essay.css?v=2.9.1" integrity="sha384-+TjfngUbzF7gviPyav8SpnuMPdFLh9XN799v0DG0e3UxkpdAG2Ugy79SMvOBTL3c">
+  <link rel="stylesheet" href="css/app-theme.css?v=2.9.2" integrity="sha384-2+DDGCZuRDRPGRMFC0lYlNWz2uVg1N0nBFoZ4P6T836Fe+0H67K7pI+oLLSXkQsv">
+  <link rel="stylesheet" href="css/companion.css?v=2.9.2" integrity="sha384-fsnUu7j0F1E/Pd/s3QLajA2OQnp9FLqZuPNB2CBHnBn72Ms+yWLluxzt1iGYO3oG">
+  <link rel="stylesheet" href="css/companion-refresh.css?v=2.9.2" integrity="sha384-YrKgbRZNU9W6Pa2cfl5/+Yu41i7rpAVhXqNgp9l4sEjTwwCjaOzQu5gwoTY5vJEr">
+  <link rel="stylesheet" href="css/live-itinerary.css?v=2.9.2" integrity="sha384-e/V9wyJ/Gi6baSHcWzBeNGjdn/eKDQIvKWyiYmByLE7C7nYJaQOA+GshtUMcCR72">
+  <link rel="stylesheet" href="css/expense-mobile.css?v=2.9.2" integrity="sha384-TjwUNZnMLjQH0A0sEbzEpQWBblM8HqJBWxKKkbqCKWwJ3Ohzz162jBoJB+gGVarY">
+  <link rel="stylesheet" href="css/moment-journal.css?v=2.9.2" integrity="sha384-NSGynIAwai5K+pHdSZz+Zz5opPTSjDJ78V4yAcpWJrQmDjezBFwc+Agq8tuqSP3l">
+  <link rel="stylesheet" href="css/visit-map.css?v=2.9.2" integrity="sha384-R/I2MTV8Wl+OEZnPcBynIpeKmEv1tCLiJlxreCi+earFY7P3pwXyJWo0EMpnRbNU">
+  <link rel="stylesheet" href="css/travel-spirit.css?v=2.9.2" integrity="sha384-XzPy9KjIHJpmu7vFhXDuT8JEbkIj1ZmUIJdTc8IGLKB3YkXnLM5DwGXDkuoti8B5">
+  <link rel="stylesheet" href="css/essay.css?v=2.9.2" integrity="sha384-+TjfngUbzF7gviPyav8SpnuMPdFLh9XN799v0DG0e3UxkpdAG2Ugy79SMvOBTL3c">
   <!-- 지도 경계선은 시작할 때 받지 않는다(v2.7.0). template 안의 스크립트는 실행되지 않고, lazy-script.js가 여기서 주소와 해시를 읽어 필요할 때 받는다. 변경 이력도 같다(v2.7.5). -->
-  <template id="lazy-korea-map-paths"><script defer src="js/domain/korea-map-paths.js?v=2.9.1" integrity="sha384-gIMQG0MH3OGz/Ul+tAjx1o4r3e17qf+gzUKEV7xKexAlOhwdi16smKfh/reHkPKp"></script></template>
-  <template id="lazy-version-history"><script defer src="js/content/version-history.js?v=2.9.1" integrity="sha384-gp/ooDSgxyd3FtGpcj5hk2eN3J4DSFHXI7ZpgSZ1LOEIhiksUwyLMtzXmk0T0bH0"></script></template>
-  <link rel="stylesheet" href="css/photo-optimization.css?v=2.9.1" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
+  <template id="lazy-korea-map-paths"><script defer src="js/domain/korea-map-paths.js?v=2.9.2" integrity="sha384-gIMQG0MH3OGz/Ul+tAjx1o4r3e17qf+gzUKEV7xKexAlOhwdi16smKfh/reHkPKp"></script></template>
+  <template id="lazy-version-history"><script defer src="js/content/version-history.js?v=2.9.2" integrity="sha384-00FEYczkskh4n751ujsNEt38ZZyc/RlCFNgeZkZSea+NLOw/2XFBynV5cyV7vE70"></script></template>
+  <link rel="stylesheet" href="css/photo-optimization.css?v=2.9.2" integrity="sha384-9sgcirlxZs5tcmp/22RdH56B3bZla/q4DVH7x8W+fO8P4neR4WJMDDtQNK4WPq+/">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-200">
   <p id="app-boot-status" role="status"><strong>술술트래블</strong><span>여행을 불러오는 중이에요…</span></p>
@@ -296,7 +296,7 @@
       <div class="app-brand flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer select-none" data-on-click="shell.switchView" data-view="hub">
         <img src="icons/spirit/face.webp" width="148" height="148" class="app-brand-face shrink-0" alt="">
           <h1 class="font-brand-script text-xl sm:text-2xl md:text-3xl font-bold tracking-normal text-[#1E2B24] dark:text-[#ededed] whitespace-nowrap leading-tight">Sulsul Travel</h1>
-            <button id="app-ver-badge" type="button" data-on-click="versionHistory.open" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.9.1</button>
+            <button id="app-ver-badge" type="button" data-on-click="versionHistory.open" class="theme-card-subtle font-mono" title="앱 버전과 업데이트 기록 보기">v2.9.2</button>
             <p id="header-trip-name" class="sr-only">A Deep Life Essay</p>
       </div>
 
@@ -321,7 +321,7 @@
         </button>
 
         <!-- 히든 보조 버튼들 (Mandatory IDs & 워크스페이스 상태 보존) -->
-        <button id="header-btn-theme" type="button" data-on-click="settings.toggleTheme" class="hidden" title="테마 전환"><span id="header-theme-icon">🌙</span></button>
+        <button id="header-btn-theme" type="button" data-on-click="settings.toggleTheme" class="hidden" title="테마 전환"><span id="header-theme-icon" data-spirit-icon="moon"></span></button>
         <button id="btn-native-install" type="button" data-on-click="settings.installButton" class="hidden" title="PWA 설치"><span id="btn-native-install-txt">설치</span></button>
         <button id="header-btn-share" data-on-click="share.open" class="hidden" title="동행 공유"></button>
       </div>
@@ -672,7 +672,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-xs sm:text-sm font-black text-white flex items-center gap-1.5 whitespace-nowrap">
                   <span>실시간 GPS 스팟 레이더</span>
-                  <span id="gps-status-badge" class="sulsul-badge-emerald text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 whitespace-nowrap">📡 대기 중</span>
+                  <span id="gps-status-badge" class="sulsul-badge-emerald text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 whitespace-nowrap">대기 중</span>
                 </h3>
               </div>
               <p id="gps-status-desc" class="text-[11px] text-slate-400 mt-0.5 truncate sm:whitespace-normal">내 현재 위치에서 가장 가까운 여행 스팟을 1초 만에 자동 매칭합니다.</p>
@@ -682,7 +682,7 @@
           <div class="w-full sm:w-auto flex items-center gap-2 min-w-0">
             <!-- 거점 모의 GPS 시뮬레이터 (국내/실내 테스트 지원) -->
             <select aria-label="모의 위치 고르기" id="select-sim-gps" data-on-change="fieldTools.simulateGps" class="flex-1 sm:w-auto max-w-full truncate px-2.5 py-1.5 bg-[#080b12] border border-[#23304c] rounded-xl text-xs text-amber-300 font-semibold focus:outline-none focus:border-amber-500 cursor-pointer">
-              <option value="">🎯 모의 GPS 위치 테스트</option>
+              <option value="">모의 GPS 위치 테스트</option>
             </select>
             <button type="button" data-on-click="fieldTools.requestGps" class="shrink-0 whitespace-nowrap px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-slate-950 text-xs font-black rounded-xl flex items-center gap-1.5 shadow transition cursor-pointer">
               <i class="fa-solid fa-location-crosshairs text-[11px]"></i> 내 위치 탐색
@@ -693,7 +693,7 @@
         <!-- 가장 가까운 추천 스팟 디스플레이 -->
         <div id="gps-nearest-spot-container" class="p-3 sm:p-3.5 rounded-xl bg-[#080b12] border border-[#1e263c] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
-            <span id="gps-spot-icon" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#141c2e] border border-[#23304c] flex items-center justify-center text-lg shrink-0">📍</span>
+            <span id="gps-spot-icon" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#141c2e] border border-[#23304c] flex items-center justify-center text-lg shrink-0"><span data-spirit-icon="pin"></span></span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span id="gps-spot-name" class="font-black text-white text-xs sm:text-sm break-words">위치를 탐색하거나 모의 위치를 선택하세요</span>
@@ -724,14 +724,14 @@
         <!-- AI 일정 추천 배너 (일정이 비어있거나 신규 여행일 때) -->
         <div id="banner-ai-recommend" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-indigo-500/10 border border-amber-500/20 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg shrink-0">🤖</span>
+            <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg shrink-0"><span data-spirit-icon="spark"></span></span>
             <div>
               <div class="font-bold text-white text-xs sm:text-sm">일정이 비어 있나요? AI 30분 단위 추천을 받아보세요!</div>
               <p class="text-[11px] text-slate-400 mt-0.5">도시와 여행 취향을 알려 주세요. AI 초안을 검토한 뒤 적용할 수 있어요.</p>
             </div>
           </div>
           <button type="button" data-on-click="timeline.aiTrip" class="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black rounded-xl text-xs shrink-0 shadow-md">
-            ✨ AI 추천 코스 생성
+            <span data-spirit-icon="spark"></span> AI 추천 코스 생성
           </button>
         </div>
 
@@ -747,7 +747,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
-                <span id="map-view-header-flag" class="text-lg">🗺️</span>
+                <span id="map-view-header-flag" class="text-lg"><span data-spirit-icon="map"></span></span>
                 <span id="map-view-header-title">여행 지도</span>
               </h3>
               <p id="map-view-header-desc" class="text-[11px] text-slate-400 mt-0.5">도시를 누르면 그 자리로 이동하고 안내를 보여 줍니다.</p>
@@ -758,7 +758,7 @@
               </button>
               <button id="btn-toggle-all-trips-map" type="button" data-on-click="planMap.toggleAllTrips" aria-pressed="false" class="px-2.5 py-1 bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-amber-400 hover:text-amber-300 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition" title="등록된 모든 여행의 궤적과 거점을 함께 표시합니다">
                 <i class="fa-solid fa-earth-americas text-[11px]" aria-hidden="true"></i>
-                <span id="btn-toggle-all-trips-label">🌐 전체 여행 궤적</span>
+                <span id="btn-toggle-all-trips-label"><span data-spirit-icon="globe"></span> 전체 여행 궤적</span>
               </button>
             </div>
           </div>
@@ -775,7 +775,7 @@
           <!-- Leaflet 인터랙티브 지도 컨테이너 -->
           <div id="leaflet-route-map"></div>
           <div class="text-[10px] text-stone-400 dark:text-stone-500 text-center py-0.5">
-            🗺️ 두 손가락으로 지도 이동·확대 / 지도 밖 여백을 밀어 화면 스크롤
+            <span data-spirit-icon="map"></span> 두 손가락으로 지도 이동·확대 / 지도 밖 여백을 밀어 화면 스크롤
           </div>
 
           <!-- 동적 도시 정보 카드 & 구글 지도 연동 바 -->
@@ -783,7 +783,7 @@
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <span id="map-city-flag" class="text-xl">📍</span>
+                  <span id="map-city-flag" class="text-xl"><span data-spirit-icon="pin"></span></span>
                   <h4 id="map-city-name" class="text-base font-black text-white"></h4>
                   <span id="map-city-altitude" class="px-2 py-0.5 rounded bg-purple-100 text-purple-950 border border-purple-300 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800 text-[10px] font-bold"></span>
                 </div>
@@ -851,9 +851,9 @@
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
             <button type="button" id="btn-booking-filter-all" data-on-click="guides.bookingFilter" data-filter="all" aria-pressed="true" class="sulsul-chip is-active text-xs">전체</button>
-            <button type="button" id="btn-booking-filter-urgent" data-on-click="guides.bookingFilter" data-filter="urgent" aria-pressed="false" class="sulsul-chip text-xs">🚨 마감 임박</button>
-            <button type="button" id="btn-booking-filter-scheduled" data-on-click="guides.bookingFilter" data-filter="scheduled" aria-pressed="false" class="sulsul-chip text-xs">📋 예약 전</button>
-            <button type="button" id="btn-booking-filter-completed" data-on-click="guides.bookingFilter" data-filter="completed" aria-pressed="false" class="sulsul-chip text-xs">✅ 완료됨</button>
+            <button type="button" id="btn-booking-filter-urgent" data-on-click="guides.bookingFilter" data-filter="urgent" aria-pressed="false" class="sulsul-chip text-xs"><span data-spirit-icon="siren"></span> 마감 임박</button>
+            <button type="button" id="btn-booking-filter-scheduled" data-on-click="guides.bookingFilter" data-filter="scheduled" aria-pressed="false" class="sulsul-chip text-xs"><span data-spirit-icon="list"></span> 예약 전</button>
+            <button type="button" id="btn-booking-filter-completed" data-on-click="guides.bookingFilter" data-filter="completed" aria-pressed="false" class="sulsul-chip text-xs"><span data-spirit-icon="check"></span> 완료됨</button>
           </div>
         </div>
         <div id="booking-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1292,7 +1292,7 @@
     <div class="sheet-box p-6 sm:p-7 space-y-4">
       <div class="flex items-center justify-between border-b border-[var(--line)] pb-3">
         <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-[#a2601b] dark:text-[#d4af37] border border-amber-500/30 flex items-center justify-center text-sm font-black shadow-sm">📲</span>
+          <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-[#a2601b] dark:text-[#d4af37] border border-amber-500/30 flex items-center justify-center text-sm font-black shadow-sm"><span data-spirit-icon="phone"></span></span>
           <div>
             <h3 class="text-base font-black" style="color: var(--ink);">홈 화면에 앱(PWA) 바로 설치</h3>
             <p class="text-[11px]" style="color: var(--ink2);">단독 앱 실행 & 오프라인 접근 지원</p>
@@ -1303,7 +1303,7 @@
 
       <!-- 헤더 히어로 배너 (2-Tone 테마 호환 고대비 카드) -->
       <div class="p-3.5 rounded-xl theme-banner text-center space-y-1">
-        <div class="text-[10px] font-black tracking-widest text-[#a2601b] dark:text-[#d4af37]">🌟 WELCOME TO SULSUL TRAVEL</div>
+        <div class="text-[10px] font-black tracking-widest text-[#a2601b] dark:text-[#d4af37]">WELCOME TO SULSUL TRAVEL</div>
         <div class="text-sm font-black theme-banner-title">술술트래블 200% 활용을 위한 <span class="text-[#a2601b] dark:text-[#d4af37]">필수 안심 세팅</span></div>
         <div class="text-[11px] theme-banner-sub leading-relaxed mt-1">
           홈 화면에 앱(PWA)으로 설치하면 앱처럼 빠르게 열고 오프라인에서도 저장된 여행을 확인하기 쉽습니다. 중요한 기록은 정기적으로 JSON 파일로 백업해 주세요.
@@ -1315,7 +1315,7 @@
         <div class="space-y-2">
           <button id="btn-modal-direct-install" type="button" data-on-click="settings.triggerInstall" class="btn-gold w-full py-3.5 px-4 rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer pulse-gold shadow-lg">
             <i class="fa-solid fa-download text-sm"></i>
-            <span>📲 지금 바로 홈 화면에 앱 설치하기</span>
+            <span>지금 바로 홈 화면에 앱 설치하기</span>
           </button>
           <div class="text-[11px] text-center" style="color: var(--ink2);">
             (터치 시 브라우저 설치 팝업이 바로 뜹니다. 메뉴의 [앱 설치]로도 가능)
@@ -1326,7 +1326,7 @@
       <!-- 새 공식 곰돌이 아이콘 반영 및 비행기 아이콘 해결 안내 -->
       <div class="p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 space-y-2 text-xs">
         <div class="flex items-center gap-2 font-black text-[#a2601b] dark:text-amber-300">
-          <span class="text-base shrink-0">📢</span>
+          <span class="text-base shrink-0"><span data-spirit-icon="megaphone"></span></span>
           <span>앱 실행 / 설치 시 비행기 아이콘이 뜨는 이유 & 10초 해결법</span>
         </div>
         <div class="text-[11px] text-[#4b5563] dark:text-stone-300 leading-relaxed space-y-1.5">
@@ -1334,7 +1334,7 @@
             스마트폰에 <b>이미 설치된 술술트래블 앱(WebAPK)은 OS 내부 패키지에 이전 비행기 아이콘이 영구 고정</b>되어 있어, 웹사이트가 업데이트되어도 실행 화면(스플래시)과 홈 아이콘이 자동으로 바뀌지 않습니다.
           </p>
           <div class="p-2.5 rounded-lg bg-white/80 dark:bg-stone-900/60 border border-amber-500/20 space-y-1 text-[#1c1917] dark:text-stone-200">
-            <div class="font-bold text-[#a2601b] dark:text-amber-300">👉 새 황금 날개 곰돌이 아이콘 적용 방법 (10초):</div>
+            <div class="font-bold text-[#a2601b] dark:text-amber-300">새 황금 날개 곰돌이 아이콘 적용 방법 (10초):</div>
             <ol class="list-decimal list-inside space-y-0.5 text-[10.5px]">
               <li>스마트폰 홈 화면에서 기존 <b>'술술트래블'</b> 앱을 길게 눌러 <b>[설치 삭제(삭제)]</b>합니다.</li>
               <li>브라우저(Chrome / 삼성 인터넷)로 술술트래블에 다시 접속합니다.</li>
@@ -1346,16 +1346,16 @@
 
       <!-- 플랫폼 3대 탭 -->
       <div class="flex items-center gap-1.5 p-1 rounded-xl theme-card-subtle">
-        <button type="button" data-on-click="settings.switchInstallTab" data-platform="ios" id="tab-inst-ios" aria-pressed="false" class="flex-1 py-1.5 text-xs font-semibold rounded-lg tab-install-inactive transition">🍎 iPhone / iPad</button>
-        <button type="button" data-on-click="settings.switchInstallTab" data-platform="android" id="tab-inst-android" aria-pressed="true" class="flex-1 py-1.5 text-xs font-black rounded-lg tab-install-active shadow-sm">🤖 Android</button>
-        <button type="button" data-on-click="settings.switchInstallTab" data-platform="pc" id="tab-inst-pc" aria-pressed="false" class="flex-1 py-1.5 text-xs font-semibold rounded-lg tab-install-inactive transition">💻 PC (Edge/Chrome)</button>
+        <button type="button" data-on-click="settings.switchInstallTab" data-platform="ios" id="tab-inst-ios" aria-pressed="false" class="flex-1 py-1.5 text-xs font-semibold rounded-lg tab-install-inactive transition">iPhone / iPad</button>
+        <button type="button" data-on-click="settings.switchInstallTab" data-platform="android" id="tab-inst-android" aria-pressed="true" class="flex-1 py-1.5 text-xs font-black rounded-lg tab-install-active shadow-sm">Android</button>
+        <button type="button" data-on-click="settings.switchInstallTab" data-platform="pc" id="tab-inst-pc" aria-pressed="false" class="flex-1 py-1.5 text-xs font-semibold rounded-lg tab-install-inactive transition">PC (Edge/Chrome)</button>
       </div>
 
       <!-- iOS 안내 -->
       <div id="inst-guide-ios" class="hidden space-y-2 text-xs" style="color: var(--ink);">
         <div class="p-3 theme-card-subtle rounded-xl space-y-2 leading-relaxed">
           <div class="font-bold text-[#a2601b] dark:text-[#d4af37] flex items-center gap-1.5">
-            <span>🍎 아이폰·아이패드 3단계 설치법:</span>
+            <span>아이폰·아이패드 3단계 설치법:</span>
           </div>
           <div class="flex items-start gap-2.5">
             <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5">1</span>
@@ -1377,7 +1377,7 @@
         <div class="p-3 theme-card-subtle rounded-xl space-y-2 leading-relaxed">
           <div class="flex items-start gap-2.5">
             <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5">1</span>
-            <div>상단 <b>[📲 지금 바로 홈 화면에 앱 설치하기]</b> 버튼을 누르면 1초 만에 설치 팝업이 뜹니다.</div>
+            <div>상단 <b>[지금 바로 홈 화면에 앱 설치하기]</b> 버튼을 누르면 1초 만에 설치 팝업이 뜹니다.</div>
           </div>
           <div class="flex items-start gap-2.5">
             <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5">2</span>
@@ -1391,7 +1391,7 @@
         <div class="p-3 theme-card-subtle rounded-xl space-y-2 leading-relaxed">
           <div class="flex items-start gap-2.5">
             <span class="w-5 h-5 rounded-full bg-sky-500 text-slate-950 font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5">1</span>
-            <div>브라우저(Edge / Chrome) 주소창 오른쪽 끝의 <b>[설치 아이콘(🖥️ / ➕)]</b>을 클릭합니다.</div>
+            <div>브라우저(Edge / Chrome) 주소창 오른쪽 끝의 <b>[설치 아이콘]</b>을 클릭합니다.</div>
           </div>
           <div class="flex items-start gap-2.5">
             <span class="w-5 h-5 rounded-full bg-sky-500 text-slate-950 font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5">2</span>
@@ -1716,7 +1716,7 @@
           <details class="group bg-white dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-800 rounded-xl overflow-hidden text-xs w-full min-w-0">
             <summary class="p-2.5 font-bold text-[#44403c] dark:text-stone-300 cursor-pointer flex items-center justify-between select-none">
               <span class="flex items-center gap-1.5 text-[11px] min-w-0 truncate">
-                <span>📝</span>
+                <span><span data-spirit-icon="pencil"></span></span>
                 <span class="truncate">버킷리스트 & 여행 스타일 메모 (선택 사항)</span>
               </span>
               <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 group-open:rotate-180 transition-transform shrink-0 ml-1"></i>
@@ -1888,7 +1888,7 @@
           <textarea id="spot-form-memo" maxlength="20000" rows="2" placeholder="오픈 15분 전 대기 필수, 창가 자리 요청" class="w-full px-3 py-2 bg-[#080b12] border border-[#1e263c] rounded-xl text-white focus:outline-none focus:border-amber-500"></textarea>
         </div>
         <div>
-          <label for="spot-form-tip" class="font-bold text-slate-300 block mb-1">💡 팁 (선택)</label>
+          <label for="spot-form-tip" class="font-bold text-slate-300 block mb-1"><span data-spirit-icon="bulb"></span> 팁 (선택)</label>
           <input type="text" id="spot-form-tip" placeholder="예: 현지인 추천 숨은 맛집" class="w-full px-3 py-2 bg-[#080b12] border border-[#1e263c] rounded-xl text-white focus:outline-none focus:border-amber-500">
         </div>
         <div>
@@ -1930,7 +1930,7 @@
       <!-- 영수증/티켓 AI 스캔 배너 (샴페인 골드 럭셔리 컨시어지) -->
       <div class="exp-scan-banner p-3 flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-8 h-8 rounded-xl exp-scan-badge flex items-center justify-center text-sm shrink-0">📷</span>
+          <span class="w-8 h-8 rounded-xl exp-scan-badge flex items-center justify-center text-sm shrink-0"><span data-spirit-icon="camera"></span></span>
           <div class="min-w-0">
             <div class="text-[11px] font-black exp-heading truncate">영수증/티켓 AI 자동 입력</div>
             <p class="text-[10px] exp-subtext">Gemini Vision AI가 상호명, 금액, 통화, 일자를 즉시 판독합니다.</p>
@@ -2178,7 +2178,7 @@
 
       <div class="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl space-y-1">
         <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-          <span>💡</span><span>환전은 지출이 아닌 '자산 형태 전환'입니다</span>
+          <span><span data-spirit-icon="bulb"></span></span><span>환전은 지출이 아닌 '자산 형태 전환'입니다</span>
         </div>
         <p class="text-[10px] text-slate-400 leading-relaxed">
           원화가 줄고 외화가 늘어나며 총 여행 자산은 그대로 보존됩니다. 현지에서 외화로 결제할 때 해당 외화 지갑 잔액이 차감됩니다.
@@ -2247,7 +2247,7 @@
 
       <div class="flex items-center gap-3 pt-2">
         <button type="button" data-on-click="shell.closeModal" data-modal="modal-exchange" class="flex-1 py-2.5 rounded-xl bg-[#141c2e] text-slate-300 font-bold text-xs">취소</button>
-        <button type="button" data-on-click="exchange.submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-xs shadow-md">💱 환전 완료</button>
+        <button type="button" data-on-click="exchange.submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-xs shadow-md"><span data-spirit-icon="swap"></span> 환전 완료</button>
       </div>
     </div>
   </div>
@@ -2266,7 +2266,7 @@
       <div class="p-3 bg-[#080b12] border border-[#1e263c] rounded-xl space-y-1.5 shrink-0">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="text-xs text-slate-300 leading-relaxed">
-            <span class="font-bold text-amber-400">💡 환율 관리 안내:</span> [실시간 환율 갱신]을 누르면 글로벌 시장 기준 환율로 일괄 동기화됩니다. 은행 우대 환율이나 현지 환전소 환율을 직접 입력하여 우선 적용할 수도 있습니다.
+            <span class="font-bold text-amber-400"><span data-spirit-icon="bulb"></span> 환율 관리 안내:</span> [실시간 환율 갱신]을 누르면 글로벌 시장 기준 환율로 일괄 동기화됩니다. 은행 우대 환율이나 현지 환전소 환율을 직접 입력하여 우선 적용할 수도 있습니다.
           </div>
           <button type="button" data-on-click="exchange.refreshRates" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow">
             <i class="fa-solid fa-arrows-rotate"></i> 실시간 환율 갱신
@@ -2336,7 +2336,7 @@
 
       <!-- 안내 문구 (상단 추가 버튼 제거 완료) -->
       <div class="text-[11px] text-stone-500 dark:text-slate-400 px-1 shrink-0 flex items-center justify-between">
-        <span>출국 전 보유한 통화별 현금/자금을 입력하고 기준 통화(👑)를 지정하세요:</span>
+        <span>출국 전 보유한 통화별 현금/자금을 입력하고 기준 통화(<span data-spirit-icon="crown"></span>)를 지정하세요:</span>
       </div>
 
       <!-- 통화별 입력 목록 (스크롤) -->
@@ -2410,7 +2410,7 @@
       <!-- 헤더 -->
       <div class="flex items-center justify-between border-b border-[#e8e2d5] dark:border-stone-800 pb-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center text-base shrink-0 shadow-sm">✨</span>
+          <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center text-base shrink-0 shadow-sm"><span data-spirit-icon="spark"></span></span>
           <div class="min-w-0">
             <h3 class="text-sm sm:text-base font-black text-[#1c1917] dark:text-white flex items-center gap-1.5 truncate">
               <span>여행 설정 & 일정 초안 편집 스튜디오</span>
@@ -2521,7 +2521,7 @@
               <!-- Dynamically populated via renderDraftStudioHubSteppers() -->
             </div>
             <div id="draft-studio-balance-status" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 text-right">
-              배분 합계: 6일 / 총 6일 (일치 ✅)
+              배분 합계: 6일 / 총 6일 (일치)
             </div>
           </div>
         </div>
@@ -2552,20 +2552,20 @@
             <label class="flex items-center gap-2 p-2 rounded-lg border border-[#e8e2d5] dark:border-stone-700 bg-white dark:bg-[#0f1117] cursor-pointer hover:border-amber-500 transition">
               <input type="radio" name="draft-studio-engine" value="smart_local" checked class="text-amber-500 focus:ring-0 cursor-pointer">
               <div class="min-w-0">
-                <div class="font-bold text-[#1c1917] dark:text-stone-200 text-[11px]">🏛️ 스마트 로컬 엔진</div>
+                <div class="font-bold text-[#1c1917] dark:text-stone-200 text-[11px]"><span data-spirit-icon="compass"></span> 스마트 로컬 엔진</div>
                 <div class="text-[9px] text-stone-400">오프라인 즉시 생성 · 토큰 소모 없음</div>
               </div>
             </label>
             <label class="flex items-center gap-2 p-2 rounded-lg border border-[#e8e2d5] dark:border-stone-700 bg-white dark:bg-[#0f1117] cursor-pointer hover:border-amber-500 transition">
               <input type="radio" name="draft-studio-engine" value="gemini" class="text-amber-500 focus:ring-0 cursor-pointer">
               <div class="min-w-0">
-                <div class="font-bold text-[#1c1917] dark:text-stone-200 text-[11px]">🤖 Gemini AI 2단계 생성</div>
+                <div class="font-bold text-[#1c1917] dark:text-stone-200 text-[11px]"><span data-spirit-icon="spark"></span> Gemini AI 2단계 생성</div>
                 <div class="text-[9px] text-stone-400">거점별 분할 생성 · 최신 AI 맞춤 동선</div>
               </div>
             </label>
           </div>
           <p class="text-[10px] text-stone-400 dark:text-stone-500">
-            ℹ️ 완료(체크)된 일정과 고정된 스팟은 보호되며, AI 검토 창에서 변경점을 대조한 후 적용할 수 있습니다.
+            <span data-spirit-icon="info"></span> 완료(체크)된 일정과 고정된 스팟은 보호되며, AI 검토 창에서 변경점을 대조한 후 적용할 수 있습니다.
           </p>
         </div>
 
@@ -2721,45 +2721,45 @@
 
         <!-- 빠른 원터치 변수 칩 -->
         <div>
-          <label class="font-bold text-slate-200 block mb-1.5">⚡ 빠른 현장 변수 선택</label>
+          <label class="font-bold text-slate-200 block mb-1.5">빠른 현장 변수 선택</label>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <button type="button" data-on-click="scheduleTuning.preset" data-preset="flight_delay" data-minutes="60" data-reason="비행기/열차 연착으로 인한 전체 시간 순연" aria-pressed="false" class="p-2.5 rounded-xl bg-[#080b12] border border-[#1e263c] hover:border-amber-500/50 hover:bg-amber-500/10 text-left transition flex items-center gap-2 cursor-pointer">
-              <span class="text-base">🚨</span>
+              <span class="text-base"><span data-spirit-icon="plane"></span></span>
               <div>
                 <div class="font-bold text-white text-[11px]">비행기/열차 연착</div>
                 <div class="text-[10px] text-amber-400">+60분 뒤로 순연</div>
               </div>
             </button>
             <button type="button" data-on-click="scheduleTuning.preset" data-preset="traffic_jam" data-minutes="120" data-reason="극심한 현지 교통 체증 및 이동 지연" aria-pressed="false" class="p-2.5 rounded-xl bg-[#080b12] border border-[#1e263c] hover:border-amber-500/50 hover:bg-amber-500/10 text-left transition flex items-center gap-2 cursor-pointer">
-              <span class="text-base">🚗</span>
+              <span class="text-base"><span data-spirit-icon="car"></span></span>
               <div>
                 <div class="font-bold text-white text-[11px]">교통 체증 / 이동 지연</div>
                 <div class="text-[10px] text-amber-400">+120분 뒤로 순연</div>
               </div>
             </button>
             <button type="button" data-on-click="scheduleTuning.preset" data-preset="rain_weather" data-minutes="0" data-reason="우천 및 기상 악화로 인한 실내 명소 및 휴식 중심 전환" aria-pressed="false" class="p-2.5 rounded-xl bg-[#080b12] border border-[#1e263c] hover:border-cyan-500/50 hover:bg-cyan-500/10 text-left transition flex items-center gap-2 cursor-pointer">
-              <span class="text-base">🌧️</span>
+              <span class="text-base"><span data-spirit-icon="rain"></span></span>
               <div>
                 <div class="font-bold text-white text-[11px]">우천/기상 악화</div>
                 <div class="text-[10px] text-cyan-300">실내 코스 및 여유 조정</div>
               </div>
             </button>
             <button type="button" data-on-click="scheduleTuning.preset" data-preset="fatigue_rest" data-minutes="90" data-reason="체력 저하로 인한 호텔 휴식 및 시간표 순연" aria-pressed="false" class="p-2.5 rounded-xl bg-[#080b12] border border-[#1e263c] hover:border-purple-500/50 hover:bg-purple-500/10 text-left transition flex items-center gap-2 cursor-pointer">
-              <span class="text-base">🥱</span>
+              <span class="text-base"><span data-spirit-icon="tired"></span></span>
               <div>
                 <div class="font-bold text-white text-[11px]">체력 저하 · 힐링 휴식</div>
                 <div class="text-[10px] text-purple-300">+90분 휴식 확보</div>
               </div>
             </button>
             <button type="button" data-on-click="scheduleTuning.preset" data-preset="early_finish" data-minutes="-60" data-reason="스팟 조기 관람 완료로 일정 1시간 당김" aria-pressed="false" class="p-2.5 rounded-xl bg-[#080b12] border border-[#1e263c] hover:border-emerald-500/50 hover:bg-emerald-500/10 text-left transition flex items-center gap-2 cursor-pointer">
-              <span class="text-base">⏩</span>
+              <span class="text-base"><span data-spirit-icon="skip"></span></span>
               <div>
                 <div class="font-bold text-white text-[11px]">스팟 조기 완료</div>
                 <div class="text-[10px] text-emerald-400">-60분 앞당김</div>
               </div>
             </button>
             <button type="button" data-on-click="scheduleTuning.preset" data-preset="custom" data-minutes="30" data-reason="사용자 맞춤 30분 시간표 재배치" aria-pressed="false" class="p-2.5 rounded-xl bg-[#080b12] border border-[#1e263c] hover:border-slate-500 hover:bg-slate-800 text-left transition flex items-center gap-2 cursor-pointer">
-              <span class="text-base">✏️</span>
+              <span class="text-base"><span data-spirit-icon="pencil"></span></span>
               <div>
                 <div class="font-bold text-white text-[11px]">직접 분 단위 조정</div>
                 <div class="text-[10px] text-slate-400">자유 시간 설정</div>
@@ -2844,7 +2844,7 @@
     <div class="sheet-box p-5 sm:p-6 flex flex-col h-[75vh]">
       <div class="flex items-center justify-between border-b border-[#1e263c] pb-3 shrink-0">
         <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm shrink-0">✨</span>
+          <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm shrink-0"><span data-spirit-icon="spark"></span></span>
           <div>
             <div class="flex items-center gap-2">
               <h3 class="text-sm sm:text-base font-black text-white">술술트래블 AI 여행 비서</h3>
@@ -2902,13 +2902,13 @@
         <!-- 3대 카테고리 탭 바 -->
         <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#f5f4ef] dark:bg-stone-900 border border-[#e8e2d5]/60 dark:border-stone-800 text-[11px] font-bold select-none shrink-0">
           <button type="button" data-on-click="settings.switchTab" data-tab="theme" id="tab-settings-theme" aria-pressed="true" class="py-1.5 rounded-lg transition text-center hub-tab-active shadow-sm cursor-pointer truncate">
-            🎨 화면·테마
+            <span data-spirit-icon="palette"></span> 화면·테마
           </button>
           <button type="button" data-on-click="settings.switchTab" data-tab="ai" id="tab-settings-ai" aria-pressed="false" class="py-1.5 rounded-lg transition text-center hub-tab-inactive cursor-pointer truncate">
-            🤖 AI 연결
+            <span data-spirit-icon="spark"></span> AI 연결
           </button>
           <button type="button" data-on-click="settings.switchTab" data-tab="data" id="tab-settings-data" aria-pressed="false" class="py-1.5 rounded-lg transition text-center hub-tab-inactive cursor-pointer truncate">
-            💾 동행·백업
+            <span data-spirit-icon="save"></span> 동행·백업
           </button>
         </div>
       </div>
@@ -2932,19 +2932,19 @@
             </p>
             <div class="grid grid-cols-2 gap-1.5 pt-1">
               <button type="button" id="btn-theme-auto" data-on-click="settings.setTheme" data-theme="auto" aria-pressed="false" class="py-2.5 px-2 rounded-xl border font-black text-[11px] flex flex-col items-center justify-center gap-1 transition cursor-pointer">
-                <span class="text-base" aria-hidden="true">📱</span>
+                <span class="text-base" aria-hidden="true"><span data-spirit-icon="device"></span></span>
                 <span id="btn-theme-auto-txt">기기 설정</span>
               </button>
               <button type="button" id="btn-theme-modern" data-on-click="settings.setTheme" data-theme="modern" aria-pressed="true" class="py-2.5 px-2 rounded-xl border font-black text-[11px] flex flex-col items-center justify-center gap-1 transition cursor-pointer">
-                <span class="text-base">📜</span>
+                <span class="text-base"><span data-spirit-icon="book"></span></span>
                 <span id="btn-theme-modern-txt">모던</span>
               </button>
               <button type="button" id="btn-theme-lightgray" data-on-click="settings.setTheme" data-theme="lightgray" aria-pressed="false" class="py-2.5 px-2 rounded-xl border font-black text-[11px] flex flex-col items-center justify-center gap-1 transition cursor-pointer">
-                <span class="text-base">☀️</span>
+                <span class="text-base"><span data-spirit-icon="sun"></span></span>
                 <span id="btn-theme-lightgray-txt">라이트그레이</span>
               </button>
               <button type="button" id="btn-theme-deepblack" data-on-click="settings.setTheme" data-theme="deepblack" aria-pressed="false" class="py-2.5 px-2 rounded-xl border font-black text-[11px] flex flex-col items-center justify-center gap-1 transition cursor-pointer">
-                <span class="text-base">🌙</span>
+                <span class="text-base"><span data-spirit-icon="moon"></span></span>
                 <span id="btn-theme-deepblack-txt">딥 블랙</span>
               </button>
               <!-- 하위 호환성 유지용 숨김 버튼 -->
@@ -2974,7 +2974,7 @@
             <details class="group bg-[#faf8f5] dark:bg-[#121316] border border-[#e8e2d5] dark:border-stone-800 rounded-xl text-xs overflow-hidden">
               <summary class="p-2.5 font-bold text-[#44403c] dark:text-stone-300 cursor-pointer flex items-center justify-between select-none">
                 <span class="flex items-center gap-1.5 text-[11px]">
-                  <span>📢</span>
+                  <span><span data-spirit-icon="megaphone"></span></span>
                   <span>홈 화면 아이콘이 변경되지 않을 때 (10초 해결)</span>
                 </span>
                 <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 group-open:rotate-180 transition-transform"></i>
@@ -3314,7 +3314,7 @@
             <div id="stat-drilldown-container" class="hidden p-3 sm:p-3.5 rounded-xl bg-[#faf8f5] dark:bg-[#121316] border border-amber-500/30 dark:border-amber-500/25 shadow-inner space-y-2.5">
               <div class="flex items-center justify-between border-b border-[#e8e2d5] dark:border-stone-800 pb-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span id="stat-drilldown-icon" class="w-6 h-6 rounded-lg bg-amber-500/15 text-[#a2601b] dark:text-[#d4af37] flex items-center justify-center text-xs shrink-0">📋</span>
+                  <span id="stat-drilldown-icon" class="w-6 h-6 rounded-lg bg-amber-500/15 text-[#a2601b] dark:text-[#d4af37] flex items-center justify-center text-xs shrink-0"><span data-spirit-icon="list"></span></span>
                   <span id="stat-drilldown-title" class="text-xs font-black text-[#1c1917] dark:text-[#ededed] truncate">세부 목록</span>
                   <span id="stat-drilldown-badge" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500/15 text-[#a2601b] dark:text-amber-300 shrink-0">0건</span>
                 </div>
@@ -3424,12 +3424,12 @@
           <section id="top-analytics" class="rounded-2xl bg-white dark:bg-[#16181d] border border-[#e8e2d5] dark:border-stone-800 p-4 sm:p-5 shadow-sm space-y-3.5">
             <!-- 현재 여행 메타 -->
             <div class="flex items-center gap-3">
-              <span id="ws-trip-emoji" class="w-11 h-11 rounded-xl bg-[#faf8f5] dark:bg-[#121316] border border-[#e8e2d5] dark:border-stone-700 flex items-center justify-center text-xl shrink-0">🌎</span>
+              <span id="ws-trip-emoji" class="w-11 h-11 rounded-xl bg-[#faf8f5] dark:bg-[#121316] border border-[#e8e2d5] dark:border-stone-700 flex items-center justify-center text-xl shrink-0"><span data-spirit-icon="globe"></span></span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h2 id="ws-trip-title" class="text-sm sm:text-base font-black text-[#1c1917] dark:text-[#ededed] truncate">여행 선택</h2>
                   <span id="ws-trip-dday" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-[#a2601b] dark:text-amber-300 border border-amber-500/30 text-[10px] font-black shrink-0">D-35</span>
-                  <span id="ws-share-badge" class="hidden px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-[10px] font-bold shrink-0">👥 동행 공유 중</span>
+                  <span id="ws-share-badge" class="hidden px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-[10px] font-bold shrink-0"><span data-spirit-icon="people"></span> 동행 공유 중</span>
                 </div>
                 <p id="ws-trip-dates" class="text-[11px] text-[#78716c] dark:text-stone-400 mt-0.5">일정 미정</p>
               </div>
@@ -3456,7 +3456,7 @@
                 <div class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-[#ededed] mt-0.5">
                   <span id="stat-ws-spent" class="text-[#a2601b] dark:text-amber-400 font-mono">₩0</span> / <span id="stat-ws-budget" class="font-mono text-stone-500">₩0</span>
                 </div>
-                <div class="text-[9px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 opacity-80 group-hover:opacity-100">💳 가계부 바로가기 ➔</div>
+                <div class="text-[9px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 opacity-80 group-hover:opacity-100"><span data-spirit-icon="card"></span> 가계부 바로가기 ➔</div>
               </div>
               <div class="p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#121316] border border-[#e8e2d5] dark:border-stone-800">
                 <div class="text-[10px] text-[#78716c] dark:text-stone-400 font-medium">방문 국가 / 도시</div>
@@ -3539,7 +3539,7 @@
       <div id="routemap-view-satellite" class="hidden rounded-2xl bg-stone-100 dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-800 overflow-hidden relative shrink-0">
         <div id="routemap-leaflet-container" class="w-full h-full"></div>
         <div class="absolute bottom-2 left-2 right-2 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-sm text-[10px] text-white/90 text-center pointer-events-none z-[1000]">
-          🗺️ 두 손가락으로 지도 이동·확대 / 상하 여백을 터치하여 모달 스크롤
+          <span data-spirit-icon="map"></span> 두 손가락으로 지도 이동·확대 / 상하 여백을 터치하여 모달 스크롤
         </div>
       </div>
 
@@ -3918,7 +3918,7 @@
             <span>Gemini AI 대화형 여행 비서</span>
           </div>
           <p class="text-stone-600 dark:text-stone-400 leading-relaxed text-xs">
-            설정(⚙)에서 본인의 Google AI Studio API 키를 등록하면, 여행 생성 시 <b>[AI 맞춤 일정 생성]</b>을 통해 현지 최적화된 8~12개 추천 스팟을 자동으로 설계받을 수 있습니다.
+            설정(<i class="fa-solid fa-sliders" aria-hidden="true"></i>)에서 본인의 Google AI Studio API 키를 등록하면, 여행 생성 시 <b>[AI 맞춤 일정 생성]</b>을 통해 현지 최적화된 8~12개 추천 스팟을 자동으로 설계받을 수 있습니다.
           </p>
         </div>
 
@@ -3983,10 +3983,10 @@
             <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">추천</span>
           </div>
           <ol class="list-decimal list-inside space-y-1.5 text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
-            <li>상단 <b>설정(⚙)</b> 아이콘을 클릭합니다.</li>
+            <li>상단 <b>설정(<i class="fa-solid fa-sliders" aria-hidden="true"></i>)</b> 아이콘을 클릭합니다.</li>
             <li><b>[전체 백업 (JSON)]</b> 버튼을 눌러 여행 데이터 백업 파일을 다운로드합니다.</li>
             <li>다운로드된 <code>sulsul_travel_backup_....json</code> 파일을 카카오톡(나에게 보내기), 메일, 에어드롭 또는 클라우드로 다른 기기로 전달합니다.</li>
-            <li>다른 기기에서 설정(⚙) &rarr; <b>[백업 파일 복원]</b>을 선택합니다. 복원하면 그 기기에 있던 여행 목록 전체가 백업 파일의 목록으로 교체되므로, 먼저 대상 기기도 백업하세요.</li>
+            <li>다른 기기에서 설정(<i class="fa-solid fa-sliders" aria-hidden="true"></i>) &rarr; <b>[백업 파일 복원]</b>을 선택합니다. 복원하면 그 기기에 있던 여행 목록 전체가 백업 파일의 목록으로 교체되므로, 먼저 대상 기기도 백업하세요.</li>
           </ol>
         </div>
 
@@ -4001,16 +4001,16 @@
         </div>
 
         <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-          <b>⚠️ 스마트폰 변경 또는 브라우저 캐시 삭제 전 주의사항:</b>
+          <b><span data-spirit-icon="alert"></span> 스마트폰 변경 또는 브라우저 캐시 삭제 전 주의사항:</b>
           <p class="text-[11.5px] leading-relaxed text-stone-600 dark:text-stone-300">
-            기기를 변경하거나 브라우저 쿠키/데이터를 초기화하면 기기 내 데이터가 지워질 수 있습니다. 중요한 여행 전후에는 반드시 설정(⚙)에서 JSON 백업 파일을 안전하게 저장해 두세요.
+            기기를 변경하거나 브라우저 쿠키/데이터를 초기화하면 기기 내 데이터가 지워질 수 있습니다. 중요한 여행 전후에는 반드시 설정(<i class="fa-solid fa-sliders" aria-hidden="true"></i>)에서 JSON 백업 파일을 안전하게 저장해 두세요.
           </p>
         </div>
       </div>
 
       <div class="pt-3 border-t border-[#e8e2d5] dark:border-stone-800 flex items-center justify-between shrink-0">
         <button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-device-sync" data-tab="data" class="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 font-bold text-xs transition cursor-pointer">
-          ⚙️ 지금 백업하러 가기
+          <span data-spirit-icon="sliders"></span> 지금 백업하러 가기
         </button>
         <button type="button" data-on-click="shell.closeModal" data-modal="modal-device-sync" class="px-5 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 font-bold text-xs transition cursor-pointer">
           확인
@@ -4125,131 +4125,131 @@
        스타일시트는 head에만, 처음 쓸 때 받는 큰 자료는 head의 template(lazy-...)에 둔다. -->
   <script defer fetchpriority="high" src="vendor/leaflet/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
   <script defer fetchpriority="high" src="vendor/lz-string/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-adapter.js?v=2.9.1" integrity="sha384-9tK6+7i/vkaEb4b+SSmmiivq2SJuXrNA19nA7BjeaZp11YYwDzhhokj3x++SUbhr"></script>
-  <script defer fetchpriority="high" src="js/domain/currency-wallets.js?v=2.9.1" integrity="sha384-kniA5rvSiiI4iOAGX2J3dbux8W+GKq1kkql5ledC4407M+bAhhIk2d89g5tjwhIn"></script>
-  <script defer fetchpriority="high" src="js/domain/country-catalog.js?v=2.9.1" integrity="sha384-c6GW0WVWhMqA0RHA8teBKeJ8qkDHW7EkhXZCba1iSvOEGQLNrVJc2IxH031rLsYI"></script>
-  <script defer fetchpriority="high" src="js/domain/place-coords.js?v=2.9.1" integrity="sha384-sPLcvwGm92tGg+N1YyLMbM2MoitmodrSnSyPF/WOxiI1VDxhlhDB7UjtMHuDaGuX"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-cities.js?v=2.9.1" integrity="sha384-b2yYlFP6vXAauzYa5vkKJqoaxrstou8ndbpZS7Dw3QYY5SBr5XdPJOtJyqpK5wml"></script>
-  <script defer fetchpriority="high" src="js/domain/korea-map-data.js?v=2.9.1" integrity="sha384-INwRGUraH0NmMcgoPT0zLZI/Neb28Un/+Pf9l5h77EIyUmLeFW/YE5BroCnswOaQ"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-places.js?v=2.9.1" integrity="sha384-czhkAdKVWhGjFSufKZP8LAhwUuqni8BDV20/qsDAbX9VMjwJ/lY1VsEA+CzHlrt/"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-essays.js?v=2.9.1" integrity="sha384-+kQMkb7YdrXLR8jKBU/5OjTazP8u2ZGTmJBPW2M7aQWbBnmPeKsSNv7Jm+Mtv6Vu"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-level.js?v=2.9.1" integrity="sha384-x2lKocowcEcXw0HEV2z80LmMRcQ+Cs8d9SKTdswus5bk5QZUz/chaD5YX05HTFg0"></script>
-  <script defer fetchpriority="high" src="js/domain/voucher-parser.js?v=2.9.1" integrity="sha384-ZR5SrTU56WqERn1XAI0Ewcq+ewiQjYJD5vYZq+uixu+4fN5sNXfFkz5W7cotWMI0"></script>
-  <script defer fetchpriority="high" src="js/domain/ai-draft-validation.js?v=2.9.1" integrity="sha384-+KSlhd1MQGjLeHphQOJK58WuMPqxbSIJX0dzKFtN0p4KoPVIU8WHG/k7nFunI/HF"></script>
-  <script defer fetchpriority="high" src="js/domain/live-itinerary.js?v=2.9.1" integrity="sha384-pKHQe27D4AuTMzvf6q4SEmdo3jE3Ydkco9USY12GIv8hAxPkuK1yFwDirXugq1SS"></script>
-  <script defer fetchpriority="high" src="js/presentation/live-itinerary-bridge.js?v=2.9.1" integrity="sha384-H9niI6BsY3kbuyrsE8b7fpi8oSvwz9I2XuM1cKHHb53/eaXWelKUFECBR0v5Y4z9"></script>
-  <script defer fetchpriority="high" src="js/domain/schedule-change.js?v=2.9.1" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
-  <script defer fetchpriority="high" src="js/domain/spot-realignment.js?v=2.9.1" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-records.js?v=2.9.1" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-story.js?v=2.9.1" integrity="sha384-JJW1AoHQwTKq5a7QGsr24tKwdIVljJFD8y6xA/TcLdS+2v1tPmUwbIDk5pgiAWpy"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-compression.js?v=2.9.1" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
-  <script defer fetchpriority="high" src="js/domain/photo-optimization.js?v=2.9.1" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-cleanup.js?v=2.9.1" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/media-repository.js?v=2.9.1" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/record-media-store.js?v=2.9.1" integrity="sha384-gr7f8bANqa9EQGev8wUF1lf/edoKZnEwOyM+B3FR8Z0Jjzi2hC5JXOic9kc+TRyQ"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/expense-photo-repository.js?v=2.9.1" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/document-store.js?v=2.9.1" integrity="sha384-GCGJ2Q9VqlSmzISpg46onK3dYZ4KxRbP6aBhQToYIqbNkivNeDuJZ98NoxYV8Uxt"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/place-store.js?v=2.9.1" integrity="sha384-SjchK8iC6n7x1cNaEp32jyuwFFzNy1tMeN6BfJyB1BwlcqZ3edyFOiasfa0vS7bh"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/essay-store.js?v=2.9.1" integrity="sha384-b4sQxczpfrjWcLpMOd0/I32wKssxFCdOQUUJsPzN0mEh/zema/IFOJD5Ro2fSJPu"></script>
-  <script defer fetchpriority="high" src="js/presentation/companion-ui.js?v=2.9.1" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-dates.js?v=2.9.1" integrity="sha384-WqA3UAW4id79wjLkb4VMn++Cc/bUvngRjWVWVehGyYg7+SUY7iBbjmRxSLxZu5qX"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-transfer.js?v=2.9.1" integrity="sha384-F1Sb8fIFQ7pV167KgnSxuZfkfh6jKycB4HzrC5GediqKlt2AomXwEr9XTXck364l"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-text.js?v=2.9.1" integrity="sha384-kS7DfHtYvisEawhtfWMr0/SkVsR1ie06fGnHWOMJavnwP3nOdW00/t86Ch4mrhgY"></script>
-  <script defer fetchpriority="high" src="js/domain/schedule-overlap.js?v=2.9.1" integrity="sha384-gFCMGcROHn0fq/LYODDudocqW7+ITuLwNehJcm35fU+XQvEztCqF6sCxS+HTx3Ie"></script>
-  <script defer fetchpriority="high" src="js/domain/itinerary-lines.js?v=2.9.1" integrity="sha384-9dAGIotFk56Iirhb9PVTs0Nc3Cz4cSJeomM0t9u59Bcb2lu+jfT7+NTMhJpGfUL3"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-zone.js?v=2.9.1" integrity="sha384-avKqeULJOnDGUzSTTD4RJh2+uTXnp6NSkSYuUf+dT6DhZnwkD7f8bEgVgVfF0bpc"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-calendar.js?v=2.9.1" integrity="sha384-sSSWPpopxuDW4E23bBKKxsZnhhf8DlGQKWMpqhnGlzFHAhJrnf+iJdHAlJGeCwtQ"></script>
-  <script defer fetchpriority="high" src="js/domain/expense-split.js?v=2.9.1" integrity="sha384-B+OTt7RlWsL4ixSM6K8gZvp5n+cUWwRqrFfzwEJFknldwdnb6rYJpc/kuULgzVbe"></script>
-  <script defer fetchpriority="high" src="js/domain/share-base.js?v=2.9.1" integrity="sha384-beigC8WbSvhxRC/Yeo6H86RvGvPOz/Z7nCj1rZcu2EbX1hevSkIK+MX0XisnGLrN"></script>
-  <script defer fetchpriority="high" src="js/domain/trip-update.js?v=2.9.1" integrity="sha384-ZsX1RTPSYpKeUk0Lgc6lKRLwPuKAftCXvg4n5+LguBbW3fl2UO7D92bVuiBWDK5O"></script>
-  <script defer fetchpriority="high" src="js/domain/essay-source.js?v=2.9.1" integrity="sha384-buVDR2zHpkxq7uYP8E8Y3PV0cdBgLbBTdK+MbXKEQfWF7PAc7ci+HZgSCETPDAFS"></script>
-  <script defer fetchpriority="high" src="js/domain/share-link.js?v=2.9.1" integrity="sha384-r43whXqtK6KN8ksLVCxfYxQwdApnuKBfdBho5cRe8ZipEwvPjvuuUK8fzXp2SdyF"></script>
-  <script defer fetchpriority="high" src="js/domain/travel-backup.js?v=2.9.1" integrity="sha384-GYtv8hNWiIRSpuHqRAL2u/i0Pp+5yruRaw5YGiZmbzXMj54MzaEde1LVkGUowQAn"></script>
-  <script defer fetchpriority="high" src="js/presentation/travel-story-ui.js?v=2.9.1" integrity="sha384-oCHFZtcpW/IgDY/fffLBUzJ/gvOCkJM2tJVqkEYPbMSKmSVTejAKTFxqrCpVSgVT"></script>
-  <script defer fetchpriority="high" src="js/config/collaboration-config.js?v=2.9.1" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.9.1" integrity="sha384-RDhNc5SbC9ApNL0V+mCn0qUcym5CXZMY8nGfBPkpnSE70eRekAvAKBFaR7ZHJBYe"></script>
-  <script defer fetchpriority="high" src="js/presentation/collaboration-ui.js?v=2.9.1" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
-  <script defer fetchpriority="high" src="js/presentation/ui-actions.js?v=2.9.1" integrity="sha384-PkEcjfcvTCBYmDpz0ORyzNKf/Te7Y/ZzYp6vXzUwM+E9wuAhHIb45v+h6dDSS8p/"></script>
-  <script defer fetchpriority="high" src="js/presentation/draft-recovery.js?v=2.9.1" integrity="sha384-3wQCniMcjQGmXY/fNcKpGIITnlN0wLESK/+5VmRxMec4gq5qMFMo6vbtM6fwjRoY"></script>
-  <script defer fetchpriority="high" src="js/presentation/modal-rules.js?v=2.9.1" integrity="sha384-/+m6C5DRWSjYx869dpgaJ1MIX4RvqmtJ02U2oIoL4y8/kE40/hQJHmyToUf09/D0"></script>
-  <script defer fetchpriority="high" src="js/presentation/travel-spirit.js?v=2.9.1" integrity="sha384-crFvDGhX3qtquhVoa6aGKUQKQk7HIzNH0R0Juu5yrj6XndpuVa2cMNvJnPqEqm24"></script>
-  <script defer fetchpriority="high" src="js/presentation/travel-level-ui.js?v=2.9.1" integrity="sha384-7jws5x7rgyOC1ALGi+lq0n374owBZVyTqL4qZC29DLbvqBh/ekaTJQm5z91CBupz"></script>
-  <script defer fetchpriority="high" src="js/presentation/lazy-script.js?v=2.9.1" integrity="sha384-YePpXzPVg/sfKE6YB/jK+tFdK0nVwJJeEb9/23Zl1vwzMB/RjIpe4O2ZZ1ohQq6U"></script>
-  <script defer fetchpriority="high" src="js/presentation/version-history-ui.js?v=2.9.1" integrity="sha384-k045lasiOcLgGqYZe0tfjeY1emUUIk2135NomO5edwROXuC3MJk6TuHFGdtnXqX0"></script>
-  <script defer fetchpriority="high" src="js/presentation/korea-map-loader.js?v=2.9.1" integrity="sha384-yBl7nxhUo8GLgr7lJRzOL0j65k6n0A5nMJ/3j98KRlSuizW1siatQ/yBzdwhMjV8"></script>
-  <script defer fetchpriority="high" src="js/presentation/visit-map-ui.js?v=2.9.1" integrity="sha384-ukDbYkuPc5KDNuYbvvQoE6zShes7sUPFBTJKZMj3oVQ4VZ/K+HMn0uSGK/Oy9n2B"></script>
-  <script defer fetchpriority="high" src="js/presentation/essay-ui.js?v=2.9.1" integrity="sha384-5CUD6etxSwPONSZ5jQu6VmUESuIWZ0g914AHnpFjVeJsvnCP1iUDfxUeBvrYxJxG"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-essays.js?v=2.9.1" integrity="sha384-T6Q1USsJACVZIXOQ7YxxjQs1UowiNHPZwBRHvhojMAUgDSbZdfKqBFZLLGmhJvVI"></script>
-  <script defer fetchpriority="high" src="js/presentation/voucher-import-ui.js?v=2.9.1" integrity="sha384-knNl+uGG8viiRqzDb6cLVXFyY1zg/N3FBib3s7h+kevoKA1eGluri6bkU1tgvu2C"></script>
-  <script defer fetchpriority="high" src="js/presentation/storage-health-ui.js?v=2.9.1" integrity="sha384-U+fkopoESTa9hIAQFqk719vCwrt6NGip8ZCxbmrJtjzlD/zAkbqHLKqyDGZCf1rI"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-transfer-ui.js?v=2.9.1" integrity="sha384-1IZnwPkXUxekDtxXi+EuTFTC9U9xbZFCkcBQAiJ3BRUQvQ+tp+AYyetMZTtOHTdC"></script>
-  <script defer fetchpriority="high" src="js/presentation/schedule-change-ui.js?v=2.9.1" integrity="sha384-A44BNMt09g3yAY2KthUBvsDpTMrnbtRBVfN+KWMk1Sv5pxN/Uw4yZLP+nAGx56CI"></script>
-  <script defer fetchpriority="high" src="js/presentation/photo-optimization-ui.js?v=2.9.1" integrity="sha384-3GPBerrDHfG72XrOsViQENNNporvASUiFvs5kV5Lx1IhYNlZgjfSLZVLETzlvUdg"></script>
-  <script defer fetchpriority="high" src="js/presentation/travel-backup-ui.js?v=2.9.1" integrity="sha384-0Du9do9hpRVznWBDTk0vonBLzJ9n1i/evPblTUB5RJnIuaXyH9UlbP/mT4mjoBlT"></script>
-  <script defer fetchpriority="high" src="js/presentation/live-itinerary-ui.js?v=2.9.1" integrity="sha384-XGH6c0pbepQKVVMwQUzma6TzKWJNkEawymSs5CY0uXc4B3zolqhBvxSdzF98o9cR"></script>
-  <script defer fetchpriority="high" src="js/presentation/spot-realignment-ui.js?v=2.9.1" integrity="sha384-KJXfPi0fMfGixgd32Fz6naB/PNa0ieD8xwuuV1SPxMv66/6BmwB7Y20AD/4FJ3t8"></script>
-  <script defer fetchpriority="high" src="js/presentation/collaboration-review.js?v=2.9.1" integrity="sha384-rtRt7lYgSTWrTE16e50gZDdyBYwQjSEJvtyklyms7bgh5gzZyygtI//W1coOB3/f"></script>
-  <script defer fetchpriority="high" src="js/presentation/mobile-navigation.js?v=2.9.1" integrity="sha384-VDrhqeSPzen+0eM7UXqYRNoWx/kG/pQuAoiLmSoY4Cv1GgQdKasV9LEJ/rAaL9RE"></script>
-  <script defer fetchpriority="high" src="js/presentation/workspace-header.js?v=2.9.1" integrity="sha384-Vg2YxvCDtLUte1owCSkjhIHgHRUZnOmcEF/QB7UYF98ukVHFM0bkhi8rD4Yz914x"></script>
-  <script defer fetchpriority="high" src="js/presentation/shell-actions.js?v=2.9.1" integrity="sha384-b4DQlKpWMGZf+eZ0+1nFKIKy1+TpB1134rMhAamc2EfXHlyuyXmsvAvc2dRcrX6N"></script>
-  <script defer fetchpriority="high" src="js/presentation/activity-journal.js?v=2.9.1" integrity="sha384-Zhm8r2xXtB123WrxZR049yRdUp5WsFKjGbvnCWuz+uA6izC3zaZmmg9fcfbAAFK3"></script>
-  <script defer fetchpriority="high" src="js/presentation/moment-journal.js?v=2.9.1" integrity="sha384-Qd0zU+UatPmWMPYWs2DGBgMjfsE3GMZesZgg1rPoFnCKLBWdxozHonSNHbvqhjJR"></script>
-  <script defer fetchpriority="high" src="js/presentation/exchange-ui.js?v=2.9.1" integrity="sha384-UUlRiBU7skjDO3ZS0szbmQ7JGgYXnmicrx2f/kmS/skN0c/NUbAC+raxWNG/kjX6"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-blocks.js?v=2.9.1" integrity="sha384-vuslODnJruZverqN/qvfFkncvjq4PdRUidEUbRbQiubmI9GiScZFpMC7l6YQ0Oqr"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-timeline.js?v=2.9.1" integrity="sha384-FDym7hm1NOuDPwUdgo0LjGFMsjlFw7ufacTdGybGUUPnDxFwpofpSDcOTIIyP4fI"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-map.js?v=2.9.1" integrity="sha384-symx5pPbTFQXwFIBwWX970IUJJh1MZ8jbo8x5dqlCRXq1WzgPAGEd4xPELFE9kGB"></script>
-  <script defer fetchpriority="high" src="js/presentation/route-map.js?v=2.9.1" integrity="sha384-dujiICxUWHQtdNrV0tQfFp9HaL/oCIMV+sWU3sQIQENxAxPJqaUGJSpP3kbL4ldJ"></script>
-  <script defer fetchpriority="high" src="js/presentation/lifetime-analytics.js?v=2.9.1" integrity="sha384-X7w25cdg/fDs9P7YtrfeKU5IjwByv0aww23vEwzF+r6hdW37jR59ecGYNakoCXjM"></script>
-  <script defer fetchpriority="high" src="js/presentation/hub-view.js?v=2.9.1" integrity="sha384-z1hdezj1Cd9iDjz4GSyFll5fGhNissyk8oVgo7Ofz1joOHeMEdiP9J+Sk/NLlmY5"></script>
-  <script defer fetchpriority="high" src="js/presentation/settings-ui.js?v=2.9.1" integrity="sha384-984Jh6ywitjKA22VT8OEVy02xgstkJ0kzWv61x2q9lPX1A0QujcPt2JcKgT2xGKO"></script>
-  <script defer fetchpriority="high" src="js/presentation/schedule-tuning-ui.js?v=2.9.1" integrity="sha384-KlNgZjnatxUoxSEKOuHbThhvmsDZ1xHGG2vRLCHnpnJus+9AXPVvMJYZyhKEmh9v"></script>
-  <script defer fetchpriority="high" src="js/presentation/destination-search.js?v=2.9.1" integrity="sha384-4v+vXsluSXXR2DrWfHk+4UCWMD+ARt9eyn1ifuWFWXMZ+qtRqwlwBaM3iSRlJevv"></script>
-  <script defer fetchpriority="high" src="js/presentation/create-trip-ui.js?v=2.9.1" integrity="sha384-qg2KMIOgxLOxZAvbF+/hNRTyuJmEJfRIP30QUJRB152E7XHTDy2kwpo41Av4PL8L"></script>
-  <script defer fetchpriority="high" src="js/presentation/draft-studio-ui.js?v=2.9.1" integrity="sha384-Xwhr4/afSwHaRUX+8obd/pCIqs4uCAt01bvvZKrZY75K+sQTOBfmMQw2KYfNcNsC"></script>
-  <script defer fetchpriority="high" src="js/presentation/field-tools-ui.js?v=2.9.1" integrity="sha384-XWwzKMUzoqcpsYc7qnUZV70xqRrev3Y7C48GU7hX7rzM/+DIwmbNMTqG+UNaVPmc"></script>
-  <script defer fetchpriority="high" src="js/presentation/report-ui.js?v=2.9.1" integrity="sha384-tWMAP7NQDNOM62G8Wgw/XzsmcrYaoiVVyXfBP4K9C7KrUdbEeuk1s0TBIZt9TpRP"></script>
-  <script defer fetchpriority="high" src="js/presentation/gist-sync-ui.js?v=2.9.1" integrity="sha384-GxceIbB1AtK6DfBeFkxCDrosCKAhU2tZLCEQD1zvBjg/2XaQGcQgsndaQQymRH4T"></script>
-  <script defer fetchpriority="high" src="js/presentation/ai-chat-ui.js?v=2.9.1" integrity="sha384-OhtOg24as5ymg4WXkFf5bGZO8onBg9z7+gWewU+rhKfo1uvgVDQ3tZPsyPlBBp6W"></script>
-  <script defer fetchpriority="high" src="js/presentation/quick-capsule-ui.js?v=2.9.1" integrity="sha384-CsA21CGmvENAD/eLepyzbJU/BxKsXmqGs9Rdgha607IpEWQXFRGolZN7B4PAiExf"></script>
-  <script defer fetchpriority="high" src="js/presentation/spot-cards.js?v=2.9.1" integrity="sha384-vawC6DoLqALcfPuGD4BKisbWOTtHw29Z3BJLMV0cXmFAIa30gIraWzvf5RV0AHKv"></script>
-  <script defer fetchpriority="high" src="js/presentation/today-view.js?v=2.9.1" integrity="sha384-HmpzwuvpmxeQVBJh/NdCztCdeEvSTxtZaTkPi8ksLh1DyPPm9eG6lJyiscLQr9hc"></script>
-  <script defer fetchpriority="high" src="js/presentation/companion-modals-ui.js?v=2.9.1" integrity="sha384-kubBCvwGSrCoJIWDakYKpeXc5CcU7XWaTl2rlXF2+GB1hgsfgFeyaOZSnX5z1qIq"></script>
-  <script defer fetchpriority="high" src="js/presentation/plan-guides.js?v=2.9.1" integrity="sha384-luX2ld/3xVCwiVlXgjuyN1doedsyKF+11QBSqY5Kw809r5a0X6vO/xICQWwDo0xX"></script>
-  <script defer fetchpriority="high" src="js/presentation/budget-ui.js?v=2.9.1" integrity="sha384-d4feeOz1e6ZWzvB2J74AhE9V4MpAcoxW+fqrX48mg9B9Os5OD68VwCHlMTkWoVDq"></script>
-  <script defer fetchpriority="high" src="js/presentation/budget-pacing.js?v=2.9.1" integrity="sha384-YxuAc10F9brzqDFM014AAjYiVQcorhZqeK4m0xYK2wziIvMcUwfwl45N2JrynV35"></script>
-  <script defer fetchpriority="high" src="js/presentation/expense-analytics.js?v=2.9.1" integrity="sha384-GOo/a/N9uE2yr6Aw2Ju6sXiBr5VTaDbPb1nth/ElR4GDT1yPI0CfghLOB7DaN1Yp"></script>
-  <script defer fetchpriority="high" src="js/presentation/expenses-tab.js?v=2.9.1" integrity="sha384-dbPKz1tfwwAUpiuQRnmXFFLYzOAGeCV9YrYCUiiAEQgkYLZ3Xb0jQjpxqapTSfGF"></script>
-  <script defer fetchpriority="high" src="js/presentation/journal-tab.js?v=2.9.1" integrity="sha384-TS6smZ1ooFr+RrJh4MXBVUVbp4FBI44nqQj7a5y/ApcKFhwFDrm5+lru3LHzhVZA"></script>
-  <script defer fetchpriority="high" src="js/presentation/checklist-tab.js?v=2.9.1" integrity="sha384-y3QOLZgqEUNtM9R/3Ubs1jrSBFl38Gccnvq0BmxCJ2zbWz4nc1zbE99JQgEsi/R9"></script>
-  <script defer fetchpriority="high" src="js/presentation/expense-editor.js?v=2.9.1" integrity="sha384-xhwB4TAm+MbC2KbV5s5aGV6gtJUisrJo1qc17S8CVwnDxwWD56JUNLOnzH6I3398"></script>
-  <script defer fetchpriority="high" src="js/presentation/receipt-scan.js?v=2.9.1" integrity="sha384-g2smr7J2vMmYh+ErD/cztTJsgwa/Eg3X48RpJcbcGZaXrAxwVtaogatnerIT5Cjc"></script>
-  <script defer fetchpriority="high" src="js/application/ai-engine.js?v=2.9.1" integrity="sha384-NTI84l+fvYWAJz6IlIHWgd2GVauKB03lfUVW80v3F08cktZJdyq8ViXXt/OnfRLt"></script>
-  <script defer fetchpriority="high" src="js/presentation/ai-draft-ui.js?v=2.9.1" integrity="sha384-8HnMZB05oKxl7tP+URQ07iK0CHH0RxR2q0agzOvLFpOUvpDaTlrGSK8ZAgh6PrcG"></script>
-  <script defer fetchpriority="high" src="js/domain/record-search.js?v=2.9.1" integrity="sha384-3bbqsbMHdOaRnOfwiUMMnQyr9h6Lkj6K2JCEDpEjDB2zQbTaWYY0aLhliJezaBAG"></script>
-  <script defer fetchpriority="high" src="js/presentation/modal-focus.js?v=2.9.1" integrity="sha384-w5IDhDl1AbKaP7pc0l64aUunQF48X2+FFl2EWIOA1eU7kJgxJLGlx6+sa6znzxPm"></script>
-  <script defer fetchpriority="high" src="js/presentation/undo-delete.js?v=2.9.1" integrity="sha384-mmttXEDxZ6mCUDHt1CHX7c5gpl0Hq9m4xZSs5T2DGqeXzN4c/akZJHIY6NIdc7+I"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-dates-ui.js?v=2.9.1" integrity="sha384-315oyUYxJbzNV2wa5zUqQaY7w+rTCHmutFyOJGVN+fuHZjZP/403cja/k8o3R9nO"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-cities-ui.js?v=2.9.1" integrity="sha384-5P6jIeXkD0savfFDa1Mgjbl8T0sX43LAi/jE34KNK2oT/cdM3s/cxxjPPbAfa44A"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-text-ui.js?v=2.9.1" integrity="sha384-TrIu4d9Seh3DaaqR/v3lIVZ2pw0OdIUpnbNdbvXhpzl7rKurHcdhFZg8SSTLh37n"></script>
-  <script defer fetchpriority="high" src="js/presentation/itinerary-paste-ui.js?v=2.9.1" integrity="sha384-A4t8wh7m5x8h1kyRCQA2+20uR0+i+Poc2rfFcnQIn1PchSiRSMKRm7Q/jdzNPFd/"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-calendar-ui.js?v=2.9.1" integrity="sha384-wv7JXRk94tpJd7c5tG7tVP3msRUPe9CGPqMLz+fJMKsWwrsTg/98Qrh0RLWT0j7j"></script>
-  <script defer fetchpriority="high" src="js/presentation/received-link-ui.js?v=2.9.1" integrity="sha384-Qx+Zqklr3KffyBsOdOMXqTjYoC83gKJ3hcIRHw8IgZz8cRXjgUc3zOQ1/pcZqBIn"></script>
-  <script defer fetchpriority="high" src="js/presentation/expense-split-ui.js?v=2.9.1" integrity="sha384-x6ZdV2WbQ8SBkeRtnCRRa91saUuLrGpDi8moufQGD6szVXbXEvtVV1vctPbgqJou"></script>
-  <script defer fetchpriority="high" src="js/presentation/share-update-ui.js?v=2.9.1" integrity="sha384-4na9yMTekcAU6kqJ+NTCH/HgqWLmqrrI3F7wypC4B40O1rjPSVp766pNdvQzftaq"></script>
-  <script defer fetchpriority="high" src="js/presentation/trip-actions.js?v=2.9.1" integrity="sha384-TIDuQuzFIY00hmTE3ez0AuzK1rNH1N+w/KArrmvOiKIwV7wDP7AsoHv0K48cqGHK"></script>
-  <script defer fetchpriority="high" src="kb-travel.js?v=2.9.1" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
-  <script defer fetchpriority="high" src="js/destinations/destination-registry.js?v=2.9.1" integrity="sha384-PV7EnpqZusutqYxhFc0vICq72coA/C+TMYaBkk+BFy52dmgfk/RDzf/DAgW7dmvC"></script>
-  <script defer fetchpriority="high" src="js/destinations/pack-default.js?v=2.9.1" integrity="sha384-h3liONM0LN7Q7vKbJ6FgNPFAadfooi2SrzX8pMwM76p589Tn5uLZUzsCfZ7HDAuS"></script>
-  <script defer fetchpriority="high" src="js/destinations/pack-south-america.js?v=2.9.1" integrity="sha384-0SCqrZ2+9GT0cYR5lAX1VvAymOj8B3+zkcGv9FTMUUXQBfedJvEzwv+xY6pfiMYA"></script>
-  <script defer fetchpriority="high" src="js/destinations/pack-yunnan.js?v=2.9.1" integrity="sha384-MIgviqt+QV/b06eH6w7DO42JTPFr7Q2kFTi8TRQT4MCouBcFBGiC7x1jnKgVatOX"></script>
-  <script defer fetchpriority="high" src="js/destinations/emergency-contacts.js?v=2.9.1" integrity="sha384-/xXWQsZYRf+4Q6fR/geJRA5s5YO2k4Hi0vd97FyK0XzRSeA7wlC3Fs0EMRs/3n1h"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/legacy-trip-repository.js?v=2.9.1" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/idb-trip-repository.js?v=2.9.1" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/trip-store.js?v=2.9.1" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/settings-repository.js?v=2.9.1" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
-  <script defer fetchpriority="high" src="js/infrastructure/storage/journal-overflow-repository.js?v=2.9.1" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
-  <script defer fetchpriority="high" src="js/app/trip-commands.js?v=2.9.1" integrity="sha384-vmHaky3/n0rHFctHXmXR3KbrwgUbFE0CHsBUlnzDPdXysAEqYxWjVYfuukqCPura"></script>
-  <script defer fetchpriority="high" src="js/app/modal-control.js?v=2.9.1" integrity="sha384-4d7Mz0gFPGYlE0o7q1N3XV0L3a3Se34E2aDnTZGHcfro6DzbdDGGG5ngqAANpjU4"></script>
-  <script defer fetchpriority="high" src="js/app/main.js?v=2.9.1" integrity="sha384-SWHCrHLYdN0trtdowA/Brz+D8Y7livZ8EoMYbOeo3AOQ4/LpLoa+r4aW0URgAPTm"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-adapter.js?v=2.9.2" integrity="sha384-9tK6+7i/vkaEb4b+SSmmiivq2SJuXrNA19nA7BjeaZp11YYwDzhhokj3x++SUbhr"></script>
+  <script defer fetchpriority="high" src="js/domain/currency-wallets.js?v=2.9.2" integrity="sha384-kniA5rvSiiI4iOAGX2J3dbux8W+GKq1kkql5ledC4407M+bAhhIk2d89g5tjwhIn"></script>
+  <script defer fetchpriority="high" src="js/domain/country-catalog.js?v=2.9.2" integrity="sha384-c6GW0WVWhMqA0RHA8teBKeJ8qkDHW7EkhXZCba1iSvOEGQLNrVJc2IxH031rLsYI"></script>
+  <script defer fetchpriority="high" src="js/domain/place-coords.js?v=2.9.2" integrity="sha384-sPLcvwGm92tGg+N1YyLMbM2MoitmodrSnSyPF/WOxiI1VDxhlhDB7UjtMHuDaGuX"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-cities.js?v=2.9.2" integrity="sha384-b2yYlFP6vXAauzYa5vkKJqoaxrstou8ndbpZS7Dw3QYY5SBr5XdPJOtJyqpK5wml"></script>
+  <script defer fetchpriority="high" src="js/domain/korea-map-data.js?v=2.9.2" integrity="sha384-INwRGUraH0NmMcgoPT0zLZI/Neb28Un/+Pf9l5h77EIyUmLeFW/YE5BroCnswOaQ"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-places.js?v=2.9.2" integrity="sha384-czhkAdKVWhGjFSufKZP8LAhwUuqni8BDV20/qsDAbX9VMjwJ/lY1VsEA+CzHlrt/"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-essays.js?v=2.9.2" integrity="sha384-+kQMkb7YdrXLR8jKBU/5OjTazP8u2ZGTmJBPW2M7aQWbBnmPeKsSNv7Jm+Mtv6Vu"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-level.js?v=2.9.2" integrity="sha384-x2lKocowcEcXw0HEV2z80LmMRcQ+Cs8d9SKTdswus5bk5QZUz/chaD5YX05HTFg0"></script>
+  <script defer fetchpriority="high" src="js/domain/voucher-parser.js?v=2.9.2" integrity="sha384-CNwnmcproQi//NBFT5vV3EPZk57HFe4wzjSx0DdosQgnqNTh1N+5KtA1j2DmXPtJ"></script>
+  <script defer fetchpriority="high" src="js/domain/ai-draft-validation.js?v=2.9.2" integrity="sha384-+KSlhd1MQGjLeHphQOJK58WuMPqxbSIJX0dzKFtN0p4KoPVIU8WHG/k7nFunI/HF"></script>
+  <script defer fetchpriority="high" src="js/domain/live-itinerary.js?v=2.9.2" integrity="sha384-pKHQe27D4AuTMzvf6q4SEmdo3jE3Ydkco9USY12GIv8hAxPkuK1yFwDirXugq1SS"></script>
+  <script defer fetchpriority="high" src="js/presentation/live-itinerary-bridge.js?v=2.9.2" integrity="sha384-H9niI6BsY3kbuyrsE8b7fpi8oSvwz9I2XuM1cKHHb53/eaXWelKUFECBR0v5Y4z9"></script>
+  <script defer fetchpriority="high" src="js/domain/schedule-change.js?v=2.9.2" integrity="sha384-v7zQ2iSY9DIrsztq758NvV0o6vbsguJn70NviXT6itT6YcuNaCvSW2beDogcMbD7"></script>
+  <script defer fetchpriority="high" src="js/domain/spot-realignment.js?v=2.9.2" integrity="sha384-gCFPNcD1aD3UegqTLtFPCU7Xqm7CtRN0yjQx2QnWe1ee0i3cZu8pzZic7YzBJLKt"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-records.js?v=2.9.2" integrity="sha384-qhkfkF1xKTuPtBvsB5Gwpz631xTkyy2tS1BU9Hixd2L1t+oobsXBMJnFv1pBHNnW"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-story.js?v=2.9.2" integrity="sha384-JJW1AoHQwTKq5a7QGsr24tKwdIVljJFD8y6xA/TcLdS+2v1tPmUwbIDk5pgiAWpy"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-compression.js?v=2.9.2" integrity="sha384-MeOApXBzhg++Rcq/Lfjwb04/MA1U6wmwHppDgFZvKA4ZfdPC4oR2Hv1BhPFNU7Ig"></script>
+  <script defer fetchpriority="high" src="js/domain/photo-optimization.js?v=2.9.2" integrity="sha384-fpPZ4nJ383bIJaSHvmuZg+9BYd5LQ8YuVtEEMjtJnQr2Fod/mawAoB5SYMdtvBRU"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/photo-cleanup.js?v=2.9.2" integrity="sha384-qPUCnJe7spP79MZLfOuzscYXTD6cW+7dzsf0xxvDip9hIj+yBvbBK6KhAouz5BC/"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/media-repository.js?v=2.9.2" integrity="sha384-q0IPoo86aU2ruB130X1HAh01dr4hpI0IAXeMVCoa7Jy/2pIB09f7WbSKPm8vowhw"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/record-media-store.js?v=2.9.2" integrity="sha384-gr7f8bANqa9EQGev8wUF1lf/edoKZnEwOyM+B3FR8Z0Jjzi2hC5JXOic9kc+TRyQ"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/expense-photo-repository.js?v=2.9.2" integrity="sha384-gdumvFYkJqEbRPJlK4mffCsUjPsnKCXLg6/1fLMR8kUuU1QDMeLLOYmMVSRTGNSy"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/document-store.js?v=2.9.2" integrity="sha384-GCGJ2Q9VqlSmzISpg46onK3dYZ4KxRbP6aBhQToYIqbNkivNeDuJZ98NoxYV8Uxt"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/place-store.js?v=2.9.2" integrity="sha384-SjchK8iC6n7x1cNaEp32jyuwFFzNy1tMeN6BfJyB1BwlcqZ3edyFOiasfa0vS7bh"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/essay-store.js?v=2.9.2" integrity="sha384-b4sQxczpfrjWcLpMOd0/I32wKssxFCdOQUUJsPzN0mEh/zema/IFOJD5Ro2fSJPu"></script>
+  <script defer fetchpriority="high" src="js/presentation/companion-ui.js?v=2.9.2" integrity="sha384-go1nlb6iD0ZwzlNyIsyF4GwyJmpbSDAHMlw9IiyOw+5G6Iw49Gir0qDTUMq7vn+z"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-dates.js?v=2.9.2" integrity="sha384-WqA3UAW4id79wjLkb4VMn++Cc/bUvngRjWVWVehGyYg7+SUY7iBbjmRxSLxZu5qX"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-transfer.js?v=2.9.2" integrity="sha384-F1Sb8fIFQ7pV167KgnSxuZfkfh6jKycB4HzrC5GediqKlt2AomXwEr9XTXck364l"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-text.js?v=2.9.2" integrity="sha384-kS7DfHtYvisEawhtfWMr0/SkVsR1ie06fGnHWOMJavnwP3nOdW00/t86Ch4mrhgY"></script>
+  <script defer fetchpriority="high" src="js/domain/schedule-overlap.js?v=2.9.2" integrity="sha384-gFCMGcROHn0fq/LYODDudocqW7+ITuLwNehJcm35fU+XQvEztCqF6sCxS+HTx3Ie"></script>
+  <script defer fetchpriority="high" src="js/domain/itinerary-lines.js?v=2.9.2" integrity="sha384-9dAGIotFk56Iirhb9PVTs0Nc3Cz4cSJeomM0t9u59Bcb2lu+jfT7+NTMhJpGfUL3"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-zone.js?v=2.9.2" integrity="sha384-avKqeULJOnDGUzSTTD4RJh2+uTXnp6NSkSYuUf+dT6DhZnwkD7f8bEgVgVfF0bpc"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-calendar.js?v=2.9.2" integrity="sha384-sSSWPpopxuDW4E23bBKKxsZnhhf8DlGQKWMpqhnGlzFHAhJrnf+iJdHAlJGeCwtQ"></script>
+  <script defer fetchpriority="high" src="js/domain/expense-split.js?v=2.9.2" integrity="sha384-B+OTt7RlWsL4ixSM6K8gZvp5n+cUWwRqrFfzwEJFknldwdnb6rYJpc/kuULgzVbe"></script>
+  <script defer fetchpriority="high" src="js/domain/share-base.js?v=2.9.2" integrity="sha384-beigC8WbSvhxRC/Yeo6H86RvGvPOz/Z7nCj1rZcu2EbX1hevSkIK+MX0XisnGLrN"></script>
+  <script defer fetchpriority="high" src="js/domain/trip-update.js?v=2.9.2" integrity="sha384-ZsX1RTPSYpKeUk0Lgc6lKRLwPuKAftCXvg4n5+LguBbW3fl2UO7D92bVuiBWDK5O"></script>
+  <script defer fetchpriority="high" src="js/domain/essay-source.js?v=2.9.2" integrity="sha384-buVDR2zHpkxq7uYP8E8Y3PV0cdBgLbBTdK+MbXKEQfWF7PAc7ci+HZgSCETPDAFS"></script>
+  <script defer fetchpriority="high" src="js/domain/share-link.js?v=2.9.2" integrity="sha384-r43whXqtK6KN8ksLVCxfYxQwdApnuKBfdBho5cRe8ZipEwvPjvuuUK8fzXp2SdyF"></script>
+  <script defer fetchpriority="high" src="js/domain/travel-backup.js?v=2.9.2" integrity="sha384-GYtv8hNWiIRSpuHqRAL2u/i0Pp+5yruRaw5YGiZmbzXMj54MzaEde1LVkGUowQAn"></script>
+  <script defer fetchpriority="high" src="js/presentation/travel-story-ui.js?v=2.9.2" integrity="sha384-oCHFZtcpW/IgDY/fffLBUzJ/gvOCkJM2tJVqkEYPbMSKmSVTejAKTFxqrCpVSgVT"></script>
+  <script defer fetchpriority="high" src="js/config/collaboration-config.js?v=2.9.2" integrity="sha384-ipxhKB+fQ4s3OThYo3p6IWFvP6BbstXYDW6jZWWiPHB4qomo64w7r8/wRvdsi47w"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/collaboration/supabase-travel-service.js?v=2.9.2" integrity="sha384-RDhNc5SbC9ApNL0V+mCn0qUcym5CXZMY8nGfBPkpnSE70eRekAvAKBFaR7ZHJBYe"></script>
+  <script defer fetchpriority="high" src="js/presentation/collaboration-ui.js?v=2.9.2" integrity="sha384-KvnYI6ym2/deKsOtKryWJS5tljPjqYRx67JGGgWVRNyWHEC470iPDg3+fdw0OHX0"></script>
+  <script defer fetchpriority="high" src="js/presentation/ui-actions.js?v=2.9.2" integrity="sha384-PkEcjfcvTCBYmDpz0ORyzNKf/Te7Y/ZzYp6vXzUwM+E9wuAhHIb45v+h6dDSS8p/"></script>
+  <script defer fetchpriority="high" src="js/presentation/draft-recovery.js?v=2.9.2" integrity="sha384-3wQCniMcjQGmXY/fNcKpGIITnlN0wLESK/+5VmRxMec4gq5qMFMo6vbtM6fwjRoY"></script>
+  <script defer fetchpriority="high" src="js/presentation/modal-rules.js?v=2.9.2" integrity="sha384-/+m6C5DRWSjYx869dpgaJ1MIX4RvqmtJ02U2oIoL4y8/kE40/hQJHmyToUf09/D0"></script>
+  <script defer fetchpriority="high" src="js/presentation/travel-spirit.js?v=2.9.2" integrity="sha384-lmR6x5wU89JzKMDhx4qqy5O5/VvEhjv869LAyHSfWowTB+lulQqWmVULmtZg4Dk4"></script>
+  <script defer fetchpriority="high" src="js/presentation/travel-level-ui.js?v=2.9.2" integrity="sha384-7jws5x7rgyOC1ALGi+lq0n374owBZVyTqL4qZC29DLbvqBh/ekaTJQm5z91CBupz"></script>
+  <script defer fetchpriority="high" src="js/presentation/lazy-script.js?v=2.9.2" integrity="sha384-YePpXzPVg/sfKE6YB/jK+tFdK0nVwJJeEb9/23Zl1vwzMB/RjIpe4O2ZZ1ohQq6U"></script>
+  <script defer fetchpriority="high" src="js/presentation/version-history-ui.js?v=2.9.2" integrity="sha384-k045lasiOcLgGqYZe0tfjeY1emUUIk2135NomO5edwROXuC3MJk6TuHFGdtnXqX0"></script>
+  <script defer fetchpriority="high" src="js/presentation/korea-map-loader.js?v=2.9.2" integrity="sha384-yBl7nxhUo8GLgr7lJRzOL0j65k6n0A5nMJ/3j98KRlSuizW1siatQ/yBzdwhMjV8"></script>
+  <script defer fetchpriority="high" src="js/presentation/visit-map-ui.js?v=2.9.2" integrity="sha384-dQBnr0Y0UH/zz6udfMbYaIWhy/yISqjgtkTw+TGEjnAIpapNOubQ2+JSoFBfctsS"></script>
+  <script defer fetchpriority="high" src="js/presentation/essay-ui.js?v=2.9.2" integrity="sha384-+QRSLSbTr792Kblkxn0qAW2aS7eaaCG2RSgiIHR6T4Rg0ateOAYtbrnf+xM+RhzX"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-essays.js?v=2.9.2" integrity="sha384-T6Q1USsJACVZIXOQ7YxxjQs1UowiNHPZwBRHvhojMAUgDSbZdfKqBFZLLGmhJvVI"></script>
+  <script defer fetchpriority="high" src="js/presentation/voucher-import-ui.js?v=2.9.2" integrity="sha384-5CxcxeZbJ9D2rv7UY1LakyogD7r0N/x8F6hShKuYCoyZcmWOL68++0vkfoBRcSVw"></script>
+  <script defer fetchpriority="high" src="js/presentation/storage-health-ui.js?v=2.9.2" integrity="sha384-U+fkopoESTa9hIAQFqk719vCwrt6NGip8ZCxbmrJtjzlD/zAkbqHLKqyDGZCf1rI"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-transfer-ui.js?v=2.9.2" integrity="sha384-FZN232XAmakzpT1hsXbtPUNNPMbu7SJ0ZCmEVIUyXVISIeJ+UCb6u8eeY1lfmMtv"></script>
+  <script defer fetchpriority="high" src="js/presentation/schedule-change-ui.js?v=2.9.2" integrity="sha384-CDXBFDIFsNN3v39ekCO48MdMwa86l7CXYVASGsijr0cWuh66XGNq7dA+5tSYkAKl"></script>
+  <script defer fetchpriority="high" src="js/presentation/photo-optimization-ui.js?v=2.9.2" integrity="sha384-3GPBerrDHfG72XrOsViQENNNporvASUiFvs5kV5Lx1IhYNlZgjfSLZVLETzlvUdg"></script>
+  <script defer fetchpriority="high" src="js/presentation/travel-backup-ui.js?v=2.9.2" integrity="sha384-0Du9do9hpRVznWBDTk0vonBLzJ9n1i/evPblTUB5RJnIuaXyH9UlbP/mT4mjoBlT"></script>
+  <script defer fetchpriority="high" src="js/presentation/live-itinerary-ui.js?v=2.9.2" integrity="sha384-XGH6c0pbepQKVVMwQUzma6TzKWJNkEawymSs5CY0uXc4B3zolqhBvxSdzF98o9cR"></script>
+  <script defer fetchpriority="high" src="js/presentation/spot-realignment-ui.js?v=2.9.2" integrity="sha384-KJXfPi0fMfGixgd32Fz6naB/PNa0ieD8xwuuV1SPxMv66/6BmwB7Y20AD/4FJ3t8"></script>
+  <script defer fetchpriority="high" src="js/presentation/collaboration-review.js?v=2.9.2" integrity="sha384-rtRt7lYgSTWrTE16e50gZDdyBYwQjSEJvtyklyms7bgh5gzZyygtI//W1coOB3/f"></script>
+  <script defer fetchpriority="high" src="js/presentation/mobile-navigation.js?v=2.9.2" integrity="sha384-VDrhqeSPzen+0eM7UXqYRNoWx/kG/pQuAoiLmSoY4Cv1GgQdKasV9LEJ/rAaL9RE"></script>
+  <script defer fetchpriority="high" src="js/presentation/workspace-header.js?v=2.9.2" integrity="sha384-Vg2YxvCDtLUte1owCSkjhIHgHRUZnOmcEF/QB7UYF98ukVHFM0bkhi8rD4Yz914x"></script>
+  <script defer fetchpriority="high" src="js/presentation/shell-actions.js?v=2.9.2" integrity="sha384-b4DQlKpWMGZf+eZ0+1nFKIKy1+TpB1134rMhAamc2EfXHlyuyXmsvAvc2dRcrX6N"></script>
+  <script defer fetchpriority="high" src="js/presentation/activity-journal.js?v=2.9.2" integrity="sha384-Zhm8r2xXtB123WrxZR049yRdUp5WsFKjGbvnCWuz+uA6izC3zaZmmg9fcfbAAFK3"></script>
+  <script defer fetchpriority="high" src="js/presentation/moment-journal.js?v=2.9.2" integrity="sha384-Qd0zU+UatPmWMPYWs2DGBgMjfsE3GMZesZgg1rPoFnCKLBWdxozHonSNHbvqhjJR"></script>
+  <script defer fetchpriority="high" src="js/presentation/exchange-ui.js?v=2.9.2" integrity="sha384-Q1YuuloCXuy+T9wAiz44P013CkFi8hcDPl5hJmpxREYe3t+w2s6jSXi7fnrd+B4Z"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-blocks.js?v=2.9.2" integrity="sha384-zujVNzc6fiLxflz9LzYyJdOoYxYu4NeNOwI28DL2SacROw30YmC5KueNJ2hZ0Ms2"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-timeline.js?v=2.9.2" integrity="sha384-RRlmm3fFwfjORPGopEKYSXQWDw2g+cPe1zlhIf7m4KW2+lkGk4ZnvXtbzp/KmAbF"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-map.js?v=2.9.2" integrity="sha384-kkHiURvsXP2/eAhKNkDjZFxqrPlyLSnzGu6SZTc64k+nY+wRU29vlceMc55e6yjK"></script>
+  <script defer fetchpriority="high" src="js/presentation/route-map.js?v=2.9.2" integrity="sha384-qV2GFStxncNyLK5SAZPjCM05yzzKy0XfUCQ7cBiT+kxuurnOwNXnR2nh2KOGZBgT"></script>
+  <script defer fetchpriority="high" src="js/presentation/lifetime-analytics.js?v=2.9.2" integrity="sha384-ceKXN2gZLQeJjrxM1XfznQ4iYkDfZDuF5eu1R+Z8/F9HYz58SVCphh9aUVldZJU8"></script>
+  <script defer fetchpriority="high" src="js/presentation/hub-view.js?v=2.9.2" integrity="sha384-l0bnFiFoQnlCdP/jF1DEcC2rrWOtES8hlI5nsWuZFnDCcroQMXerdMQeRn5G2Mw/"></script>
+  <script defer fetchpriority="high" src="js/presentation/settings-ui.js?v=2.9.2" integrity="sha384-//NnVKJWtfHdjREcrm3zXzJpeK6+9eEcBvTIMHTbXoLTTDgYCpTRhR3syr73pjWQ"></script>
+  <script defer fetchpriority="high" src="js/presentation/schedule-tuning-ui.js?v=2.9.2" integrity="sha384-KlNgZjnatxUoxSEKOuHbThhvmsDZ1xHGG2vRLCHnpnJus+9AXPVvMJYZyhKEmh9v"></script>
+  <script defer fetchpriority="high" src="js/presentation/destination-search.js?v=2.9.2" integrity="sha384-m3NUsgASNMPpg7Pddudmcf3zYIgYbypLkhpqmYE31gCungv8QNyE2OnxbQ/yTSC7"></script>
+  <script defer fetchpriority="high" src="js/presentation/create-trip-ui.js?v=2.9.2" integrity="sha384-zUH/eCSNubFOn92KZKteY4DIcXEewkH1sIGruaczs7Ksy4N9E+sQelAzQuqsEkIA"></script>
+  <script defer fetchpriority="high" src="js/presentation/draft-studio-ui.js?v=2.9.2" integrity="sha384-zdFyunmcr6jRE23oqkumNbHFCFi+FMCiPNswIlIhukg8OIsuc+9Db6fdB+EHWWkg"></script>
+  <script defer fetchpriority="high" src="js/presentation/field-tools-ui.js?v=2.9.2" integrity="sha384-Ep7uX8dMxh9eCV0rXCyE21vkw5sSUKc5+/1v90ZSPW9zYZ4TvtCMIQ+ngpAL7jGQ"></script>
+  <script defer fetchpriority="high" src="js/presentation/report-ui.js?v=2.9.2" integrity="sha384-HovzMhLf/HkD9N084fmDaqXlmHQBSMufjcW5426Owy8kOUwUdb5qBkwxm/Qi1oya"></script>
+  <script defer fetchpriority="high" src="js/presentation/gist-sync-ui.js?v=2.9.2" integrity="sha384-EM+QpVCGEuHy+ezszrDXaRR091r93XhitzIPNFPt/qWqrap84q84lk7r7fd73tnn"></script>
+  <script defer fetchpriority="high" src="js/presentation/ai-chat-ui.js?v=2.9.2" integrity="sha384-3FUMYmaxVx+Z3p+YUvSLWaM3fvNbuc0IiVEw7YyGC0gB4Axap+1P6ejlRcFGW/Pp"></script>
+  <script defer fetchpriority="high" src="js/presentation/quick-capsule-ui.js?v=2.9.2" integrity="sha384-VDRt2VJY+oRoPMkmhYTdC5/Cvoqd8jBeeWj66dFtasV6vlSeKOrJm6OHLmfNf96M"></script>
+  <script defer fetchpriority="high" src="js/presentation/spot-cards.js?v=2.9.2" integrity="sha384-vawC6DoLqALcfPuGD4BKisbWOTtHw29Z3BJLMV0cXmFAIa30gIraWzvf5RV0AHKv"></script>
+  <script defer fetchpriority="high" src="js/presentation/today-view.js?v=2.9.2" integrity="sha384-60K3JxUfXPM+BDDvH1bmdbJokNcNViNshK1Lq4nwexoXFNu2a6dfWxdS2pzB040u"></script>
+  <script defer fetchpriority="high" src="js/presentation/companion-modals-ui.js?v=2.9.2" integrity="sha384-zEeefTonrtxriNvJpmsQIg15iFMPd6/PldrTMk9MRBinOj6GhMa0C1NgYjf0EX+j"></script>
+  <script defer fetchpriority="high" src="js/presentation/plan-guides.js?v=2.9.2" integrity="sha384-s1MHoNpj/Pbf1l9jzcUVlwE1gJvdKeAiqG7Hf2ASZv+ct7eYrTFSweFlRsH1eHMb"></script>
+  <script defer fetchpriority="high" src="js/presentation/budget-ui.js?v=2.9.2" integrity="sha384-Iitcl4hSdNyqdOfB+kN2IyOYcIcp82n/DVZFIIqI/PKZ+MisbB74wDDu2jM+zn1p"></script>
+  <script defer fetchpriority="high" src="js/presentation/budget-pacing.js?v=2.9.2" integrity="sha384-YxuAc10F9brzqDFM014AAjYiVQcorhZqeK4m0xYK2wziIvMcUwfwl45N2JrynV35"></script>
+  <script defer fetchpriority="high" src="js/presentation/expense-analytics.js?v=2.9.2" integrity="sha384-XAWSvyTIJBIFL0ECopzAFeC9rB5DpZmXacSpw4GkWl81gYXz+jg0ZsKLoTvc/122"></script>
+  <script defer fetchpriority="high" src="js/presentation/expenses-tab.js?v=2.9.2" integrity="sha384-x+gU4RPbbUvs1YNSR8GzgtAkH9lKYZJq/k7f2PRaW4i2wKyNIrOQhOpVDOWyuIDd"></script>
+  <script defer fetchpriority="high" src="js/presentation/journal-tab.js?v=2.9.2" integrity="sha384-fV1gGj5cof3owXJlH+U1S3xhysTnT77XJoAQzK0Y0n/EsHqb7nSuaLJx5snFzthd"></script>
+  <script defer fetchpriority="high" src="js/presentation/checklist-tab.js?v=2.9.2" integrity="sha384-8FNWicy/ix0I/NU7gd1x86Tyy6Jl3BDepd0Xr7HwzNwMhhcigQaQluW2vEPOY4oK"></script>
+  <script defer fetchpriority="high" src="js/presentation/expense-editor.js?v=2.9.2" integrity="sha384-8kutqM3F87JEfits9MZN7XucoinrXR8lA2g2zZYPHLQjJvWgL4J+sSnMMjNCYube"></script>
+  <script defer fetchpriority="high" src="js/presentation/receipt-scan.js?v=2.9.2" integrity="sha384-g2smr7J2vMmYh+ErD/cztTJsgwa/Eg3X48RpJcbcGZaXrAxwVtaogatnerIT5Cjc"></script>
+  <script defer fetchpriority="high" src="js/application/ai-engine.js?v=2.9.2" integrity="sha384-NTI84l+fvYWAJz6IlIHWgd2GVauKB03lfUVW80v3F08cktZJdyq8ViXXt/OnfRLt"></script>
+  <script defer fetchpriority="high" src="js/presentation/ai-draft-ui.js?v=2.9.2" integrity="sha384-3C7tr7J/un5Rdq6adXvue8OvvnfRfHZRKM+hEJH6nCO4SnE6c+1AArgx1NYfhWuC"></script>
+  <script defer fetchpriority="high" src="js/domain/record-search.js?v=2.9.2" integrity="sha384-3bbqsbMHdOaRnOfwiUMMnQyr9h6Lkj6K2JCEDpEjDB2zQbTaWYY0aLhliJezaBAG"></script>
+  <script defer fetchpriority="high" src="js/presentation/modal-focus.js?v=2.9.2" integrity="sha384-w5IDhDl1AbKaP7pc0l64aUunQF48X2+FFl2EWIOA1eU7kJgxJLGlx6+sa6znzxPm"></script>
+  <script defer fetchpriority="high" src="js/presentation/undo-delete.js?v=2.9.2" integrity="sha384-mmttXEDxZ6mCUDHt1CHX7c5gpl0Hq9m4xZSs5T2DGqeXzN4c/akZJHIY6NIdc7+I"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-dates-ui.js?v=2.9.2" integrity="sha384-315oyUYxJbzNV2wa5zUqQaY7w+rTCHmutFyOJGVN+fuHZjZP/403cja/k8o3R9nO"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-cities-ui.js?v=2.9.2" integrity="sha384-5P6jIeXkD0savfFDa1Mgjbl8T0sX43LAi/jE34KNK2oT/cdM3s/cxxjPPbAfa44A"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-text-ui.js?v=2.9.2" integrity="sha384-TrIu4d9Seh3DaaqR/v3lIVZ2pw0OdIUpnbNdbvXhpzl7rKurHcdhFZg8SSTLh37n"></script>
+  <script defer fetchpriority="high" src="js/presentation/itinerary-paste-ui.js?v=2.9.2" integrity="sha384-A4t8wh7m5x8h1kyRCQA2+20uR0+i+Poc2rfFcnQIn1PchSiRSMKRm7Q/jdzNPFd/"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-calendar-ui.js?v=2.9.2" integrity="sha384-wv7JXRk94tpJd7c5tG7tVP3msRUPe9CGPqMLz+fJMKsWwrsTg/98Qrh0RLWT0j7j"></script>
+  <script defer fetchpriority="high" src="js/presentation/received-link-ui.js?v=2.9.2" integrity="sha384-Qx+Zqklr3KffyBsOdOMXqTjYoC83gKJ3hcIRHw8IgZz8cRXjgUc3zOQ1/pcZqBIn"></script>
+  <script defer fetchpriority="high" src="js/presentation/expense-split-ui.js?v=2.9.2" integrity="sha384-x6ZdV2WbQ8SBkeRtnCRRa91saUuLrGpDi8moufQGD6szVXbXEvtVV1vctPbgqJou"></script>
+  <script defer fetchpriority="high" src="js/presentation/share-update-ui.js?v=2.9.2" integrity="sha384-4na9yMTekcAU6kqJ+NTCH/HgqWLmqrrI3F7wypC4B40O1rjPSVp766pNdvQzftaq"></script>
+  <script defer fetchpriority="high" src="js/presentation/trip-actions.js?v=2.9.2" integrity="sha384-TIDuQuzFIY00hmTE3ez0AuzK1rNH1N+w/KArrmvOiKIwV7wDP7AsoHv0K48cqGHK"></script>
+  <script defer fetchpriority="high" src="kb-travel.js?v=2.9.2" integrity="sha384-zxXc7MUMbmXkiaF3ymeLmVSiCyPRVfkUjSZetDVx41zrHGyPeSCN4TFpy5f1jNUd"></script>
+  <script defer fetchpriority="high" src="js/destinations/destination-registry.js?v=2.9.2" integrity="sha384-PV7EnpqZusutqYxhFc0vICq72coA/C+TMYaBkk+BFy52dmgfk/RDzf/DAgW7dmvC"></script>
+  <script defer fetchpriority="high" src="js/destinations/pack-default.js?v=2.9.2" integrity="sha384-SlG5wIO5ZS749BfAXSUE4iW4td3G5KfWDeiGCGYOqICPDnJMaqf2FEqXBkSP1Yjn"></script>
+  <script defer fetchpriority="high" src="js/destinations/pack-south-america.js?v=2.9.2" integrity="sha384-0SCqrZ2+9GT0cYR5lAX1VvAymOj8B3+zkcGv9FTMUUXQBfedJvEzwv+xY6pfiMYA"></script>
+  <script defer fetchpriority="high" src="js/destinations/pack-yunnan.js?v=2.9.2" integrity="sha384-MIgviqt+QV/b06eH6w7DO42JTPFr7Q2kFTi8TRQT4MCouBcFBGiC7x1jnKgVatOX"></script>
+  <script defer fetchpriority="high" src="js/destinations/emergency-contacts.js?v=2.9.2" integrity="sha384-/xXWQsZYRf+4Q6fR/geJRA5s5YO2k4Hi0vd97FyK0XzRSeA7wlC3Fs0EMRs/3n1h"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/legacy-trip-repository.js?v=2.9.2" integrity="sha384-Jf2y8z7h6bwxOdkwZP0zMyhyG/ntcCrFco7a+mzgiFAtiCUE2uXU8Cc/MSjunorP"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/idb-trip-repository.js?v=2.9.2" integrity="sha384-n7ndWoPUE3bipL9HvWWTfW8XPNZbDRmAWocUpRIyVM5HtGIIEqbkOK1e6InJY8c4"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/trip-store.js?v=2.9.2" integrity="sha384-ftpferQ+1NXFRqMRZuHlz2wGUfEKk4GKeXEZzAs3FlsUmGfFdxcsSG6U5t4/B1Rb"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/settings-repository.js?v=2.9.2" integrity="sha384-fp7ck757BhOA+Y2i/VoW21KRCkeMyb/G78wxwhZuReB2JbzcyTxBrLxGldhvw3n3"></script>
+  <script defer fetchpriority="high" src="js/infrastructure/storage/journal-overflow-repository.js?v=2.9.2" integrity="sha384-uRxi9B+oBHCQ+aa8a6Wp72RAAeEuslXu5kZ+gf9Kvo22B3N6fr1XSkVnAV1X42yO"></script>
+  <script defer fetchpriority="high" src="js/app/trip-commands.js?v=2.9.2" integrity="sha384-vmHaky3/n0rHFctHXmXR3KbrwgUbFE0CHsBUlnzDPdXysAEqYxWjVYfuukqCPura"></script>
+  <script defer fetchpriority="high" src="js/app/modal-control.js?v=2.9.2" integrity="sha384-fSspf1WCzpADNyPRyBnFd2QgFxZzG+fUPm8PHyh6U50W+SCoC437ItTrUTbsZCIl"></script>
+  <script defer fetchpriority="high" src="js/app/main.js?v=2.9.2" integrity="sha384-aKUI+MdWO/Go6pCQBcAX7y0qwyzPkTOrT59FNIedt7K6RcwVtq9Fw3TVaeAWHIUY"></script>
 </body>
 </html>

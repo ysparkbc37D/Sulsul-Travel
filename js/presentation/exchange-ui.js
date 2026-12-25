@@ -97,9 +97,9 @@
     const from = info(fromCurr), to = info(toCurr);
     summary.innerHTML = `
       <div class="flex items-center justify-center gap-2 font-bold text-xs">
-        <span class="text-rose-400 font-black">${escapeHtml(from.flag || '')} -${escapeHtml(from.symbol || fromCurr)}${fromAmt.toLocaleString()} ${escapeHtml(fromCurr)}</span>
+        <span class="text-rose-400 font-black">${T.TravelSpirit.emblemHtml(from.flag, 'globe')} -${escapeHtml(from.symbol || fromCurr)}${fromAmt.toLocaleString()} ${escapeHtml(fromCurr)}</span>
         <span class="text-slate-400">➔</span>
-        <span class="text-emerald-400 font-black">${escapeHtml(to.flag || '')} +${escapeHtml(to.symbol || toCurr)}${toAmt.toLocaleString()} ${escapeHtml(toCurr)}</span>
+        <span class="text-emerald-400 font-black">${T.TravelSpirit.emblemHtml(to.flag, 'globe')} +${escapeHtml(to.symbol || toCurr)}${toAmt.toLocaleString()} ${escapeHtml(toCurr)}</span>
       </div>
       <div class="text-[10px] text-amber-400 mt-1">적용 환율: ${rate.toLocaleString()} · 총 여행 자산 유지</div>`;
   }
@@ -241,7 +241,7 @@
       return `
         <div class="p-3 bg-[#080b12] border border-[#1e263c] rounded-xl flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <span class="text-2xl">${escapeHtml(currency.flag)}</span>
+            <span class="text-2xl">${T.TravelSpirit.emblemHtml(currency.flag, 'globe')}</span>
             <div>
               <div class="flex items-center gap-1.5">
                 <span class="text-xs font-black text-white">${codeHtml}</span>
@@ -264,7 +264,7 @@
     return `
       <div class="p-2.5 bg-[#080b12] border ${custom ? 'border-amber-500/40' : 'border-[#1e263c]'} rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="text-2xl shrink-0">${escapeHtml(currency.flag)}</span>
+          <span class="text-2xl shrink-0">${T.TravelSpirit.emblemHtml(currency.flag, 'globe')}</span>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-xs font-black text-white">${codeHtml}</span>

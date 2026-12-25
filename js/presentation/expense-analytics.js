@@ -5,18 +5,18 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
-  // 지출 입력창의 카테고리와 같은 목록이다. 통계는 이름·아이콘·색만 쓴다.
+  // 지출 입력창의 카테고리와 같은 목록이다. 통계는 이름·색만 쓰고, 그림은 종류 이름으로 TravelSpirit이 고른다.
   const CATEGORIES = Object.freeze([
-    { key: 'meal', label: '식사', icon: '🍽️', color: '#f59e0b' },
-    { key: 'snack', label: '간식', icon: '🍰', color: '#fbbf24' },
-    { key: 'drink', label: '술', icon: '🍸', color: '#a855f7' },
-    { key: 'beverage', label: '음료', icon: '☕', color: '#06b6d4' },
-    { key: 'lodging', label: '숙소', icon: '🏨', color: '#3b82f6' },
-    { key: 'transport', label: '교통', icon: '🚕', color: '#10b981' },
-    { key: 'rental', label: '렌터카', icon: '🚗', color: '#14b8a6' },
-    { key: 'tour', label: '관광', icon: '🎟️', color: '#ec4899' },
-    { key: 'shopping', label: '쇼핑', icon: '🛍️', color: '#8b5cf6' },
-    { key: 'etc', label: '기타', icon: '📦', color: '#64748b' }
+    { key: 'meal', label: '식사', color: '#f59e0b' },
+    { key: 'snack', label: '간식', color: '#fbbf24' },
+    { key: 'drink', label: '술', color: '#a855f7' },
+    { key: 'beverage', label: '음료', color: '#06b6d4' },
+    { key: 'lodging', label: '숙소', color: '#3b82f6' },
+    { key: 'transport', label: '교통', color: '#10b981' },
+    { key: 'rental', label: '렌터카', color: '#14b8a6' },
+    { key: 'tour', label: '관광', color: '#ec4899' },
+    { key: 'shopping', label: '쇼핑', color: '#8b5cf6' },
+    { key: 'etc', label: '기타', color: '#64748b' }
   ].map(Object.freeze));
   const TABS = ['method', 'cat', 'type'];
   const TAB_IDS = { method: 'exp-stat-tab-method', cat: 'exp-stat-tab-cat', type: 'exp-stat-tab-type' };
@@ -59,8 +59,8 @@
     return {
       slices, title: '지출 구분', sub: `${cardPct} : ${cashPct}`,
       rows: [
-        { icon: '💳', label: '카드 지출', count: cardCount, pct: cardPct, amountKrw: card, barClass: 'bg-sky-500' },
-        { icon: '💵', label: '현금 지출', count: cashCount, pct: cashPct, amountKrw: cash, barClass: 'bg-emerald-500' }
+        { icon: 'card', label: '카드 지출', count: cardCount, pct: cardPct, amountKrw: card, barClass: 'bg-sky-500' },
+        { icon: 'cash', label: '현금 지출', count: cashCount, pct: cashPct, amountKrw: cash, barClass: 'bg-emerald-500' }
       ]
     };
   }
@@ -81,7 +81,7 @@
     return {
       slices: used.map(cat => ({ label: cat.label, value: cat.amountKrw, color: cat.color })),
       title: '카테고리', sub: `${used.length}가지 항목`,
-      rows: used.map(cat => ({ icon: cat.icon, label: cat.label, count: cat.count, pct: Math.round((cat.amountKrw / denom) * 100), amountKrw: cat.amountKrw, color: cat.color }))
+      rows: used.map(cat => ({ cat: cat.key, label: cat.label, count: cat.count, pct: Math.round((cat.amountKrw / denom) * 100), amountKrw: cat.amountKrw, color: cat.color }))
     };
   }
 
@@ -93,9 +93,9 @@
     return {
       slices, title: '수지 현황', sub: `지출 ${expPct}%`,
       rows: [
-        { icon: '🔴', label: '총 지출', count: expenseItems.length, pct: expPct, amountKrw: totalExpense, barClass: 'bg-rose-500' },
-        { icon: '🟢', label: '총 수입', count: incomeItems.length, pct: incPct, amountKrw: totalIncome, barClass: 'bg-emerald-500' },
-        { icon: '⚖️', label: '순 지출 (지출 - 수입)', count: expenses.length, pct: 100, amountKrw: totalExpense - totalIncome, barClass: 'bg-amber-500', summary: true }
+        { icon: 'spend', label: '총 지출', count: expenseItems.length, pct: expPct, amountKrw: totalExpense, barClass: 'bg-rose-500' },
+        { icon: 'income', label: '총 수입', count: incomeItems.length, pct: incPct, amountKrw: totalIncome, barClass: 'bg-emerald-500' },
+        { icon: 'scale', label: '순 지출 (지출 - 수입)', count: expenses.length, pct: 100, amountKrw: totalExpense - totalIncome, barClass: 'bg-amber-500', summary: true }
       ]
     };
   }
@@ -108,7 +108,7 @@
       <div class="exp-stat-row p-3 bg-[#0f1422] rounded-xl border border-[#1e263c] space-y-1.5 hover:border-[#2a3650] transition">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="text-sm" aria-hidden="true">${escapeHtml(row.icon)}</span>
+            <span class="text-sm" aria-hidden="true">${row.cat ? T.TravelSpirit.catIconHtml(row.cat) : T.TravelSpirit.iconHtml(row.icon)}</span>
             <span class="text-xs font-bold text-white">${escapeHtml(row.label)}</span>
             <span class="text-[10px] text-slate-400">(${Number(row.count)}건)</span>
           </div>
@@ -154,7 +154,7 @@
     if (!container) return;
     const total = slices.reduce((sum, slice) => sum + slice.value, 0);
     if (total <= 0) {
-      container.innerHTML = '<svg viewBox="0 0 200 200" class="w-full h-full" role="img" aria-label="기록 없음"><circle cx="100" cy="100" r="70" fill="transparent" stroke="#1e263c" stroke-width="26" /><text x="100" y="105" text-anchor="middle" class="text-xs fill-slate-500 font-bold">기록 없음</text></svg>';
+      container.innerHTML = '<svg viewBox="0 0 200 200" class="w-full h-full" role="img" aria-label="기록 없음"><circle cx="100" cy="100" r="70" fill="transparent" stroke="#1e263c" stroke-width="26" /><text x="100" y="105" text-anchor="middle" class="text-xs font-bold" style="fill:var(--ink2)">기록 없음</text></svg>';
       if (centerText) centerText.textContent = '';
       return;
     }
@@ -172,8 +172,8 @@
       <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow" role="img" aria-label="${escapeHtml(`${centerTitle} ${centerSub}`)}">
         <circle cx="100" cy="100" r="70" fill="transparent" stroke="#080b12" stroke-width="26" />
         ${slicesSvg}
-        <text x="100" y="94" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">${escapeHtml(centerTitle)}</text>
-        <text x="100" y="114" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="900">${escapeHtml(centerSub)}</text>
+        <text x="100" y="94" text-anchor="middle" style="fill:var(--ink2)" font-size="11" font-weight="700">${escapeHtml(centerTitle)}</text>
+        <text x="100" y="114" text-anchor="middle" style="fill:var(--ink)" font-size="14" font-weight="900">${escapeHtml(centerSub)}</text>
       </svg>`;
     if (centerText) centerText.innerHTML = '<span class="text-[11px] text-slate-400">도넛 섹션을 탭하여 세부 금액을 확인하세요</span>';
   }

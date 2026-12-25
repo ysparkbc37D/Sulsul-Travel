@@ -150,7 +150,7 @@ async function check(name, run) {
         return {
           active: SulsulTravel.PlanMap.isAllTripsActive(),
           pressed: document.getElementById('btn-toggle-all-trips-map')?.getAttribute('aria-pressed'),
-          label: document.getElementById('btn-toggle-all-trips-label')?.textContent,
+          label: document.getElementById('btn-toggle-all-trips-label')?.textContent.trim(),
           extraCount: (State.extraPolylines || []).length,
           extraOnMap: (State.extraPolylines || []).filter(p => State.map.hasLayer(p)).length,
           xssInPopups
@@ -158,7 +158,7 @@ async function check(name, run) {
       });
       assert.equal(onState.active, true);
       assert.equal(onState.pressed, 'true');
-      assert.equal(onState.label, '🎯 현재 여정만 보기');
+      assert.equal(onState.label, '현재 여정만 보기');
       assert.ok(onState.extraCount >= 2 && onState.extraOnMap === onState.extraCount, '전체 여행 궤적 폴리라인 표시');
       assert.deepEqual(onState.xssInPopups, [], '전체 여행 팝업에도 HTML 요소가 생기지 않는다');
 
@@ -175,11 +175,11 @@ async function check(name, run) {
       const offState = await page.evaluate(() => ({
         active: SulsulTravel.PlanMap.isAllTripsActive(),
         pressed: document.getElementById('btn-toggle-all-trips-map')?.getAttribute('aria-pressed'),
-        label: document.getElementById('btn-toggle-all-trips-label')?.textContent,
+        label: document.getElementById('btn-toggle-all-trips-label')?.textContent.trim(),
         extraCount: (State.extraPolylines || []).length,
         leakedLayers: (window.__prevExtraPolylines || []).filter(p => State.map.hasLayer(p)).length
       }));
-      assert.deepEqual(offState, { active: false, pressed: 'false', label: '🌐 전체 여행 궤적', extraCount: 0, leakedLayers: 0 });
+      assert.deepEqual(offState, { active: false, pressed: 'false', label: '전체 여행 궤적', extraCount: 0, leakedLayers: 0 });
 
       // 다시 토글 ON 후 다른 여행으로 전환 → 버튼 상태와 레이어가 자동 초기화된다
       await page.click('#btn-toggle-all-trips-map');
@@ -188,11 +188,11 @@ async function check(name, run) {
       const switchedState = await page.evaluate(() => ({
         active: SulsulTravel.PlanMap.isAllTripsActive(),
         pressed: document.getElementById('btn-toggle-all-trips-map')?.getAttribute('aria-pressed'),
-        label: document.getElementById('btn-toggle-all-trips-label')?.textContent,
+        label: document.getElementById('btn-toggle-all-trips-label')?.textContent.trim(),
         extraCount: (State.extraPolylines || []).length,
         leakedLayers: (window.__prevExtraPolylines || []).filter(p => State.map.hasLayer(p)).length
       }));
-      assert.deepEqual(switchedState, { active: false, pressed: 'false', label: '🌐 전체 여행 궤적', extraCount: 0, leakedLayers: 0 });
+      assert.deepEqual(switchedState, { active: false, pressed: 'false', label: '전체 여행 궤적', extraCount: 0, leakedLayers: 0 });
       return { prevPolylinesCheck, offState, switchedState };
     });
 

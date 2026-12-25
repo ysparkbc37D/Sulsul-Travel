@@ -9,7 +9,7 @@
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const NO_DECIMALS = ['KRW', 'JPY', 'VND', 'CLP'];
   const REGIONS = ['ALL', 'ASIA', 'EUROPE', 'AMERICAS', 'OCEANIA', 'MEA'];
-  const info = curr => CURRENCY_INFO[curr] || { name: curr, flag: '🌐', symbol: curr, rate: 1 };
+  const info = curr => CURRENCY_INFO[curr] || { name: curr, flag: '', symbol: curr, rate: 1 };
   const isOpen = id => { const modal = document.getElementById(id); return !!modal && !modal.classList.contains('sheet-closed'); };
   const hasDecimals = curr => !NO_DECIMALS.includes(curr);
   const money = (value, decimals) => value.toLocaleString(undefined, { minimumFractionDigits: decimals ? 2 : 0, maximumFractionDigits: decimals ? 2 : 0 });
@@ -76,7 +76,7 @@
     const used = !!trip && ((trip.expenses || []).some(e => e.curr === curr || e.walletCurr === curr) ||
       (trip.exchanges || []).some(x => x.fromCurr === curr || x.toCurr === curr));
     const desc = used
-      ? `⚠️ [${curr}] 통화로 기록된 지출 또는 환전 거래 내역이 존재합니다.\n목록에서 삭제해도 기존 지출 기록은 보존되지만, 지갑 잔액 관리가 해제됩니다.\n정말 삭제하시겠습니까?`
+      ? `[${curr}] 통화로 기록된 지출 또는 환전 거래 내역이 존재합니다.\n목록에서 삭제해도 기존 지출 기록은 보존되지만, 지갑 잔액 관리가 해제됩니다.\n정말 삭제하시겠습니까?`
       : '해당 통화를 예산 및 초기 자산 목록에서 삭제하시겠습니까?\n(실수로 누르셨다면 취소를 선택하세요)';
     const session = draft;
     showConfirmDelete('통화 삭제 확인', `${info(curr).flag} ${curr} (${info(curr).name})`, desc, () => {
@@ -117,7 +117,7 @@
                 ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-500 text-stone-950 flex items-center gap-1 shadow-sm"><i class="fa-solid fa-crown text-[9px]" aria-hidden="true"></i> 기준 통화</span>'
                 : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 cursor-pointer transition">기준통화 설정</span>'}
             </label>
-            <span class="text-xl shrink-0" aria-hidden="true">${escapeHtml(meta.flag)}</span>
+            <span class="text-xl shrink-0" aria-hidden="true">${T.TravelSpirit.emblemHtml(meta.flag, 'globe')}</span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-xs font-black text-stone-900 dark:text-white">${codeHtml}</span>
@@ -304,7 +304,7 @@
       return `
         <button type="button" data-on-click="budget.pickCurrency" data-curr="${codeHtml}" aria-label="${codeHtml} ${escapeHtml(meta.name)} ${used ? '사용 중' : '추가'}" class="add-curr-item w-full text-left p-2.5 rounded-xl bg-[#080b12] border ${used ? 'border-dashed border-[#1e263c] cursor-not-allowed' : 'border-[#1e263c] hover:border-sky-500/60 hover:bg-[#111827] cursor-pointer'} transition flex items-center justify-between gap-2">
           <span class="flex items-center gap-2.5 min-w-0">
-            <span class="text-2xl shrink-0" aria-hidden="true">${escapeHtml(meta.flag)}</span>
+            <span class="text-2xl shrink-0" aria-hidden="true">${T.TravelSpirit.emblemHtml(meta.flag, 'globe')}</span>
             <span class="min-w-0">
               <span class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-black text-white">${codeHtml}</span>

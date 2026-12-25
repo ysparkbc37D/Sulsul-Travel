@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.9.1`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.9.2`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -25,7 +25,7 @@
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
 | `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 95개 통화 표(`CURRENCY_INFO`), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
 | `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`) |
-| `js/presentation/travel-spirit.js` · `css/travel-spirit.css` · `icons/spirit/` | 여행정령(v2.9.1, `SulsulTravel.TravelSpirit`, 고정). 정령 포즈(`poseHtml`), 이모지를 대신하는 선 아이콘(`iconHtml`·`tagIconHtml`·`visibilityIconHtml`), 첫 화면의 작은 움직임. 새 화면에 이모지를 적지 말고 여기 이름을 더해 쓴다. 새 그림은 `sw.js` 목록에도 적는다. |
+| `js/presentation/travel-spirit.js` · `css/travel-spirit.css` · `icons/spirit/` | 여행정령(v2.9.1, `SulsulTravel.TravelSpirit`, 고정). 정령 포즈(`poseHtml`), 선 아이콘(`iconHtml`), 첫 화면의 작은 움직임. **저장된 이모지를 그림으로 바꾸는 표도 여기 한 곳이다**(v2.9.2): 일정은 `spotIconHtml`, 지출 분류는 `catIconHtml`, 표시가 붙은 이름표는 `labelHtml`, 국기·표지는 `emblemHtml`, 마크업은 `data-spirit-icon`. 저장하는 값은 이모지 그대로 둔다. 새 화면에 이모지를 적지 말고 여기 이름을 더해 쓴다. 새 그림은 `sw.js` 목록에도 적는다. |
 | `js/domain/trip-cities.js` · `js/presentation/trip-cities-ui.js` | 어느 날 어느 도시인가(v2.9.0, `SulsulTravel.TripCities`·`TripCitiesUI`, 고정). 거점을 도시마다 나누고(`legs`), 정하지 않은 날을 찾고(`needsPlan`), 정한 것을 하루·거점·도시 목록에 함께 적는다(`assign`). `day.city`를 새로 정하는 코드는 이 파일을 쓴다. 저장된 여행은 사람이 저장할 때만 바꾼다. |
 | `js/domain/place-coords.js` | 도시의 자리(v2.8.9, `SulsulTravel.PlaceCoords`, 고정). 지도·노선도·현장 도구·기본 안내가 모두 여기에 묻는다. 다른 파일에 좌표를 적지 않는다. 이름이 통째로 같을 때만 찾고 모르면 `null`이다. 나라 목록에 도시를 더하면 `tests/place-coords.test.mjs`가 빠진 자리를 알린다. |
 | `js/domain/korea-map-data.js` | 대한민국 17개 시·도 및 250개 시·군·구의 이름·식별자·라벨 위치(v2.6.4, 경계선은 v2.7.0에서 나눔, `SulsulTravel.KoreaMapData`, 고정): `tools/build-korea-map-data.cjs`로 `statgarten/maps`(MIT · 통계청 SGIS 2020) `svg/simple/` 18개 파일을 정수 좌표·연속 중복 제거해 내장 |

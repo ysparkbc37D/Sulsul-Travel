@@ -31,7 +31,7 @@
       btn.setAttribute('aria-pressed', allTripsActive ? 'true' : 'false');
     }
     if (label) {
-      label.textContent = allTripsActive ? '🎯 현재 여정만 보기' : '🌐 전체 여행 궤적';
+      T.TravelSpirit.writeLabel(label, allTripsActive ? '🎯 현재 여정만 보기' : '🌐 전체 여행 궤적');
     }
   }
 
@@ -77,7 +77,7 @@
 
   function chipHtml(dest, trip) {
     const missingHtml = dest.lat == null && !dest.wide ? ' <span class="font-normal opacity-80">· 위치 모름</span>' : '';
-    return `<button type="button" data-on-click="planMap.focusCity" data-city="${escapeHtml(dest.id)}" data-trip="${escapeHtml(trip.id)}" class="px-2.5 py-1 rounded-lg bg-[#141c2e] hover:bg-[#1e2a44] border font-bold shrink-0 cursor-pointer">${escapeHtml(dest.flag || trip.coverEmoji || '📍')} ${escapeHtml(dest.name)}${missingHtml}</button>`;
+    return `<button type="button" data-on-click="planMap.focusCity" data-city="${escapeHtml(dest.id)}" data-trip="${escapeHtml(trip.id)}" class="px-2.5 py-1 rounded-lg bg-[#141c2e] hover:bg-[#1e2a44] border font-bold shrink-0 cursor-pointer">${T.TravelSpirit.emblemHtml(dest.flag || trip.coverEmoji)} ${escapeHtml(dest.name)}${missingHtml}</button>`;
   }
   // 카드에 보이는 도시의 칩을 표시한다. 칩을 새로 만들지 않아 누른 칩의 초점이 남는다.
   function markChips() {
@@ -129,7 +129,7 @@
   function updateCityCard(dest, trip) {
     const text = (id, value) => { const el = $(id); if (el) { el.textContent = value; el.classList.toggle('hidden', !value); } };
     shown = { tripId: trip.id, name: dest.name, pinned: dest.pinned };
-    text('map-city-flag', dest.flag || trip.coverEmoji || '📍');
+    if ($('map-city-flag')) $('map-city-flag').innerHTML = T.TravelSpirit.emblemHtml(dest.flag || trip.coverEmoji);
     text('map-city-name', dest.name);
     text('map-city-altitude', dest.badge);
     text('map-city-currency', dest.currency ? `통화: ${dest.currency}` : '');
@@ -190,7 +190,7 @@
     setPicking(null);
 
     const dests = destinationsOf(trip);
-    if ($('map-view-header-flag')) $('map-view-header-flag').textContent = dests[0]?.flag || trip.coverEmoji || '🗺️';
+    if ($('map-view-header-flag')) $('map-view-header-flag').innerHTML = T.TravelSpirit.emblemHtml(dests[0]?.flag || trip.coverEmoji, 'map');
     if ($('map-view-header-title')) $('map-view-header-title').textContent = `${trip.title || '여행'} 지도`;
     if ($('map-view-header-desc')) $('map-view-header-desc').textContent = '도시를 누르면 그 자리로 이동하고 안내를 보여 줍니다.';
 

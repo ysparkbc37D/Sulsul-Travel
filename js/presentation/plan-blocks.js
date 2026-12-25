@@ -284,7 +284,7 @@
 
   function emptyDayHtml(selected, finished) {
     const dayHtml = Number(selected);
-    return `<div class="companion-bento-empty"><div class="empty-icon-wrap"><i class="fa-regular fa-compass" aria-hidden="true"></i></div><h4 class="companion-empty-title">${finished ? '이 날의 계획을 모두 마쳤어요 🎉' : '아직 일정이 비어있는 하루예요'}</h4><p class="companion-empty-desc">${finished ? '오늘 하루의 소중한 기억을 일기로 남겨 볼까요?' : '가고 싶은 장소를 추가하여 알찬 일정을 완성해 보세요.'}</p><div class="empty-actions"><button type="button" class="companion-button companion-primary" data-on-click="scheduleTuning.openAddSpot" data-day="${dayHtml}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가하기</button><button type="button" class="companion-button" data-on-click="planBlocks.openJournal" data-day-index="${dayHtml}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기억 남기기</button></div></div>`;
+    return `<div class="companion-bento-empty"><div class="empty-icon-wrap"><i class="fa-regular fa-compass" aria-hidden="true"></i></div><h4 class="companion-empty-title">${finished ? '이 날의 계획을 모두 마쳤어요' : '아직 일정이 비어있는 하루예요'}</h4><p class="companion-empty-desc">${finished ? '오늘 하루의 소중한 기억을 일기로 남겨 볼까요?' : '가고 싶은 장소를 추가하여 알찬 일정을 완성해 보세요.'}</p><div class="empty-actions"><button type="button" class="companion-button companion-primary" data-on-click="scheduleTuning.openAddSpot" data-day="${dayHtml}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가하기</button><button type="button" class="companion-button" data-on-click="planBlocks.openJournal" data-day-index="${dayHtml}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기억 남기기</button></div></div>`;
   }
 
   // 거점 상세 본문. 예전 companion-ui.js의 renderCompanionDetail(v2.3.3에서 옮김).

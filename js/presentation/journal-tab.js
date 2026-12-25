@@ -55,8 +55,8 @@
     cardContainer.innerHTML = `
       <div id="journal-moments-feed" class="journal-moments-mount"></div>
       <div class="es-journal-privacy-bar">
-        <span id="journal-private-badge" class="es-journal-badge">🔒 비공개 일기 · 이 기기 전용</span>
-        <button type="button" id="journal-promote-essay-btn" class="es-journal-promote-btn" data-on-click="essay.promoteFromJournal">✍️ 에세이로 옮겨 쓰기</button>
+        <span id="journal-private-badge" class="es-journal-badge">${T.TravelSpirit.iconHtml('lock')} 비공개 일기 · 이 기기 전용</span>
+        <button type="button" id="journal-promote-essay-btn" class="es-journal-promote-btn" data-on-click="essay.promoteFromJournal">${T.TravelSpirit.iconHtml('pencil')} 에세이로 옮겨 쓰기</button>
       </div>
       <h4 class="journal-reflection-label">하루 회고</h4>
       <div class="flex items-start justify-between gap-2 border-b border-[#1a2236] pb-3">

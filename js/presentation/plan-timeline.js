@@ -1,6 +1,6 @@
 /* 계획 탭의 일정표(타임라인) (v2.1.5, 계획 4단계 네 번째 화면 분리의 2차).
  * index.html 인라인 스크립트의 [1.1] 일차별 고도·날씨·복장 안내와 [1] 일정 타임라인(일자 아코디언, 장소·이동 카드)을 옮겼다.
- * 셸 함수(getActiveTrip·isYunnanTrip·escapeHtml·getCategoryIcon·applyYunnanGoldenCourse·toggleSpotCompleted·toggleSpotFixed·openEditSpotModal·
+ * 셸 함수(getActiveTrip·isYunnanTrip·escapeHtml·applyYunnanGoldenCourse·toggleSpotCompleted·toggleSpotFixed·openEditSpotModal·
  * requestDeleteSpot·openScheduleTuningModal·openAddSpotModal·openAddSpotToDay·openModal)와 activity-journal.js의 activityCardHtml은 부를 때 찾는다.
  * 고도·날씨·복장은 아는 장소일 때만 알려 준다. 예전에는 모르는 장소에도 평지 고도와 맑은 날씨를 기본값으로 지어 모든 날에 보여 줬다.
  * 여행 자료 값(날짜·경로·도시·일차·장소)은 모두 escapeHtml로 넣는다. 옮기기 전에는 날짜·경로가 그대로 들어갔다.
@@ -16,10 +16,10 @@
   const STONE = 'bg-stone-800 text-stone-300 border border-stone-700';
   // [장소 이름들, 해발 표시, 배지 색, 고산 관리 필요] — 앞에서부터 처음 맞는 것을 쓴다.
   const ALTITUDES = [
-    [['엘 타티오', 'el tatio'], '해발 4,320m (초고산 ⚠️)', ROSE, true],
-    [['우만타이', 'humantay'], '해발 4,200m (초고산 ⚠️)', ROSE, true],
-    [['쿠스코', 'cusco', 'cuzco'], '해발 3,400m (고산 ⚠️)', ROSE, true],
-    [['마라스', '모라이', '성스러운 계곡', '친체로'], '해발 3,000m (고산 ⚠️)', AMBER, true],
+    [['엘 타티오', 'el tatio'], '해발 4,320m (초고산)', ROSE, true],
+    [['우만타이', 'humantay'], '해발 4,200m (초고산)', ROSE, true],
+    [['쿠스코', 'cusco', 'cuzco'], '해발 3,400m (고산)', ROSE, true],
+    [['마라스', '모라이', '성스러운 계곡', '친체로'], '해발 3,000m (고산)', AMBER, true],
     [['마추픽추', 'machu picchu', '아과스칼리엔테스'], '해발 2,430m (주의)', AMBER, false],
     [['아타카마', 'atacama', '달의 계곡'], '해발 2,400m (주의)', AMBER, false],
     [['토레스', '피츠로이', '찰텐', '칼라파테'], '해발 200~1,000m', EMERALD, false],
@@ -27,11 +27,11 @@
   ];
   // [장소 이름들, 날씨 배지, 날씨 설명, 복장 요약, 복장 설명]
   const CLIMATES = [
-    [['엘 타티오', '간헐천'], '❄️ 새벽 -5°C 급랭', '새벽 영하 5°C ~ 낮 18°C 극한 일교차', '🧥 극한 방한 무장 (롱패딩+비니+핫팩)', '헤비 다운 패딩 + 방한 비니 + 방풍 장갑 + 핫팩 2개 + 넥워머 (낮에는 겉옷 탈착)'],
-    [['빙하', '모레노', '피츠로이', '찰텐', '토레스', '파타고니아'], '💨 체감 0~8°C 돌풍', '시속 60km 돌풍 및 변덕스러운 소나기 가능성', '🧥 3단 레이어드 (하드쉘+경량패딩+흡한속건)', '고어텍스 방풍/방수 하드쉘 + 보온용 경량패딩/플리스 + 기능성 흡한속건 내의 + 방풍 장갑'],
-    [['아타카마', '달의 계곡', '발티나체'], '🏜️ 일교차 20°C 건조', '낮 25°C 강한 자외선 ➔ 밤 5°C 쌀쌀', '☀️ 낮 자외선차단 ➔ 🌙 밤 패딩', '낮: 선글라스+선크림+통풍 긴소매 / 밤(별빛투어): 경량패딩+바람막이'],
-    [['쿠스코', '우만타이', '성스러운 계곡', '마추픽추'], '🌦️ 아침 5°C / 낮 20°C', '아침저녁 쌀쌀 + 낮 온화 + 산악지대 급작스러운 스콜 대비', '🧥 탈착식 윈드브레이커 + 방수 판초', '방풍 자켓 + 가벼운 니트/플리스 + 배낭 속 휴대용 판초우의/우산'],
-    [['밴쿠버', 'vancouver'], '🍁 가을 10~15°C', '선선한 가을 날씨, 약한 비 가능성', '🧥 트렌치/자켓 + 접이식 우산', '가을 자켓/가디건 + 편안한 도심 워킹화 + 접이식 우산']
+    [['엘 타티오', '간헐천'], '새벽 -5°C 급랭', '새벽 영하 5°C ~ 낮 18°C 극한 일교차', '극한 방한 무장 (롱패딩+비니+핫팩)', '헤비 다운 패딩 + 방한 비니 + 방풍 장갑 + 핫팩 2개 + 넥워머 (낮에는 겉옷 탈착)'],
+    [['빙하', '모레노', '피츠로이', '찰텐', '토레스', '파타고니아'], '체감 0~8°C 돌풍', '시속 60km 돌풍 및 변덕스러운 소나기 가능성', '3단 레이어드 (하드쉘+경량패딩+흡한속건)', '고어텍스 방풍/방수 하드쉘 + 보온용 경량패딩/플리스 + 기능성 흡한속건 내의 + 방풍 장갑'],
+    [['아타카마', '달의 계곡', '발티나체'], '일교차 20°C 건조', '낮 25°C 강한 자외선 ➔ 밤 5°C 쌀쌀', '낮 자외선차단 ➔ 밤 패딩', '낮: 선글라스+선크림+통풍 긴소매 / 밤(별빛투어): 경량패딩+바람막이'],
+    [['쿠스코', '우만타이', '성스러운 계곡', '마추픽추'], '아침 5°C / 낮 20°C', '아침저녁 쌀쌀 + 낮 온화 + 산악지대 급작스러운 스콜 대비', '탈착식 윈드브레이커 + 방수 판초', '방풍 자켓 + 가벼운 니트/플리스 + 배낭 속 휴대용 판초우의/우산'],
+    [['밴쿠버', 'vancouver'], '가을 10~15°C', '선선한 가을 날씨, 약한 비 가능성', '트렌치/자켓 + 접이식 우산', '가을 자켓/가디건 + 편안한 도심 워킹화 + 접이식 우산']
   ];
 
   // 일차의 제목·도시·경로·장소 이름으로 아는 장소를 찾아 고도·날씨·복장을 돌려준다. 모르면 각 값이 null이다.
@@ -54,11 +54,11 @@
   // 예전에는 'ac'라는 글자만 있어도 항공으로 봐서 'Beach'가 든 이동이 항공 이동이 됐다.
   function transitKind(text) {
     const lower = text.toLowerCase();
-    if (has(lower, ['버스', 'bus', '셔틀'])) return ['🚌', '고속/직행버스', AMBER];
-    if (has(lower, ['열차', '기차', '레일', 'rail'])) return ['🚆', '열차 이동', EMERALD];
-    if (has(lower, ['보트', '유람선', '페리', 'boat'])) return ['🚢', '보트 투어', 'sulsul-badge-indigo bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'];
-    if (has(lower, ['항공', '비행', 'flight', 'latam', 'air canada']) || /\b[a-z]{2}\s?\d{2,4}\b/.test(lower)) return ['✈️', '항공 이동', 'sulsul-badge-sky bg-sky-500/20 text-sky-300 border border-sky-500/40'];
-    return ['🚗', '이동 구간', STONE];
+    if (has(lower, ['버스', 'bus', '셔틀'])) return ['bus', '고속/직행버스', AMBER];
+    if (has(lower, ['열차', '기차', '레일', 'rail'])) return ['train', '열차 이동', EMERALD];
+    if (has(lower, ['보트', '유람선', '페리', 'boat'])) return ['boat', '보트 투어', 'sulsul-badge-indigo bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'];
+    if (has(lower, ['항공', '비행', 'flight', 'latam', 'air canada']) || /\b[a-z]{2}\s?\d{2,4}\b/.test(lower)) return ['plane', '항공 이동', 'sulsul-badge-sky bg-sky-500/20 text-sky-300 border border-sky-500/40'];
+    return ['car', '이동 구간', STONE];
   }
 
   function isTransit(spot, title) {
@@ -84,7 +84,7 @@
   function notesHtml(spot, spacing) {
     return `${spot.desc ? `<p class="text-[11px] text-slate-400 ${escapeHtml(spacing)} leading-relaxed">${escapeHtml(spot.desc)}</p>` : ''}
       ${spot.memo && !spot.desc ? `<p class="text-[11px] text-slate-400 ${escapeHtml(spacing)} leading-relaxed">${escapeHtml(spot.memo)}</p>` : ''}
-      ${spot.tip ? `<div class="tip-box text-[10px] text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-500/20 ${spacing === 'mt-1' ? 'mt-1.5' : ''} font-medium leading-relaxed">💡 ${escapeHtml(spot.tip)}</div>` : ''}`;
+      ${spot.tip ? `<div class="tip-box text-[10px] text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-500/20 ${spacing === 'mt-1' ? 'mt-1.5' : ''} font-medium leading-relaxed">${T.TravelSpirit.iconHtml('bulb')} ${escapeHtml(spot.tip)}</div>` : ''}`;
   }
 
   // 장소 카드의 완료·고정·편집·삭제 버튼. 일차·장소 번호는 data-day·data-spot에 둔다.
@@ -114,7 +114,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-mono text-xs text-amber-400 font-bold">${escapeHtml(spot.time || '')}</span>
-            <span class="timeline-transit-kind px-2 py-0.5 rounded text-[10px] font-bold ${escapeHtml(badge)}">${escapeHtml(icon)} ${escapeHtml(name)}</span>
+            <span class="timeline-transit-kind px-2 py-0.5 rounded text-[10px] font-bold ${escapeHtml(badge)}">${T.TravelSpirit.iconHtml(icon)} ${escapeHtml(name)}</span>
             ${badgesHtml(spot)}
           </div>
           <div class="shrink-0 flex items-center gap-1">
@@ -127,7 +127,7 @@
             <div class="text-left shrink-0"><span class="text-[9px] text-slate-400 block font-medium">출발</span><span class="text-xs font-bold text-white truncate max-w-[90px] sm:max-w-none block">${escapeHtml(origin)}</span></div>
             <div class="flex-1 flex items-center justify-center gap-1 min-w-[50px] px-1">
               <div class="h-[1px] bg-slate-700 flex-1"></div>
-              <span class="text-[10px] text-sky-400 font-bold px-1 whitespace-nowrap">${escapeHtml(icon)} ${escapeHtml(waypoints.join(' ➔ '))}</span>
+              <span class="text-[10px] text-sky-400 font-bold px-1 whitespace-nowrap">${T.TravelSpirit.iconHtml(icon)} ${escapeHtml(waypoints.join(' ➔ '))}</span>
               <i class="fa-solid fa-arrow-right text-[10px] text-sky-400" aria-hidden="true"></i>
             </div>
             <div class="text-right shrink-0"><span class="text-[9px] text-slate-400 block font-medium">도착</span><span class="text-xs font-bold text-amber-400 truncate max-w-[90px] sm:max-w-none block">${escapeHtml(destination)}</span></div>
@@ -150,7 +150,7 @@
     return `
       <div class="activity-timeline-spot group flex items-start gap-2.5 sm:gap-3 p-3 bg-[#080b12] rounded-xl border ${escapeHtml(border)} hover:border-[#2a3652] transition">
         ${checkHtml}
-        <span class="text-sm shrink-0 mt-0.5" aria-hidden="true">${escapeHtml(spot.typeIcon || getCategoryIcon(spot.cat))}</span>
+        <span class="text-sm shrink-0 mt-0.5" aria-hidden="true">${T.TravelSpirit.spotIconHtml(spot)}</span>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-mono text-xs text-amber-400 font-bold">${escapeHtml(spot.time || '')}</span>
@@ -171,10 +171,10 @@
   }
 
   const CARE_TIPS = [
-    ['text-amber-400', '☕', '코카차(Mate de Coca)', ' 수시 음용 (호텔 로비 상시 구비)'],
-    ['text-rose-400', '💊', '다이아목스', ' 아침/저녁 반알(125mg) 복용 & 타이레놀 지참'],
-    ['text-sky-400', '💧', '수분 2L+ 섭취', ' & 무리한 보행/점프 금지 (첫날 금주 필수)'],
-    ['text-emerald-400', '🫁', '산소(Oxígeno)', ' 심한 두통/호흡 곤란 시 호텔 프론트에 즉시 요청']
+    ['text-amber-400', 'cup', '코카차(Mate de Coca)', ' 수시 음용 (호텔 로비 상시 구비)'],
+    ['text-rose-400', 'pill', '다이아목스', ' 아침/저녁 반알(125mg) 복용 & 타이레놀 지참'],
+    ['text-sky-400', 'drop', '수분 2L+ 섭취', ' & 무리한 보행/점프 금지 (첫날 금주 필수)'],
+    ['text-emerald-400', 'wind', '산소(Oxígeno)', ' 심한 두통/호흡 곤란 시 호텔 프론트에 즉시 요청']
   ];
 
   function dayHtml(day, dayIdx, expanded) {
@@ -198,7 +198,7 @@
           <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-300 border border-purple-500/40">해발 2,500m+ 케어</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-300">
-          ${CARE_TIPS.map(([tone, icon, strong, rest]) => `<div class="flex items-start gap-1.5"><span class="${escapeHtml(tone)}" aria-hidden="true">${escapeHtml(icon)}</span><span><strong>${escapeHtml(strong)}</strong>${escapeHtml(rest)}</span></div>`).join('')}
+          ${CARE_TIPS.map(([tone, icon, strong, rest]) => `<div class="flex items-start gap-1.5"><span class="${escapeHtml(tone)}" aria-hidden="true">${T.TravelSpirit.iconHtml(icon)}</span><span><strong>${escapeHtml(strong)}</strong>${escapeHtml(rest)}</span></div>`).join('')}
         </div>
       </div>` : '';
     const outfitHtml = info.outfitDetail ? `
@@ -238,7 +238,7 @@
           ${careHtml}
           ${outfitHtml}
           <div class="pt-1 flex items-center justify-between text-[11px] text-slate-400 pb-1">
-            <span>🕒 30분~1시간 단위 상세 시간표</span>
+            <span>${T.TravelSpirit.iconHtml('clock')} 30분~1시간 단위 상세 시간표</span>
             <span>총 ${Number((day.spots || []).length)}개 스팟</span>
           </div>
           <div class="space-y-2">
@@ -272,7 +272,7 @@
     if (!Array.isArray(trip.days) || !trip.days.length) {
       container.innerHTML = `
         <div class="p-8 text-center rounded-2xl bg-[#0f1422] border border-[#1e263c] space-y-3">
-          <span class="text-3xl" aria-hidden="true">📅</span>
+          <span class="text-3xl" aria-hidden="true">${T.TravelSpirit.iconHtml('calendar')}</span>
           <div class="text-sm font-bold text-white">등록된 여행 일정이 없습니다.</div>
           <p class="text-xs text-slate-400">AI 추천 일정을 생성하거나 수동으로 일정을 추가해 보세요.</p>
         </div>`;

@@ -112,7 +112,7 @@
       session.preview = preview;
       const area = $('schedule-delay-changes'); area.replaceChildren();
       for (const change of preview.changes) { const line = document.createElement('p'); line.textContent = `${change.title}: ${change.before} → ${change.after}`; area.append(line); }
-      for (const warning of preview.warnings) { const line = document.createElement('p'); line.textContent = '⚠ ' + warning; area.append(line); }
+      for (const warning of preview.warnings) { const line = document.createElement('p'); T.TravelSpirit.writeLabel(line, `⚠️ ${warning}`); area.append(line); }
       $('schedule-delay-apply').hidden = !preview.changes.length;
       $('schedule-change-feedback').textContent = preview.changes.length ? `${preview.changes.length}개 변경 · ${preview.preserved}개 보호. 예약·막차·겹치는 시간을 확인한 뒤 적용하세요.` : '변경 가능한 일정이 없습니다. 고정 일정은 직접 수정하거나 고정을 해제하세요.';
     } catch (error) { if (session) session.preview = null; $('schedule-delay-apply').hidden = true; feedback(error); }

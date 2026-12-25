@@ -74,7 +74,7 @@
     }
     if (!next) {
       const activeSpots = (day.spots || []).filter(spot => T.LiveItinerary.active(spot));
-      if (activeSpots.length && activeSpots.every(spot => spot.completed)) return '<span class="companion-countdown-badge is-completed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 오늘 일정 완주! 🎉</span>';
+      if (activeSpots.length && activeSpots.every(spot => spot.completed)) return '<span class="companion-countdown-badge is-completed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 오늘 일정 완주!</span>';
       return '<span class="companion-countdown-badge is-empty"><i class="fa-solid fa-compass" aria-hidden="true"></i> 여정 준비 중</span>';
     }
     if (!next.time) return '<span class="companion-countdown-badge is-next"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> 다음 목적지</span>';
@@ -83,14 +83,14 @@
     const {phase, minutes, end} = typeof at === 'string' ? spotPhase(range, minutesOf(at)) : spotPhase(range, at.now, at.end);
     const startHtml = escapeHtml(range.startTimeStr);
     if (phase === 'before') {
-      if (minutes <= 60) return `<span class="companion-countdown-badge is-urgent" title="예정 시작 시각: ${startHtml}"><span class="badge-pulse-amber"></span>⏱️ ${Number(minutes)}분 뒤 시작</span>`;
-      return `<span class="companion-countdown-badge is-upcoming" title="예정 시작 시각: ${startHtml}"><i class="fa-regular fa-clock" aria-hidden="true"></i> ⏱️ ${escapeHtml(durationText(minutes))} 남음</span>`;
+      if (minutes <= 60) return `<span class="companion-countdown-badge is-urgent" title="예정 시작 시각: ${startHtml}"><span class="badge-pulse-amber"></span>${Number(minutes)}분 뒤 시작</span>`;
+      return `<span class="companion-countdown-badge is-upcoming" title="예정 시작 시각: ${startHtml}"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${escapeHtml(durationText(minutes))} 남음</span>`;
     }
     if (phase === 'active') {
       const endHtml = escapeHtml(range.endTimeStr || `${pad(Math.floor(end / 60) % 24)}:${pad(end % 60)}`);
-      return `<span class="companion-countdown-badge is-active" title="진행 중: ${startHtml}~${endHtml}"><span class="badge-pulse-green"></span>🟢 지금 진행 중 (${startHtml}~${endHtml})</span>`;
+      return `<span class="companion-countdown-badge is-active" title="진행 중: ${startHtml}~${endHtml}"><span class="badge-pulse-green"></span>지금 진행 중 (${startHtml}~${endHtml})</span>`;
     }
-    return `<span class="companion-countdown-badge is-passed" title="예정 시각: ${startHtml}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ⚠️ 예정 시각 ${escapeHtml(durationText(minutes))} 지남</span>`;
+    return `<span class="companion-countdown-badge is-passed" title="예정 시각: ${startHtml}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> 예정 시각 ${escapeHtml(durationText(minutes))} 지남</span>`;
   }
 
   // 여행지의 지금 시각과 한국과의 시차. 시간대를 모르는 곳이면 지어내지 않고 휴대폰 시각이라고 밝힌다(v2.8.8).
@@ -211,7 +211,7 @@
     if (celebrate) return `
       <div class="companion-bento-empty is-celebration">
         <div class="empty-icon-wrap"><i class="fa-solid fa-flag-checkered"></i></div>
-        <h4 class="companion-empty-title">오늘의 모든 일정을 완주했어요! 🎉</h4>
+        <h4 class="companion-empty-title">오늘의 모든 일정을 완주했어요!</h4>
         <p class="companion-empty-desc">오늘 만난 멋진 순간들과 기억들을 매거진이나 일기로 생생하게 간직해 보세요.</p>
         <div class="empty-actions">
           <button type="button" class="companion-button companion-primary" data-on-click="companionModals.openMagazine"><i class="fa-solid fa-book-open-reader"></i> 스토리 매거진 보기</button>
@@ -286,7 +286,7 @@
     const retiredItems = indexed.filter(item => retired(item.spot));
     const title = next ? next.title || next.name || '일정 제목 미정' : (day.spots?.length ? '남은 예정이 없어요' : '이 하루는 아직 비어 있어요');
     const timelineHtml = T.SpotCards.timelineHtml(pending, dayIndex, { today: true }) || emptyTimelineHtml(dayIndex, completed.length > 0);
-    const reasonsHtml = REASONS.map(([label, reason]) => `<button type="button" data-on-click="today.adjust" data-day="${Number(dayIndex)}" data-reason="${escapeHtml(reason)}">${escapeHtml(label)}</button>`).join('');
+    const reasonsHtml = REASONS.map(([label, reason]) => `<button type="button" data-on-click="today.adjust" data-day="${Number(dayIndex)}" data-reason="${escapeHtml(reason)}">${T.TravelSpirit.labelHtml(label)}</button>`).join('');
     const pickerHtml = T.SpotCards.dayPickerHtml(trip.days.map((item, index) => ({ day: item, dayIndex: index })), dayIndex, 'today');
     const toolbarHtml = renderLiveToolbar(dayIndex);
     const completedHtml = completed.map(item => T.SpotCards.spotHtml(item.spot, dayIndex, item.spotIndex, { today: true })).join('');
@@ -306,7 +306,7 @@
     </section>
     ${smartHudHtml(trip, day, { preview })}
     ${toolbarHtml}
-    <div class="companion-change-reason" aria-label="상황에 맞게 일정 조정">${reasonsHtml}<button type="button" data-on-click="scheduleTuning.open" data-day="${Number(dayIndex)}">⚙️ 직접 조정</button></div>
+    <div class="companion-change-reason" aria-label="상황에 맞게 일정 조정">${reasonsHtml}<button type="button" data-on-click="scheduleTuning.open" data-day="${Number(dayIndex)}">${T.TravelSpirit.iconHtml('sliders')} 직접 조정</button></div>
     <div class="companion-section-title"><h3>하루의 흐름</h3>${liveCount ? `<button type="button" class="companion-button" data-on-click="tripText.open" data-day="${Number(dayIndex)}"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> 글로 보내기</button>` : ''}</div>
     <div class="companion-timeline">${timelineHtml}</div>
     ${completed.length ? `<details class="companion-completed"><summary>완료한 일정 ${Number(completed.length)}개 보기</summary>${completedHtml}</details>` : ''}

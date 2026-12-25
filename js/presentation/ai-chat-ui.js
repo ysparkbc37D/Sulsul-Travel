@@ -60,9 +60,9 @@
       return [
         '<div class="space-y-2">',
         '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-key"></i> Gemini API 키가 아직 설정되지 않았습니다</div>',
-        '  <p class="text-slate-300 leading-relaxed">실시간 맞춤형 AI 여행 비서를 사용하시려면 상단 [⚙️ 설정]에서 개인 Google Gemini API 키를 등록해 주세요.</p>',
+        `  <p class="text-slate-300 leading-relaxed">실시간 맞춤형 AI 여행 비서를 사용하시려면 상단 [설정]에서 개인 Google Gemini API 키를 등록해 주세요.</p>`,
         '  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1 transition shadow cursor-pointer"><i class="fa-solid fa-gear text-[10px]"></i> API 키 등록하러 가기</button></div>',
-        '  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">💡 <strong>키 없이도 되는 기능:</strong> 일정 수동 편집, 오프라인 환율 계산, 바우처 텍스트 파싱, 퀵 캡슐 기록은 API 키 없이 바로 사용할 수 있습니다.</div>',
+        `  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">${T.TravelSpirit.iconHtml('bulb')} <strong>키 없이도 되는 기능:</strong> 일정 수동 편집, 오프라인 환율 계산, 바우처 텍스트 파싱, 퀵 캡슐 기록은 API 키 없이 바로 사용할 수 있습니다.</div>`,
         '</div>'
       ].join('');
     }
@@ -80,7 +80,7 @@
         '<div class="space-y-2">',
         '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-hourglass-half"></i> 일일 무료 할당량 초과 (429)</div>',
         '  <p class="text-slate-300 leading-relaxed">구글 Gemini API의 무료 일일 호출 한도가 일시적으로 초과되었습니다. 잠시 후 다시 질문해 주세요.</p>',
-        '  <div class="text-[11px] text-slate-400 pt-1 border-t border-[#23304c]">💡 <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크와 무관하게 계속 이용할 수 있습니다.</div>',
+        `  <div class="text-[11px] text-slate-400 pt-1 border-t border-[#23304c]">${T.TravelSpirit.iconHtml('bulb')} <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크와 무관하게 계속 이용할 수 있습니다.</div>`,
         '</div>'
       ].join('');
     }
@@ -88,8 +88,8 @@
       '<div class="space-y-2">',
       '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-wifi"></i> 일시적 연결 오류 / 오프라인 전환</div>',
       `  <p class="text-slate-300 leading-relaxed">${escapeHtml(err?.userMessage || '네트워크 연결이 불안정하여 오프라인 모드로 자동 전환되었습니다.')}</p>`,
-      '  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">💡 <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크 없이 바로 확인할 수 있습니다.</div>',
-      '  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-2.5 py-1 rounded bg-[#080b12] border border-[#23304c] text-amber-300 hover:text-white text-[11px] font-bold cursor-pointer">⚙️ API 키 연결 상태 점검</button></div>',
+      `  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">${T.TravelSpirit.iconHtml('bulb')} <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크 없이 바로 확인할 수 있습니다.</div>`,
+      `  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-2.5 py-1 rounded bg-[#080b12] border border-[#23304c] text-amber-300 hover:text-white text-[11px] font-bold cursor-pointer">${T.TravelSpirit.iconHtml('sliders')} API 키 연결 상태 점검</button></div>`,
       '</div>'
     ].join('');
   }

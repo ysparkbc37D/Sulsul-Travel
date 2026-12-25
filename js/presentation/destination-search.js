@@ -20,16 +20,16 @@
 
     function countryChipHtml(country) {
       const selected = host.selected().includes(country.code);
-      return `<button type="button" data-picker="${escapeHtml(host.ns)}" data-on-click="destinations.toggleCountry" data-code="${escapeHtml(country.code)}" aria-pressed="${selected ? 'true' : 'false'}" class="${selected ? 'sulsul-chip is-active' : 'sulsul-chip'}"><span class="text-sm">${escapeHtml(country.flag)}</span><span>${escapeHtml(country.name)}</span><span class="text-[10px]">${escapeHtml(country.currency)}</span>${selected ? '<span class="text-[10px] ml-0.5">✓</span>' : ''}</button>`;
+      return `<button type="button" data-picker="${escapeHtml(host.ns)}" data-on-click="destinations.toggleCountry" data-code="${escapeHtml(country.code)}" aria-pressed="${selected ? 'true' : 'false'}" class="${selected ? 'sulsul-chip is-active' : 'sulsul-chip'}"><span class="text-sm">${T.TravelSpirit.emblemHtml(country.flag, 'globe')}</span><span>${escapeHtml(country.name)}</span><span class="text-[10px]">${escapeHtml(country.currency)}</span>${selected ? '<span class="text-[10px] ml-0.5">✓</span>' : ''}</button>`;
     }
     function cityChipHtml({ city, country }) {
       const selected = (host.cities()[country.code] || []).includes(city);
-      return `<button type="button" data-picker="${escapeHtml(host.ns)}" data-on-click="destinations.pickCity" data-code="${escapeHtml(country.code)}" data-city="${escapeHtml(city)}" aria-pressed="${selected ? 'true' : 'false'}" class="${selected ? 'sulsul-chip is-active' : 'sulsul-chip'}"><span class="text-sm">${escapeHtml(country.flag)}</span><span>${escapeHtml(city)} · ${escapeHtml(country.name)}</span>${selected ? '<span class="text-[10px] ml-0.5">✓</span>' : ''}</button>`;
+      return `<button type="button" data-picker="${escapeHtml(host.ns)}" data-on-click="destinations.pickCity" data-code="${escapeHtml(country.code)}" data-city="${escapeHtml(city)}" aria-pressed="${selected ? 'true' : 'false'}" class="${selected ? 'sulsul-chip is-active' : 'sulsul-chip'}"><span class="text-sm">${T.TravelSpirit.emblemHtml(country.flag, 'globe')}</span><span>${escapeHtml(city)} · ${escapeHtml(country.name)}</span>${selected ? '<span class="text-[10px] ml-0.5">✓</span>' : ''}</button>`;
     }
     // '구마모토'가 어느 나라인지 묻는다. 이미 고른 나라를 먼저 권한다.
     function askHtml(name) {
       const nsHtml = escapeHtml(host.ns), picked = host.selected().map(find).filter(country => country && !country.code.startsWith('CUST_'));
-      const pickedHtml = picked.map(country => `<button type="button" class="sulsul-chip" data-picker="${nsHtml}" data-on-click="destinations.placeIn" data-code="${escapeHtml(country.code)}">${escapeHtml(country.flag)} ${escapeHtml(country.name)}</button>`).join('');
+      const pickedHtml = picked.map(country => `<button type="button" class="sulsul-chip" data-picker="${nsHtml}" data-on-click="destinations.placeIn" data-code="${escapeHtml(country.code)}">${T.TravelSpirit.emblemHtml(country.flag, 'globe')} ${escapeHtml(country.name)}</button>`).join('');
       const optionsHtml = catalog().COUNTRY_DATABASE.filter(country => !country.code.startsWith('CUST_')).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(country => `<option value="${escapeHtml(country.code)}">${escapeHtml(country.flag)} ${escapeHtml(country.name)}</option>`).join('');
       return `<div class="destination-ask" role="group" aria-label="나라 고르기"><p><b>${escapeHtml(name)}</b> · 어느 나라에 있나요?</p>${pickedHtml ? `<div class="flex flex-wrap gap-1.5">${pickedHtml}</div>` : ''}
         <select aria-label="나라 고르기" data-picker="${nsHtml}" data-on-change="destinations.placeIn"><option value="">나라 목록에서 고르기</option>${optionsHtml}</select>

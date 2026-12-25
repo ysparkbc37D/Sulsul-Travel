@@ -48,7 +48,7 @@
     if (!container) return;
     container.innerHTML = TRAVEL_CONCEPTS.map(c => {
       const isSelected = State.createTripSelectedConcepts.includes(c.id);
-      return `<button type="button" data-on-click="createTrip.toggleConcept" data-concept="${escapeHtml(c.id)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip is-active' : 'sulsul-chip'}">${escapeHtml(c.label)}</button>`;
+      return `<button type="button" data-on-click="createTrip.toggleConcept" data-concept="${escapeHtml(c.id)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip is-active' : 'sulsul-chip'}">${T.TravelSpirit.labelHtml(c.label)}</button>`;
     }).join('');
   }
 
@@ -212,7 +212,7 @@
         '<div class="p-3 rounded-xl bg-white dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-800 space-y-2.5 shadow-sm w-full max-w-full overflow-hidden">',
         '  <div class="flex items-center justify-between gap-2 border-b border-[#e8e2d5]/60 dark:border-stone-800 pb-2 flex-wrap sm:flex-nowrap">',
         '    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">',
-        `      <span class="text-base sm:text-lg shrink-0">${escapeHtml(country.flag)}</span>`,
+        `      <span class="text-base sm:text-lg shrink-0">${T.TravelSpirit.emblemHtml(country.flag, 'globe')}</span>`,
         `      <span class="font-black text-xs text-[#1c1917] dark:text-stone-100 truncate">${escapeHtml(country.name)}</span>`,
         `      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 shrink-0">${country.currency ? `${escapeHtml(country.currency)} (${escapeHtml(country.currName)})` : '통화 미정'}</span>`,
         `      <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">${Number(selectedCities.length)}개 도시 선택됨</span>`,
@@ -327,7 +327,7 @@
     const others = allCurrs.filter(c => !popular.includes(c)).sort();
     const sorted = [...popular, ...others];
     sel.innerHTML = sorted.map(c => {
-      const info = CURRENCY_INFO[c] || { name: c, flag: '🌐' };
+      const info = CURRENCY_INFO[c] || { name: c, flag: '' };
       return `<option value="${escapeHtml(c)}">${escapeHtml(info.flag)} ${escapeHtml(c)} (${escapeHtml(info.name)})</option>`;
     }).join('');
     sel.value = sorted.includes(currentVal) ? currentVal : 'KRW';
@@ -686,7 +686,7 @@
         daySpots.push({
           id: `spot_${stamp}_1_3`,
           time: arrLocalStr,
-          title: `🛬 ${land} 공항 착륙 & 입국 수속`,
+          title: `${land} 공항 착륙 & 입국 수속`,
           memo: `[현지 도착: ${tzInfo.tzLabel}${dateLineNote}] 현지 시각 ${arrLocalStr} 착륙. 입국 심사, 수하물 수취, 현지 교통편 탑승`,
           cat: 'flight',
           cost: 10000,
@@ -721,7 +721,7 @@
         if (dinnerMin < 22 * 60) {
           let firstDinnerName = `${hub.name} ${hubCity !== hub.name ? hubCity + ' ' : ''}시그니처 로컬 디너`;
           if (wishIndex < wishlistItems.length) {
-            firstDinnerName = `⭐ ${wishlistItems[wishIndex++]}`;
+            firstDinnerName = wishlistItems[wishIndex++];
           }
           daySpots.push({
             id: `spot_${stamp}_1_6`,
@@ -783,7 +783,7 @@
         daySpots.push({
           id: `spot_${stamp}_${i}_2`,
           time: '12:00',
-          title: `🛬 ${hub.name} 도착, 호텔 짐 보관 & 시그니처 웰컴 런치`,
+          title: `${hub.name} 도착, 호텔 짐 보관 & 시그니처 웰컴 런치`,
           memo: `[새 거점 도착] ${hub.name} 호텔 프론트 짐 보관 후 현지 대표 요리로 점심 식사`,
           cat: 'food',
           cost: 35000,
@@ -853,7 +853,7 @@
           });
           let lastSpotName = `${hub.name} 특산품·기념품 쇼핑 & 로컬 마켓`;
           if (wishIndex < wishlistItems.length) {
-            lastSpotName = `⭐ ${wishlistItems[wishIndex++]}`;
+            lastSpotName = wishlistItems[wishIndex++];
           }
           daySpots.push({
             id: `spot_${stamp}_${i}_1`,
@@ -899,7 +899,7 @@
           daySpots.push({
             id: `spot_${stamp}_${i}_5`,
             time: minutesToTime(depMin),
-            title: `🛫 ${land} 공항 출발 & 귀국 비행기 탑승`,
+            title: `${land} 공항 출발 & 귀국 비행기 탑승`,
             memo: `[귀국 비행: 현지 시각 ${minutesToTime(depMin)}] 항공기 탑승, 한국행 출발 (약 ${tzInfo.returnFlightHours}시간 비행)`,
             cat: 'flight',
             cost: 0,
@@ -909,7 +909,7 @@
           daySpots.push({
             id: `spot_${stamp}_${i}_6`,
             time: landingTimeStr,
-            title: isNextDayLanding ? '🛬 한국 인천공항 도착 & 입국 심사 (+1일 익일)' : '한국 공항 도착, 입국 심사 & 수하물 수령',
+            title: isNextDayLanding ? '한국 인천공항 도착 & 입국 심사 (+1일 익일)' : '한국 공항 도착, 입국 심사 & 수하물 수령',
             memo: `[입국 수속] 한국 시각 ${landingTimeStr} 도착 (약 ${tzInfo.returnFlightHours}시간 비행 + 시차 반영). 자동출입국 심사 및 수하물 수취`,
             cat: 'tour',
             cost: 0,
@@ -951,7 +951,7 @@
           daySpots.push({
             id: `spot_${stamp}_${i}_2`,
             time: minutesToTime(depMin),
-            title: '🛫 귀국 비행기 탑승 & 한국 출발',
+            title: '귀국 비행기 탑승 & 한국 출발',
             memo: `[비행: 현지 시각 ${minutesToTime(depMin)}] 탑승 후 기내 휴식 (약 ${tzInfo.returnFlightHours}시간 소요)`,
             cat: 'flight',
             cost: 0,
@@ -961,7 +961,7 @@
           daySpots.push({
             id: `spot_${stamp}_${i}_3`,
             time: landingTimeStr,
-            title: isNextDayLanding ? '🛬 한국 공항 도착 및 입국 수속 (+1일 익일)' : '한국 공항 도착 및 입국 수속',
+            title: isNextDayLanding ? '한국 공항 도착 및 입국 수속 (+1일 익일)' : '한국 공항 도착 및 입국 수속',
             memo: `[도착] 한국 시각 ${landingTimeStr} 도착. 수하물 수령 및 세관 검사`,
             cat: 'tour',
             cost: 0,
@@ -995,7 +995,7 @@
           let spotMemo = `[컨셉: ${conceptStr}] 30분~1시간 단위 최적화 동선`;
 
           if ((sIdx === 1 || sIdx === 3) && wishIndex < wishlistItems.length) {
-            spotName = `⭐ ${wishlistItems[wishIndex]}`;
+            spotName = wishlistItems[wishIndex];
             spotMemo = `[버킷리스트] 희망 방문 스팟 탐방 (${conceptStr})`;
             wishIndex++;
           } else if (sIdx === 3) {

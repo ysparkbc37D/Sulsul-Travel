@@ -559,7 +559,9 @@ test('첫 화면은 스크립트와 외부 글꼴을 기다리지 않는다 (v2.
 });
 
 test('알림은 글자로만 넣고 부르는 쪽은 이스케이프하지 않는다 (v2.6.7)', () => {
-  assert.match(appScript, /\(textSpan \|\| toast\)\.textContent = msg/);
+  assert.match(appScript, /textSpan\.textContent = mark\.text;/);
+  // 표시 자리에는 아이콘 표에 있는 그림만 들어간다(v2.9.2).
+  assert.match(appScript, /markSpan\.innerHTML = mark\.name \? spirit\.iconHtml\(mark\.name\) : '';/);
   for (const file of readdirSync(new URL('../js/presentation/', import.meta.url)).filter(name => name.endsWith('.js'))) {
     assert.doesNotMatch(readFileSync(new URL(`../js/presentation/${file}`, import.meta.url), 'utf8'), /showToast\([^;\n]*escapeHtml\(/, file);
   }

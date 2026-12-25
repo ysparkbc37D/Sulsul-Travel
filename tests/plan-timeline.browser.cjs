@@ -81,11 +81,11 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
 
     await check("이동 수단: 'Beach'가 든 이동은 항공이 아니고, 항공·열차는 그 낱말로 고른다",async()=>{
       await show('tl-plain');await page.click('#day-chevron-0');
-      const plainKinds=await page.$$eval('#day-body-0 .timeline-transit-kind',els=>els.map(e=>e.textContent.trim()));
-      assert.deepEqual(plainKinds,['🚗 이동 구간']);
+      const plainKinds=await page.$$eval('#day-body-0 .timeline-transit-kind',els=>{const named=e=>{const d=e.querySelector('.spirit-icon path')?.getAttribute('d'),spirit=SulsulTravel.TravelSpirit;return `${d?spirit.icons.find(name=>spirit.iconHtml(name).includes(`"${d}"`)):''}|${e.textContent.replace(/\s+/g,' ').trim()}`;};return els.map(named);});
+      assert.deepEqual(plainKinds,['car|이동 구간']);
       await show('tl-andes');await page.click('#day-chevron-0');
-      const andesKinds=await page.$$eval('#day-body-0 .timeline-transit-kind',els=>els.map(e=>e.textContent.trim()));
-      assert.deepEqual(andesKinds,['✈️ 항공 이동','🚆 열차 이동']);
+      const andesKinds=await page.$$eval('#day-body-0 .timeline-transit-kind',els=>{const named=e=>{const d=e.querySelector('.spirit-icon path')?.getAttribute('d'),spirit=SulsulTravel.TravelSpirit;return `${d?spirit.icons.find(name=>spirit.iconHtml(name).includes(`"${d}"`)):''}|${e.textContent.replace(/\s+/g,' ').trim()}`;};return els.map(named);});
+      assert.deepEqual(andesKinds,['plane|항공 이동','train|열차 이동']);
       return {plainKinds,andesKinds};
     });
 

@@ -95,7 +95,7 @@
             <i class="fa-solid fa-compass text-[10px]" aria-hidden="true"></i> 예약처: <span class="text-slate-200">${escapeHtml(guide.target || '공식 사이트')}</span>
           </div>
           <div class="text-[10px] text-slate-400">예상 비용: <span class="text-emerald-400 font-mono font-bold">${escapeHtml(guide.cost || '')}</span></div>
-          <div class="${TIP_CLASS_HTML} p-2.5">💡 ${escapeHtml(guide.tip || '')}</div>
+          <div class="${TIP_CLASS_HTML} p-2.5">${T.TravelSpirit.iconHtml('bulb')} ${escapeHtml(guide.tip || '')}</div>
         </div>
         ${url ? `<div class="pt-2">
           <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="w-full py-2 bg-[#141c2e] hover:bg-[#1e2a44] border border-[#23304c] hover:border-amber-500/40 text-amber-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
@@ -148,7 +148,7 @@
     const noticeHtml = notice ? `
       <div class="col-span-1 md:col-span-2 p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-sky-500/10 border border-amber-500/30 space-y-2">
         <div class="flex items-center gap-2">
-          <span class="text-base" aria-hidden="true">${escapeHtml(resolveTripPack(trip)?.flag || '📌')}</span>
+          <span class="text-base" aria-hidden="true">${T.TravelSpirit.emblemHtml(resolveTripPack(trip)?.flag)}</span>
           <h4 class="text-xs sm:text-sm font-black text-amber-950 dark:text-amber-300">${escapeHtml(notice.title || '')}</h4>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-600 dark:text-slate-300 pt-1">
@@ -190,12 +190,12 @@
           <input type="checkbox" ${item.checked ? 'checked' : ''} data-on-change="checklist.toggle" data-index="${index}" aria-label="${escapeHtml(item.text)} 준비 완료" class="w-4 h-4 rounded text-amber-500 bg-[#141c2e] border-[#23304c] focus:ring-amber-500 focus:ring-offset-0 cursor-pointer shrink-0">
           <span class="text-xs ${item.checked ? 'line-through opacity-50' : 'text-[#1c1917] dark:text-[#ededed] font-bold'} truncate">${escapeHtml(item.text)}</span>
         </label>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${item.urgent ? 'sulsul-badge-rose' : 'bg-stone-100 text-stone-700 border border-stone-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'}">${item.urgent ? '🚨 필수' : '일반'}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${item.urgent ? 'sulsul-badge-rose' : 'bg-stone-100 text-stone-700 border border-stone-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'}">${item.urgent ? '필수' : '일반'}</span>
       </div>`).join('');
     container.innerHTML = `
       ${noticeHtml}
       <div class="col-span-1 md:col-span-2 flex items-center justify-between pt-1">
-        <span id="booking-checklist-count" class="text-xs font-bold text-[#1c1917] dark:text-slate-300">📋 준비 항목 점검 (${doneCount}/${totalCount} 완료)</span>
+        <span id="booking-checklist-count" class="text-xs font-bold text-[#1c1917] dark:text-slate-300">${T.TravelSpirit.iconHtml('list')} 준비 항목 점검 (${doneCount}/${totalCount} 완료)</span>
         <button type="button" data-on-click="checklist.add" class="sulsul-badge-amber px-2.5 py-1 text-xs font-bold rounded-lg transition flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i> 준비물 추가</button>
       </div>
       ${rowsHtml || '<div class="col-span-2 text-xs text-stone-400 dark:text-slate-500 py-4 text-center">등록된 사전 예약/준비물이 없습니다.</div>'}`;
@@ -224,7 +224,7 @@
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xl shrink-0" aria-hidden="true">${escapeHtml(dest.flag || '🌎')}</span>
+              <span class="text-xl shrink-0" aria-hidden="true">${T.TravelSpirit.emblemHtml(dest.flag, 'globe')}</span>
               <div class="min-w-0">
                 <h4 class="text-xs sm:text-sm font-black text-white truncate">${escapeHtml(name)}</h4>
                 ${dest.nameEn ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(dest.nameEn)} · ${escapeHtml(dest.country || '')}</div>` : ''}
@@ -241,7 +241,7 @@
               <div class="text-emerald-400 text-[11px] font-bold flex items-center gap-1 mb-0.5"><i class="fa-solid fa-utensils text-[10px]" aria-hidden="true"></i> 대표 시그니처 미식</div>
               <div class="text-[11px] text-slate-300 pl-2 leading-relaxed">${escapeHtml((dest.foods || []).join(', '))}</div>
             </div>
-            ${dest.tips ? `<div class="${TIP_CLASS_HTML} p-2.5">💡 ${escapeHtml(dest.tips)}</div>` : ''}
+            ${dest.tips ? `<div class="${TIP_CLASS_HTML} p-2.5">${T.TravelSpirit.iconHtml('bulb')} ${escapeHtml(dest.tips)}</div>` : ''}
             ${(emergency || embassy) ? `<div class="flex items-center justify-between text-[10px] text-slate-400 px-2 py-1 rounded bg-[#101626] border border-[#1b243b]">
               ${emergency ? `<span class="text-rose-400 font-bold"><i class="fa-solid fa-phone-volume text-[9px]" aria-hidden="true"></i> 긴급 ${escapeHtml(emergency)}</span>` : ''}
               ${embassy ? `<span class="text-sky-300 font-bold"><i class="fa-solid fa-building-columns text-[9px]" aria-hidden="true"></i> 대사관 ${escapeHtml(embassy)}</span>` : ''}
@@ -271,9 +271,9 @@
           </div>
           <div class="text-xs text-slate-300 space-y-1">
             <p class="text-[11px] text-slate-400">${escapeHtml(dest.intro || '')}</p>
-            <div class="text-emerald-400 text-[11px] font-bold pt-1">🍽️ 대표 먹거리</div>
+            <div class="text-emerald-400 text-[11px] font-bold pt-1">${T.TravelSpirit.iconHtml('food')} 대표 먹거리</div>
             <div class="text-[11px] text-slate-400">${escapeHtml(dest.food || '')}</div>
-            <div class="${TIP_CLASS_HTML} p-2 mt-1.5">💡 ${escapeHtml(dest.caution || '')}</div>
+            <div class="${TIP_CLASS_HTML} p-2 mt-1.5">${T.TravelSpirit.iconHtml('bulb')} ${escapeHtml(dest.caution || '')}</div>
           </div>
           ${mapsButtonHtml(name, `구글 지도에서 ${name.split(' ')[0]} 보기`, 'text-sky-400 py-1.5')}
         </div>`;
@@ -288,7 +288,7 @@
     if (!spots.length) {
       container.innerHTML = `
         <div class="col-span-2 p-8 text-center rounded-2xl bg-[#080b12] border border-[#1e263c] space-y-2">
-          <span class="text-3xl" aria-hidden="true">📍</span>
+          <span class="text-3xl" aria-hidden="true">${T.TravelSpirit.iconHtml('pin')}</span>
           <div class="text-sm font-bold text-white">등록된 여행 스팟이 없습니다.</div>
           <p class="text-xs text-slate-400">일정 탭에서 스팟을 추가하거나 AI 추천 일정을 생성해 보세요.</p>
         </div>`;
@@ -303,7 +303,7 @@
           </div>
           <h4 class="text-xs font-black text-white mt-1.5">${escapeHtml(spot.title || spot.name || '')}</h4>
           ${spot.desc ? `<p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${escapeHtml(spot.desc)}</p>` : ''}
-          ${spot.tip ? `<div class="${TIP_CLASS_HTML} p-2 mt-1.5">💡 ${escapeHtml(spot.tip)}</div>` : ''}
+          ${spot.tip ? `<div class="${TIP_CLASS_HTML} p-2 mt-1.5">${T.TravelSpirit.iconHtml('bulb')} ${escapeHtml(spot.tip)}</div>` : ''}
         </div>
         ${mapsButtonHtml(`${spot.title || spot.name || ''} ${spot.city || ''}`, '구글 지도 길찾기', 'text-sky-400 py-1.5')}
       </div>`).join('');

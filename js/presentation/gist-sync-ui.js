@@ -145,7 +145,7 @@
       updateGithubSyncUi();
 
       showToast(`☁️ GitHub Gist 백업 성공! (Gist ID: ${newGistId.slice(0, 8)}...)`);
-      alert(`[☁️ GitHub Gist 개인 백업 성공]\n\n총 ${State.trips.length}개의 여행 데이터가 GitHub Gist에 저장되었습니다. 이 백업은 실시간 공동편집이 아닙니다.\n\n다른 기기에서 복원하려면 동일한 PAT와 Gist ID(${newGistId})를 입력한 뒤 [백업에서 복원]을 누르세요.`);
+      alert(`[GitHub Gist 개인 백업 성공]\n\n총 ${State.trips.length}개의 여행 데이터가 GitHub Gist에 저장되었습니다. 이 백업은 실시간 공동편집이 아닙니다.\n\n다른 기기에서 복원하려면 동일한 PAT와 Gist ID(${newGistId})를 입력한 뒤 [백업에서 복원]을 누르세요.`);
       return true;
     } catch (err) {
       console.error('[GistPush] error:', err);

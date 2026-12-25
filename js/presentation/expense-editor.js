@@ -13,7 +13,7 @@
   const NO_DECIMALS = ['KRW', 'JPY', 'VND', 'CLP'];
   const $ = id => document.getElementById(id);
   const categories = () => T.ExpenseAnalytics?.CATEGORIES || [];
-  const info = curr => CURRENCY_INFO[curr] || { name: curr, symbol: curr, flag: '🌐' };
+  const info = curr => CURRENCY_INFO[curr] || { name: curr, symbol: curr, flag: '' };
   const amountText = (curr, value) => value.toLocaleString(undefined, { minimumFractionDigits: NO_DECIMALS.includes(curr) ? 0 : 2, maximumFractionDigits: 2 });
 
   const state = { mode: 'simple', payMethod: 'card', type: 'expense', selectedCat: 'meal', photos: [], primaryPhotoIndex: 0 };
@@ -107,7 +107,7 @@
     container.innerHTML = categories().map(cat => {
       const active = state.selectedCat === cat.key;
       return `<button type="button" data-on-click="expense.category" data-cat="${escapeHtml(cat.key)}" aria-pressed="${active ? 'true' : 'false'}" class="exp-cat-item ${active ? 'active' : ''}" title="${escapeHtml(cat.label)}">
-          <span class="exp-cat-circle" aria-hidden="true">${escapeHtml(cat.icon)}</span>
+          <span class="exp-cat-circle" aria-hidden="true">${T.TravelSpirit.catIconHtml(cat.key)}</span>
           <span class="exp-cat-label">${escapeHtml(cat.label)}</span>
         </button>`;
     }).join('');
@@ -148,7 +148,7 @@
       container.innerHTML = currs.map(c => {
         const selected = c === active;
         return `<button type="button" data-on-click="expense.currency" data-curr="${escapeHtml(c)}" aria-pressed="${selected ? 'true' : 'false'}" class="exp-curr-chip ${selected ? 'active' : ''}">
-            <span aria-hidden="true">${escapeHtml(info(c).flag || '')}</span><span>${escapeHtml(c)}</span><span class="text-[9px] opacity-80">(${escapeHtml(info(c).symbol || c)})</span>
+            <span aria-hidden="true">${T.TravelSpirit.emblemHtml(info(c).flag, 'globe')}</span><span>${escapeHtml(c)}</span><span class="text-[9px] opacity-80">(${escapeHtml(info(c).symbol || c)})</span>
           </button>`;
       }).join('') + `<button type="button" data-on-click="budget.addCurrency" class="exp-curr-chip exp-curr-chip-add" title="전세계 통화 검색 및 추가">
             <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i><span>다른 통화</span>
@@ -209,7 +209,7 @@
       const active = opt.value === selected;
       return `<button type="button" data-on-click="expense.paymentSource" data-source="${escapeHtml(opt.value)}" aria-pressed="${active ? 'true' : 'false'}" class="exp-wallet-card ${active ? 'active' : ''}">
           <span class="flex items-center gap-2.5 min-w-0">
-            <span class="text-base shrink-0" aria-hidden="true">${escapeHtml(opt.icon)}</span>
+            <span class="text-base shrink-0" aria-hidden="true">${T.TravelSpirit.emblemHtml(opt.icon, 'cash')}</span>
             <span class="min-w-0">
               <span class="block text-xs font-bold text-stone-900 dark:text-stone-100 truncate">${escapeHtml(opt.title)}</span>
               <span class="block text-[10px] text-stone-500 dark:text-stone-400 font-mono">${escapeHtml(opt.sub)}</span>
@@ -233,7 +233,7 @@
     const curr = $('exp-form-curr')?.value || 'KRW', income = state.type === 'income';
     const walletData = calculateTripWallets(previewTrip()), value = source.value;
     const amount = parseFloat($('exp-form-amount')?.value) || 0;
-    const line = (tone, text, bold = true) => { hint.innerHTML = `<span class="${escapeHtml(tone)}${bold ? ' font-bold' : ''}">${escapeHtml(text)}</span>`; };
+    const line = (tone, text, bold = true) => { hint.innerHTML = `<span class="${escapeHtml(tone)}${bold ? ' font-bold' : ''}">${T.TravelSpirit.labelHtml(text)}</span>`; };
     if (value === 'none') { line('text-slate-400', `ℹ️ ${income ? '수입' : '지출'} 통계에만 기록되며 지갑 잔액은 변경되지 않습니다.`, false); return; }
     if (value === 'wallet_krw') {
       const balance = walletData.wallets.KRW ? walletData.wallets.KRW.balance : 0, krw = previewKrw(curr, amount);

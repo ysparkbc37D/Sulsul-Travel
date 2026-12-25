@@ -72,7 +72,7 @@
   function emptyHtml(title, hint) {
     return `
       <div class="col-span-1 sm:col-span-2 text-center py-10 text-xs text-slate-400 theme-card-subtle rounded-2xl space-y-1">
-        <span class="text-2xl block mb-1">📋</span>
+        <span class="text-2xl block mb-1">${T.TravelSpirit.iconHtml('list')}</span>
         <div class="font-bold text-slate-300">${escapeHtml(title)}</div>
         ${hint ? `<p class="text-[11px] text-slate-500">${escapeHtml(hint)}</p>` : ''}
       </div>`;
@@ -126,7 +126,7 @@
         const active = activeCat === category;
         return `
           <button type="button" data-on-click="checklist.category" data-category="${escapeHtml(category)}" aria-pressed="${active ? 'true' : 'false'}" class="px-2.5 py-1 rounded-xl text-xs font-bold shrink-0 whitespace-nowrap transition cursor-pointer ${active ? 'bg-amber-500 text-slate-950 font-black shadow-xs' : 'theme-card-subtle text-slate-300 hover:text-white'}">
-            ${escapeHtml(category)}
+            ${T.TravelSpirit.labelHtml(category)}
           </button>`;
       }).join('');
       // 한 줄로 넘기는 막대라(v2.6.8) 고른 분류가 화면 밖에 있으면 보이게 옮긴다. 세로 스크롤은 건드리지 않는다.
@@ -240,7 +240,7 @@
   function openEditor() {
     const trip = getActiveTrip();
     if (!trip || !requireSharedPlanEdit()) return false;
-    const optionsHtml = ADD_CATEGORIES.map(category => `<option value="${escapeHtml(cleanCategory(category))}">${escapeHtml(category)}</option>`).join('');
+    const optionsHtml = ADD_CATEGORIES.map(category => `<option value="${escapeHtml(cleanCategory(category))}">${escapeHtml(cleanCategory(category))}</option>`).join('');
     ensureSheet('modal-checklist-add', 'checklist-add-title',
       `<header class="activity-sheet-header"><div><p>스마트 패킹</p><h3 id="checklist-add-title">준비물 추가</h3></div><button type="button" class="companion-button" data-on-click="checklist.close" data-sheet="modal-checklist-add" aria-label="준비물 추가 닫기"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
       <div class="activity-sheet-body checklist-form">

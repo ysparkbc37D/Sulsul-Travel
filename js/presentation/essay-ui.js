@@ -99,8 +99,8 @@
   function regionChipHtml(regionId, catalog) {
     if (!regionId) return '';
     const reg = catalog?.byId?.get(regionId);
-    const label = reg ? `${reg.flag || '📍'} ${reg.name}` : regionId;
-    return `<button type="button" class="vm-chip" data-on-click="essay.openRegion" data-region-id="${escapeHtml(regionId)}">${escapeHtml(label)}</button>`;
+    const labelHtml = reg ? `${T.TravelSpirit.emblemHtml(reg.flag)} ${escapeHtml(reg.name)}` : escapeHtml(regionId);
+    return `<button type="button" class="vm-chip" data-on-click="essay.openRegion" data-region-id="${escapeHtml(regionId)}">${labelHtml}</button>`;
   }
 
   function ensureEssaysModal() {
@@ -115,7 +115,7 @@
       '  <div class="sheet-handle sm:hidden shrink-0"></div>',
       '  <header class="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3 shrink-0">',
       '    <div class="min-w-0">',
-      '      <h3 id="essay-modal-title" class="text-base font-black text-[var(--ink)] truncate">✍️ 여행 에세이</h3>',
+      `      <h3 id="essay-modal-title" class="text-base font-black text-[var(--ink)] truncate">${T.TravelSpirit.iconHtml('pencil')} 여행 에세이</h3>`,
       '      <p class="text-[11px] text-[var(--ink2)] truncate">비공개 일기와 분리해 오래 남기고 나누는 취향의 기록</p>',
       '    </div>',
       '    <div class="flex items-center gap-1.5 shrink-0">',
@@ -142,7 +142,7 @@
       '  <div class="sheet-handle sm:hidden shrink-0"></div>',
       '  <header class="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3 shrink-0">',
       '    <div class="min-w-0">',
-      '      <h3 id="essay-editor-title" class="text-base font-black text-[var(--ink)] truncate">✍️ 에세이 쓰기</h3>',
+      `      <h3 id="essay-editor-title" class="text-base font-black text-[var(--ink)] truncate">${T.TravelSpirit.iconHtml('pencil')} 에세이 쓰기</h3>`,
       '      <p class="text-[11px] text-[var(--ink2)] truncate">짧은 한 줄에서 천천히 이야기로 키워 보세요 (기본: 비공개)</p>',
       '    </div>',
       '    <button type="button" data-on-click="essay.closeEditor" class="vm-btn vm-btn-sm" aria-label="에세이 편집 창 닫기">✕</button>',
@@ -166,7 +166,7 @@
       '  <div class="sheet-handle sm:hidden shrink-0"></div>',
       '  <header class="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3 shrink-0">',
       '    <div class="min-w-0">',
-      '      <h3 id="essay-postcard-title" class="text-base font-black text-[var(--ink)] truncate">📮 여행 엽서 카드</h3>',
+      `      <h3 id="essay-postcard-title" class="text-base font-black text-[var(--ink)] truncate">${T.TravelSpirit.iconHtml('letter')} 여행 엽서 카드</h3>`,
       '      <p class="text-[11px] text-[var(--ink2)] truncate">지도·사진·한 줄·앱 주소가 담긴 엽서를 두 번 탭으로 공유합니다</p>',
       '    </div>',
       '    <button type="button" data-on-click="essay.closePostcard" class="vm-btn vm-btn-sm" aria-label="엽서 카드 창 닫기">✕</button>',
@@ -193,10 +193,10 @@
         '    </div>',
         `    <span class="text-[11px] font-mono text-[var(--ink2)]">${escapeHtml(item.date)}</span>`,
         '  </div>',
-        reg ? `<div class="text-[11px] text-[var(--ink2)]">${escapeHtml(reg.flag || '📍')} ${escapeHtml(reg.pathLabel)}</div>` : '',
+        reg ? `<div class="text-[11px] text-[var(--ink2)]">${T.TravelSpirit.emblemHtml(reg.flag)} ${escapeHtml(reg.pathLabel)}</div>` : '',
         `  <p class="text-xs text-[var(--ink)] leading-relaxed">${escapeHtml(item.body)}</p>`,
         '  <div class="flex justify-end">',
-        `    <button type="button" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(item.id)}" data-sample="true" class="vm-btn vm-btn-sm">📮 예시 엽서 보기</button>`,
+        `    <button type="button" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(item.id)}" data-sample="true" class="vm-btn vm-btn-sm">${T.TravelSpirit.iconHtml('letter')} 예시 엽서 보기</button>`,
         '  </div>',
         '</article>'
       ].join('');
@@ -222,8 +222,8 @@
 
     const filterTabsHtml = [
       ['all', '전체'],
-      ...(domain.VISIBILITY_LIST || []).map(mode => [mode.id, `${mode.icon} ${mode.label}`])
-    ].map(([id, label]) => `<button type="button" class="es-tab-btn" data-on-click="essay.setVisFilter" data-vis="${escapeHtml(id)}" aria-pressed="${ui.visFilter === id ? 'true' : 'false'}">${escapeHtml(label)}</button>`).join('');
+      ...(domain.VISIBILITY_LIST || []).map(mode => [mode.id, mode.label])
+    ].map(([id, label]) => `<button type="button" class="es-tab-btn" data-on-click="essay.setVisFilter" data-vis="${escapeHtml(id)}" aria-pressed="${ui.visFilter === id ? 'true' : 'false'}">${id === 'all' ? '' : T.TravelSpirit.visibilityIconHtml(id)} ${escapeHtml(label)}</button>`).join('');
 
     const cardsHtml = items.map(e => {
       const reg = e.regionId ? catalog?.byId?.get(e.regionId) : null;
@@ -233,7 +233,7 @@
         : '';
       const visHtml = visPillHtml(e.visibility);
       const regHtml = reg
-        ? `<button type="button" data-on-click="essay.openRegion" data-region-id="${escapeHtml(reg.id)}" class="text-[11px] font-bold text-[var(--accent)] hover:underline text-left">${escapeHtml(reg.flag || '📍')} ${escapeHtml(reg.pathLabel)}</button>`
+        ? `<button type="button" data-on-click="essay.openRegion" data-region-id="${escapeHtml(reg.id)}" class="text-[11px] font-bold text-[var(--accent)] hover:underline text-left">${T.TravelSpirit.emblemHtml(reg.flag)} ${escapeHtml(reg.pathLabel)}</button>`
         : '<span class="text-[11px] text-[var(--ink2)]">지역 미연결</span>';
 
       return [
@@ -248,7 +248,7 @@
         `    ${coverHtml}`,
         '  </div>',
         '  <div class="flex items-center justify-end gap-1.5 flex-wrap">',
-        `    <button type="button" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(e.id)}" class="vm-btn vm-btn-sm">📮 엽서</button>`,
+        `    <button type="button" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(e.id)}" class="vm-btn vm-btn-sm">${T.TravelSpirit.iconHtml('letter')} 엽서</button>`,
         `    <button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(e.id)}" class="vm-btn vm-btn-primary vm-btn-sm">읽기</button>`,
         '  </div>',
         '</article>'
@@ -287,7 +287,7 @@
 
     const regChipHtml = regionChipHtml(essay.regionId, catalog);
     const trip = essay.tripId ? currentTrips().find(item => item.id === essay.tripId) : null;
-    const tripChipHtml = trip ? `<button type="button" class="vm-chip" data-on-click="essay.openTrip" data-trip-id="${escapeHtml(trip.id)}">🧳 ${escapeHtml(trip.title || '여행')} 기록</button>` : '';
+    const tripChipHtml = trip ? `<button type="button" class="vm-chip" data-on-click="essay.openTrip" data-trip-id="${escapeHtml(trip.id)}">${T.TravelSpirit.iconHtml('suitcase')} ${escapeHtml(trip.title || '여행')} 기록</button>` : '';
     // 읽으러 연 화면이므로 글을 먼저 보이고, 보낼 때와 표시를 바꿀 때 쓰는 칸은 글 뒤에 둔다.
     const visibilityHtml = [
       '  <section class="space-y-1.5">',
@@ -305,7 +305,7 @@
       '  <div class="flex items-center justify-between gap-2 flex-wrap">',
       '    <button type="button" id="es-detail-back" data-on-click="essay.backToList" class="vm-btn vm-btn-sm"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>목록</span></button>',
       '    <div class="flex items-center gap-1.5 flex-wrap">',
-      `      <button type="button" id="es-detail-postcard-btn" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(essay.id)}" class="vm-btn vm-btn-primary vm-btn-sm">📮 엽서 카드</button>`,
+      `      <button type="button" id="es-detail-postcard-btn" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(essay.id)}" class="vm-btn vm-btn-primary vm-btn-sm">${T.TravelSpirit.iconHtml('letter')} 엽서 카드</button>`,
       `      <button type="button" id="es-detail-edit-btn" data-on-click="essay.openEdit" data-essay-id="${escapeHtml(essay.id)}" class="vm-btn vm-btn-sm">수정</button>`,
       `      <button type="button" id="es-detail-delete-btn" data-on-click="essay.delete" data-essay-id="${escapeHtml(essay.id)}" class="vm-btn vm-btn-sm">삭제</button>`,
       '    </div>',
@@ -324,7 +324,7 @@
       '    <div id="es-send-title" class="text-xs font-extrabold text-[var(--ink)]">이 글 보내기</div>',
       `    <p class="text-[11px] text-[var(--ink2)] leading-relaxed">${essay.visibility === 'private' ? '비공개로 표시한 글입니다. 보내면 받은 사람이 읽습니다. ' : ''}제목·날짜·지역·본문을 보냅니다. 사진은 들어가지 않습니다.</p>`,
       '    <div class="es-send-actions">',
-      canShare() ? '      <button type="button" data-on-click="essay.sendText" class="vm-btn vm-btn-primary">📤 글 보내기</button>' : '',
+      canShare() ? `      <button type="button" data-on-click="essay.sendText" class="vm-btn vm-btn-primary">${T.TravelSpirit.iconHtml('send')} 글 보내기</button>` : '',
       `      <button type="button" data-on-click="essay.copyText" class="vm-btn ${canShare() ? '' : 'vm-btn-primary'}">글 복사</button>`,
       '    </div>',
       '    <textarea id="es-send-manual" class="vm-field" rows="5" readonly hidden aria-label="보낼 글"></textarea>',
@@ -348,7 +348,7 @@
     const summaryHtml = [
       '<section class="es-summary-bar">',
       '  <div class="space-y-0.5 min-w-0">',
-      `    <div id="es-summary-counts" class="font-extrabold">총 ${Number(summary.total)}편 · 🔒 비공개 ${Number(summary.privateCount)} · 🤝 지인용 ${Number(summary.linkCount)} · 🌍 공개용 ${Number(summary.publicCount)}</div>`,
+      `    <div id="es-summary-counts" class="font-extrabold">총 ${Number(summary.total)}편 · ${T.TravelSpirit.iconHtml('lock')} 비공개 ${Number(summary.privateCount)} · ${T.TravelSpirit.iconHtml('people')} 지인용 ${Number(summary.linkCount)} · ${T.TravelSpirit.iconHtml('globe')} 공개용 ${Number(summary.publicCount)}</div>`,
       `    <div class="text-[11px] text-[var(--ink2)]">기준: ${escapeHtml(summary.basisLabel)} · 비공개 일기와 분리 보관</div>`,
       '  </div>',
       `  <button type="button" id="es-toggle-sample-btn" data-on-click="essay.toggleSample" class="vm-btn vm-btn-sm" aria-pressed="${ui.samplePreview ? 'true' : 'false'}">예시 ${ui.samplePreview ? '닫기' : '보기'}</button>`,
@@ -458,9 +458,9 @@
 
     const titleHead = $('essay-editor-title');
     if (titleHead) {
-      titleHead.textContent = editor.editEssayId
+      T.TravelSpirit.writeLabel(titleHead, editor.editEssayId
         ? '✏️ 에세이 수정'
-        : (editor.visitId ? '✍️ 방문 한 줄에서 에세이 쓰기' : '✍️ 새 여행 에세이');
+        : (editor.visitId ? '✍️ 방문 한 줄에서 에세이 쓰기' : '✍️ 새 여행 에세이'));
     }
 
     const catalog = buildRegionCatalog();
@@ -470,7 +470,7 @@
     if (selectedReg) {
       regionHtml = [
         '<div id="es-editor-region-pill" class="p-3 rounded-xl bg-[var(--accent-bg)] border border-[var(--accent-line)] flex items-center justify-between gap-2 flex-wrap">',
-        `  <div class="min-w-0"><strong class="text-xs font-black text-[var(--ink)]">${escapeHtml(selectedReg.flag || '📍')} ${escapeHtml(selectedReg.name)}</strong><div class="text-[11px] text-[var(--ink2)] truncate">${escapeHtml(selectedReg.pathLabel)}</div></div>`,
+        `  <div class="min-w-0"><strong class="text-xs font-black text-[var(--ink)]">${T.TravelSpirit.emblemHtml(selectedReg.flag)} ${escapeHtml(selectedReg.name)}</strong><div class="text-[11px] text-[var(--ink2)] truncate">${escapeHtml(selectedReg.pathLabel)}</div></div>`,
         '  <button type="button" id="es-clear-region-btn" data-on-click="essay.clearRegion" class="vm-btn vm-btn-sm">지역 바꾸기</button>',
         '</div>'
       ].join('');
@@ -479,7 +479,7 @@
       const matches = q && places ? places.searchRegions(q, { placeState: currentPlaceState(), limit: 8 }, catalog) : [];
       const featured = places ? places.getFeaturedDomesticRegions(currentPlaceState(), catalog).slice(0, 6) : [];
       const matchHtml = matches.length
-        ? `<div class="vm-search-results">${matches.map(r => `<button type="button" class="vm-search-item" data-on-click="essay.selectRegion" data-region-id="${escapeHtml(r.id)}"><span><strong>${escapeHtml(r.flag || '📍')} ${escapeHtml(r.name)}</strong> <span class="text-[11px] text-[var(--ink2)]">${escapeHtml(r.pathLabel)}</span></span><span class="text-[11px] font-bold text-[var(--accent)]">선택</span></button>`).join('')}</div>`
+        ? `<div class="vm-search-results">${matches.map(r => `<button type="button" class="vm-search-item" data-on-click="essay.selectRegion" data-region-id="${escapeHtml(r.id)}"><span><strong>${T.TravelSpirit.emblemHtml(r.flag)} ${escapeHtml(r.name)}</strong> <span class="text-[11px] text-[var(--ink2)]">${escapeHtml(r.pathLabel)}</span></span><span class="text-[11px] font-bold text-[var(--accent)]">선택</span></button>`).join('')}</div>`
         : '';
       const quickChipsHtml = featured.map(r => `<button type="button" class="vm-chip" data-on-click="essay.selectRegion" data-region-id="${escapeHtml(r.id)}">${escapeHtml(r.sidoShortName)} · ${escapeHtml(r.name)}</button>`).join('');
       regionHtml = [
@@ -534,9 +534,9 @@
       '    <div class="flex items-center justify-between gap-2 flex-wrap">',
       '      <label for="essay-body-input" class="text-xs font-extrabold text-[var(--ink)]">에세이 본문</label>',
       '      <div class="flex items-center gap-1.5 flex-wrap">',
-      linkedTrip ? '        <button type="button" id="essay-add-records-btn" data-on-click="essay.addRecords" class="vm-btn vm-btn-sm">🧳 여행 기록에서 담기</button>' : '',
-      '        <button type="button" id="essay-ai-draft-btn" data-on-click="essay.aiDraft" class="vm-btn vm-btn-sm">✨ 한 줄에서 AI 초안</button>',
-      '        <button type="button" id="essay-ai-polish-btn" data-on-click="essay.aiPolish" class="vm-btn vm-btn-sm">🪄 AI로 다듬기</button>',
+      linkedTrip ? `        <button type="button" id="essay-add-records-btn" data-on-click="essay.addRecords" class="vm-btn vm-btn-sm">${T.TravelSpirit.iconHtml('suitcase')} 여행 기록에서 담기</button>` : '',
+      `        <button type="button" id="essay-ai-draft-btn" data-on-click="essay.aiDraft" class="vm-btn vm-btn-sm">${T.TravelSpirit.iconHtml('spark')} 한 줄에서 AI 초안</button>`,
+      `        <button type="button" id="essay-ai-polish-btn" data-on-click="essay.aiPolish" class="vm-btn vm-btn-sm">${T.TravelSpirit.iconHtml('spark')} AI로 다듬기</button>`,
       '      </div>',
       '    </div>',
       `    <textarea id="essay-body-input" rows="7" class="vm-field" style="min-height:160px;line-height:1.7;" placeholder="그 장소에서 어떤 공기, 냄새, 마음의 결이 남았나요?">${escapeHtml(editor.body)}</textarea>`,
@@ -869,7 +869,7 @@
     const seq = ++postcardState.renderSeq;
 
     const privacyHintHtml = essay.visibility === 'private' && !essay.isSample
-      ? '<p class="text-[11px] font-bold text-[var(--ink2)] p-2.5 rounded-xl bg-[var(--surface2)] border border-[var(--line)]">🔒 비공개 에세이입니다 · 공유하기를 누르면 이 엽서 이미지에 담긴 정보만 선택한 앱으로 전달됩니다.</p>'
+      ? `<p class="text-[11px] font-bold text-[var(--ink2)] p-2.5 rounded-xl bg-[var(--surface2)] border border-[var(--line)]">${T.TravelSpirit.iconHtml('lock')} 비공개 에세이입니다 · 공유하기를 누르면 이 엽서 이미지에 담긴 정보만 선택한 앱으로 전달됩니다.</p>`
       : '';
 
     body.innerHTML = [
@@ -886,8 +886,8 @@
       '    <canvas id="essay-postcard-canvas" class="es-postcard-canvas" width="1080" height="1350" aria-label="여행 엽서 카드 미리보기"></canvas>',
       '  </div>',
       '  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
-      '    <button type="button" id="postcard-share-btn" data-on-click="essay.sharePostcard" class="vm-btn vm-btn-primary w-full">📤 엽서 공유하기</button>',
-      '    <button type="button" id="postcard-download-btn" data-on-click="essay.downloadPostcard" class="vm-btn w-full">💾 이미지 저장</button>',
+      `    <button type="button" id="postcard-share-btn" data-on-click="essay.sharePostcard" class="vm-btn vm-btn-primary w-full">${T.TravelSpirit.iconHtml('send')} 엽서 공유하기</button>`,
+      `    <button type="button" id="postcard-download-btn" data-on-click="essay.downloadPostcard" class="vm-btn w-full">${T.TravelSpirit.iconHtml('save')} 이미지 저장</button>`,
       '  </div>',
       '  <p id="postcard-feedback" class="text-[11px] text-[var(--ink2)] text-center" role="status" aria-live="polite">지도 · 한 줄 · 앱 주소가 포함된 엽서가 준비되었습니다.</p>',
       '</div>'

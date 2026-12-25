@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const context = vm.createContext({});
+const context = vm.createContext({ escapeHtml: value => String(value ?? '').replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`) });
 context.globalThis = context;
 for (const file of ['js/domain/travel-places.js', 'js/domain/travel-essays.js', 'js/presentation/travel-spirit.js']) vm.runInContext(read(file), context);
 const spirit = context.SulsulTravel.TravelSpirit;
@@ -58,4 +58,67 @@ test('첫 화면의 강조 단추는 하나이고, 스타일이 없는 이름을
   assert.match(hero, /createTrip\.dismissDemoAndOpen" class="[^"]*companion-primary/);
   assert.ok(!html.includes('companion-button-primary'));
   assert.doesNotMatch(hero, /\p{Extended_Pictographic}/u);
+});
+
+// ---- v2.9.2: 남은 화면의 이모지도 선 아이콘으로 ----
+const COLOR_EMOJI = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+const FLAG = /[\u{1F1E6}-\u{1F1FF}]/u;
+const emojiIn = text => (text.match(COLOR_EMOJI) || []).filter(mark => !FLAG.test(mark));
+const comment = /^\s*(?:\/\/|\*|\/\*|<!--)/;
+
+test('문구에 쓰는 표시는 모두 아이콘이 있고, 모르는 이모지와 국기는 그대로 둔다', () => {
+  assert.ok(spirit.marks.length >= 100);
+  for (const mark of spirit.marks) assert.match(spirit.markIconHtml(mark), /^<svg /, mark);
+  assert.equal(spirit.markIconHtml('⚠️'), spirit.iconHtml('alert'));
+  assert.equal(spirit.markIconHtml('⚠'), spirit.iconHtml('alert'));
+  for (const kept of ['🇯🇵', '🇪🇺', '🦖', '😊']) {
+    assert.equal(spirit.markIconHtml(kept), '', kept);
+    assert.equal(spirit.emblemHtml(kept), kept);
+    assert.equal(spirit.labelHtml(`${kept} 여행`), `${kept} 여행`);
+  }
+  assert.equal(spirit.emblemHtml('', 'globe'), spirit.iconHtml('globe'));
+  assert.equal(spirit.emblemHtml(undefined), spirit.iconHtml('pin'));
+  assert.equal(spirit.emblemHtml('✈️', 'globe'), spirit.iconHtml('plane'));
+});
+
+test('이름표는 맨 앞의 표시만 바꾸고 글은 이스케이프한다', () => {
+  assert.equal(spirit.labelHtml('📄 서류'), `${spirit.iconHtml('doc')} 서류`);
+  assert.equal(spirit.labelHtml('👨‍👩‍👧 가족여행'), `${spirit.iconHtml('people')} 가족여행`);
+  assert.equal(spirit.labelHtml('서류 📄'), '서류 📄');
+  assert.equal(spirit.labelHtml(null), '');
+  assert.ok(!spirit.labelHtml('⚠️ <img src=x onerror=alert(1)>').includes('<img'));
+  assert.ok(!spirit.emblemHtml('<img src=x>').includes('<img'));
+  assert.equal(JSON.stringify(spirit.splitMark('✅ 저장했습니다.')), JSON.stringify({ name: 'check', text: '저장했습니다.' }));
+  assert.equal(JSON.stringify(spirit.splitMark('123 원')), JSON.stringify({ name: '', text: '123 원' }));
+});
+
+test('일정 아이콘은 저장된 표시를 먼저 보고, 모르면 종류로 고른다', () => {
+  const same = (spot, name) => assert.equal(spirit.spotIconHtml(spot), spirit.iconHtml(name), JSON.stringify(spot));
+  same({ typeIcon: '🚄', cat: 'tour' }, 'train');
+  same({ typeIcon: '🍲' }, 'food');
+  same({ typeIcon: '💳', cat: 'lodging' }, 'bed');
+  same({ typeIcon: '🚕', cat: 'flight' }, 'plane');
+  same({ typeIcon: '🦖', cat: 'shopping' }, 'bag');
+  same({}, 'pin');
+  same(undefined, 'pin');
+});
+
+test('지출 종류 열 가지는 서로 다른 아이콘이다', () => {
+  const icons = ['meal', 'snack', 'drink', 'beverage', 'lodging', 'transport', 'rental', 'tour', 'shopping', 'etc'].map(key => spirit.catIconHtml(key));
+  assert.equal(new Set(icons).size, 10);
+  assert.ok(!icons.includes(spirit.catIconHtml('없는 종류')));
+  assert.equal(spirit.catIconHtml('constructor'), spirit.iconHtml('card'));
+});
+
+test('마크업에는 이모지가 없고, 코드의 표시는 모두 아이콘으로 바뀌는 것뿐이다', () => {
+  const page = read('index.html').split('\n').filter(line => !comment.test(line)).join('\n').replace(/<!--[\s\S]*?-->/g, '');
+  assert.deepEqual(emojiIn(page), []);
+  const names = new Set([...page.matchAll(/data-spirit-icon="([^"]*)"/g)].map(match => match[1]));
+  assert.ok(names.size >= 20);
+  for (const name of names) assert.ok(spirit.icons.includes(name), `index.html의 ${name}`);
+  for (const folder of ['js/presentation', 'js/app']) for (const file of fs.readdirSync(path.join(root, folder)).filter(name => name.endsWith('.js') && name !== 'travel-spirit.js')) {
+    const code = read(`${folder}/${file}`);
+    for (const [, name] of code.matchAll(/\biconHtml\('([^']*)'\)/g)) assert.ok(spirit.icons.includes(name), `${file}의 ${name}`);
+    for (const line of code.split('\n').filter(line => !comment.test(line))) for (const mark of emojiIn(line)) assert.ok(spirit.markIconHtml(mark), `${file}: ${mark}에 맞는 아이콘이 없다 — ${line.trim().slice(0, 80)}`);
+  }
 });

@@ -329,7 +329,7 @@
         '<div class="p-3 rounded-xl bg-white dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-800 space-y-2.5 shadow-sm w-full max-w-full overflow-hidden">',
         '  <div class="flex items-center justify-between gap-2 border-b border-[#e8e2d5]/60 dark:border-stone-800 pb-2 flex-wrap sm:flex-nowrap">',
         '    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">',
-        `      <span class="text-base sm:text-lg shrink-0">${escapeHtml(country.flag)}</span>`,
+        `      <span class="text-base sm:text-lg shrink-0">${T.TravelSpirit.emblemHtml(country.flag, 'globe')}</span>`,
         `      <span class="font-black text-xs text-[#1c1917] dark:text-stone-100 truncate">${escapeHtml(country.name)}</span>`,
         `      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 shrink-0">${country.currency ? `${escapeHtml(country.currency)} (${escapeHtml(country.currName || '')})` : '통화 미정'}</span>`,
         `      <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">${Number(selectedCities.length)}개 도시 선택됨</span>`,
@@ -433,7 +433,7 @@
       return [
         '<div class="p-2.5 rounded-lg bg-white dark:bg-[#0f1117] border border-[#e8e2d5] dark:border-stone-700 flex items-center justify-between gap-2 shadow-xs">',
         '  <div class="flex items-center gap-2 min-w-0">',
-        `    <span class="text-base">${escapeHtml(hub.flag || '✈️')}</span>`,
+        `    <span class="text-base">${T.TravelSpirit.emblemHtml(hub.flag, 'plane')}</span>`,
         '    <div class="min-w-0">',
         `      <div class="font-bold text-[#1c1917] dark:text-stone-200 text-xs">${escapeHtml(hub.name)}</div>`,
         '      <div class="flex items-center gap-1 flex-wrap mt-0.5">' + cityTags + '</div>',
@@ -479,18 +479,18 @@
     if (statusEl) {
       if (sumDays === total) {
         statusEl.className = 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400 text-right';
-        statusEl.textContent = `배분 합계: ${sumDays}일 / 총 ${total}일 (일치 ✅)`;
+        statusEl.textContent = `배분 합계: ${sumDays}일 / 총 ${total}일 (일치)`;
       } else {
         const diff = total - sumDays;
         statusEl.className = 'text-[10px] font-bold text-rose-600 dark:text-rose-400 text-right';
-        statusEl.textContent = `배분 합계: ${sumDays}일 / 총 ${total}일 (${diff > 0 ? diff + '일 부족 ⚠️' : Math.abs(diff) + '일 초과 ⚠️'})`;
+        statusEl.textContent = `배분 합계: ${sumDays}일 / 총 ${total}일 (${diff > 0 ? diff + '일 부족' : Math.abs(diff) + '일 초과'})`;
       }
     }
 
     container.innerHTML = state.hubs.map((hub, idx) => [
       '<div class="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#0f1117] border border-[#e8e2d5] dark:border-stone-700 text-xs">',
       '  <div class="flex items-center gap-2 min-w-0">',
-      `    <span>${escapeHtml(hub.flag || '✈️')}</span>`,
+      `    <span>${T.TravelSpirit.emblemHtml(hub.flag, 'plane')}</span>`,
       `    <span class="font-bold text-[#1c1917] dark:text-stone-200 truncate">${escapeHtml(hub.name)}</span>`,
       `    <span class="text-[10px] text-stone-400">(Day ${Number(hub.startDayNum)}~${Number(hub.endDayNum)})</span>`,
       '  </div>',
@@ -533,7 +533,7 @@
     if (!container) return;
     container.innerHTML = STUDIO_CONCEPTS.map(c => {
       const isSelected = state.concepts.includes(c.id);
-      return `<button type="button" data-on-click="draftStudio.toggleConcept" data-concept="${escapeHtml(c.id)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip text-[11px] is-active' : 'sulsul-chip text-[11px]'}">${escapeHtml(c.label)}</button>`;
+      return `<button type="button" data-on-click="draftStudio.toggleConcept" data-concept="${escapeHtml(c.id)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip text-[11px] is-active' : 'sulsul-chip text-[11px]'}">${T.TravelSpirit.labelHtml(c.label)}</button>`;
     }).join('');
   }
 

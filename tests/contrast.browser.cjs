@@ -39,7 +39,9 @@ function audit(){
     }
     if(picture)continue;
     let backs=[base];for(const layer of layers.reverse())backs=layer.flatMap(color=>backs.map(back=>over(color,back))).slice(0,16);
-    const ratio=Math.min(...backs.map(back=>{const ink=rgba(style.color);ink[3]*=opacity;const a=light(over(ink,back)),b=light(back);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);}));
+    // SVG 안의 글자는 color가 아니라 fill로 칠한다(v2.9.2).
+    const inkColor=element instanceof SVGElement?style.fill:style.color;
+    const ratio=Math.min(...backs.map(back=>{const ink=rgba(inkColor);ink[3]*=opacity;const a=light(over(ink,back)),b=light(back);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);}));
     const size=parseFloat(style.fontSize),large=size>=24||(size>=18.66&&Number(style.fontWeight)>=700);
     count++;if(ratio<(large?3:4.5)-.005)low[text.slice(0,30)]=Number(ratio.toFixed(2));
   }
@@ -58,6 +60,8 @@ async function scan(browser,origin,theme){
   await page.evaluate(theme=>SulsulTravel.SettingsUI.setTheme(theme),theme);await measure('첫 화면');
   await page.evaluate(async theme=>{SulsulTravel.SettingsUI.setTheme(theme);await addDemoTrip();const trip=structuredClone(getActiveTrip());
     trip.momentEntries=[...(trip.momentEntries||[]),{id:'contrast-capsule',source:'capsule',date:trip.days[0].date,dayIndex:0,time:'10:00',text:'가상 순간',mood:'설렘',photos:[],photoThumbnails:[],mediaIds:[],coverIndex:0,visibility:'private'}];
+    // 지출이 있어야 통계의 그림과 막대가 그려진다.
+    trip.expenses=[...(trip.expenses||[]),...['meal','transport','lodging'].map((cat,index)=>({id:'contrast-'+cat,cat,title:'가상 '+cat,amount:1000,curr:'KRW',krw:1000*(index+1),date:trip.days[0].date,payMethod:index%2?'cash':'card',photos:[]}))];
     await commitTripsCommand(State.trips.map(item=>item.id===trip.id?trip:item),{bumpTripId:trip.id});},theme);
   await page.evaluate(()=>switchView('hub'));await measure('허브');
   for(const tab of ['plan','today','expenses','journal','checklist']){await page.evaluate(tab=>{switchView('workspace');switchTab(tab);},tab);await measure(tab);}

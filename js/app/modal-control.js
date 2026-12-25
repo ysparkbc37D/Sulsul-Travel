@@ -136,12 +136,12 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') {
       if (State.activeJournalDay > 0) {
         SulsulTravel.JournalTab.selectDay(State.activeJournalDay - 1);
-        showToast(`◀ Day ${State.activeJournalDay + 1} (${trip.days[State.activeJournalDay].title || ''})`);
+        showToast(`← Day ${State.activeJournalDay + 1} (${trip.days[State.activeJournalDay].title || ''})`);
       }
     } else if (e.key === 'ArrowRight') {
       if (State.activeJournalDay < trip.days.length - 1) {
         SulsulTravel.JournalTab.selectDay(State.activeJournalDay + 1);
-        showToast(`Day ${State.activeJournalDay + 1} (${trip.days[State.activeJournalDay].title || ''}) ▶`);
+        showToast(`Day ${State.activeJournalDay + 1} (${trip.days[State.activeJournalDay].title || ''}) →`);
       }
     }
   }

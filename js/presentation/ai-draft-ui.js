@@ -65,7 +65,7 @@
         status.textContent = 'AI 연결을 사용할 수 없어 기존 일정의 시간 조정안만 준비했습니다. 완료·고정·기록 연결 일정과 다른 구간은 보존됩니다.';
       } else if (job.draft?.source === 'smart_local_engine') {
         title.textContent = '스마트 30분 추천 일정 검토';
-        status.textContent = '💡 AI 서버 응답 지연으로 검증된 술술 스마트 30분 추천 코스로 자동 설계되었습니다. 승인 시 일정에 즉시 반영됩니다.';
+        status.textContent = 'AI 서버 응답 지연으로 검증된 술술 스마트 30분 추천 코스로 자동 설계되었습니다. 승인 시 일정에 즉시 반영됩니다.';
       } else {
         status.textContent = job.kind === 'replan' ? '완료·고정 일정 보존을 검증했습니다. 승인 시점에 계획 버전이 달라지면 적용하지 않습니다.' : '기존 일정은 유지하고, 같은 시간·제목이 아닌 제안만 추가합니다.';
       }

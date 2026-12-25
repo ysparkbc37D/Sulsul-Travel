@@ -322,9 +322,9 @@
       {
         id: 'allergy',
         cat: 'emergency',
-        title: '⚠️ 땅콩/갑각류 심한 알레르기 (응급)',
+        title: '땅콩/갑각류 심한 알레르기 (응급)',
         icon: 'fa-solid fa-triangle-exclamation text-rose-500',
-        ko: '⚠️ 긴급! 땅콩/갑각류 심한 알레르기입니다! 숨쉬기 힘들고 목이 붓습니다. 응급 처치가 필요합니다!',
+        ko: '긴급! 땅콩/갑각류 심한 알레르기입니다! 숨쉬기 힘들고 목이 붓습니다. 응급 처치가 필요합니다!',
         es: { phrase: '¡EMERGENCIA! ¡Tengo una reacción alérgica grave! No puedo respirar bien, necesito atención médica urgente.', pron: '¡에메르헨시아! ¡뗑고 우나 레악시온 알레르히까 그라베! 노 뿌에도 레스삐라르 비엔!' },
         en: { phrase: 'EMERGENCY! Severe allergic reaction! Trouble breathing and throat swelling. Need urgent hospital help!', pron: '이머전시! 시비어 알러직 리액션! 트러블 브리딩. 니드 어전트 헬프!' },
         ja: { phrase: '【緊急】重度のアレルギー発作です！呼吸困難です。大至急、救急医療をお願いします！', pron: '긴큐우! 쥬우도노 아레루기이 홋사데스! 코큐우 콘난데스!' },
@@ -364,7 +364,7 @@
       {
         id: 'emergency',
         cat: 'emergency',
-        title: '🚨 종합병원 응급실 (ER) 안내 요청',
+        title: '종합병원 응급실 (ER) 안내 요청',
         icon: 'fa-solid fa-truck-medical text-rose-500',
         ko: '의료 응급 상황입니다! 가장 가까운 종합병원 응급실(Hospital Emergency)로 데려다주세요!',
         es: { phrase: '¡Es una emergencia médica! Por favor, lléveme al servicio de urgencias del hospital más cercano.', pron: '¡에스 우나 에메르헨시아 메디까! 뽀르 파보르, 예베메 알 오스삐딸 마스 세르까노.' },

@@ -32,6 +32,9 @@ function showToast(msg, duration = 2500) {
     toast.className = 'fixed left-1/2 -translate-x-1/2 z-[9999] px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-2xl border border-amber-400/50 backdrop-blur-md transition-all duration-300 flex items-center gap-2.5 max-w-[92vw] opacity-0 translate-y-4 pointer-events-none';
     toast.style.backgroundColor = '#1e293b';
     toast.style.color = '#f8fafc';
+    const markSpan = document.createElement('span');
+    markSpan.id = 'sulsul-global-toast-mark';
+    markSpan.className = 'toast-mark';
     const textSpan = document.createElement('span');
     textSpan.id = 'sulsul-global-toast-text';
     textSpan.className = 'flex-1 text-left leading-snug';
@@ -43,12 +46,17 @@ function showToast(msg, duration = 2500) {
     closeBtn.style.color = '#f8fafc';
     closeBtn.style.backgroundColor = 'rgba(255,255,255,0.14)';
     closeBtn.addEventListener('click', hideToast);
-    toast.append(textSpan, closeBtn);
+    toast.append(markSpan, textSpan, closeBtn);
     document.body.appendChild(toast);
   }
   const textSpan = document.getElementById('sulsul-global-toast-text');
   // 글자로만 넣는다(v2.6.7). 지역·에세이 이름처럼 사용자가 적은 글이 알림에 그대로 들어온다. 부르는 쪽은 이스케이프하지 않는다.
-  (textSpan || toast).textContent = msg;
+  // 문구 맨 앞의 표시(⚠️·✅ 등)만 선 아이콘으로 그린다(v2.9.2). 앱을 여는 도중이라 아이콘이 아직 없으면 글자 그대로 보여 준다.
+  const spirit = SulsulTravel.TravelSpirit, mark = spirit ? spirit.splitMark(msg) : { name: '', text: msg };
+  const markSpan = document.getElementById('sulsul-global-toast-mark');
+  markSpan.dataset.mark = mark.name;
+  markSpan.innerHTML = mark.name ? spirit.iconHtml(mark.name) : '';
+  textSpan.textContent = mark.text;
   toast.classList.remove('opacity-0', 'translate-y-4');
   toast.classList.add('opacity-100', 'translate-y-0');
   if (toastTimer) clearTimeout(toastTimer);
@@ -568,10 +576,10 @@ function switchView(viewName) {
       const start = trip?.startDate || '';
       const end = trip?.endDate || '';
       headerTripName.innerText = start && today < start
-        ? '함께 만드는 큰 계획 ✈️'
+        ? '함께 만드는 큰 계획'
         : end && today > end
-          ? '여행 기록을 이어 쓰는 중 📖'
-          : '오늘의 여행을 함께 조정 중 🧭';
+          ? '여행 기록을 이어 쓰는 중'
+          : '오늘의 여행을 함께 조정 중';
     }
     renderActiveTripWorkspace();
   }
@@ -676,7 +684,7 @@ function renderActiveTripWorkspace() {
 
   if (subTitle) subTitle.innerText = trip.title;
   document.getElementById('ws-trip-title').innerText = trip.title;
-  document.getElementById('ws-trip-emoji').innerText = trip.coverEmoji || '🌎';
+  document.getElementById('ws-trip-emoji').innerHTML = SulsulTravel.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe');
 
   const dateStr = `${trip.startDate || ''} ~ ${trip.endDate || ''} (${trip.durationDays || 22}일간)`;
   document.getElementById('ws-trip-dates').innerText = dateStr;
@@ -961,6 +969,7 @@ function importDataFromJson(event) { return readTravelBackupFile(event); }
 // ==========================================
 // [17] 인생 여행 완주 보고서·포토북 출력(#modal-pdf-report, 약 195줄)은 js/presentation/report-ui.js(SulsulTravel.ReportUI)로 옮겼다(v2.2.7, 4단계).
 
+// 일정에 저장하는 표시(typeIcon). 예전 버전과 공유 사본도 읽는 값이라 바꾸지 않는다. 화면의 그림은 TravelSpirit.spotIconHtml이 고른다(v2.9.2).
 function getCategoryIcon(cat) {
   if (cat === 'meal' || cat === 'food') return '🍽️';
   if (cat === 'snack') return '🍰';

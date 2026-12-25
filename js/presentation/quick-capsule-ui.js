@@ -12,12 +12,12 @@
   const MODAL = 'modal-quick-capsule';
 
   const MOODS = Object.freeze([
-    { key: 'wonder', label: '✨ 감탄/경이' },
-    { key: 'food', label: '🍜 꿀맛/맛집' },
-    { key: 'tip', label: '💡 여행 꿀팁' },
-    { key: 'warning', label: '⚠️ 주의/바가지' },
-    { key: 'moved', label: '💖 감동' },
-    { key: 'photo', label: '📸 포토스팟' }
+    { key: 'wonder', label: '감탄/경이', icon: 'spark' },
+    { key: 'food', label: '꿀맛/맛집', icon: 'food' },
+    { key: 'tip', label: '여행 꿀팁', icon: 'bulb' },
+    { key: 'warning', label: '주의/바가지', icon: 'alert' },
+    { key: 'moved', label: '감동', icon: 'heart' },
+    { key: 'photo', label: '포토스팟', icon: 'camera' }
   ].map(Object.freeze));
 
   const moodLabel = key => MOODS.find(mood => mood.key === key)?.label || '';
@@ -97,7 +97,7 @@
       recognition.onstart = () => {
         if (!live()) return;
         editor.recording = true; micButton?.classList.add('is-recording'); micButton?.setAttribute('aria-pressed', 'true');
-        if (status) status.textContent = '🎙️ 듣고 있어요. 여러 문장을 이어서 말씀해 주세요.';
+        if (status) status.textContent = '듣고 있어요. 여러 문장을 이어서 말씀해 주세요.';
       };
       recognition.onresult = event => {
         if (!live()) return;
@@ -302,7 +302,7 @@ ${sourceText}`;
 
   function capsuleItemHtml(entry) {
     const photo = T.MediaRepository.photoSource(entry, entry.coverIndex || 0, { thumbnail: true });
-    const label = [entry.time || '시각 미상', entry.speaker ? `🗣️ ${entry.speaker}` : '', entry.activityLink?.title || '길거리', moodLabel(entry.mood)].filter(Boolean).join(' · ');
+    const label = [entry.time || '시각 미상', entry.speaker || '', entry.activityLink?.title || '길거리', moodLabel(entry.mood)].filter(Boolean).join(' · ');
     return `<div class="capsule-list-item">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[10px] text-amber-400 font-mono font-bold">${escapeHtml(label)}</span>
@@ -327,7 +327,7 @@ ${sourceText}`;
     const today = T.TripAdapter.localDateKey(new Date(), trip.timeZone);
     const dayOptionsHtml = trip.days.map((item, index) => `<option value="${Number(index)}" ${index === editor.dayIndex ? 'selected' : ''}>Day ${Number(index + 1)} · ${escapeHtml(item.date || '날짜 미정')}${item.city ? ` · ${escapeHtml(item.city)}` : ''}${item.date === today ? ' (오늘)' : ''}</option>`).join('');
     const spotOptionsHtml = spots.map((spot, index) => `<option value="${escapeHtml(spot.id)}" ${spot.id === selectedSpot ? 'selected' : ''}>${Number(index + 1)}. ${escapeHtml(spot.title || spot.name || '일정')}</option>`).join('');
-    const moodsHtml = MOODS.map(mood => `<button type="button" data-on-click="capsule.mood" data-mood="${escapeHtml(mood.key)}" class="capsule-mood-chip ${editor.mood === mood.key ? 'is-active' : ''}" aria-pressed="${editor.mood === mood.key ? 'true' : 'false'}">${escapeHtml(mood.label)}</button>`).join('');
+    const moodsHtml = MOODS.map(mood => `<button type="button" data-on-click="capsule.mood" data-mood="${escapeHtml(mood.key)}" class="capsule-mood-chip ${editor.mood === mood.key ? 'is-active' : ''}" aria-pressed="${editor.mood === mood.key ? 'true' : 'false'}">${T.TravelSpirit.iconHtml(mood.icon)} ${escapeHtml(mood.label)}</button>`).join('');
 
     container.innerHTML = `
       <div class="space-y-1.5">

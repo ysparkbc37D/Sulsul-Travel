@@ -57,7 +57,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
 
     await check('시계: 분이 바뀌면 시각·배지만 바뀌고 펼친 목록·메뉴·포커스는 그대로다',async()=>{
       const first=await hud();
-      assert.deepEqual({clock:first.clock,offset:first.offset,badge:first.badge,active:first.active,next:first.next,pressed:first.pressed},{clock:'10:30',offset:'한국과 시차 없음',badge:'⏱️ 30분 뒤 시작',active:false,next:'가상 박물관',pressed:0});
+      assert.deepEqual({clock:first.clock,offset:first.offset,badge:first.badge,active:first.active,next:first.next,pressed:first.pressed},{clock:'10:30',offset:'한국과 시차 없음',badge:'30분 뒤 시작',active:false,next:'가상 박물관',pressed:0});
       await today('details.companion-completed > summary').click();
       await today('details.companion-spot-more > summary').first().click();
       await today('.companion-day-picker button').nth(1).focus();
@@ -67,11 +67,11 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       const later=await hud();
       const kept=await page.evaluate(()=>{const c=document.getElementById('today-overview-container');return {completedOpen:c.querySelector('details.companion-completed').open,moreOpen:c.querySelector('details.companion-spot-more').open,
         focusIndex:[...c.querySelectorAll('.companion-day-picker button')].indexOf(document.activeElement),sameNode:c.querySelector('.companion-next h3').dataset.mark==='same-node'};});
-      assert.deepEqual({clock:later.clock,badge:later.badge},{clock:'10:35',badge:'⏱️ 25분 뒤 시작'});
+      assert.deepEqual({clock:later.clock,badge:later.badge},{clock:'10:35',badge:'25분 뒤 시작'});
       assert.deepEqual(kept,{completedOpen:true,moreOpen:true,focusIndex:1,sameNode:true});
       await page.clock.runFor(30*60000);
       const started=await hud();
-      assert.deepEqual({clock:started.clock,badge:started.badge,active:started.active},{clock:'11:05',badge:'🟢 지금 진행 중 (11:00~12:00)',active:true});
+      assert.deepEqual({clock:started.clock,badge:started.badge,active:started.active},{clock:'11:05',badge:'지금 진행 중 (11:00~12:00)',active:true});
       return {first:first.badge,later:later.badge,started:started.badge};
     });
 
@@ -86,7 +86,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
           oddTime:SulsulTravel.TodayView.countdownBadgeHtml({time:'<b id="x">저녁</b>'},day,day.date,'10:00').includes('&lt;b id=')};
       });
       assert.deepEqual(out,{kolkata:'한국보다 3시간 30분 느림',kathmandu:'한국보다 3시간 15분 느림',adelaide:'한국보다 30분 빠름',madrid:'한국보다 7시간 느림',la:'한국보다 16시간 느림',seoul:'한국과 시차 없음',
-        range:[1380,1500,'01:00',true],at2230:'⏱️ 30분 뒤 시작',at2330:'🟢 지금 진행 중 (23:00~01:00)',oddTime:true});
+        range:[1380,1500,'01:00',true],at2230:'30분 뒤 시작',at2330:'지금 진행 중 (23:00~01:00)',oddTime:true});
       return out;
     });
 

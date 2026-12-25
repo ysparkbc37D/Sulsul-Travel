@@ -173,10 +173,10 @@ async function check(name, run) {
       const seen = await page.evaluate(async () => {
         const mk = (id, country, city) => ({ id, title: '가상 ' + city, startDate: '2031-09-01', endDate: '2031-09-01', durationDays: 1, countries: [country], cities: [city], currency: 'EUR', activeCurrencies: ['KRW', 'EUR'], days: [{ id: id + '-d1', dayNum: 1, date: '2031-09-01', title: city, city, spots: [] }], expenses: [], exchanges: [], journals: {}, momentEntries: [], checklist: [] });
         await commitTripsCommand(current => [...current, mk('rm-cy', '키프로스', '리마솔'), mk('rm-pe', '페루', '리마')], {});
-        const look = id => { openTripWorkspace(id); SulsulTravel.RouteMap.open(); const text = document.getElementById('routemap-view-metro').textContent; closeModal('modal-route-map', true); return ['🇨🇾', '🇵🇪', '🌊'].filter(mark => text.includes(mark)); };
+        const look = id => { openTripWorkspace(id); SulsulTravel.RouteMap.open(); const view = document.getElementById('routemap-view-metro'), wave = SulsulTravel.TravelSpirit.iconHtml('wave').match(/d="([^"]+)"/)[1]; const seen = ['🇨🇾', '🇵🇪'].filter(mark => view.textContent.includes(mark)); if (view.querySelector(`path[d="${wave}"]`)) seen.push('wave'); closeModal('modal-route-map', true); return seen; };
         return { limassol: look('rm-cy'), lima: look('rm-pe') };
       });
-      assert.deepEqual(seen, { limassol: ['🇨🇾'], lima: ['🇵🇪', '🌊'] });
+      assert.deepEqual(seen, { limassol: ['🇨🇾'], lima: ['🇵🇪', 'wave'] });
       return seen;
     });
 

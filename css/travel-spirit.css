@@ -4,6 +4,14 @@
 :root[data-theme="dark"], :root[data-theme="deepblack"] { --spirit-dim: .5; }
 
 .spirit-icon { width: 1.25em; height: 1.25em; flex: none; display: inline-block; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 마크업에 이름만 적은 자리. 아이콘이 채워지기 전에도 폭을 지킨다. */
+[data-spirit-icon] { display: inline-block; min-width: 1.25em; line-height: 1; }
+/* 지출 사진 자리의 종류 아이콘은 56px 칸에 맞춰 키운다. */
+.expense-entry-default .spirit-icon { font-size: 21px; }
+.toast-mark { flex: none; font-size: 15px; line-height: 1; color: #f0d9a8; }
+.toast-mark:empty { display: none; }
+.toast-mark[data-mark="alert"], .toast-mark[data-mark="cross"] { color: #fbbf24; }
+.toast-mark[data-mark="check"] { color: #6ee7b7; }
 .spirit-pose { display: block; flex: none; height: auto; user-select: none; }
 .app-brand-face { width: 40px; height: 40px; object-fit: cover; object-position: 50% 0; border-radius: 50%; background: #f6e7cf; border: 1.5px solid var(--accent-line, #c8a27a); }
 

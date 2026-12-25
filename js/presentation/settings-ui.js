@@ -112,7 +112,7 @@
 
     const headerIcon = $('header-theme-icon');
     if (headerIcon) {
-      headerIcon.innerText = isDark ? '🌙' : (isLightgray ? '☀️' : '📜');
+      headerIcon.innerHTML = T.TravelSpirit.iconHtml(isDark ? 'moon' : (isLightgray ? 'sun' : 'book'));
     }
     const headerBtn = $('header-btn-theme');
     if (headerBtn) {
@@ -530,7 +530,7 @@
     if (settingsPwaBadge) {
       if (installed) {
         settingsPwaBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
-        settingsPwaBadge.innerText = '✅ PWA 단독 앱으로 구동 중';
+        settingsPwaBadge.innerText = 'PWA 단독 앱으로 구동 중';
       } else {
         settingsPwaBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-stone-800 text-slate-600 dark:text-stone-300 border border-slate-200 dark:border-stone-700';
         settingsPwaBadge.innerText = '웹 브라우저로 실행 중 (홈 화면 설치 가능)';
@@ -561,7 +561,7 @@
 
   function triggerNativeInstall() {
     if (isInstalled()) {
-      showToast('✅ 이미 홈 화면에 앱(PWA)으로 설치되어 실행 중입니다 ✈️');
+      showToast('✅ 이미 홈 화면에 앱(PWA)으로 설치되어 실행 중입니다');
       return;
     }
     if (State.deferredPrompt) {
@@ -585,7 +585,7 @@
       showToast(`⚠️ ${app} 내부에서는 직접 설치가 불가능합니다. Chrome이나 Safari로 열어주세요.`);
       openInstallGuideModal();
     } else if (isIOS()) {
-      showToast('🍎 사파리 공유(우측 상단 또는 하단 ⬆) 버튼을 눌러 [홈 화면에 추가]를 선택해주세요.', 3500);
+      showToast('📤 사파리 공유(우측 상단 또는 하단) 버튼을 눌러 [홈 화면에 추가]를 선택해주세요.', 3500);
       openInstallGuideModal('ios');
     } else {
       showToast('💡 브라우저 우측 상단 메뉴(⋮)에서 [앱 설치] 또는 [홈 화면에 추가]를 눌러주세요.');
@@ -595,7 +595,7 @@
 
   function handleInstallButtonClick() {
     if (isInstalled()) {
-      showToast('✅ 이미 홈 화면에 앱(PWA)으로 설치되어 실행 중입니다 ✈️');
+      showToast('✅ 이미 홈 화면에 앱(PWA)으로 설치되어 실행 중입니다');
       return;
     }
     if (State.deferredPrompt) {
@@ -704,7 +704,7 @@
       if (installed) {
         dynamicBox.innerHTML = [
           '<div class="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-semibold flex items-center gap-2.5">',
-          '  <span class="text-lg">✅</span>',
+          `  <span class="text-lg">${T.TravelSpirit.iconHtml('check')}</span>`,
           '  <div>',
           '    <b>이미 홈 화면 단독 앱(PWA)으로 실행 중입니다.</b><br>',
           '    <span class="text-emerald-400/80 text-[11px]">저장된 일정과 기록은 오프라인에서도 이어서 확인할 수 있습니다. 기기 변경 전에는 설정에서 JSON 백업을 권장합니다.</span>',
@@ -714,13 +714,13 @@
       } else if (app) {
         const parts = [
           '<div class="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl space-y-2.5">',
-          `  <div class="text-xs text-amber-300 font-bold flex items-center gap-1.5"><span>⚠️</span><span><b>${escapeHtml(app)} 인앱 브라우저</b>에서는 직접 설치가 지원되지 않습니다.</span></div>`,
+          `  <div class="text-xs text-amber-300 font-bold flex items-center gap-1.5"><span>${T.TravelSpirit.iconHtml('alert')}</span><span><b>${escapeHtml(app)} 인앱 브라우저</b>에서는 직접 설치가 지원되지 않습니다.</span></div>`,
           '  <div class="text-[11px] text-slate-300 leading-relaxed">인앱 브라우저는 홈 화면 추가 권한을 제공하지 않습니다. 원활한 앱 설치와 데이터 보호를 위해 기본 브라우저에서 열어주세요.</div>'
         ];
         if (isIOS()) {
           parts.push(
             '  <div class="p-2.5 bg-[#080b12] rounded-lg border border-[#1e263c] text-xs text-slate-300 space-y-1">',
-            '    <div class="font-bold text-amber-400">🍎 Safari로 전환하기:</div>',
+            '    <div class="font-bold text-amber-400">Safari로 전환하기:</div>',
             '    <div>우측 하단(또는 상단) <b>⋯ / 나침반</b> 아이콘 터치 → <b>Safari로 열기</b> 선택</div>',
             '  </div>'
           );
@@ -741,8 +741,8 @@
       } else if (isIOS()) {
         dynamicBox.innerHTML = [
           '<div class="p-4 theme-card rounded-2xl border-2 border-amber-500/40 space-y-3 shadow-sm">',
-          '  <div class="flex items-center gap-2 text-sm font-black text-[#a2601b] dark:text-[#d4af37]"><span class="text-lg">🍎</span><span>아이폰·아이패드 사파리(Safari) 간편 설치 안내</span></div>',
-          '  <div class="text-xs font-medium text-[#1c1917] dark:text-stone-200 leading-relaxed">아이폰에서는 사파리 브라우저의 <b>공유 버튼 ( 📤 )</b>을 누르고 <b>[홈 화면에 추가]</b>를 선택하시면 1초 만에 앱으로 설치됩니다.</div>',
+          '  <div class="flex items-center gap-2 text-sm font-black text-[#a2601b] dark:text-[#d4af37]"><span>아이폰·아이패드 사파리(Safari) 간편 설치 안내</span></div>',
+          '  <div class="text-xs font-medium text-[#1c1917] dark:text-stone-200 leading-relaxed">아이폰에서는 사파리 브라우저의 <b>공유 버튼</b>을 누르고 <b>[홈 화면에 추가]</b>를 선택하시면 1초 만에 앱으로 설치됩니다.</div>',
           '  <div class="p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-xs text-[#78350f] dark:text-amber-200 space-y-1">',
           '    <div class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-info text-amber-600 dark:text-amber-400"></i><span>공유 버튼 위치 안내:</span></div>',
           '    <div class="text-[11px] leading-relaxed pl-5 font-semibold text-[#92400e] dark:text-amber-300">사파리 주소창 설정에 따라 <u>화면 오른쪽 상단</u> 또는 <u>하단 중앙</u>에 위치합니다.</div>',
@@ -753,7 +753,7 @@
         dynamicBox.innerHTML = [
           '<div class="space-y-2">',
           '  <button id="btn-modal-direct-install" type="button" data-on-click="settings.triggerInstall" class="btn-gold w-full py-3.5 px-4 rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer pulse-gold shadow-lg shadow-amber-500/20">',
-          '    <i class="fa-solid fa-download text-sm"></i><span>📲 지금 바로 홈 화면에 앱 설치하기</span>',
+          '    <i class="fa-solid fa-download text-sm"></i><span>지금 바로 홈 화면에 앱 설치하기</span>',
           '  </button>',
           '  <div class="text-[11px] text-slate-400 text-center">(터치 시 브라우저 설치 팝업이 바로 뜹니다. 메뉴의 [앱 설치]로도 가능합니다)</div>',
           '</div>'

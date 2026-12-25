@@ -264,7 +264,8 @@
     return {
       id: `spot_vch_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
       time: rawTime,
-      title: sanitizeText(`${meta.icon} ${String(item?.title || meta.label).replace(/^(?:✈️|🏨|🚄|🎟️)\s*/, '')}`, 90),
+      title: sanitizeText(String(item?.title || meta.label).replace(/^(?:✈️|🏨|🚄|🎟️)\s*/, ''), 90),
+      typeIcon: meta.icon,
       kind: meta.spotKind,
       fixed: true,
       completed: false,

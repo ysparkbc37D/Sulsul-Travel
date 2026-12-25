@@ -57,16 +57,16 @@
 
     if (presets.length > 0) {
       const parts = [
-        `<option value="">🎯 모의 GPS 위치 테스트 (${escapeHtml(pack.flag || '📍')} ${escapeHtml(pack.name || '추천 스팟')})</option>`
+        `<option value="">모의 GPS 위치 테스트 (${escapeHtml(pack.name || '추천 스팟')})</option>`
       ];
       presets.forEach(p => {
         parts.push(`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name || p.label || '')}</option>`);
       });
       select.innerHTML = parts.join('');
     } else {
-      const parts = ['<option value="">🎯 모의 GPS 위치 테스트</option>'];
+      const parts = ['<option value="">모의 GPS 위치 테스트</option>'];
       (trip?.cities || []).forEach((c, idx) => {
-        parts.push(`<option value="city_${Number(idx)}">📍 ${escapeHtml(c)} 중심</option>`);
+        parts.push(`<option value="city_${Number(idx)}">${escapeHtml(c)} 중심</option>`);
       });
       select.innerHTML = parts.join('');
     }
@@ -104,7 +104,7 @@
     const desc = $('gps-status-desc');
     if (badge) {
       badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30';
-      badge.textContent = '🛰️ 위성 수신 중...';
+      badge.textContent = '위성 수신 중...';
     }
     if (desc) desc.textContent = '브라우저 GPS로부터 정밀 위경도 신호를 수신하고 있습니다...';
 
@@ -153,7 +153,7 @@
       }
       const spot = (pack.geo.knownSpots || []).find(s => s.id === presetKey);
       if (spot) {
-        updateGpsRadarUI(spot.lat, spot.lng, `🎯 모의 GPS 시뮬레이션 (${spot.flag || ''} ${spot.name})`, 'sim');
+        updateGpsRadarUI(spot.lat, spot.lng, `🎯 모의 GPS 시뮬레이션 (${spot.name})`, 'sim');
         return;
       }
     }
@@ -164,7 +164,7 @@
       if (cityName) {
         const coords = resolveCityCoords(trip, cityName);
         if (coords) {
-          updateGpsRadarUI(coords.lat, coords.lng, `🎯 모의 GPS 시뮬레이션 (📍 ${cityName} 중심)`, 'sim');
+          updateGpsRadarUI(coords.lat, coords.lng, `🎯 모의 GPS 시뮬레이션 (${cityName} 중심)`, 'sim');
           return;
         }
       }
@@ -248,9 +248,9 @@
         : (mode === 'idle'
           ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/20 text-slate-300 border border-slate-500/30'
           : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30');
-      badge.textContent = mode === 'live' ? '🟢 실시간 GPS 활성' : (mode === 'idle' ? '📡 대기 중' : '🟡 모의 위치 모드');
+      badge.textContent = mode === 'live' ? '실시간 GPS 활성' : (mode === 'idle' ? '대기 중' : '모의 위치 모드');
     }
-    if (desc) desc.textContent = String(labelText || '');
+    T.TravelSpirit.writeLabel(desc, labelText || '');
 
     const spotIcon = $('gps-spot-icon');
     const spotName = $('gps-spot-name');
@@ -259,7 +259,7 @@
     const spotActions = $('gps-spot-actions');
 
     if (nearest && spotName) {
-      if (spotIcon) spotIcon.textContent = nearest.icon || nearest.flag || '📍';
+      if (spotIcon) spotIcon.innerHTML = spotMarkHtml(nearest);
       spotName.textContent = `${nearest.name}${nearest.city ? ` (${nearest.city})` : ''}`;
 
       let distText = '';
@@ -270,8 +270,8 @@
         const carMin = Math.max(2, Math.round(nearest.distanceKm * 1.8));
         distText = `📍 ${nearest.distanceKm.toFixed(1)}km 앞 (차량 약 ${carMin}분)`;
       }
-      if (spotDist) spotDist.textContent = distText;
-      if (spotTip) spotTip.textContent = `💡 꿀팁: ${nearest.tip}`;
+      T.TravelSpirit.writeLabel(spotDist, distText);
+      T.TravelSpirit.writeLabel(spotTip, `💡 꿀팁: ${nearest.tip}`);
       if (spotActions) spotActions.classList.remove('hidden');
     }
 
@@ -279,17 +279,19 @@
     if (pillsContainer && State.gps.nearbySpots) {
       pillsContainer.innerHTML = State.gps.nearbySpots.map((s, idx) => {
         const dStr = s.distanceM < 1000 ? `${s.distanceM}m` : `${s.distanceKm.toFixed(1)}km`;
-        const iconStr = s.icon || s.flag || '📍';
-        return [
+                return [
           `<button type="button" data-on-click="fieldTools.focusGpsSpot" data-lat="${Number(s.lat)}" data-lng="${Number(s.lng)}" data-name="${escapeHtml(s.name)}" class="px-2.5 py-1.5 rounded-lg bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] hover:border-amber-500/40 text-slate-300 flex items-center gap-1.5 shrink-0 whitespace-nowrap text-xs cursor-pointer transition" title="이 스팟 위치로 GPS 시뮬레이션 전환">`,
           `  <span class="text-amber-400 font-bold text-[11px]">${Number(idx + 2)}위</span>`,
-          `  <span>${escapeHtml(iconStr)} ${escapeHtml(s.name)}</span>`,
+          `  <span>${spotMarkHtml(s)} ${escapeHtml(s.name)}</span>`,
           `  <span class="text-[10px] text-emerald-400 font-semibold font-mono">(${escapeHtml(dStr)})</span>`,
           '</button>'
         ].join('');
       }).join('');
     }
   }
+
+  // 일정에서 온 곳은 종류 아이콘, 도시만 아는 곳은 국기를 보인다.
+  const spotMarkHtml = spot => spot.icon ? T.TravelSpirit.spotIconHtml({ typeIcon: spot.icon, cat: spot.cat }) : T.TravelSpirit.emblemHtml(spot.flag);
 
   async function addGpsSpotToActiveDay() {
     if (addingGpsSpot) return false;
@@ -575,7 +577,7 @@
       const isActive = current === c.code;
       return [
         `<button type="button" data-on-click="fieldTools.setCurrency" data-code="${escapeHtml(c.code)}" aria-pressed="${isActive ? 'true' : 'false'}" class="${isActive ? 'px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1 shrink-0 whitespace-nowrap transition cursor-pointer bg-amber-500 text-slate-950 shadow-xs' : 'px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 whitespace-nowrap transition cursor-pointer theme-card-subtle text-slate-300 hover:text-white'}">`,
-        `  <span>${escapeHtml(c.flag)}</span>`,
+        `  <span>${T.TravelSpirit.emblemHtml(c.flag, 'globe')}</span>`,
         `  <span>${escapeHtml(c.code)}</span>`,
         '</button>'
       ].join('');

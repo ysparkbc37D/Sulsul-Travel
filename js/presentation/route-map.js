@@ -119,7 +119,7 @@
             const popupHtml = `
               <div class="text-xs p-1" style="min-width: 160px;">
                 <div class="flex items-center gap-1.5 border-b border-stone-200 dark:border-stone-700 pb-1 mb-1">
-                  <span>${escapeHtml(t.coverEmoji || '✈️')}</span>
+                  <span>${T.TravelSpirit.emblemHtml(t.coverEmoji, 'plane')}</span>
                   <b class="text-xs text-[#1c1917] dark:text-white">${escapeHtml(l.name)}</b>
                   <span class="text-[9px] px-1.5 py-0.2 rounded font-bold" style="background:${escapeHtml(palette.border)};color:#000;">#${Number(l.idx)}</span>
                 </div>
@@ -150,14 +150,14 @@
           return `
             <button type="button" data-on-click="routeMap.zoomGlobal" data-trip="${escapeHtml(t.id)}" class="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-[#e8e2d5] dark:border-stone-700 text-[#1c1917] dark:text-stone-200 font-bold shrink-0 transition flex items-center gap-1.5 text-[11px] cursor-pointer">
               <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(palette.stroke)};"></span>
-              <span>${escapeHtml(t.coverEmoji || '✈️')}</span>
+              <span>${T.TravelSpirit.emblemHtml(t.coverEmoji, 'plane')}</span>
               <span>${escapeHtml(shortTitle)} (${cityCount}개 거점)</span>
             </button>`;
         }).join('');
         linksContainer.innerHTML = `
-          <span class="font-bold text-[#78716c] dark:text-stone-400 shrink-0 text-[11px]">🌍 대륙/여정 줌인:</span>
+          <span class="font-bold text-[#78716c] dark:text-stone-400 shrink-0 text-[11px]">${T.TravelSpirit.iconHtml('globe')} 대륙/여정 줌인:</span>
           <button type="button" data-on-click="routeMap.zoomGlobal" data-trip="all" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[#a2601b] dark:text-[#d4af37] font-bold shrink-0 transition text-[11px] cursor-pointer">
-            🌐 전 세계 궤적
+            ${T.TravelSpirit.iconHtml('globe')} 전 세계 궤적
           </button>
           ${tripButtonsHtml}`;
       }
@@ -348,7 +348,7 @@
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 shrink-0">${escapeHtml(dayText)}</span>
                 </div>
                 <div class="text-[11px] text-stone-600 dark:text-stone-300 font-medium mt-1.5 flex items-start gap-1">
-                  <span class="text-amber-600 dark:text-amber-400 font-bold shrink-0">🎯</span>
+                  <span class="text-amber-600 dark:text-amber-400 font-bold shrink-0">${T.TravelSpirit.iconHtml('target')}</span>
                   <span class="line-clamp-2">${escapeHtml(st.landmark || '랜드마크 및 명소 탐방')}</span>
                 </div>
               </div>
@@ -378,7 +378,7 @@
         <div class="flex flex-col items-center justify-center py-1">
           <div class="w-0.5 h-3 border-l-2 border-dashed border-sky-400 dark:border-sky-700"></div>
           <div class="px-3 py-1 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-300 border border-sky-300 dark:border-sky-800 text-[10px] font-black shadow-sm flex items-center gap-1.5 my-1">
-            <span>✈️</span>
+            <span>${T.TravelSpirit.iconHtml('plane')}</span>
             <span>[${escapeHtml(firstWord(trip.title) || '여정')}] ➔ [${escapeHtml(firstWord(nextTrip.title) || '여정')}] 대륙 간 비행로 연결 (Global Flight Track)</span>
           </div>
           <div class="w-0.5 h-3 border-l-2 border-dashed border-sky-400 dark:border-sky-700"></div>
@@ -388,7 +388,7 @@
         <div class="p-4 rounded-2xl bg-white dark:bg-[#151922] ${escapeHtml(cardBorder)} space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-2xl shrink-0">${escapeHtml(flag)}</span>
+              <span class="text-2xl shrink-0">${T.TravelSpirit.emblemHtml(flag, 'globe')}</span>
               <div class="min-w-0">
                 <h4 class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-white flex items-center gap-1.5 flex-wrap">
                   <span class="truncate">${escapeHtml(trip.title || '여정')}</span>
@@ -411,7 +411,7 @@
       ${focusBannerHtml}
       <div class="p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-sky-500/10 dark:from-amber-950/30 dark:via-emerald-950/30 dark:to-sky-950/30 border border-amber-500/30 dark:border-amber-700/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
         <div class="flex items-center gap-3">
-          <span class="text-2xl">🗺️</span>
+          <span class="text-2xl">${T.TravelSpirit.iconHtml('map')}</span>
           <div>
             <div class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-white">
               평생 누적 발자취: 총 ${Number(allTrips.length)}개 대장정 · ${Number(allCountries.size)}개국 · ${Number(allCities.size)}개 거점
@@ -471,7 +471,7 @@
 
     const countryGroups = [];
     stations.forEach((st, idx) => {
-      const countryKey = st.country || st.flag || '여정 구간';
+      const countryKey = st.country || '여정 구간';
       let grp = countryGroups.find(g => g.name === countryKey);
       if (!grp) {
         grp = { name: countryKey, flag: st.flag, stations: [] };
@@ -490,13 +490,13 @@
               <div>
                 <div class="flex items-center justify-between gap-1.5">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-900 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">${escapeHtml(st.landmarkEmoji)}</span>
+                    <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-900 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">${T.TravelSpirit.emblemHtml(st.landmarkEmoji)}</span>
                     <h5 class="text-xs font-black text-[#1c1917] dark:text-white truncate">${escapeHtml(st.cityName)}</h5>
                   </div>
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 shrink-0">${escapeHtml(dayText)}</span>
                 </div>
                 <div class="text-[11px] text-stone-600 dark:text-stone-300 font-medium mt-1.5 flex items-start gap-1">
-                  <span class="text-amber-600 dark:text-amber-400 font-bold shrink-0">🎯</span>
+                  <span class="text-amber-600 dark:text-amber-400 font-bold shrink-0">${T.TravelSpirit.iconHtml('target')}</span>
                   <span class="line-clamp-2">${escapeHtml(st.landmark || '랜드마크 및 미식 탐방')}</span>
                 </div>
               </div>
@@ -521,7 +521,7 @@
             <div class="flex flex-col items-center justify-center py-1">
               <div class="w-0.5 h-3 border-l-2 ${escapeHtml(borderStyle)}"></div>
               <div class="px-3 py-1 rounded-full ${escapeHtml(badgeStyle)} border text-[10px] font-black shadow-sm flex items-center gap-1.5 my-1">
-                <span>${isFlight ? '✈️' : '🚌'}</span>
+                <span>${T.TravelSpirit.iconHtml(isFlight ? 'plane' : 'bus')}</span>
                 <span>${escapeHtml(grp.name)} ➔ ${escapeHtml(nextGrp ? nextGrp.name : '다음 목적지')} ${isFlight ? '항공 이동 (국제선/국내선 비행 궤적)' : '육로/국경 이동 (우등버스 / 열차 트랙)'}</span>
               </div>
               <div class="w-0.5 h-3 border-l-2 ${escapeHtml(borderStyle)}"></div>
@@ -532,15 +532,15 @@
           <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#151922] border border-[#e8e2d5] dark:border-stone-800 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="text-2xl shrink-0">${escapeHtml(grp.flag)}</span>
+                <span class="text-2xl shrink-0">${T.TravelSpirit.emblemHtml(grp.flag, 'globe')}</span>
                 <h4 class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-white flex items-center gap-1.5 flex-wrap">
                   <span>${escapeHtml(grp.name)}</span>
                   <span class="text-[10px] font-bold px-2 py-0.2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${Number(grp.stations.length)}개 거점</span>
                 </h4>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                ${isFirst ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300">🛫 여행 출발 (IN)</span>' : ''}
-                ${isLast ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300">🛬 귀국 (OUT)</span>' : ''}
+                ${isFirst ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300">여행 출발 (IN)</span>' : ''}
+                ${isLast ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300">귀국 (OUT)</span>' : ''}
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">${stationCardsHtml}</div>
@@ -551,7 +551,7 @@
       metroContainer.innerHTML = `
         <div class="p-3 sm:p-4 rounded-xl bg-[#faf8f5] dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-sm">
           <div class="flex items-center gap-2">
-            <span class="text-xl">🗺️</span>
+            <span class="text-xl">${T.TravelSpirit.iconHtml('map')}</span>
             <div>
               <div class="text-xs font-black text-[#1c1917] dark:text-white">
                 총 ${Number(countryGroups.length)}개국 · ${Number(stations.length)}개 거점 정거장 · ${durationNum}일간의 대장정
@@ -588,10 +588,10 @@
       if (quickLinks.length > 0) {
         const itemsHtml = quickLinks.slice(0, 8).map(q => `
           <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q.query)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-[#e8e2d5] dark:border-stone-700 text-[#1c1917] dark:text-stone-200 font-semibold shrink-0 transition flex items-center gap-1 text-[11px]">
-            <span>${escapeHtml(q.flag)}</span>
+            <span>${T.TravelSpirit.emblemHtml(q.flag, 'globe')}</span>
             <span>${escapeHtml(q.title)}</span>
           </a>`).join('');
-        linksContainer.innerHTML = `<span class="font-bold text-[#78716c] dark:text-stone-400 shrink-0 text-[11px]">📍 구글 지도 바로가기:</span>${itemsHtml}`;
+        linksContainer.innerHTML = `<span class="font-bold text-[#78716c] dark:text-stone-400 shrink-0 text-[11px]">${T.TravelSpirit.iconHtml('pin')} 구글 지도 바로가기:</span>${itemsHtml}`;
       } else {
         linksContainer.innerHTML = '';
       }

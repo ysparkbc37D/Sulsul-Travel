@@ -253,7 +253,7 @@
     const trip = getActiveTrip();
     if (!trip) return;
     if (!await commitTrip(trip.id, () => {})) return;
-    alert(`[💾 이 기기에 저장 완료]\n[${trip.title}]의 최신 일정과 기록을 현재 브라우저 저장소에 보관했습니다. 다른 기기와 실시간으로 합쳐지지는 않으므로 공유 링크 또는 JSON 백업을 함께 사용하세요.`);
+    alert(`[이 기기에 저장 완료]\n[${trip.title}]의 최신 일정과 기록을 현재 브라우저 저장소에 보관했습니다. 다른 기기와 실시간으로 합쳐지지는 않으므로 공유 링크 또는 JSON 백업을 함께 사용하세요.`);
     renderActiveTripWorkspace();
   }
 

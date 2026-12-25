@@ -455,7 +455,7 @@
       return [
         '<div class="p-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2">',
         '  <div class="flex items-center justify-between gap-2 flex-wrap">',
-        `    <button type="button" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-sm" data-state="${escapeHtml(st)}"><span>${escapeHtml(country.flag)} ${escapeHtml(country.name)}</span>${visitedCityCount > 0 ? `<span class="text-[11px] opacity-80">도시 ${Number(visitedCityCount)}곳</span>` : ''}</button>`,
+        `    <button type="button" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-sm" data-state="${escapeHtml(st)}"><span>${T.TravelSpirit.emblemHtml(country.flag, 'globe')} ${escapeHtml(country.name)}</span>${visitedCityCount > 0 ? `<span class="text-[11px] opacity-80">도시 ${Number(visitedCityCount)}곳</span>` : ''}</button>`,
         `    <div class="flex items-center gap-1.5"><button type="button" data-on-click="visitMap.toggleWishlist" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-sm" aria-pressed="${entry?.wishlisted ? 'true' : 'false'}">${iconHtml('heart')} ${entry?.wishlisted ? '찜됨' : '찜'}</button><button type="button" data-on-click="visitMap.openQuickForRegion" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-primary vm-btn-sm">기록</button></div>`,
         '  </div>',
         cityChipsHtml ? `<div class="vm-chip-grid">${cityChipsHtml}</div>` : '',
@@ -507,7 +507,7 @@
       return [
         `<button type="button" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(e.regionId)}" class="vm-search-item">`,
         '  <div class="min-w-0 flex-1">',
-        `    <div class="flex items-center gap-1.5 flex-wrap"><span class="text-xs font-black">${escapeHtml(reg?.flag || '📍')} ${escapeHtml(reg?.name || e.regionId)}</span><span class="text-[11px] text-[var(--ink2)]">${escapeHtml(reg?.pathLabel || '')}</span></div>`,
+        `    <div class="flex items-center gap-1.5 flex-wrap"><span class="text-xs font-black">${T.TravelSpirit.emblemHtml(reg?.flag)} ${escapeHtml(reg?.name || e.regionId)}</span><span class="text-[11px] text-[var(--ink2)]">${escapeHtml(reg?.pathLabel || '')}</span></div>`,
         latestLine ? `<div class="text-xs text-[var(--ink2)] truncate mt-0.5">${escapeHtml(latestLine)}</div>` : '',
         '  </div>',
         '  <div class="flex items-center gap-1 shrink-0">',
@@ -630,7 +630,7 @@
       '  <section class="p-3.5 rounded-2xl border border-[var(--line)] bg-[var(--surface2)] space-y-2.5">',
       '    <div class="flex items-start justify-between gap-2 flex-wrap">',
       '      <div class="min-w-0">',
-      `        <h4 id="vm-detail-region-name" class="text-base font-black text-[var(--ink)]">${escapeHtml(reg.flag || '📍')} ${escapeHtml(reg.name)}</h4>`,
+      `        <h4 id="vm-detail-region-name" class="text-base font-black text-[var(--ink)]">${T.TravelSpirit.emblemHtml(reg.flag)} ${escapeHtml(reg.name)}</h4>`,
       `        <p class="text-xs text-[var(--ink2)]">${escapeHtml(reg.pathLabel || reg.name)}</p>`,
       '      </div>',
       `      <span class="text-xs font-extrabold text-[var(--accent)]">방문 ${Number(entry.visitCount)}회</span>`,
@@ -719,7 +719,7 @@
     if (!matches.length) {
       return '<p class="text-xs text-[var(--ink2)] p-2">일치하는 지역이 없습니다. 아래에서 직접 추가해 보세요.</p>';
     }
-    return matches.map(reg => `<button type="button" class="vm-search-item" data-on-click="visitMap.selectQuickRegion" data-region-id="${escapeHtml(reg.id)}"><span><strong>${escapeHtml(reg.flag || '📍')} ${escapeHtml(reg.name)}</strong> <span class="text-[11px] text-[var(--ink2)]">${escapeHtml(reg.pathLabel)}</span></span><span class="text-[11px] font-bold text-[var(--accent)]">선택</span></button>`).join('');
+    return matches.map(reg => `<button type="button" class="vm-search-item" data-on-click="visitMap.selectQuickRegion" data-region-id="${escapeHtml(reg.id)}"><span><strong>${T.TravelSpirit.emblemHtml(reg.flag)} ${escapeHtml(reg.name)}</strong> <span class="text-[11px] text-[var(--ink2)]">${escapeHtml(reg.pathLabel)}</span></span><span class="text-[11px] font-bold text-[var(--accent)]">선택</span></button>`).join('');
   }
 
   function renderQuickVisitModal() {
@@ -749,7 +749,7 @@
     const regionPickerHtml = selectedReg
       ? [
           '<div id="qv-selected-region-pill" class="p-3 rounded-xl bg-[var(--accent-bg)] border border-[var(--accent-line)] flex items-center justify-between gap-2 flex-wrap">',
-          `  <div class="min-w-0"><strong class="text-sm font-black text-[var(--ink)]">${escapeHtml(selectedReg.flag || '📍')} ${escapeHtml(selectedReg.name)}</strong><div class="text-[11px] text-[var(--ink2)] truncate">${escapeHtml(selectedReg.pathLabel)}</div></div>`,
+          `  <div class="min-w-0"><strong class="text-sm font-black text-[var(--ink)]">${T.TravelSpirit.emblemHtml(selectedReg.flag)} ${escapeHtml(selectedReg.name)}</strong><div class="text-[11px] text-[var(--ink2)] truncate">${escapeHtml(selectedReg.pathLabel)}</div></div>`,
           quick.editVisitId ? '' : '<button type="button" id="qv-change-region-btn" data-on-click="visitMap.clearQuickRegion" class="vm-btn vm-btn-sm">지역 바꾸기</button>',
           '</div>'
         ].join('')
@@ -848,7 +848,7 @@
           if (r.recommend) reasonParts.push('추천');
           if (r.wishlisted) reasonParts.push('찜');
           if (r.visitCount > 0) reasonParts.push(`${r.visitCount}회`);
-          return `<button type="button" data-on-click="visitMap.openRegionFromAnalytics" data-region-id="${escapeHtml(r.regionId)}" class="vm-chip"><span>${escapeHtml(r.flag)} ${escapeHtml(r.name)}</span><span class="text-[11px] text-[var(--accent)] font-bold">${escapeHtml(reasonParts.join(' · '))}</span></button>`;
+          return `<button type="button" data-on-click="visitMap.openRegionFromAnalytics" data-region-id="${escapeHtml(r.regionId)}" class="vm-chip"><span>${T.TravelSpirit.emblemHtml(r.flag, 'globe')} ${escapeHtml(r.name)}</span><span class="text-[11px] text-[var(--accent)] font-bold">${escapeHtml(reasonParts.join(' · '))}</span></button>`;
         }).join('')
       : '<span class="text-xs text-[var(--ink2)]">또 가고 싶다 · 추천 · 찜으로 끌림 신호를 남기면 상위 지역이 모입니다.</span>';
 

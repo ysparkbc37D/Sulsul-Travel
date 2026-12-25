@@ -176,7 +176,7 @@
         match: () => true,
         geo: {
           destinations, knownSpots,
-          simPresets: placed.map(dest => ({ id: `preset_${dest.id}`, name: `📍 ${dest.name} 중심부`, lat: dest.lat, lng: dest.lng, tip: `${dest.name} (${dest.country}) 주요 여행 동선 거점` }))
+          simPresets: placed.map(dest => ({ id: `preset_${dest.id}`, name: `${dest.name} 중심부`, lat: dest.lat, lng: dest.lng, tip: `${dest.name} (${dest.country}) 주요 여행 동선 거점` }))
         },
         bookings: {
           subtabTitle: '여행 필수 체크/예약',

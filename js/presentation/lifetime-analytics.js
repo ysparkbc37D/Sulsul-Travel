@@ -14,12 +14,12 @@
   let currentDrilldownMetric = null;
 
   const DRILLDOWN_META = Object.freeze({
-    trips: { icon: '✈️', title: '총 여정 상세 목록' },
-    countries: { icon: '🌎', title: '방문 국가별 아카이브' },
-    cities: { icon: '🏙️', title: '방문 도시별 목록' },
-    days: { icon: '📅', title: '여정별 체류 일수 랭킹' },
-    expenses: { icon: '💰', title: '여정별 누적 지출 랭킹' },
-    diaries: { icon: '📖', title: '여정별 기록 일기 목록' }
+    trips: { icon: 'plane', title: '총 여정 상세 목록' },
+    countries: { icon: 'globe', title: '방문 국가별 아카이브' },
+    cities: { icon: 'city', title: '방문 도시별 목록' },
+    days: { icon: 'calendar', title: '여정별 체류 일수 랭킹' },
+    expenses: { icon: 'purse', title: '여정별 누적 지출 랭킹' },
+    diaries: { icon: 'book', title: '여정별 기록 일기 목록' }
   });
 
   function tripCountries(trip) {
@@ -86,11 +86,8 @@
     return 'text-sky-500 font-bold text-[10px]';
   }
 
-  function rankLabel(idx) {
-    if (idx === 0) return '🥇 1위';
-    if (idx === 1) return '🥈 2위';
-    if (idx === 2) return '🥉 3위';
-    return `${idx + 1}위`;
+  function rankLabelHtml(idx) {
+    return `${idx < 3 ? `${T.TravelSpirit.iconHtml('medal')} ` : ''}${Number(idx + 1)}위`;
   }
 
   const formatManwon = krw => T.CurrencyWallets.formatManwon(krw);
@@ -260,10 +257,10 @@
         if (countriesSummary) countriesSummary.textContent = `총 ${cEntries.length}개국 발자취`;
         countriesGrid.innerHTML = cEntries.map(([countryName, cnt]) => {
           const cInfo = resolveCountryInfo(countryName);
-          const flag = cInfo ? cInfo.flag : '🌎';
+          const flag = cInfo ? cInfo.flag : '';
           return `
             <button type="button" data-on-click="routeMap.focusCountry" data-country="${escapeHtml(countryName)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#faf8f5] dark:bg-[#121316] hover:bg-amber-500/10 hover:border-amber-500/40 border border-[#e8e2d5] dark:border-stone-800 text-xs font-bold text-[#44403c] dark:text-stone-200 shadow-xs cursor-pointer transition" title="${escapeHtml(countryName)} 발자취 노선도 확인">
-              <span>${escapeHtml(flag)}</span>
+              <span>${T.TravelSpirit.emblemHtml(flag, 'globe')}</span>
               <span>${escapeHtml(countryName)}</span>
               <span class="px-1.5 py-0.2 rounded-full bg-amber-500/15 text-[#a2601b] dark:text-amber-300 text-[10px] font-mono">${Number(cnt)}회</span>
               <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-60 text-amber-600 dark:text-amber-400"></i>
@@ -357,7 +354,7 @@
     container.classList.remove('hidden');
 
     const mInfo = DRILLDOWN_META[metric];
-    if (iconEl) iconEl.textContent = mInfo.icon;
+    if (iconEl) iconEl.innerHTML = T.TravelSpirit.iconHtml(mInfo.icon);
     if (titleEl) titleEl.textContent = mInfo.title;
 
     if (metric === 'trips') {
@@ -383,8 +380,8 @@
                 <span class="${escapeHtml(stageInlineClass(stage))}">${escapeHtml(stageLabel(stage))}</span>
               </div>
               <div class="text-[10px] text-[#78716c] dark:text-stone-400 mt-1 flex items-center gap-2 flex-wrap">
-                <span>📅 ${escapeHtml(dates)} (${Number(days)}일간)</span>
-                <span>📍 ${escapeHtml(countries)}</span>
+                <span>${T.TravelSpirit.iconHtml('calendar')} ${escapeHtml(dates)} (${Number(days)}일간)</span>
+                <span>${T.TravelSpirit.iconHtml('pin')} ${escapeHtml(countries)}</span>
               </div>
             </div>
             <div class="text-right shrink-0">
@@ -414,12 +411,12 @@
       }
       contentEl.innerHTML = entries.map(([countryName, info]) => {
         const cInfo = resolveCountryInfo(countryName);
-        const flag = cInfo ? cInfo.flag : '🌎';
+        const flag = cInfo ? cInfo.flag : '';
         return `
           <div class="p-2.5 rounded-xl bg-white dark:bg-[#181a20] border border-[#e8e2d5] dark:border-stone-800 flex items-center justify-between gap-2 shadow-xs">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="text-base">${escapeHtml(flag)}</span>
+                <span class="text-base">${T.TravelSpirit.emblemHtml(flag, 'globe')}</span>
                 <span class="text-xs font-black text-[#1c1917] dark:text-[#ededed]">${escapeHtml(countryName)}</span>
                 <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono font-bold">${Number(info.count)}회 방문</span>
               </div>
@@ -455,12 +452,12 @@
         return;
       }
       contentEl.innerHTML = entries.map(([cityName, info]) => {
-        const flag = info.country ? (resolveCountryInfo(info.country)?.flag || '📍') : '📍';
+        const flag = info.country ? (resolveCountryInfo(info.country)?.flag || '') : '';
         return `
           <div class="p-2.5 rounded-xl bg-white dark:bg-[#181a20] border border-[#e8e2d5] dark:border-stone-800 flex items-center justify-between gap-2 shadow-xs">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
-                <span class="text-xs">${escapeHtml(flag)}</span>
+                <span class="text-xs">${T.TravelSpirit.emblemHtml(flag, 'globe')}</span>
                 <span class="text-xs font-black text-[#1c1917] dark:text-[#ededed]">${escapeHtml(cityName)}</span>
                 <span class="text-[10px] text-stone-400">(${escapeHtml(info.country || '거점')})</span>
               </div>
@@ -494,7 +491,7 @@
           <div data-on-click="lifetimeAnalytics.openTrip" data-trip-id="${escapeHtml(item.trip.id)}" class="p-2.5 rounded-xl bg-white dark:bg-[#181a20] border border-[#e8e2d5] dark:border-stone-800 hover:border-indigo-500/50 hover:bg-indigo-500/5 transition cursor-pointer space-y-1.5 shadow-xs group">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="text-[10px] font-black font-mono text-indigo-600 dark:text-indigo-400">${escapeHtml(rankLabel(idx))}</span>
+                <span class="text-[10px] font-black font-mono text-indigo-600 dark:text-indigo-400">${rankLabelHtml(idx)}</span>
                 <span class="text-xs font-black text-[#1c1917] dark:text-[#ededed] truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">${escapeHtml(item.trip.title)}</span>
               </div>
               <div class="text-right shrink-0">
@@ -533,7 +530,7 @@
           <div class="p-2.5 rounded-xl bg-white dark:bg-[#181a20] border border-[#e8e2d5] dark:border-stone-800 space-y-1.5 shadow-xs">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="text-[10px] font-black font-mono text-rose-600 dark:text-rose-400">${escapeHtml(rankLabel(idx))}</span>
+                <span class="text-[10px] font-black font-mono text-rose-600 dark:text-rose-400">${rankLabelHtml(idx)}</span>
                 <span class="text-xs font-black text-[#1c1917] dark:text-[#ededed] truncate">${escapeHtml(item.trip.title)}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">

@@ -174,7 +174,7 @@
     const countryOptions = ['<option value="all">국가</option>'];
     Array.from(countriesSet).sort().forEach(c => {
       const cInfo = resolveCountryInfo(c);
-      const flag = cInfo ? cInfo.flag : '🌎';
+      const flag = cInfo ? cInfo.flag : '';
       const curr = cInfo ? ` (${cInfo.currency})` : '';
       const displayName = cInfo ? cInfo.name : c;
       countryOptionValues.add(displayName);
@@ -269,7 +269,7 @@
     }
     if (f.country && f.country !== 'all') {
       const cInfo = resolveCountryInfo(f.country);
-      const flag = cInfo ? cInfo.flag : '🌎';
+      const flag = cInfo ? cInfo.flag : '';
       chips.push({ key: 'country', icon: '', text: f.country, prefix: flag });
     }
     if (f.city && f.city !== 'all') {
@@ -502,7 +502,7 @@
       : [
           `<div class="absolute inset-0 ${escapeHtml(cover.bgGradient)}"></div>`,
           '<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/10 via-transparent to-black/60"></div>',
-          `<div class="absolute inset-0 flex items-center justify-center opacity-15 select-none pointer-events-none text-7xl font-bold text-white">${escapeHtml(cover.icon || '✈️')}</div>`,
+          `<div class="absolute inset-0 flex items-center justify-center opacity-15 select-none pointer-events-none text-7xl font-bold text-white">${T.TravelSpirit.emblemHtml(cover.icon, 'plane')}</div>`,
           '<div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25"></div>'
         ];
 
@@ -822,7 +822,7 @@
         const resolved = resolveCanonicalCountry(c);
         const flag = resolved && resolved.country ? resolved.country.flag : getCountryFlag(c);
         const cName = resolved && resolved.canonicalName ? resolved.canonicalName : c;
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#faf8f5] dark:bg-stone-800 text-[#1c1917] dark:text-stone-200 border border-[#e8e2d5] dark:border-stone-700 text-[11px] font-bold"><span class="text-xs">${escapeHtml(flag)}</span><span>${escapeHtml(cName)}</span></span>`;
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#faf8f5] dark:bg-stone-800 text-[#1c1917] dark:text-stone-200 border border-[#e8e2d5] dark:border-stone-700 text-[11px] font-bold"><span class="text-xs">${T.TravelSpirit.emblemHtml(flag, 'globe')}</span><span>${escapeHtml(cName)}</span></span>`;
       }).join(' ');
 
       const tripCurrCode = trip.currency || (tripCountries.length > 0 && resolveCountryInfo(tripCountries[0])?.currency) || 'KRW';
@@ -854,7 +854,7 @@
       if (State.hubViewMode === 'list') {
         const thumbHtml = cover.url
           ? `<img src="${escapeHtml(cover.url)}" class="w-12 h-12 rounded-xl object-cover border border-[#e8e2d5] dark:border-stone-700 shadow-sm shrink-0">`
-          : `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#fdf6ec] to-[#f5dfb8] dark:from-stone-800 dark:to-stone-900 border border-[#e8e2d5] dark:border-stone-700 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform">${escapeHtml(trip.coverEmoji || '🌎')}</div>`;
+          : `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#fdf6ec] to-[#f5dfb8] dark:from-stone-800 dark:to-stone-900 border border-[#e8e2d5] dark:border-stone-700 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform">${T.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe')}</div>`;
 
         cardChunks.push(
           `<div class="group relative rounded-2xl bg-white dark:bg-[#16181d] border border-[#e8e2d5] dark:border-stone-800 hover:border-[#2C3A2E]/50 dark:hover:border-[#D4AF37]/50 p-3.5 sm:p-4 shadow-[0_4px_20px_-2px_rgba(44,58,46,0.05),0_2px_6px_-1px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 cursor-pointer transition-colors trip-st-card ${escapeHtml(statusCls)}" data-on-click="hub.openTrip" data-trip-id="${escapeHtml(trip.id)}">`,
@@ -892,7 +892,7 @@
           `<div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5 cursor-pointer" data-on-click="hub.openTrip" data-trip-id="${escapeHtml(trip.id)}">`,
           '<div class="space-y-2.5">',
           '<div class="flex items-start justify-between gap-3"><div class="flex items-center gap-3 min-w-0">',
-          `<span class="text-3xl sm:text-4xl shrink-0">${escapeHtml(trip.coverEmoji || '🌎')}</span>`,
+          `<span class="text-3xl sm:text-4xl shrink-0">${T.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe')}</span>`,
           '<div class="min-w-0 flex-1">',
           `<h4 class="text-base sm:text-xl font-extrabold tracking-tight text-[#1E2B24] dark:text-white truncate group-hover:text-[#2C3A2E] dark:group-hover:text-[#D4AF37] transition"><button type="button" class="hub-trip-open" data-on-click="hub.openTrip" data-trip-id="${escapeHtml(trip.id)}" aria-label="${escapeHtml(trip.title)} 여행 열기">${escapeHtml(trip.title)}</button></h4>`,
           `<p class="text-xs text-[#78716c] dark:text-stone-400 truncate mt-0.5">${escapeHtml(trip.subtitle || trip.style || '인생의 특별한 여정')}</p>`,
@@ -931,7 +931,7 @@
           ...renderCoverBannerParts(trip, cover, false, now),
           `<div class="p-4 flex-1 flex flex-col justify-between space-y-3 cursor-pointer" data-on-click="hub.openTrip" data-trip-id="${escapeHtml(trip.id)}">`,
           '<div><div class="flex items-center gap-2.5">',
-          `<span class="text-2xl shrink-0">${escapeHtml(trip.coverEmoji || '🌎')}</span>`,
+          `<span class="text-2xl shrink-0">${T.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe')}</span>`,
           '<div class="min-w-0 flex-1">',
           `<h4 class="text-base font-extrabold tracking-tight text-[#1E2B24] dark:text-white truncate group-hover:text-[#2C3A2E] dark:group-hover:text-[#D4AF37] transition"><button type="button" class="hub-trip-open" data-on-click="hub.openTrip" data-trip-id="${escapeHtml(trip.id)}" aria-label="${escapeHtml(trip.title)} 여행 열기">${escapeHtml(trip.title)}</button></h4>`,
           `<p class="text-[11px] text-[#78716c] dark:text-stone-400 truncate mt-0.5">${escapeHtml(trip.subtitle || trip.style || '인생의 특별한 여정')}</p>`,

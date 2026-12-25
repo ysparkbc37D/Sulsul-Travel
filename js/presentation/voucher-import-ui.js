@@ -5,6 +5,8 @@
 (function (root) {
   'use strict';
   const ns = () => (root.SulsulTravel = root.SulsulTravel || {});
+  const iconHtml = name => ns().TravelSpirit.iconHtml(name);
+  const emblemHtml = mark => ns().TravelSpirit.emblemHtml(mark, 'ticket');
   const $ = id => document.getElementById(id);
   const escapeHtml = v => (typeof root.escapeHtml === 'function' ? root.escapeHtml(v) : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
 
@@ -28,7 +30,7 @@
       '  <div class="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-[var(--line)] bg-[var(--surface2)] shrink-0">',
       '    <div class="min-w-0">',
       '      <h3 id="voucher-modal-title" class="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2 truncate">',
-      '        <span>🎫</span><span class="truncate">예약 바우처 일정 등록</span>',
+      `        <span>${iconHtml('ticket')}</span><span class="truncate">예약 바우처 일정 등록</span>`,
       '      </h3>',
       '      <p class="text-[11px] text-[var(--ink3)] mt-0.5 truncate">항공권·호텔 확인서 텍스트 또는 PDF/이미지를 분석해 고정 일정으로 추가합니다</p>',
       '    </div>',
@@ -107,7 +109,7 @@
         `    <input type="checkbox" data-on-change="voucher.toggleItem" data-idx="${idx}"${item.selected ? ' checked' : ''} class="mt-1 w-4 h-4 shrink-0 cursor-pointer" aria-label="예약 항목 선택">`,
         '    <div class="min-w-0 flex-1 space-y-1">',
         '      <div class="flex items-center gap-1.5 flex-wrap">',
-        `        <span class="sulsul-badge-amber text-[10px] font-black px-2 py-0.5 rounded-full">${escapeHtml(item.icon)} ${escapeHtml(item.label)}</span>`,
+        `        <span class="sulsul-badge-amber text-[10px] font-black px-2 py-0.5 rounded-full">${emblemHtml(item.icon)} ${escapeHtml(item.label)}</span>`,
         `        <span class="text-[11px] font-mono font-bold text-[var(--ink2)]">${escapeHtml(item.time)}</span>`,
         '      </div>',
         `      <div class="text-xs sm:text-sm font-black text-[var(--ink)] break-words">${escapeHtml(item.title)}</div>`,
