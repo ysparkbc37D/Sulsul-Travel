@@ -376,25 +376,21 @@ test('semantic badges & high-contrast safeguards supported (v1.7.7)', () => {
   assert.match(appThemeCss, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)/);
 });
 
-test('global geocoding engine and Spain Toledo precision mapping are supported (v1.7.8)', () => {
-  const dkpDefault = readFileSync(new URL('../js/destinations/pack-default.js', import.meta.url), 'utf8');
+test('우리가 고치는 js·css는 모두 주소에 버전이 붙는다. 없으면 업데이트한 첫 화면이 예전 캐시의 파일을 꺼내다 무결성 검사에 막힌다 (v2.8.9)', () => {
+  const worker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), version = /const APP_VER = '([^']+)'/.exec(html)[1];
+  const bare = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+\.(?:js|css)[^"]*)"/g), ...worker.matchAll(/'\.\/((?:js|css)\/[^']+\.(?:js|css)[^']*)'/g)].map(match => match[1]).filter(url => !url.endsWith(`?v=${version}`));
+  assert.deepEqual(bare, []);
+});
 
-  // 1. Pack default contains global country and city databases with Toledo coordinates
-  assert.match(dkpDefault, /const GLOBAL_COUNTRY_DATA =/);
-  assert.match(dkpDefault, /const GLOBAL_CITY_DATA =/);
-  assert.match(dkpDefault, /톨레도/);
-  assert.match(dkpDefault, /39\.8628/);
-  assert.match(dkpDefault, /-4\.0273/);
-  assert.match(dkpDefault, /window\.SulsulGeo/);
-
-  // 2. Safe Google Maps query helper and fitBounds (v2.1.6부터 js/presentation/plan-map.js)
-  assert.match(planMap, /function getSafeGoogleMapsQuery\(dest, trip\)/);
-  assert.match(planMap, /State\.map\.fitBounds\(L\.latLngBounds\(validCoords\)/);
-  assert.match(planMap, /State\.map\.flyToBounds\(L\.latLngBounds\(validCoords\)/);
-
-  // 3. Spain Toledo and Seville registered in CITY_GEO_COORDS (v2.1.7부터 js/presentation/route-map.js)
-  assert.match(routeMap, /'톨레도': \[39\.8628, -4\.0273\]/);
-  assert.match(routeMap, /'세비야': \[37\.3891, -5\.9845\]/);
+test('도시의 자리는 PlaceCoords 한곳에서만 정하고 지도 화면은 좌표표를 들고 있지 않다 (v2.8.9)', () => {
+  const placeCoords = readFileSync(new URL('../js/domain/place-coords.js', import.meta.url), 'utf8');
+  const packDefault = readFileSync(new URL('../js/destinations/pack-default.js', import.meta.url), 'utf8');
+  assert.match(placeCoords, /톨레도=톨레토 39\.86 -4\.03/);
+  assert.match(planMap, /root\.SulsulGeo\.destinationsOf\(trip, resolveTripPack\(trip\)\)/);
+  assert.match(routeMap, /T\.PlaceCoords\.forTrip\(trip\)/);
+  // 화면과 기본 안내에 '이름: [위도, 경도]'나 lat 숫자를 다시 적지 않는다
+  for (const [name, source] of Object.entries({ planMap, routeMap, packDefault })) assert.doesNotMatch(source, /'[가-힣A-Z]+':\s*\[-?\d+\.\d+|lat:\s*-?\d/, name);
+  assert.ok(html.indexOf('js/domain/place-coords.js') > html.indexOf('js/domain/country-catalog.js'));
 });
 
 test('iOS Safari PWA installation guide and standalone crash guards are wired (v1.8.2)', () => {

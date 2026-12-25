@@ -410,6 +410,8 @@
     // 도시 목록은 하루의 도시를 따라간다. 내가 고치지 않았을 때만 받은 목록으로 바꾼다.
     const base = baseline().context(trip, payload).base;
     if (changes.length && base && same(trip.cities, base.cities)) trip.cities = clone(theirs.cities);
+    // 보낸 사람이 지도에 정해 둔 도시 위치도 받는다. 내가 정한 위치가 먼저다.
+    if (changes.length && theirs.placePins) trip.placePins = { ...clone(theirs.placePins), ...(trip.placePins || {}) };
     if (changes.some(change => !change.kind.startsWith('expense-') && change.kind !== 'moments' && change.kind !== 'checklist')) trip.planRevision = (Number.isSafeInteger(trip.planRevision) && trip.planRevision >= 0 ? trip.planRevision : 0) + 1;
     if (text(payload.shareId)) trip.importedShareId = text(payload.shareId);
     trip.shareSource = sourceFor({ ...trip, importedShareId: tripInput.importedShareId }, payload, now, { self: text(payload.trip?.id) === trip.id, kept });

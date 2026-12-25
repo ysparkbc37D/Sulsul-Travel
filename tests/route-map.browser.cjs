@@ -169,6 +169,17 @@ async function check(name, run) {
       return 'ok';
     });
 
+    await check('이름의 일부가 같은 도시를 다른 도시로 보지 않는다(리마솔은 리마가 아니다)', async () => {
+      const seen = await page.evaluate(async () => {
+        const mk = (id, country, city) => ({ id, title: '가상 ' + city, startDate: '2031-09-01', endDate: '2031-09-01', durationDays: 1, countries: [country], cities: [city], currency: 'EUR', activeCurrencies: ['KRW', 'EUR'], days: [{ id: id + '-d1', dayNum: 1, date: '2031-09-01', title: city, city, spots: [] }], expenses: [], exchanges: [], journals: {}, momentEntries: [], checklist: [] });
+        await commitTripsCommand(current => [...current, mk('rm-cy', '키프로스', '리마솔'), mk('rm-pe', '페루', '리마')], {});
+        const look = id => { openTripWorkspace(id); SulsulTravel.RouteMap.open(); const text = document.getElementById('routemap-view-metro').textContent; closeModal('modal-route-map', true); return ['🇨🇾', '🇵🇪', '🌊'].filter(mark => text.includes(mark)); };
+        return { limassol: look('rm-cy'), lima: look('rm-pe') };
+      });
+      assert.deepEqual(seen, { limassol: ['🇨🇾'], lima: ['🇵🇪', '🌊'] });
+      return seen;
+    });
+
     await check('화면의 모든 data-on-* 이름이 등록되어 있고, 320px에서 가로로 넘치지 않는다', async () => {
       await page.setViewportSize({ width: 320, height: 740 });
       const names = new Map();

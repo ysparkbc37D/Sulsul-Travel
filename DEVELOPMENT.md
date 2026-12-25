@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.8`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.8.9`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -25,6 +25,7 @@
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
 | `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 95개 통화 표(`CURRENCY_INFO`), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
 | `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`) |
+| `js/domain/place-coords.js` | 도시의 자리(v2.8.9, `SulsulTravel.PlaceCoords`, 고정). 지도·노선도·현장 도구·기본 안내가 모두 여기에 묻는다. 다른 파일에 좌표를 적지 않는다. 이름이 통째로 같을 때만 찾고 모르면 `null`이다. 나라 목록에 도시를 더하면 `tests/place-coords.test.mjs`가 빠진 자리를 알린다. |
 | `js/domain/korea-map-data.js` | 대한민국 17개 시·도 및 250개 시·군·구의 이름·식별자·라벨 위치(v2.6.4, 경계선은 v2.7.0에서 나눔, `SulsulTravel.KoreaMapData`, 고정): `tools/build-korea-map-data.cjs`로 `statgarten/maps`(MIT · 통계청 SGIS 2020) `svg/simple/` 18개 파일을 정수 좌표·연속 중복 제거해 내장 |
 | `js/domain/korea-map-paths.js` | 지역 식별자 → SVG 경계선(v2.7.0, `SulsulTravel.KoreaMapPaths`, 고정). 시작할 때 받지 않는다. 같은 생성기가 만든다 |
 | `js/presentation/lazy-script.js` | 늦게 받는 스크립트의 공용 부품(v2.7.5, `SulsulTravel.LazyScript`): `create({templateId, ready, code})` → `ready`·`load`. 주소와 해시는 `index.html`의 `<template id="lazy-...">`에서 읽는다 |
@@ -108,8 +109,8 @@
 | `js/presentation/exchange-ui.js` | 환전 창과 환율 관리(v2.1.1): 금액·환율 계산과 저장, 실시간 환율 갱신(open.er-api.com), 맞춤 환율(`st_custom_rates`), 아르헨티나 MEP 스위치 |
 | `js/presentation/plan-blocks.js` | 계획 탭 큰 계획·구간 상세·서브탭(v2.1.8, `SulsulTravel.PlanBlocks`): 거점 추론(`inferPlace`), 블록 구조화(`buildBlocks`), 구간 상세 열기/닫기, 큰 계획 편집 모달(1일 구간 종료일 동기화·확정 상태 칩 `aria-pressed`·저장 후 워크스페이스 갱신), 보기 방식·4대 서브탭 전환(`planBlocks.*`). v2.3.3부터 큰 계획 화면(`render`)·거점 상세 본문(`renderDetail`)·날짜 고르기(`selectDetailDay`)·거점 바로가기(`jumpToBlock`, `planBlocks.jump`)도 여기에 있다. 기간 표기는 `periodText` 하나로 만든다 |
 | `js/presentation/plan-timeline.js` | 계획 탭 일정표(v2.1.5, `SulsulTravel.PlanTimeline`): 일자 아코디언, 장소·이동 카드, 완료·고정·편집·삭제·튜닝·스팟 추가 버튼(셸 함수를 부름). `dayConditions(day)`는 아는 장소일 때만 고도·날씨·복장을 돌려주고 모르면 null이다(오늘 화면도 이것을 쓴다) |
-| `js/presentation/plan-map.js` | 계획 탭 인터랙티브 지도(v2.1.6, `SulsulTravel.PlanMap`): Leaflet 단일 여행 지도·거점 칩·도시 카드·구글 지도 쿼리·전체 보기와 워크스페이스 전체 여행 궤적 보기(`planMap.*`). 모든 여행 자료 값을 escape하고, 단일 갱신 시 `extraPolylines`와 토글 상태를 함께 초기화한다 |
-| `js/presentation/route-map.js` | 노선도 모달·공용 여행 좌표 해석(v2.1.7, `SulsulTravel.RouteMap`): 단일·전체 관광 일러스트 노선도, 위성 궤적(Leaflet), 통계 국가 포커스·복귀, `CITY_GEO_COORDS`·`getTripGeoData`(`routeMap.*`). 노선도 전역 3종을 모듈 변수로 옮겼고 모든 여행 자료 값을 escape한다 |
+| `js/presentation/plan-map.js` | 계획 탭 인터랙티브 지도(v2.1.6, `SulsulTravel.PlanMap`): Leaflet 단일 여행 지도·거점 칩·도시 카드·구글 지도 쿼리·전체 보기와 워크스페이스 전체 여행 궤적 보기, 도시 위치 정하기(`trip.placePins`, v2.8.9)(`planMap.*`). 모든 여행 자료 값을 escape하고, 단일 갱신 시 `extraPolylines`와 토글 상태를 함께 초기화한다 |
+| `js/presentation/route-map.js` | 노선도 모달·공용 여행 좌표 해석(v2.1.7, `SulsulTravel.RouteMap`): 단일·전체 관광 일러스트 노선도, 위성 궤적(Leaflet), 통계 국가 포커스·복귀, `getTripGeoData`(좌표는 `PlaceCoords`)(`routeMap.*`). 노선도 전역 3종을 모듈 변수로 옮겼고 모든 여행 자료 값을 escape한다 |
 | `js/presentation/lifetime-analytics.js` | 평생 여행 통계 대시보드(v2.1.9, `SulsulTravel.LifetimeAnalytics`): `#modal-analytics` 열기·탭 전환, 6대 지표 요약·상태 분포·국가/컨셉 아카이브·종합 비교표·6대 드릴다운(`lifetimeAnalytics.*`). 여행 `budget`/`currency`를 원화 환산하고 `TripAdapter.resolveTripStage`로 상태 배지를 통일하며 모든 값을 escape한다 |
 | `js/presentation/hub-view.js` | 내 여행 허브 화면(v2.2.0, `SulsulTravel.HubView`): 5대 상태 탭, 검색·정렬·국가/도시/컨셉 필터·활성 칩, 목록/격자 전환, 대표 커버 사진 안전 검증·등록/삭제, D-Day 배지, 히어로·표준·목록 카드(`hub.*`). 통화 환산 원화 예산과 실제 일수를 사용하며 모든 값을 escape한다 |
 | `js/presentation/settings-ui.js` | 설정·테마·PWA 설치·안내 모달(v2.2.1, `SulsulTravel.SettingsUI`): 3-Way 테마, 설정 모달·탭·Gemini API 키 관리(검증 통과 시에만 후보 키 저장), PWA 설치·시작 가이드 배너·설치 안내 모달, 후원·사용 가이드·백업 안내·개인정보 모달(`settings.*`) |

@@ -283,8 +283,11 @@
 
     match(trip) {
       if (!trip) return false;
-      const text = ((trip.title || '') + ' ' + (trip.destination || '') + ' ' + (trip.countries || []).join(' ') + ' ' + (trip.cities || []).join(' ')).toLowerCase();
-      return /남미|아르헨티나|칠레|페루|파타고니아|부에노스|칼라파테|엘찰텐|토레스|아레키파|산티아고|쿠스코|마추픽추|리마|south\s*america/i.test(text);
+      const where = [trip.title, trip.destination].filter(Boolean).join(' '), countries = trip.countries || [];
+      if (/남미|파타고니아|south\s*america/i.test(where)) return true;
+      // 나라를 정했으면 나라로 정한다. 도시 이름의 일부로 고르면 키프로스 리마솔과 스페인 산티아고가 페루·칠레 여행이 된다(v2.8.8까지).
+      if (countries.length) return countries.some(name => /^(아르헨티나|칠레|페루)/.test(String(name).trim()));
+      return /아르헨티나|칠레|페루|부에노스아이레스|칼라파테|엘찰텐|아레키파|쿠스코|마추픽추/.test([where, ...(trip.cities || [])].join(' '));
     },
     
     geo: {
@@ -328,10 +331,10 @@
     },
 
     cities: {
-      subtabTitle: '10대 거점 도시 가이드',
+      subtabTitle: '도시 가이드',
       subtabIcon: 'fa-city',
-      headerTitle: '남미 10대 거점 도시 완벽 가이드',
-      headerDesc: '남미 4개국 10대 거점 도시별 주요 랜드마크, 현지 필수 미식, 고산병/안전 수칙 및 긴급 연락망을 안내합니다.',
+      headerTitle: '남미 도시 가이드',
+      headerDesc: '여행하는 나라의 주요 도시에서 가 볼 만한 곳과 먹거리, 고산병·안전 수칙, 긴급 연락처를 안내합니다.',
       items: SA_DESTINATIONS
     },
 

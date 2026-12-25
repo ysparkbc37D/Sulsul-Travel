@@ -39,54 +39,13 @@
     return R * c;
   }
 
+  // 도시의 자리는 PlaceCoords가 정한다. 모르면 여행 안에서 좌표가 있는 첫 일정을 쓴다.
   function resolveCityCoords(trip, cityName) {
-    const target = String(cityName || '').trim();
-    if (!target) return null;
-
-    // 1) 여행 일정 내 같은 도시의 좌표가 있는 첫 스팟
-    for (const day of (trip?.days || [])) {
-      const dayCity = String(day?.city || day?.subCity || '').trim();
-      for (const spot of (day?.spots || [])) {
-        const lat = Number(spot?.lat);
-        const lng = Number(spot?.lng);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-        if ((dayCity && (dayCity.includes(target) || target.includes(dayCity))) ||
-            String(spot?.title || '').includes(target)) {
-          return { lat, lng };
-        }
-      }
-    }
-
-    // 2) RouteMap 공용 도시 좌표 사전
-    const geoDict = T.RouteMap?.CITY_GEO_COORDS;
-    if (geoDict && typeof geoDict === 'object') {
-      if (Array.isArray(geoDict[target]) && geoDict[target].length >= 2) {
-        return { lat: Number(geoDict[target][0]), lng: Number(geoDict[target][1]) };
-      }
-      for (const [key, coords] of Object.entries(geoDict)) {
-        if ((key.includes(target) || target.includes(key)) && Array.isArray(coords) && coords.length >= 2) {
-          return { lat: Number(coords[0]), lng: Number(coords[1]) };
-        }
-      }
-    }
-
-    // 3) SulsulGeo 전역 지오코더
-    if (root.SulsulGeo && typeof root.SulsulGeo.resolveCityCoords === 'function') {
-      const found = root.SulsulGeo.resolveCityCoords(target);
-      if (found && Number.isFinite(Number(found.lat)) && Number.isFinite(Number(found.lng))) {
-        return { lat: Number(found.lat), lng: Number(found.lng) };
-      }
-    }
-
-    // 4) 여행 내 어떤 스팟이든 좌표가 있으면 첫 좌표 사용
-    for (const day of (trip?.days || [])) {
-      for (const spot of (day?.spots || [])) {
-        const lat = Number(spot?.lat);
-        const lng = Number(spot?.lng);
-        if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
-      }
-    }
-    return null;
+    const places = T.PlaceCoords.forTrip(trip).filter(place => place.lat != null), name = String(cityName || '').trim();
+    const place = places.find(item => item.name === name) || T.PlaceCoords.locate(name, trip?.countries);
+    if (place) return { lat: place.lat, lng: place.lng };
+    const spot = (trip?.days || []).flatMap(day => day.spots || []).find(item => item?.lat != null && item?.lng != null && T.PlaceCoords.validPoint(Number(item.lat), Number(item.lng)));
+    return spot ? { lat: Number(spot.lat), lng: Number(spot.lng) } : null;
   }
 
   function populateSimGpsOptions(trip) {

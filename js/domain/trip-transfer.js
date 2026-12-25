@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const MAX_BYTES = 20 * 1024 * 1024;
-  const PLAN_FIELDS = ['id','title','subtitle','style','startDate','endDate','durationDays','arrivalTime','departureTime','currency','budget','countries','cities','coverEmoji','concepts','wishlist','hubAllocations','planSource','isBucketlist','status','days','planBlockMeta','checklist','timeZone'];
+  const PLAN_FIELDS = ['id','title','subtitle','style','startDate','endDate','durationDays','arrivalTime','departureTime','currency','budget','countries','cities','coverEmoji','concepts','wishlist','hubAllocations','planSource','isBucketlist','status','days','planBlockMeta','checklist','timeZone','placePins'];
   const MONEY_FIELDS = ['expenses','exchanges','activeCurrencies','initialBalances','wallets','splitPeople'];
   const split = () => root.SulsulTravel?.ExpenseSplit || (typeof require === 'function' ? require('./expense-split.js') : null);
   const clone = value => JSON.parse(JSON.stringify(value));

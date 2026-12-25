@@ -169,3 +169,8 @@ test('아무렇게나 고친 두 판을 합쳐도 일정이 사라지거나 겹�
       const ids=merged.days.flatMap(d=>d.spots.map(s=>s.id));assert.equal(new Set(ids).size,ids.length);for(const s of mine.days.flatMap(d=>d.spots))assert.ok(ids.includes(s.id),s.id);
       assert.deepEqual(update.compare(merged,send(theirs)).changes,[]);transfer.validateTrip(merged);mine=scramble(merged,'b'+turn);theirs=scramble(theirs,'a'+turn);}}
 });
+test('보낸 사람이 지도에 정해 둔 도시 위치도 받는다. 내가 정한 위치가 먼저다(v2.8.9)',()=>{
+  const {a,b}=start(),mine=edit(b,t=>{t.placePins={가상온천:[36,138]};});
+  const payload=send(edit(a,t=>{find(t,'s11').time='08:30';t.placePins={가상온천:[1,1],가상항구:[34.5,135.4]};})),result=update.compare(mine,payload);
+  assert.deepEqual(update.apply(mine,payload,all(result)).placePins,{가상온천:[36,138],가상항구:[34.5,135.4]});
+});

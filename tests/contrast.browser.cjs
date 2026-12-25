@@ -2,6 +2,8 @@
  * 기준은 WCAG AA: 보통 글자 4.5, 큰 글자(24px 또는 굵은 18.66px) 3. 가상 예제 여행만 쓴다.
  * v2.8.7에서는 밝은 테마의 긴급 전화·기사님 카드·매거진 등 창 9곳에서 대비가 1.1~4.4였다. 밝은 테마의 글자색 규칙이
  * 늘 어두운 판 위의 글자까지 진하게 바꾼 탓이다. 어두운 판은 css/app-theme.css의 '어느 테마에서나 어두운 판'에 이름을 적는다.
+ * v2.8.8의 이 검사는 화면에 main이 둘인 것을 모르고 늘 허브의 main만 봐서 여행 안의 탭을 재지 않았다. 이제 보이는 main을 재고,
+ * 글자를 거의 재지 못한 화면이 있으면 실패한다(v2.8.9).
  * 재지 않는 것: 사진이나 url() 배경 위의 글자, 쓸 수 없는(disabled) 버튼, 입력 칸의 안내 글. */
 const {chromium}=require('./helpers/playwright.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
@@ -22,7 +24,7 @@ function audit(){
   const light=color=>{const [r,g,b]=color.slice(0,3).map(value=>{value/=255;return value<=.03928?value/12.92:((value+.055)/1.055)**2.4;});return .2126*r+.7152*g+.0722*b;};
   const over=(top,under)=>[0,1,2].map(i=>top[i]*top[3]+under[i]*(1-top[3])).concat(1);
   const base=rgba(getComputedStyle(document.body).backgroundColor);base[3]=1;
-  const box=[...document.querySelectorAll('.sheet-container:not(.sheet-closed)')].at(-1)||document.querySelector('main')||document.body,walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),low={};let count=0;
+  const box=[...document.querySelectorAll('.sheet-container:not(.sheet-closed)')].at(-1)||[...document.querySelectorAll('main')].find(main=>main.getClientRects().length)||document.body,walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),low={};let count=0;
   while(walker.nextNode()){
     const text=walker.currentNode.textContent.trim(),element=walker.currentNode.parentElement;if(!/[\p{L}\p{N}]/u.test(text))continue;
     const area=element.getBoundingClientRect(),style=getComputedStyle(element);
@@ -53,7 +55,7 @@ async function scan(browser,origin,theme){
   await page.evaluate(async theme=>{SulsulTravel.SettingsUI.setTheme(theme);await addDemoTrip();const trip=structuredClone(getActiveTrip());
     trip.momentEntries=[...(trip.momentEntries||[]),{id:'contrast-capsule',source:'capsule',date:trip.days[0].date,dayIndex:0,time:'10:00',text:'가상 순간',mood:'설렘',photos:[],photoThumbnails:[],mediaIds:[],coverIndex:0,visibility:'private'}];
     await commitTripsCommand(State.trips.map(item=>item.id===trip.id?trip:item),{bumpTripId:trip.id});},theme);
-  const measure=async label=>{await page.waitForTimeout(60);const {id,count,low}=await page.evaluate(audit);texts+=count;for(const [text,ratio] of Object.entries(low))faint.push(`${theme} ${label}(${id}) ${ratio} ${text}`);};
+  const measure=async label=>{await page.waitForTimeout(60);const {id,count,low}=await page.evaluate(audit);texts+=count;if(count<3)unopened.push(`${label}: 글자 ${count}개만 쟀다`);for(const [text,ratio] of Object.entries(low))faint.push(`${theme} ${label}(${id}) ${ratio} ${text}`);};
   await page.evaluate(()=>switchView('hub'));await measure('허브');
   for(const tab of ['plan','today','expenses','journal','checklist']){await page.evaluate(tab=>{switchView('workspace');switchTab(tab);},tab);await measure(tab);}
   for(const view of ['timeline','map']){await page.evaluate(view=>{switchTab('plan');SulsulTravel.PlanBlocks.switchSubTab(view);},view);await measure(view);}

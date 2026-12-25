@@ -205,7 +205,9 @@
       const expanded = city && !city.includes(' ') && !dayCities.includes(city) ? dayCities.filter(full => full.startsWith(`${city} `)) : [];
       return expanded.length ? expanded : (city ? [city] : []);
     });
-    trip.cities = [...new Set([...cities, ...dayCities])];
+    // 도시가 둘 이상인 여행의 하루에는 나라 이름이 적힌다. 나라 이름은 도시로 세지 않는다(v2.8.9).
+    const names = [...new Set([...cities, ...dayCities])];
+    trip.cities = root.SulsulTravel?.PlaceCoords?.citiesOnly(names) || names;
     if (Array.isArray(trip.expenses)) trip.expenses = trip.expenses.map((expense, index) => {
       if (!expense || typeof expense !== 'object' || Array.isArray(expense)) throw new TypeError('지출 객체가 필요합니다.');
       expense.id = identity(expense.id) || stableId('expense', `${trip.id}:${index}`);

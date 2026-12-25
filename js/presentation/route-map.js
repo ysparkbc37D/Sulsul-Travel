@@ -1,8 +1,9 @@
 /* 계획·통계의 노선도 모달(관광 일러스트 노선도 & 인터랙티브 위성 궤적)과 공용 여행 좌표 해석 (v2.1.7, 4단계 9차).
  * index.html 인라인 스크립트의 [4.5] 구역(약 1,000줄)을 옮기고 전역 상태 3종(__routeMapIsGlobalAllTrips·__routeMapFocusCountry·__globalTripBoundsMap)을
  * 모듈 안 변수로 옮겼다.
- * 셸 함수(getActiveTrip·resolveTripPack·isYunnanTrip·isSouthAmericaTrip·escapeHtml·openModal·closeModal·openTripWorkspace·switchView·switchTab·
- * navigateToInteractiveMap·showToast)와 전역 State·L·KB_TRAVEL·SulsulGeo는 부를 때 찾는다.
+ * 도시의 자리는 PlaceCoords가 정한다(v2.8.9). 여기에 있던 도시 좌표표와 이름 일부로 찾던 길은 걷어냈다.
+ * 셸 함수(getActiveTrip·isYunnanTrip·isSouthAmericaTrip·escapeHtml·openModal·closeModal·openTripWorkspace·switchView·switchTab·
+ * navigateToInteractiveMap·showToast)와 전역 State·L은 부를 때 찾는다.
  * 여행 자료 값(국가·도시·장소·제목·커버 이모지)은 모두 escapeHtml 또는 textContent로 넣는다.
  * 동작은 data-on-click="routeMap.*"로 잇는다. 불러올 때는 등록만 하고 문서를 건드리지 않는다. */
 (function (root) {
@@ -27,146 +28,44 @@
     { stroke: '#8b5cf6', fill: '#8b5cf6', border: '#a78bfa' }
   ];
 
-  const CITY_GEO_COORDS = {
-    '로스앤젤레스': [34.0522, -118.2437],
-    'LA': [34.0522, -118.2437],
-    '리마': [-12.0464, -77.0428],
-    '이카': [-14.0678, -75.7286],
-    '와카치나': [-14.0875, -75.7626],
-    '파라카스': [-13.8407, -76.2464],
-    '파라카스·와카치나': [-14.0875, -75.7626],
-    '쿠스코': [-13.5319, -71.9675],
-    '마추픽추': [-13.1631, -72.5450],
-    '라파즈': [-16.5000, -68.1500],
-    '우유니': [-20.4637, -66.8250],
-    '아타카마': [-22.9087, -68.1997],
-    '산티아고': [-33.4489, -70.6693],
-    '푸에르토나탈레스': [-51.7269, -72.5068],
-    '엘칼라파테': [-50.3375, -72.2647],
-    '부에노스아이레스': [-34.6037, -58.3816],
-    '푸에르토 이과수': [-25.6953, -54.4367],
-    '이과수': [-25.6953, -54.4367],
-    '리우데자네이루': [-22.9068, -43.1729],
-    '리우': [-22.9068, -43.1729],
-    '쿤밍': [25.0406, 102.7122],
-    '석림': [24.8167, 103.3250],
-    '대리': [25.6065, 100.2676],
-    '따리': [25.6967, 100.1652],
-    '여강': [26.8721, 100.2299],
-    '리장': [26.8721, 100.2345],
-    '옥룡설산': [27.1086, 100.1878],
-    '호도협': [27.1833, 100.1333],
-    '샹그릴라': [27.8269, 99.7072],
-    '도쿄': [35.6762, 139.6503],
-    '오사카': [34.6937, 135.5023],
-    '교토': [35.0116, 135.7681],
-    '후쿠오카': [33.5904, 130.4017],
-    '파리': [48.8566, 2.3522],
-    '런던': [51.5074, -0.1278],
-    '로마': [41.9028, 12.4964],
-    '바르셀로나': [41.3851, 2.1734],
-    '마드리드': [40.4168, -3.7038],
-    '톨레도': [39.8628, -4.0273],
-    '톨레토': [39.8628, -4.0273],
-    '세비야': [37.3891, -5.9845],
-    '세비아': [37.3891, -5.9845],
-    '그라나다': [37.1773, -3.5986],
-    '론다': [36.7462, -5.1612],
-    '발렌시아': [39.4699, -0.3763],
-    '말라가': [36.7213, -4.4214],
-    '코르도바': [37.8882, -4.7794],
-    '산세바스티안': [43.3183, -1.9812],
-    '세고비아': [40.9429, -4.1088],
-    '이비자': [38.9067, 1.4206],
-    '마요르카': [39.6953, 3.0176],
-    '포르투': [41.1579, -8.6291],
-    '리스본': [38.7223, -9.1393],
-    '프라하': [50.0755, 14.4378],
-    '비엔나': [48.2082, 16.3738],
-    '인터라켄': [46.6863, 7.8632],
-    '방콕': [13.7563, 100.5018],
-    '다낭': [16.0544, 108.2022],
-    '발리': [-8.4095, 115.1889],
-    '싱가포르': [1.3521, 103.8198],
-    '시드니': [-33.8688, 151.2093],
-    '뉴욕': [40.7128, -74.0060],
-    '하와이': [21.3069, -157.8583],
-    '호놀룰루': [21.3069, -157.8583]
-  };
-
-  // [도시 키워드, 랜드마크 이모지, 국기, 국가명, 대표 랜드마크]
+  /* 노선도 카드의 대표 장소. [나라 코드, 도시들, 이모지, 대표 장소]. 도시와 나라는 PlaceCoords가 정한다. 이름이 비슷한 다른 도시에는 붙이지 않는다(키프로스 리마솔에 페루 리마의 안내가 붙던 일). */
   const STATION_PRESETS = [
-    [['로스앤젤레스', 'LA'], '🎬', '🇺🇸', '미국', '산타모니카 피어'],
-    [['리마'], '🌊', '🇵🇪', '페루', '미라플로레스 절벽 & 사랑의 공원'],
-    [['와카치나', '이카', '파라카스'], '🏜️', '🇵🇪', '페루', '사막 오아시스 버기 & 샌드보딩'],
-    [['마추픽추'], '⛰️', '🇵🇪', '페루', '잉카 공중도시 망지기의 집'],
-    [['쿠스코'], '🦙', '🇵🇪', '페루', '아르마스 광장 & 12각의 돌'],
-    [['우유니'], '🧂', '🇧🇴', '볼리비아', '우유니 소금사막 & 기차무덤'],
-    [['라파즈'], '🚠', '🇧🇴', '볼리비아', '미 텔레페리코 케이블카 & 마녀시장'],
-    [['아타카마', '칼라마'], '🪐', '🇨🇱', '칠레', '달의 계곡 & 사막 은하수'],
-    [['산티아고'], '🍷', '🇨🇱', '칠레', '산 크리스토발 언덕 & 아르마스 광장'],
-    [['토레스', '푸에르토나탈레스'], '🏔️', '🇨🇱', '칠레', '토레스 델 파이네 삼봉 트레킹'],
-    [['칼라파테', '빙하'], '❄️', '🇦🇷', '아르헨티나', '페리토 모레노 대빙하 트레킹'],
-    [['피츠로이', '샬텐'], '🧗', '🇦🇷', '아르헨티나', '파타고니아 피츠로이 설산 뷰'],
-    [['부에노스'], '🥩', '🇦🇷', '아르헨티나', '5월 광장 & 돈 훌리오 아사도'],
-    [['리우'], '🗽', '🇧🇷', '브라질', '코르코바두 거대 예수상 & 코파카바나'],
-    [['쿤밍'], '🌸', '🇨🇳', '중국', '석림 세계자연유산 & 취호공원'],
-    [['대리', '따리'], '🏯', '🇨🇳', '중국', '얼하이호 호수 & 숭성사 삼탑'],
-    [['여강', '리장'], '🏔️', '🇨🇳', '중국', '옥룡설산 빙천공원 & 여강고성'],
-    [['샹그릴라'], '🛕', '🇨🇳', '중국', '송찬림사 & 두커종 고성']
+    ['US', ['로스앤젤레스'], '🎬', '산타모니카 피어'],
+    ['PE', ['리마'], '🌊', '미라플로레스 절벽 & 사랑의 공원'],
+    ['PE', ['와카치나', '이카', '파라카스'], '🏜️', '사막 오아시스 버기 & 샌드보딩'],
+    ['PE', ['마추픽추'], '⛰️', '잉카 공중도시 망지기의 집'],
+    ['PE', ['쿠스코'], '🦙', '아르마스 광장 & 12각의 돌'],
+    ['BO', ['우유니'], '🧂', '우유니 소금사막 & 기차무덤'],
+    ['BO', ['라파스'], '🚠', '미 텔레페리코 케이블카 & 마녀시장'],
+    ['CL', ['아타카마', '칼라마'], '🪐', '달의 계곡 & 사막 은하수'],
+    ['CL', ['산티아고'], '🍷', '산 크리스토발 언덕 & 아르마스 광장'],
+    ['CL', ['토레스델파이네', '푸에르토나탈레스'], '🏔️', '토레스 델 파이네 삼봉 트레킹'],
+    ['AR', ['엘칼라파테'], '❄️', '페리토 모레노 대빙하 트레킹'],
+    ['AR', ['엘찰텐'], '🧗', '파타고니아 피츠로이 설산 뷰'],
+    ['AR', ['부에노스아이레스'], '🥩', '5월 광장 & 돈 훌리오 아사도'],
+    ['AR', ['이과수'], '🌊', '악마의 목구멍 대폭포'],
+    ['BR', ['이과수'], '🌊', '악마의 목구멍 대폭포'],
+    ['BR', ['리우데자네이루'], '🗽', '코르코바두 거대 예수상 & 코파카바나'],
+    ['CN', ['쿤밍'], '🌸', '석림 세계자연유산 & 취호공원'],
+    ['CN', ['따리'], '🏯', '얼하이호 호수 & 숭성사 삼탑'],
+    ['CN', ['리장'], '🏔️', '옥룡설산 빙천공원 & 여강고성'],
+    ['CN', ['샹그릴라'], '🛕', '송찬림사 & 두커종 고성']
   ];
 
   const activeSpots = spots => (spots || []).filter(s => !s.skipped && !s.cancelled && !s.removed && !s.deferred);
   const firstWord = text => String(text || '').trim().split(/\s+/)[0] || '';
 
-  function paletteForTrip(trip, index) {
-    if (isSouthAmericaTrip(trip)) return TRIP_PALETTES[0];
-    if (isYunnanTrip(trip)) return TRIP_PALETTES[1];
-    return TRIP_PALETTES[index % TRIP_PALETTES.length];
-  }
+  // 여행마다 다른 색. 계획 탭의 전체 여행 보기도 이 색을 쓴다.
+  const paletteOf = index => TRIP_PALETTES[index % TRIP_PALETTES.length];
 
   function updateCallerBtn() {
     const backBtn = $('btn-routemap-back-caller');
     if (backBtn) backBtn.classList.toggle('hidden', !callerModal);
   }
 
+  // 자리를 아는 도시만 잇는다. 번호는 여행의 도시 순서다.
   function getTripGeoData(trip) {
-    if (!trip) return { latlngs: [], bounds: null };
-    const pack = resolveTripPack(trip);
-    let latlngs = [];
-
-    if (pack && pack.geo && pack.geo.flightRoutes && pack.geo.flightRoutes.length > 0) {
-      const dests = Array.isArray(pack.geo.destinations) ? pack.geo.destinations : Object.values(pack.geo.destinations || {});
-      latlngs = pack.geo.flightRoutes.map((coord, idx) => {
-        let name = `거점 #${idx + 1}`;
-        let dest = dests.find(d => Math.abs(d.lat - coord[0]) < 0.1 && Math.abs(d.lng - coord[1]) < 0.1);
-        if (!dest && dests[idx]) dest = dests[idx];
-        if (dest) name = dest.nameKo || (dest.name ? String(dest.name).split(' ')[0] : dest.id);
-        return { name, latlng: coord, idx: idx + 1, dest };
-      });
-    } else {
-      const rawCities = trip.cities || [];
-      const cities = rawCities.length > 0 ? rawCities : (trip.days ? trip.days.map(d => d.city || firstWord(d.title) || null).filter(Boolean) : []);
-      const uniqueCities = [];
-      cities.forEach(c => { if (!uniqueCities.includes(c)) uniqueCities.push(c); });
-
-      uniqueCities.forEach((c, idx) => {
-        let coord = CITY_GEO_COORDS[c];
-        if (!coord) {
-          Object.keys(CITY_GEO_COORDS).forEach(k => {
-            if (c.includes(k) || k.includes(c)) coord = CITY_GEO_COORDS[k];
-          });
-        }
-        if (!coord && root.SulsulGeo && typeof root.SulsulGeo.resolveDestinationGeo === 'function') {
-          const geoResolved = root.SulsulGeo.resolveDestinationGeo(c, (trip.countries && trip.countries[0]) || null);
-          if (geoResolved && typeof geoResolved.lat === 'number' && !(geoResolved.lat === 20.0 && geoResolved.lng === 0.0)) {
-            coord = [geoResolved.lat, geoResolved.lng];
-          }
-        }
-        if (coord) latlngs.push({ name: c, latlng: coord, idx: idx + 1 });
-      });
-    }
-
+    const latlngs = trip ? T.PlaceCoords.forTrip(trip).flatMap((place, index) => place.lat == null ? [] : [{ name: place.name, country: place.country, latlng: [place.lat, place.lng], zoom: place.zoom, idx: index + 1 }]) : [];
     return {
       latlngs,
       bounds: (latlngs.length > 0 && typeof L !== 'undefined') ? L.latLngBounds(latlngs.map(l => l.latlng)) : null
@@ -201,7 +100,7 @@
       globalTripBoundsMap = {};
 
       allTrips.forEach((t, tIdx) => {
-        const palette = paletteForTrip(t, tIdx);
+        const palette = paletteOf(tIdx);
         const geo = getTripGeoData(t);
         if (geo.bounds) globalTripBoundsMap[t.id] = geo.bounds;
 
@@ -227,7 +126,7 @@
                 <div class="text-[11px] text-stone-600 dark:text-stone-300 font-semibold mb-1">${escapeHtml(t.title || '')}</div>
                 <div class="flex items-center gap-1.5 mt-2">
                   <button type="button" data-on-click="routeMap.openTrip" data-trip="${escapeHtml(t.id)}" data-city="${escapeHtml(l.name)}" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-600 dark:text-amber-400 font-bold text-[10px] cursor-pointer">이 여정 열기</button>
-                  <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${t.title || ''}`.trim())}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-[10px]">구글 지도</a>
+                  <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.name, l.country].filter(Boolean).join(', '))}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-[10px]">구글 지도</a>
                 </div>
               </div>`;
             marker.bindPopup(popupHtml);
@@ -245,7 +144,7 @@
       const linksContainer = $('modal-route-map-links');
       if (linksContainer) {
         const tripButtonsHtml = allTrips.map((t, tIdx) => {
-          const palette = paletteForTrip(t, tIdx);
+          const palette = paletteOf(tIdx);
           const shortTitle = firstWord(t.title) || '여정';
           const cityCount = (t.cities && t.cities.length > 0) ? t.cities.length : (t.days ? t.days.length : 0);
           return `
@@ -285,9 +184,9 @@
         color: polyColor, weight: 3, dashArray: '6, 6', opacity: 0.85
       }).addTo(leafletInstance);
       leafletMarkers.push(polyline);
-      leafletInstance.fitBounds(polyline.getBounds(), { padding: [40, 40] });
+      leafletInstance.fitBounds(polyline.getBounds(), { padding: [40, 40], maxZoom: 12 });
     } else if (geo.latlngs.length === 1) {
-      leafletInstance.setView(geo.latlngs[0].latlng, 10);
+      leafletInstance.setView(geo.latlngs[0].latlng, geo.latlngs[0].zoom);
     }
   }
 
@@ -366,30 +265,14 @@
     return stations;
   }
 
-  function enrichStation(st, dests) {
-    let matched = null;
-    Object.keys(dests).forEach(k => {
-      if (dests[k]?.name && (dests[k].name.includes(st.cityName) || st.cityName.includes(dests[k].name))) matched = dests[k];
-    });
-    if (matched) {
-      st.flag = matched.flag || '🌎';
-      st.country = matched.country || '';
-      if (matched.highlights?.length) st.landmark = matched.highlights[0];
-    }
-    const cn = st.cityName;
-    if (cn.includes('이과수')) {
-      st.landmarkEmoji = '🌊';
-      st.flag = cn.includes('브라질') ? '🇧🇷' : '🇦🇷';
-      st.country = cn.includes('브라질') ? '브라질' : '아르헨티나';
-      if (!st.landmark) st.landmark = '악마의 목구멍 대폭포';
-    } else {
-      const preset = STATION_PRESETS.find(([keys]) => keys.some(k => cn.includes(k)));
-      if (preset) {
-        st.landmarkEmoji = preset[1];
-        st.flag = preset[2];
-        st.country = preset[3];
-        if (!st.landmark) st.landmark = preset[4];
-      }
+  function enrichStation(st, trip) {
+    const at = T.PlaceCoords.describe(st.cityName, trip?.countries), place = T.PlaceCoords.locate(st.cityName, trip?.countries);
+    st.flag = at.flag || '🌎';
+    st.country = at.country;
+    const preset = place && STATION_PRESETS.find(([code, cities]) => code === place.code && cities.includes(place.name));
+    if (preset) {
+      st.landmarkEmoji = preset[2];
+      if (!st.landmark) st.landmark = preset[3];
     }
     if (!st.landmark && st.spots.length > 0) {
       st.landmark = st.spots[0].title || '';
@@ -584,8 +467,7 @@
       }));
     }
 
-    const dests = (root.KB_TRAVEL && root.KB_TRAVEL.destinations) ? root.KB_TRAVEL.destinations : {};
-    stations.forEach(st => enrichStation(st, dests));
+    stations.forEach(st => enrichStation(st, active));
 
     const countryGroups = [];
     stations.forEach((st, idx) => {
@@ -799,7 +681,7 @@
   }
 
   const api = Object.freeze({
-    CITY_GEO_COORDS,
+    paletteOf,
     getTripGeoData,
     open,
     openGlobal,

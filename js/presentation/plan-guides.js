@@ -252,13 +252,11 @@
       </div>`;
   }
 
-  function renderSouthAmericaCities(pack, container) {
+  function renderSouthAmericaCities(trip, pack, container) {
     // 제목은 팩의 일반 안내를 쓴다. 예전에는 개인 일정의 고정 날짜가 박힌 배너를 함께 그렸다(v1.9.0 공개 경계 정리에서 빠진 자리).
     header('cityguide', pack?.cities?.headerTitle || '거점 도시 가이드', pack?.cities?.headerDesc || '거점 도시별 주요 랜드마크와 미식, 안전 수칙을 안내합니다.', 'fa-solid fa-city text-amber-400');
-    const list = pack?.cities?.items?.length ? pack.cities.items
-      : pack?.geo?.destinations?.length ? pack.geo.destinations
-      : Object.values(root.KB_TRAVEL?.destinations || {});
-    container.innerHTML = list.map(southAmericaCardHtml).join('');
+    const all = pack?.cities?.items || [], mine = all.filter(dest => (trip.countries || []).includes(dest.country));
+    container.innerHTML = (mine.length ? mine : all).map(southAmericaCardHtml).join('');
   }
 
   function renderYunnanCities(pack, container) {
@@ -315,7 +313,7 @@
     const trip = getActiveTrip(), container = $('cityguide-cards-container');
     if (!trip || !container) return;
     const pack = resolveTripPack(trip);
-    if (isSouthAmericaTrip(trip)) renderSouthAmericaCities(pack, container);
+    if (isSouthAmericaTrip(trip)) renderSouthAmericaCities(trip, pack, container);
     else if (isYunnanTrip(trip) && pack?.cities) renderYunnanCities(pack, container);
     else renderTripSpots(trip, container);
   }

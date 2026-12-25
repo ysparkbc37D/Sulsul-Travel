@@ -45,8 +45,16 @@ const tripSharedXss = {
   revision: 0, currency: 'JPY', activeCurrencies: ['KRW', 'JPY'], budget: 0,
   journals: {}, activityRecords: {}, momentEntries: [], checklist: [], expenses: [], exchanges: [],
   days: [
-    { id: 'pmx-d1', dayNum: 1, date: '2031-06-01', title: '첫날', city: '<b id="xsscity">가상도시</b>', spots: [] }
-  ]
+    { id: 'pmx-d1', dayNum: 1, date: '2031-06-01', title: '첫날', city: '<b id="xsscity">가상도시</b>', spots: [{ id: 'pmx-s1', title: '<b id="xssspot">가상 일정</b>', time: '10:00', cat: 'tour' }] }
+  ],
+  placePins: { '<b id="xsscity">가상도시</b>': [35.5, 138.5] }
+};
+// v2.8.8이 만든 페루 여행. 고른 도시 대신 안내 자료의 도시가 적혀 있다.
+const tripPeru = {
+  id: 'pm-peru', title: '가상 페루 여정', startDate: '2031-07-01', durationDays: 1, countries: ['페루'],
+  cities: ['부에노스아이레스', '엘', '토레스', '산티아고', '아레키파', '쿠스코', '마추픽추', '리마', '밴쿠버', '페루'], revision: 0, currency: 'PEN',
+  activeCurrencies: ['KRW', 'PEN'], budget: 0, journals: {}, activityRecords: {}, momentEntries: [], checklist: [], expenses: [], exchanges: [],
+  days: [{ id: 'pmp-d1', dayNum: 1, date: '2031-07-01', title: '페루', city: '페루', subCity: '리마', spots: [] }]
 };
 
 const results = [];
@@ -66,7 +74,7 @@ async function check(name, run) {
       localStorage.setItem('st_demo_choice_v1', 'started');
       localStorage.setItem('st_trips_v2', JSON.stringify(seed));
     }
-  }, [tripJapan, tripSpain, tripSharedXss]);
+  }, [tripJapan, tripSpain, tripSharedXss, tripPeru]);
   const page = await context.newPage(), errors = [];
   page.setDefaultTimeout(10000);
   page.on('pageerror', error => errors.push(error.message));
@@ -95,10 +103,11 @@ async function check(name, run) {
       await page.click('#map-quick-cities button:nth-child(2)');
       assert.equal(await page.textContent('#map-city-name'), '톨레도');
       const gmapHref = await page.getAttribute('#btn-google-maps-link', 'href');
-      assert.match(decodeURIComponent(gmapHref), /Toledo.*Spain/i);
+      assert.match(decodeURIComponent(gmapHref), /톨레도.*스페인/);
+      assert.deepEqual(await page.$$eval('#map-quick-cities button', els => els.map(e => e.getAttribute('aria-pressed'))), ['false', 'true']);
 
       await page.click('[data-on-click="planMap.resetView"]');
-      await page.evaluate(() => navigateToInteractiveMap('madrid'));
+      await page.evaluate(() => navigateToInteractiveMap('마드리드'));
       await page.waitForTimeout(200);
       assert.equal(await page.textContent('#map-city-name'), '마드리드');
       return { pills, gmapHref };
@@ -110,7 +119,7 @@ async function check(name, run) {
         if (State.mapMarkers[0]) State.mapMarkers[0].openPopup();
         const rootEl = document.getElementById('subtab-view-map');
         return {
-          xssElements: ['xsscity', 'xsstitle', 'xssemoji'].filter(id => rootEl && rootEl.querySelector(`#${id}`)),
+          xssElements: ['xsscity', 'xsstitle', 'xssemoji', 'xssspot'].filter(id => rootEl && rootEl.querySelector(`#${id}`)),
           pillText: document.getElementById('map-quick-cities')?.textContent || '',
           spotsText: document.getElementById('map-city-spots')?.textContent || '',
           popupText: document.querySelector('.leaflet-popup-content')?.textContent || ''
@@ -118,7 +127,7 @@ async function check(name, run) {
       });
       assert.deepEqual(single.xssElements, []);
       assert.match(single.pillText, /<b id="xsscity">가상도시<\/b>/);
-      assert.match(single.spotsText, /<b id="xsscity">가상도시<\/b>/);
+      assert.match(single.spotsText, /<b id="xssspot">가상 일정<\/b>/);
       assert.match(single.popupText, /<b id="xsscity">가상도시<\/b>/);
 
       await page.locator('#map-quick-cities button', { hasText: "O'City" }).click();
@@ -187,6 +196,89 @@ async function check(name, run) {
       return { prevPolylinesCheck, offState, switchedState };
     });
 
+    // 지도에 실제로 선 핀과 보이는 범위
+    const view = () => page.evaluate(() => {
+      const map = State.map, box = map.getBounds(), center = map.getCenter();
+      return { center: [center.lat, center.lng], zoom: map.getZoom(), pins: State.mapMarkers.map(m => [m.getLatLng().lat, m.getLatLng().lng]), all: State.mapMarkers.every(m => box.contains(m.getLatLng())),
+        chips: [...document.querySelectorAll('#map-quick-cities button')].map(e => e.textContent.replace(/^\S+\s/, '').trim()), card: document.getElementById('map-city-name').textContent,
+        flag: document.getElementById('map-city-flag').textContent, link: decodeURIComponent(document.getElementById('btn-google-maps-link').href).split('query=')[1] };
+    });
+    const close = (point, lat, lng, gap = 0.3) => assert.ok(Math.abs(point[0] - lat) < gap && Math.abs(point[1] - lng) < gap, `${point} ≠ ${lat},${lng}`);
+
+    await check('여행 만들기로 만든 여행의 지도가 고른 도시를 보인다. 도시가 여럿이면 모두 들어온다', async () => {
+      const create = async names => {
+        await page.evaluate(() => { document.querySelectorAll('.sheet-container').forEach(e => { if (!e.classList.contains('sheet-closed')) closeModal(e.id, true); }); SulsulTravel.CreateTrip.open(); });
+        for (const name of names) { await page.fill('#create-trip-search-input', name); await page.click('#create-trip-country-chips [data-on-click="destinations.pickCity"]'); }
+        await page.fill('#create-trip-search-input', '');
+        await page.click('#btn-submit-create-trip');
+        await page.waitForFunction(() => document.getElementById('modal-create-trip').classList.contains('sheet-closed'));
+        await page.waitForTimeout(60);
+        const id = await page.evaluate(() => { switchView('workspace'); return State.activeTripId; });
+        await openMap(id);
+        return { ...await view(), cities: await page.evaluate(() => getActiveTrip().cities) };
+      };
+      const lanka = await create(['콜롬보']);
+      assert.deepEqual([lanka.cities, lanka.chips, lanka.card, lanka.flag, lanka.link], [['콜롬보'], ['콜롬보'], '콜롬보', '🇱🇰', '콜롬보, 스리랑카']);
+      close(lanka.center, 6.93, 79.86);
+      const hokkaido = await create(['삿포로', '오타루', '하코다테']);
+      assert.deepEqual([hokkaido.cities, hokkaido.chips], [['삿포로', '오타루', '하코다테'], ['삿포로', '오타루', '하코다테']], '나라 이름은 도시가 아니다');
+      close(hokkaido.pins[0], 43.06, 141.35); close(hokkaido.pins[2], 41.77, 140.73);
+      assert.equal(hokkaido.all, true, '세 도시가 모두 보인다');
+      const peru = await create(['리마', '쿠스코']);
+      assert.deepEqual([peru.cities, peru.chips], [['리마', '쿠스코'], ['리마', '쿠스코']], '안내 자료의 도시로 바꾸지 않는다');
+      assert.equal(peru.all, true); close(peru.pins[1], -13.53, -71.97);
+      return { lanka: lanka.center, hokkaido: hokkaido.zoom, peru: peru.zoom };
+    });
+
+    await check('v2.8.8에서 잘못 적힌 도시 목록은 여행의 나라에 있는 도시만 남는다', async () => {
+      await openMap('pm-peru');
+      const seen = await view();
+      assert.deepEqual(seen.chips, ['아레키파', '쿠스코', '마추픽추', '리마']);
+      assert.ok(seen.pins.every(([lat, lng]) => lat < 0 && lat > -19 && lng < -68 && lng > -82), '모두 페루 안이다');
+      return seen.chips;
+    });
+
+    await check('자리를 모르는 도시에는 핀을 세우지 않는다. 지도를 눌러 위치를 정하고, 지우고, 다시 열어도 남는다', async () => {
+      await page.evaluate(async () => commitTripsCommand(current => [{ id: 'pm-spa', title: '가상 온천', startDate: '2031-08-01', durationDays: 1, countries: ['일본'], cities: ['가상온천마을'], currency: 'JPY', activeCurrencies: ['KRW', 'JPY'], days: [{ id: 'spa-d1', dayNum: 1, date: '2031-08-01', title: '온천', city: '가상온천마을', spots: [{ id: 'spa-s1', title: '노천탕', time: '10:00', cat: 'tour' }] }], expenses: [], exchanges: [], journals: {}, momentEntries: [], checklist: [] }, ...current], {}));
+      await openMap('pm-spa');
+      const blank = await view(), text = id => page.evaluate(id => { const el = document.getElementById(id); return el.classList.contains('hidden') ? '' : el.textContent.trim(); }, id);
+      assert.deepEqual([blank.pins, blank.chips, blank.link], [[], ['가상온천마을 · 위치 모름'], '가상온천마을, 일본']);
+      assert.ok(blank.center[0] > 30 && blank.center[0] < 40 && blank.zoom <= 6, '나라 전체를 보인다');
+      assert.match(await text('map-city-note'), /어디에 있는지 모릅니다/);
+      assert.equal(await text('map-city-spots-title'), '이 도시에 넣은 일정');
+      assert.match(await text('map-city-spots'), /노천탕/);
+      const press = async (x, y) => { const box = await page.locator('#leaflet-route-map').boundingBox(); await page.mouse.click(box.x + x, box.y + y); };
+      const pins = () => page.evaluate(() => getActiveTrip().placePins || {});
+      await page.locator('#leaflet-route-map').scrollIntoViewIfNeeded(); await press(200, 60); await page.waitForTimeout(80);
+      assert.deepEqual(await pins(), {}, '단추를 누르기 전에는 지도를 눌러도 정하지 않는다');
+      await page.click('#btn-map-pick'); assert.equal(await page.isVisible('#map-pick-bar'), true);
+      for (const button of ['#btn-map-pick', '[data-on-click="planMap.cancelPick"]']) assert.ok((await page.locator(button).boundingBox()).height >= 44, `${button} 누르는 자리`);
+      await page.click('[data-on-click="planMap.cancelPick"]'); assert.equal(await page.isVisible('#map-pick-bar'), false);
+      await press(200, 60); await page.waitForTimeout(80); assert.deepEqual(await pins(), {}, '취소하면 정하지 않는다');
+      await page.click('#btn-map-pick'); await page.waitForTimeout(1500);
+      const wanted = await page.evaluate(() => { const at = State.map.containerPointToLatLng([200, 90]); return [at.lat, at.lng]; });
+      await press(200, 90); await page.waitForFunction(() => getActiveTrip().placePins?.['가상온천마을']);
+      const saved = (await pins())['가상온천마을']; close(saved, ...wanted, 0.2);
+      await page.waitForFunction(() => State.mapMarkers.length === 1);
+      assert.equal(await text('btn-map-unpin'), '정한 위치 지우기');
+      assert.match((await view()).link, /^-?\d+\.\d+,\d+\.\d+$/, '정한 자리로 구글 지도를 연다');
+      await page.reload(); await page.waitForFunction(() => window.SulsulShell?.started);
+      await openMap('pm-spa'); const again = await view(); close(again.pins[0], ...saved, 0.001); close(again.center, ...saved, 0.05);
+      await page.click('#btn-map-unpin'); await page.waitForFunction(() => State.mapMarkers.length === 0);
+      assert.deepEqual(await pins(), {});
+      return { saved };
+    });
+
+    await check('지도가 숨어 있는 동안 다시 그려도 제자리를 지킨다', async () => {
+      await openMap('pm-spain');
+      await page.evaluate(() => { switchTab('today'); State.activeTripId = 'pm-peru'; SulsulTravel.PlanMap.render(); });
+      const hidden = await page.evaluate(() => { const size = State.map.getSize(), center = State.map.getCenter(); return { size: [size.x, size.y], center: [center.lat, center.lng], zoom: State.map.getZoom() }; });
+      assert.deepEqual(hidden.size, [0, 0]); close(hidden.center, -14.23, -74.26);
+      assert.ok(hidden.zoom >= 4 && hidden.zoom <= 8, `크기를 모른 채 끝까지 확대하지 않는다: ${hidden.zoom}`);
+      await openMap('pm-peru'); assert.equal((await view()).all, true);
+      return hidden;
+    });
+
     await check('화면의 모든 data-on-* 이름이 등록되어 있고, 320px에서 가로로 넘치지 않는다', async () => {
       await page.setViewportSize({ width: 320, height: 740 });
       const names = new Map();
@@ -202,7 +294,7 @@ async function check(name, run) {
       }
       assert.deepEqual([...names].filter(([, ok]) => !ok), []);
       const mapActions = [...names.keys()].filter(name => /^planMap\./.test(name)).sort();
-      assert.deepEqual(mapActions, ['planMap.focusCity', 'planMap.resetView', 'planMap.toggleAllTrips']);
+      assert.deepEqual(mapActions, ['planMap.cancelPick', 'planMap.focusCity', 'planMap.pickPlace', 'planMap.resetView', 'planMap.toggleAllTrips', 'planMap.unpin']);
       return mapActions;
     });
 

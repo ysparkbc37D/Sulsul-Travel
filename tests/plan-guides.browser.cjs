@@ -91,8 +91,8 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
 
     await check('도시 가이드: 남미·운남 팩 카드와 일반 여행 스팟 모아보기, 스팟 값 안 HTML은 글자로만 보인다',async()=>{
       await show('guides-sa','cityguide');
-      const sa=await page.locator('#cityguide-cards-container .city-guide-card').count();
-      assert.ok(sa>=5,'남미 거점 도시');
+      const sa=await page.locator('#cityguide-cards-container .city-guide-card h4').allTextContents();
+      assert.deepEqual(sa.map(name=>name.split(' ')[0]).sort(),['리마','마추픽추','아레키파','쿠스코'],'여행하는 나라의 도시만 안내한다');
       assert.doesNotMatch(await page.textContent('#cityguide-cards-container'),/골든룰|10\/1\d~|10\/2\d/,'개인 일정 날짜가 박힌 배너가 없다');
       assert.equal(await page.textContent('#cityguide-header-title'),await page.evaluate(()=>resolveTripPack(getActiveTrip()).cities.headerTitle));
       await show('guides-yn','cityguide');

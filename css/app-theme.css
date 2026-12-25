@@ -696,6 +696,10 @@ input, textarea, select {
   color: var(--tone-gold, #854d0e) !important;
   font-weight: 700 !important;
 }
+/* #141c2e는 밝은 테마에서 밝은 판이 된다(--surface2). 이름만 어두운 이 판 위의 글자도 진하게 바꾼다(v2.8.9). */
+:root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) .bg-\[\#141c2e\]:is(.text-amber-300,.text-amber-400) { color: var(--tone-gold, #854d0e) !important; }
+:root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) .bg-\[\#141c2e\]:is(.text-sky-300,.text-sky-400) { color: var(--tone-sky, #0369a1) !important; }
+:root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) .bg-\[\#141c2e\]:is(.text-emerald-300,.text-emerald-400) { color: var(--tone-green, #047857) !important; }
 :root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [class*="bg-amber-"]:not([class*="dark:"]):not([class*="hover:"]):not([class*="focus:"]):not(.sulsul-chip):not(.sulsul-chip *):not(.btn-gold):not(.btn-gold *),
 :root:not(.dark):not([data-theme="deepblack"]):not([data-theme="dark"]) [class*="bg-yellow-"]:not([class*="dark:"]):not([class*="hover:"]):not([class*="focus:"]):not(.sulsul-chip):not(.sulsul-chip *):not(.btn-gold):not(.btn-gold *) {
   background-color: #fef3c7 !important;
@@ -993,6 +997,13 @@ input::placeholder, textarea::placeholder {
   #leaflet-route-map {
     height: 400px;
   }
+}
+
+/* 지도에서 도시 위치를 정하는 동안 */
+#leaflet-route-map.is-picking {
+  cursor: crosshair;
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
 }
 
 /* Route Map Modal Leaflet Satellite Viewport (Explicit Height & Mobile Control) */

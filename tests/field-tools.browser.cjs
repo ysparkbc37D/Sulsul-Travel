@@ -32,7 +32,7 @@ function makeSeedTrip() {
     endDate: '2026-12-03',
     durationDays: 3,
     countries: ['일본'],
-    cities: ['도쿄', '</option></select><img id="gpsoptxss" src=x>'],
+    cities: ['도쿄', '</option></select><img id="gpsoptxss" src=x>'], placePins: { ['</option></select><img id="gpsoptxss" src=x>']: [35.5, 139.5] },
     currency: 'JPY',
     budget: 150000,
     revision: 1,
@@ -213,7 +213,7 @@ async function openPage(browser, origin) {
           optionCount: document.querySelectorAll('#select-sim-gps option').length
         }));
         assert.equal(optCheck.optXss, false, 'GPS option must escape city names');
-        assert.equal(optCheck.optionCount, 3);
+        assert.equal(optCheck.optionCount, 3, '자리를 아는 도시만 고를 수 있다');
 
         // city_0 (도쿄) 시뮬레이션 -> 서울(37.5665)이 아니라 도쿄 좌표(35.x, 139.x)로 이동 & tripId 보존
         await page.evaluate(() => window.SulsulTravel.FieldTools.simulateGpsLocation('city_0'));

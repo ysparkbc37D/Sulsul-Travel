@@ -508,7 +508,7 @@
         const myCities = rawCities.filter(cityName => {
           if (!dbObj) return false;
           const cleanCt = cleanCityName(cityName);
-          return dbCityList.some(dbCt => dbCt.includes(cleanCt) || cleanCt.includes(dbCt)) ||
+          return dbCityList.includes(cleanCt) || T.PlaceCoords.locate(cleanCt, [dbObj.name])?.code === dbObj.code ||
             Boolean(State.createTripSelectedCities && State.createTripSelectedCities[dbObj.code] && State.createTripSelectedCities[dbObj.code].includes(cityName));
         });
 
@@ -1156,24 +1156,10 @@
         }
       }
 
-      let tripCities = requestedCities.length ? requestedCities.slice(0, 10) : (countries.length ? [primaryDest] : []);
-      if (pack && pack.geo && Array.isArray(pack.geo.destinations) && pack.geo.destinations.length > 0) {
-        tripCities = pack.geo.destinations.map(d => d.nameKo || (d.name ? d.name.split(' ')[0] : d.id));
-      } else {
-        const rawCities = [...requestedCities];
-        if (wishlist) {
-          wishlist.split(/[,\n]/).map(s => s.trim()).filter(Boolean).forEach(w => {
-            const clean = cleanCityName(w);
-            if (clean && !rawCities.includes(clean) && !countries.includes(clean)) rawCities.push(clean);
-          });
-        }
-        normalizedCitiesSet.forEach(c => {
-          if (c && !rawCities.includes(c) && !countries.includes(c)) rawCities.push(c);
-        });
-        if (rawCities.length > 0) {
-          tripCities = rawCities.filter(ct => !countries.includes(ct)).slice(0, 10);
-        }
-      }
+      // 고른 도시를 그대로 담는다. v2.8.8까지는 여행지 안내의 도시로 바꿔 담아, 페루 리마·쿠스코 여행에 부에노스아이레스와 밴쿠버가 들어갔다.
+      const usesGuideCourse = planStart === 'sample' && pack?.hasGoldenCourse;
+      const wantedCities = usesGuideCourse ? [...pack.geo.destinations.map(dest => dest.nameKo), ...requestedCities] : requestedCities;
+      const tripCities = wantedCities.length ? T.PlaceCoords.citiesOnly([...new Set(wantedCities)]) : (countries.length ? [primaryDest] : []);
 
       let tripEmoji = (pack && pack.flag) ? pack.flag : null;
       if (!tripEmoji) {

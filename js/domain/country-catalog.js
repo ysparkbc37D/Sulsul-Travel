@@ -282,6 +282,20 @@
     return String(rawCity || '').trim();
   }
 
+  /* v2.8.8까지 페루·칠레·아르헨티나 여행을 만들면, 고른 도시 대신 여행지 안내에 있는 도시 아홉 곳이 적혔다. 띄어 쓴 이름은 '엘'·'토레스'로 잘렸다.
+   * 아홉 곳이 모두 든 여행만 고친다. 잘린 이름을 되돌리고, 그 여행의 나라에 있는 도시와 일정에 적힌 도시만 남긴다. */
+  const GUIDE_CITIES = ['부에노스아이레스', '엘', '토레스', '산티아고', '아레키파', '쿠스코', '마추픽추', '리마', '밴쿠버'];
+  const CUT_NAMES = { 엘: ['엘칼라파테', '엘찰텐'], 토레스: ['토레스델파이네'] };
+  function tidyCities(trip, names) {
+    const places = root.SulsulTravel?.PlaceCoords;
+    if (!places) return names;
+    if (!GUIDE_CITIES.every(name => names.includes(name))) return places.citiesOnly(names);
+    const codes = COUNTRY_DATABASE.filter(country => trip.countries.includes(country.name)).map(country => country.code);
+    const planned = new Set((trip.days || []).flatMap(day => [day?.city, day?.subCity]).filter(Boolean));
+    const kept = names.flatMap(name => !GUIDE_CITIES.includes(name) || (planned.has(name) && !CUT_NAMES[name]) ? [name] : (CUT_NAMES[name] || [name]).filter(city => codes.includes(places.locate(city, trip.countries)?.code)));
+    return places.citiesOnly([...new Set(kept)]);
+  }
+
   // 여행 데이터 자동 자가 치유 (부팅 정규화): 국가 및 도시 표준 분리·정규화
   function normalizeTripDestinations(trip, options = {}) {
     if (!trip || typeof trip !== 'object') return false;
@@ -360,7 +374,7 @@
     });
 
     trip.countries = finalCountries.length > 0 ? finalCountries : Array.from(countriesSet);
-    trip.cities = Array.from(citiesSet);
+    trip.cities = tidyCities(trip, Array.from(citiesSet));
 
     if (JSON.stringify(trip.countries) !== initialCountriesStr || JSON.stringify(trip.cities) !== initialCitiesStr) {
       changed = true;
