@@ -181,7 +181,7 @@ test('가상 5일 예제는 화면용 제목·날짜·거점을 갖고 선택 �
   assert.equal(seed.days[0].date,'2030-04-01');
   assert.equal(seed.days.at(-1).date,'2030-04-05');
   assert.equal(seed.days[0].spots[0].title,'도착 후 다음 동선 확인');
-  assert.equal(seed.days[0].spots[0].time,'14:00 - 14:30');
+  assert.equal(seed.days[0].spots[0].time,'14:00~14:30');
   assert.equal(seed.days[0].city,'타이베이');
   assert.equal(seed.days[2].city,'타이중');
   assert.equal(seed.days.at(-1).city,'타이베이');

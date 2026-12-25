@@ -28,6 +28,27 @@
     return Number(match[1] || 0) * 1440 + Number(match[2]) * 60 + Number(match[3]);
   }
 
+  // 직접 적은 시각 범위의 끝이 시작과 같거나 빠른지(v2.9.3). '+1일'을 붙이거나 괄호로 다른 도시를 적은 범위는 시계가 달라 보지 않는다.
+  // '16:30~16:00'처럼 앞뒤를 바꿔 적으면 겹침 검사가 다음 날까지 이어지는 23시간 반짜리 일정으로 읽었다.
+  function endsBeforeStart(value) {
+    if (!validTime(value) || value.includes('(')) return false;
+    const match = timePattern.exec(value.trim());
+    if (match[4] === undefined && match[5] === undefined) return false;
+    if (match[1] !== undefined || match[4] !== undefined) return false;
+    return Number(match[5]) * 60 + Number(match[6]) <= Number(match[2]) * 60 + Number(match[3]);
+  }
+
+  // 직접 적은 시각 범위를 입력 안내와 같은 '09:00~09:30' 모양으로 맞춘다(v2.9.3). 괄호 설명이 있거나 형식이 다르면 그대로 둔다.
+  function normalizeTime(value) {
+    if (typeof value !== 'string') return value;
+    const label = value.trim();
+    if (!validTime(label) || label.includes('(')) return label;
+    const match = timePattern.exec(label);
+    const part = (day, hour, minute) => (day !== undefined ? '+' + Number(day) + '일 ' : '') + hour + ':' + minute;
+    const start = part(match[1], match[2], match[3]);
+    return match[5] === undefined ? start : start + '~' + part(match[4], match[5], match[6]);
+  }
+
   function makeId(prefix) {
     return prefix + '_' + (root.crypto?.randomUUID ? root.crypto.randomUUID() : Date.now().toString(36) + '_' + (++sequence).toString(36));
   }
@@ -165,6 +186,12 @@
       }
       throw new Error('변경할 일정이 이동되거나 없어졌습니다.');
     };
+    // 계획 필드 말고는 아무것도 없고, 일정 목록·이력·기준 계획 밖에서 이 ID를 부르지 않는 일정인지.
+    const traceless = spot => {
+      if (spot.completed || Object.keys(spot).some(key => key !== 'id' && !historyFields.has(key))) return false;
+      const {days, planHistory, planBaseline, ...rest} = trip;
+      return !JSON.stringify(rest).includes(JSON.stringify(spot.id));
+    };
     const positionOf = location => {
       const items = list(location.dayId), visible = items.filter(item => !item.removed || item.id === location.spot.id);
       const index = visible.findIndex(item => item.id === location.spot.id);
@@ -257,6 +284,12 @@
         let location = find(change.itemId);
         if (!change.before) {
           // 새 항목에 나중에 기록이 생겨도 연결을 잃지 않도록 계획에서만 보관한다.
+          // 그냥 추가한 항목에 기록·사진·완료 표시가 없고 여행의 다른 곳에서 부르지 않으면 그냥 뺀다(v2.9.3). 남기면 보관 목록에 '일정에서 제거'로 쌓였다.
+          // 대체 일정은 원래 일정과의 관계를 보여 주도록 예전처럼 보관한다.
+          if (['insert','batch'].includes(undoneEvent.type) && traceless(location.spot)) {
+            writable(location.dayId).splice(location.index,1);
+            continue;
+          }
           modify(location,{removed:true,removedAt:at});
           continue;
         }
@@ -366,7 +399,7 @@
     return {eventId,affectedDayIds,itemId};
   }
 
-  const api = {apply,minutes,validTime,active,validateMetadata};
+  const api = {apply,minutes,validTime,endsBeforeStart,normalizeTime,active,validateMetadata};
   root.SulsulTravel = root.SulsulTravel || {};
   root.SulsulTravel.LiveItinerary = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -173,7 +173,16 @@
     const isBaseDec = (baseCurr !== 'KRW' && baseCurr !== 'JPY' && baseCurr !== 'VND' && baseCurr !== 'CLP');
 
     const budget = Math.max(0, Number(trip.budget) || 0);
-    let totalSpentBase = baseCurr === 'KRW' ? totalSpentKrw : (baseRate > 0 ? (totalSpentKrw / baseRate) : 0);
+    // 기준 통화로 쓴 지출은 적은 금액 그대로 더한다(v2.9.3). 원화 환산값을 오늘 환율로 되돌리면 NT$100이 NT$98.99처럼 바뀌어
+    // 지갑 잔액(원래 금액을 뺀다)과 더해도 예산이 맞지 않았다. 다른 통화 지출만 원화 환산값을 기준 통화로 바꾼다.
+    let totalSpentBase = 0;
+    if (baseCurr === 'KRW') totalSpentBase = totalSpentKrw;
+    else (trip.expenses || []).forEach(e => {
+      if (e.type === 'income') return;
+      const amount = Number(e.amount);
+      if (e.curr === baseCurr && Number.isFinite(amount)) totalSpentBase += amount;
+      else if (baseRate > 0) totalSpentBase += (Number(e.krw) || 0) / baseRate;
+    });
     if (isBaseDec) {
       totalSpentBase = Math.round(totalSpentBase * 100) / 100;
     } else {

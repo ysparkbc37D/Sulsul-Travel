@@ -62,7 +62,7 @@ test('전체 백업은 손상 이력을 복원 전에 거절하고 정상 이력
   const restored=api.parse(api.create([source]).json).trips[0];
   assert.deepEqual(plain(restored.planHistory),plain(source.planHistory)); assert.deepEqual(plain(restored.planBaseline),plain(source.planBaseline));
   domains.LiveItinerary.apply(restored,{type:'undo'});
-  assert.equal(restored.days[0].spots.find(item=>item.id==='added').removed,true);
+  assert.equal(restored.days[0].spots.some(item=>item.id==='added'),false,'기록 없이 추가한 일정은 되돌리면 빠진다(v2.9.3)');
   assert.equal(restored.activityRecords.r1.text,'일정의 글');
 });
 
