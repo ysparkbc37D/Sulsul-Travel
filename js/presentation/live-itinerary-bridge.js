@@ -46,7 +46,9 @@ async function submitLiveSpot({keepOpen=false}={}){
     if(SulsulTravel.LiveItinerary.endsBeforeStart(time)){showToast('끝 시각이 시작 시각과 같거나 빨라요. 다음 날까지라면 23:00~+1일 01:00처럼 +1일을 붙여 주세요.');return false;}
     time=SulsulTravel.LiveItinerary.normalizeTime(time);
   }
-  const cat=document.getElementById('spot-form-cat').value;
+  // 목록에 없는 종류(식사·교통 등)로 저장된 일정은 종류를 바꾸지 않았으면 원래 값을 그대로 둔다(v2.9.4).
+  const picked=document.getElementById('spot-form-cat').value,savedCat=session.editSpotId?session.savedCat:undefined;
+  const cat=savedCat&&savedCat!==picked&&SulsulTravel.TripAdapter.normalizeSpotCategory(savedCat)===picked?savedCat:picked;
   const changes={title,time,cat,typeIcon:getCategoryIcon(cat),desc:document.getElementById('spot-form-memo').value.trim(),tip:document.getElementById('spot-form-tip').value.trim(),cost:document.getElementById('spot-form-cost').value.trim(),fixed:document.getElementById('spot-form-fixed').checked};
   // 주소를 적지 않은 일정에 빈 칸을 만들지 않는다. 지운 것은 빈 글로 남긴다.
   const address=document.getElementById('spot-form-address').value.trim(),before=session.editSpotId&&trip.days.flatMap(item=>item.spots||[]).find(item=>item.id===session.editSpotId)?.address;

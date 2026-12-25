@@ -202,7 +202,7 @@
       const trip = getActiveTrip(), entry = latestChange(trip);
       if (metadataError(trip)) return scheduleError(metadataError(trip));
       if (!entry) return scheduleError('되돌릴 일정 변경이 없습니다.');
-      const result = await commitLiveSchedule({ type: 'undo', tripId: trip.id, eventId: entry.id }, trip.revision, '마지막 일정 변경 되돌리기');
+      const result = await commitLiveSchedule({ type: 'undo', tripId: trip.id, eventId: entry.id }, trip.revision, '마지막 일정 변경을 되돌렸습니다.');
       if (result && $('modal-live-history') && !$('modal-live-history').classList.contains('sheet-closed')) renderHistory();
       return result;
     });

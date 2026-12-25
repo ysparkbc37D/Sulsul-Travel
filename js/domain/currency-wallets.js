@@ -332,8 +332,20 @@
     return { wallets, totalAssetKrw, totalAssetBase, baseCurrency: baseCurr, activeCurrencies };
   }
 
+  // 입력칸 예시에 쓰는 대략의 금액(v2.9.4). 원화 약 2만 원을 그 통화의 고정 환율로 바꿔 앞 두 자리만 남긴다.
+  // 안내용 글이라 실시간 환율을 쓰지 않는다. 모르는 통화는 원화로 보여 준다.
+  function exampleAmount(code, krw = 20000) {
+    const info = CURRENCY_INFO[code];
+    if (!info || code === 'KRW' || !(info.rate > 0)) return `약 ${Math.round(krw / 10000)}만 원`;
+    const value = krw / info.rate, unit = Math.pow(10, Math.floor(Math.log10(value)) - 1);
+    const rounded = Math.round(value / unit) * unit;
+    const digits = unit < 1 ? Math.min(2, Math.round(-Math.log10(unit))) : 0;
+    return `약 ${Number(rounded.toFixed(digits)).toLocaleString('en-US')} ${code}`;
+  }
+
   const api = Object.freeze({
     CURRENCY_INFO,
+    exampleAmount,
     getRate,
     getRateSource,
     formatManwon,

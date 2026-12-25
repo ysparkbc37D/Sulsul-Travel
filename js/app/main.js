@@ -212,7 +212,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   SulsulShell.ready();
   reportSideStores();
   // 백업이 오래됐거나 저장 공간이 거의 찼으면 하루 한 번 알린다. 첫 화면 안내와 겹치지 않게 조금 늦춘다.
-  setTimeout(() => { if (document.visibilityState === 'visible') void SulsulTravel.StorageHealth?.remind(); }, 4000);
+  // 창이 열려 있으면 알림이 창 제목을 가리지 않게 닫힐 때까지 기다린다(v2.9.4). 5분 안에 닫히지 않으면 다음에 연다.
+  const remindWhenFree = (tries = 0) => {
+    if (document.visibilityState !== 'visible') return;
+    if (!document.querySelector('.sheet-container:not(.sheet-closed)')) { void SulsulTravel.StorageHealth?.remind(); return; }
+    if (tries < 150) setTimeout(() => remindWhenFree(tries + 1), 2000);
+  };
+  setTimeout(remindWhenFree, 4000);
   if(SulsulTravel.recordMediaStore.missingReferences().length)showToast(`기록 사진 ${SulsulTravel.recordMediaStore.missingReferences().length}장의 보관본을 이 기기에서 찾지 못했습니다. 연결 정보는 그대로 두었습니다. 설정 → 동행·백업의 저장 공간에서 확인하고, 백업 파일이 있으면 복원해 주세요.`,8000);
   if(SulsulTravel.expensePhotoRepository.missingReferences().length)showToast('일부 지출 사진 원본을 읽지 못했습니다. 연결 정보는 보존했습니다. 이 기기의 저장소를 확인하고 새로고침해 주세요.',10000);
   SulsulTravel.SettingsUI.setupPwaInstallPrompt();
