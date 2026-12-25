@@ -52,7 +52,7 @@
     if (!useZones) return ['시간대를 적지 않습니다. 넣을 때의 휴대폰 시간대로 읽는 달력도 있으니, 시차가 있는 여행이면 여행지 시각으로 맞추세요.'];
     const groups = new Map();
     for (const event of timed) if (event.zone) groups.set(event.zone, [...(groups.get(event.zone) || []), event]);
-    const lines = [...groups].map(([zone, events]) => `${T.TripCalendar.zoneText(zone, events[0].date)} · 일정 ${events.length}개`);
+    const lines = [...groups].map(([zone, events]) => `${T.TripZone.zoneText(zone, events[0].date)} · 일정 ${events.length}개`);
     if (built.unknown) lines.push(`여행지의 시간대를 몰라 적힌 시각 그대로 넣는 일정 ${built.unknown}개`);
     return lines;
   }

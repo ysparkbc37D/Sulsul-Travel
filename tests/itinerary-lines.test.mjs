@@ -55,7 +55,7 @@ test('날짜 옆의 글은 아래에 일정이 있으면 제목, 없으면 일�
   assert.deepEqual(rows(parse('10:00 인천 → 바르셀로나')), [[0, '10:00 인천 → 바르셀로나']], '화살표가 하나면 이동 일정이다');
 });
 test('이 앱이 보낸 글을 다시 붙여넣으면 같은 일정이 된다', () => {
-  for (const name of ['live-itinerary', 'trip-dates', 'trip-text']) require(`../js/domain/${name}.js`);
+  for (const name of ['live-itinerary', 'trip-dates', 'trip-adapter', 'country-catalog', 'trip-zone', 'trip-text']) require(`../js/domain/${name}.js`);
   const trip = { title: '가상 여행', startDate: '2030-08-01', endDate: '2030-08-04', days: days.map((day, index) => ({ ...day, city: '오사카', title: `오사카 · Day ${index + 1}`,
     spots: index === 1 ? [] : [{ id: `s${index}`, title: '성당', time: '09:00~11:00', memo: '탑 포함' }, { id: `t${index}`, title: '산책', time: '' }] })) };
   const text = globalThis.SulsulTravel.TripText.build(trip, { memo: true }).text, result = parse(text);

@@ -257,7 +257,7 @@
       : T.CreateTrip.allocateTripHubs(trip?.countries || [], trip?.cities || [], durationDays);
 
     const autoDays = T.CreateTrip.generateAutoSpotsForTrip(
-      primaryDest, durationDays, concepts, wishlist, arrivalTime, departureTime, fullDestContext, hubs
+      primaryDest, durationDays, concepts, wishlist, arrivalTime, departureTime, fullDestContext, hubs, trip?.startDate
     );
     return autoDays.map((d, i) => ({
       dayNum: i + 1,

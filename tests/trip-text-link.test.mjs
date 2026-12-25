@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 globalThis.LZString=require('../vendor/lz-string/lz-string.min.js');
-require('../js/domain/trip-adapter.js');require('../js/domain/trip-dates.js');require('../js/domain/live-itinerary.js');
+require('../js/domain/trip-adapter.js');require('../js/domain/trip-dates.js');require('../js/domain/live-itinerary.js');require('../js/domain/country-catalog.js');require('../js/domain/trip-zone.js');
 const transfer=require('../js/domain/trip-transfer.js'),text=require('../js/domain/trip-text.js'),link=require('../js/domain/share-link.js');
 const NOTES=['오전 일찍 가면 줄이 짧고 사진 찍기 좋은 시간대입니다.','현지인이 많이 찾는 식당으로 대표 메뉴를 함께 나눠 먹기 좋습니다.','해 질 무렵에 도착하면 야경까지 이어서 볼 수 있습니다.'];
 const trip=(days=2,perDay=3,extra={})=>({id:'trip_1700000000000',title:'가상 오사카',startDate:'2030-08-01',endDate:`2030-08-${String(days).padStart(2,'0')}`,durationDays:days,countries:['일본'],cities:['오사카'],currency:'JPY',timeZone:'Asia/Bangkok',
@@ -20,6 +20,8 @@ test('하루 글에는 날짜·장소·시간만 담고 메모와 비용은 고�
   assert.match(memo,/09:00 가상 장소 1-1\n {2}- 오전 일찍 가면[^\n]+\n {2}- 가상 팁 0-0\n10:00/);assert.match(memo,/\n숙소: 가상 호텔 1203호\n/);assert.doesNotMatch(memo,/비용/);
   for(const timeZone of ['Asia/Tokyo','Asia/Seoul','없는/시간대',undefined]) assert.doesNotMatch(text.build({...value,timeZone},{dayIndex:0}).text,/현지 기준/,String(timeZone));
   assert.match(text.build({...value,timeZone:'America/New_York'},{dayIndex:0}).text,/현지 기준/);
+  // 만든 여행에는 시간대가 적혀 있지 않다. 도시로 안다(v2.8.8).
+  const paris={...value,timeZone:undefined,countries:['프랑스'],days:value.days.map(day=>({...day,city:'파리'}))};assert.match(text.build(paris,{dayIndex:0}).text,/현지 기준/);assert.match(text.build(paris).text,/현지 기준/);
   const cost=text.build(value,{dayIndex:0,cost:true}).text;
   assert.match(cost,/ {2}- 예상 비용 1,200원/);assert.doesNotMatch(cost,/팁|1203호|오전 일찍/);
 });

@@ -427,7 +427,7 @@
 
   function openCreateTripModal() {
     populateCreateTripCurrencyOptions();
-    const today = T.TripAdapter.localDateKey(new Date(), getActiveTrip()?.timeZone);
+    const today = T.TripAdapter.localDateKey();
     const titleInput = $('trip-form-title');
     if (titleInput) titleInput.value = '';
     const countriesInput = $('trip-form-countries');
@@ -536,162 +536,37 @@
     }
   }
 
-  // ── 3. 국가별 시차 & 비행 소요 시간 스마트 매트릭스 ──
-  function detectDestinationTimezone(destStr) {
-    const s = (destStr || '').toLowerCase();
-
-    if (/제주|부산|강릉|속초|경주|여수|전주|서울|인천|대구|광주|남해|통영|국내/.test(s)) {
-      return {
-        region: '국내',
-        tzDiff: 0,
-        flightHours: 1,
-        returnFlightHours: 1,
-        tzLabel: '시차 없음',
-        calcDesc: '국내 이동 ➔ 당일 도착',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/일본|도쿄|오사카|후쿠오카|삿포로|교토|오키나와|나고야|유후인|japan|tokyo|osaka|fukuoka|sapporo/.test(s)) {
-      return {
-        region: '일본',
-        tzDiff: 0,
-        flightHours: 2.5,
-        returnFlightHours: 2.5,
-        tzLabel: '시차 없음 (UTC+9)',
-        calcDesc: '인천 출발 ➔ 당일 낮 착륙',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/대만|타이베이|가오슝|홍콩|마카오|taiwan|taipei|hong kong|몽골|울란바토르|mongolia|중국|베이징|상하이|칭다오|시안|운남|윈난|리장|china|beijing|shanghai/.test(s)) {
-      return {
-        region: '동아시아/중화권',
-        tzDiff: -1,
-        flightHours: 3.5,
-        returnFlightHours: 3.5,
-        tzLabel: '한국보다 1시간 느림 (UTC+8)',
-        calcDesc: '인천 출발 ➔ 당일 착륙',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/베트남|다낭|나트랑|푸꾸옥|하노이|호치민|태국|방콕|푸켓|치앙마이|vietnam|danang|thailand|bangkok|singapore|싱가포르|발리|인도네시아|bali|필리핀|세부|보라카이|마닐라|말레이시아|쿠알라룸푸르|코타키나발루|philippines|cebu/.test(s)) {
-      return {
-        region: '동남아시아',
-        tzDiff: -2,
-        flightHours: 5,
-        returnFlightHours: 5,
-        tzLabel: '한국보다 1~2시간 느림 (UTC+7)',
-        calcDesc: '인천 출발 ➔ 당일 오후/저녁 착륙',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/괌|사이판|guam|saipan/.test(s)) {
-      return {
-        region: '대양주(괌/사이판)',
-        tzDiff: 1,
-        flightHours: 4.5,
-        returnFlightHours: 4.5,
-        tzLabel: '한국보다 1시간 빠름 (UTC+10)',
-        calcDesc: '인천 출발 ➔ 당일 착륙',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/하와이|호놀룰루|오아후|마우이|hawaii|honolulu/.test(s)) {
-      return {
-        region: '미국 하와이',
-        tzDiff: -19,
-        flightHours: 8.5,
-        returnFlightHours: 10.5,
-        tzLabel: '한국보다 19시간 느림 (UTC-10)',
-        calcDesc: '날짜변경선: 현지 당일 오전 착륙 | 귀국: +1일 익일 도착',
-        isCrossDateLine: true
-      };
-    }
-
-    if (/로스앤젤레스|la\b|lax|샌프란시스코|시애틀|라스베이거스|캘리포니아|포틀랜드|san francisco|los angeles|seattle|las vegas|미국 서부|밴쿠버|vancouver/.test(s)) {
-      return {
-        region: '미국/캐나다 서부',
-        tzDiff: -16,
-        flightHours: 11.5,
-        returnFlightHours: 13,
-        tzLabel: '한국보다 16시간 느림 (UTC-7)',
-        calcDesc: '날짜변경선: 현지 당일 오전 착륙 | 귀국: +1일 익일 도착',
-        isCrossDateLine: true
-      };
-    }
-
-    if (/뉴욕|new york|nyc|워싱턴|보스턴|시카고|마이애미|토론토|몬트리올|미국 동부|미국|캐나다|usa|america/.test(s)) {
-      return {
-        region: '미국/캐나다 동부',
-        tzDiff: -13,
-        flightHours: 14.5,
-        returnFlightHours: 15,
-        tzLabel: '한국보다 13시간 느림 (UTC-4)',
-        calcDesc: '한국 출발 ➔ 현지 당일 착륙 | 귀국: +1일 익일 도착',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/유럽|프랑스|파리|스페인|바르셀로나|마드리드|이탈리아|로마|베네치아|피렌체|영국|런던|스위스|인터라켄|취리히|독일|뮌헨|베를린|오스트리아|비엔나|빈|체코|프라하|헝가리|부다페스트|포르투갈|리스본|포르투|크로아티아|네덜란드|암스테르담|벨기에|europe|france|paris|spain|italy|rome|london|germany|swiss|prague|lisbon/.test(s)) {
-      return {
-        region: '유럽',
-        tzDiff: -7,
-        flightHours: 14,
-        returnFlightHours: 12,
-        tzLabel: '한국보다 7시간 느림 (UTC+2 서머타임)',
-        calcDesc: '한국 오전 출발 ➔ 현지 당일 저녁 도착 | 귀국: +1일 익일 도착',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/두바이|dubai|아랍에미리트|uae|카타르|도하|튀르키예|터키|이스탄불|turkey|istanbul/.test(s)) {
-      return {
-        region: '중동/튀르키예',
-        tzDiff: -5,
-        flightHours: 10,
-        returnFlightHours: 9,
-        tzLabel: '한국보다 5~6시간 느림 (UTC+3~4)',
-        calcDesc: '한국 출발 ➔ 현지 당일 도착 | 귀국: +1일 익일 도착',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/호주|오스트레일리아|시드니|멜버른|브리즈번|골드코스트|뉴질랜드|오클랜드|australia|sydney|melbourne|new zealand/.test(s)) {
-      return {
-        region: '대양주(호주/뉴질랜드)',
-        tzDiff: 1,
-        flightHours: 10.5,
-        returnFlightHours: 10.5,
-        tzLabel: '한국보다 1~2시간 빠름 (UTC+10)',
-        calcDesc: '야간 비행 ➔ 현지 아침/낮 착륙 | 귀국: 당일/익일 도착',
-        isCrossDateLine: false
-      };
-    }
-
-    if (/남미|페루|리마|쿠스코|볼리비아|우유니|아르헨티나|부에노스아이레스|칠레|산티아고|브라질|리오|peru|lima|argentina|brazil/.test(s)) {
-      return {
-        region: '남아메리카',
-        tzDiff: -14,
-        flightHours: 24,
-        returnFlightHours: 24,
-        tzLabel: '한국보다 12~14시간 느림 (UTC-5)',
-        calcDesc: '환승 20~24h 소요 | 출국·귀국 모두 익일(+1일) 도착',
-        isCrossDateLine: false
-      };
-    }
-
+  // ── 3. 비행 시간과 시차 ──
+  // 비행 시간은 권역마다 어림한 값이다. 시차는 여기서 정하지 않고 domain/trip-zone.js에 묻는다(v2.8.8).
+  // 권역의 시간대는 나라나 도시를 못 알아봤을 때만 쓴다('미국'처럼 시간대가 여럿인 나라, 영어로 적은 도시).
+  const FLIGHT_REGIONS = [
+    [/제주|부산|강릉|속초|경주|여수|전주|서울|인천|대구|광주|남해|통영|국내/, '국내', 'Asia/Seoul', 1, 1, '국내 이동 ➔ 당일 도착'],
+    [/일본|도쿄|오사카|후쿠오카|삿포로|교토|오키나와|나고야|유후인|japan|tokyo|osaka|fukuoka|sapporo/, '일본', 'Asia/Tokyo', 2.5, 2.5, '인천 출발 ➔ 당일 낮 착륙'],
+    [/대만|타이베이|가오슝|홍콩|마카오|taiwan|taipei|hong kong|몽골|울란바토르|mongolia|중국|베이징|상하이|칭다오|시안|운남|윈난|리장|china|beijing|shanghai/, '동아시아/중화권', 'Asia/Shanghai', 3.5, 3.5, '인천 출발 ➔ 당일 착륙'],
+    [/베트남|다낭|나트랑|푸꾸옥|하노이|호치민|태국|방콕|푸켓|치앙마이|vietnam|danang|thailand|bangkok|singapore|싱가포르|발리|인도네시아|bali|필리핀|세부|보라카이|마닐라|말레이시아|쿠알라룸푸르|코타키나발루|philippines|cebu/, '동남아시아', 'Asia/Bangkok', 5, 5, '인천 출발 ➔ 당일 오후/저녁 착륙'],
+    [/괌|사이판|guam|saipan/, '대양주(괌/사이판)', 'Pacific/Guam', 4.5, 4.5, '인천 출발 ➔ 당일 착륙'],
+    [/하와이|호놀룰루|오아후|마우이|hawaii|honolulu/, '미국 하와이', 'Pacific/Honolulu', 8.5, 10.5, '날짜변경선: 현지 당일 오전 착륙 | 귀국: +1일 익일 도착', true],
+    [/로스앤젤레스|la\b|lax|샌프란시스코|시애틀|라스베이거스|캘리포니아|포틀랜드|san francisco|los angeles|seattle|las vegas|미국 서부|밴쿠버|vancouver/, '미국/캐나다 서부', 'America/Los_Angeles', 11.5, 13, '날짜변경선: 현지 당일 오전 착륙 | 귀국: +1일 익일 도착', true],
+    [/뉴욕|new york|nyc|워싱턴|보스턴|시카고|마이애미|토론토|몬트리올|미국 동부|미국|캐나다|usa|america/, '미국/캐나다 동부', 'America/New_York', 14.5, 15, '한국 출발 ➔ 현지 당일 착륙 | 귀국: +1일 익일 도착'],
+    [/유럽|프랑스|파리|스페인|바르셀로나|마드리드|이탈리아|로마|베네치아|피렌체|영국|런던|스위스|인터라켄|취리히|독일|뮌헨|베를린|오스트리아|비엔나|빈|체코|프라하|헝가리|부다페스트|포르투갈|리스본|포르투|크로아티아|네덜란드|암스테르담|벨기에|europe|france|paris|spain|italy|rome|london|germany|swiss|prague|lisbon/, '유럽', 'Europe/Paris', 14, 12, '한국 오전 출발 ➔ 현지 당일 저녁 도착 | 귀국: +1일 익일 도착'],
+    [/두바이|dubai|아랍에미리트|uae|카타르|도하|튀르키예|터키|이스탄불|turkey|istanbul/, '중동/튀르키예', 'Europe/Istanbul', 10, 9, '한국 출발 ➔ 현지 당일 도착 | 귀국: +1일 익일 도착'],
+    [/호주|오스트레일리아|시드니|멜버른|브리즈번|골드코스트|뉴질랜드|오클랜드|australia|sydney|melbourne|new zealand/, '대양주(호주/뉴질랜드)', 'Australia/Sydney', 10.5, 10.5, '야간 비행 ➔ 현지 아침/낮 착륙 | 귀국: 당일/익일 도착'],
+    [/남미|페루|리마|쿠스코|볼리비아|우유니|아르헨티나|부에노스아이레스|칠레|산티아고|브라질|리오|peru|lima|argentina|brazil/, '남아메리카', 'America/Lima', 24, 24, '환승 20~24h 소요 | 출국·귀국 모두 익일(+1일) 도착']
+  ];
+  /* 여행지 글('프랑스 파리')에서 비행 시간과 시차를 찾는다. date는 서머타임을 가릴 날짜다.
+   * tzLabel: 화면과 일정 메모에 적는 시차. 여행지를 못 알아보면 known이 false이고 시차를 0으로 두되 0이라고 말하지 않는다. */
+  function detectDestinationTimezone(destStr, date = '') {
+    const text = String(destStr || '').toLowerCase(), zones = T.TripZone;
+    const [, region = '', guess = '', out = 0, back = 0, calcDesc = '', isCrossDateLine = false] = FLIGHT_REGIONS.find(([pattern]) => pattern.test(text)) || [];
+    const found = zones.ofPlaces(String(destStr || '').split(/[\s,·/&()]+/), date), zone = found || guess;
+    const tzDiff = zone ? zones.gapOn(zone, date) / 60 : 0;
+    // 표에 없는 여행지는 시차로 비행 시간을 어림한다. 환승이 있는 먼 곳이 많아 '대략'이라고 밝힌다.
+    const rough = Math.min(24, Math.round(3 + Math.abs(tzDiff) * 1.4));
     return {
-      region: '단거리/동아시아',
-      tzDiff: 0,
-      flightHours: 2.5,
-      returnFlightHours: 2.5,
-      tzLabel: '시차 0h (동일 시차권)',
-      calcDesc: '인천 출발 ➔ 당일 도착',
-      isCrossDateLine: false
+      region: region || '해외', known: !!zone, exact: !!found, tzDiff, flightHours: out || rough, returnFlightHours: back || rough,
+      tzLabel: zone ? zones.gapText(tzDiff * 60) || '한국과 시차 없음' : '시차는 항공권에서 확인하세요',
+      zoneLabel: !zone ? '' : found ? zones.zoneText(zone, date) : `${region} 기준 · ${zones.gapText(tzDiff * 60) || '한국과 같은 시각'}`,
+      flightLabel: `비행 ${out ? '약' : '대략'} ${out || rough}시간`, calcDesc: calcDesc.replaceAll('➔', '→'), isCrossDateLine
     };
   }
 
@@ -699,14 +574,12 @@
     const textEl = $('trip-form-tz-text');
     const calcEl = $('trip-form-tz-calc');
     if (!textEl || !calcEl) return;
-
-    const title = $('trip-form-title')?.value || '';
-    const countries = $('trip-form-countries')?.value || '';
-    const destStr = (countries + ' ' + title).trim();
-
-    const tzInfo = detectDestinationTimezone(destStr);
-    textEl.textContent = `${tzInfo.region} (시차: ${tzInfo.tzLabel} · 직항 약 ${tzInfo.flightHours}h)`;
-    calcEl.textContent = tzInfo.calcDesc;
+    const countries = $('trip-form-countries')?.value || '', cities = $('trip-form-cities')?.value || '';
+    const destStr = [countries, cities, $('trip-form-title')?.value || ''].join(' ').trim();
+    if (!destStr) { textEl.textContent = '여행지를 고르면 시차와 비행 시간을 알려 드려요'; calcEl.textContent = ''; return; }
+    const info = detectDestinationTimezone(destStr, $('trip-form-start')?.value || '');
+    textEl.textContent = info.region === '국내' ? '국내 여행 · 시차 없음' : info.known ? `${info.zoneLabel} · ${info.flightLabel}` : '시차를 모르는 여행지예요. 항공권의 시각을 확인해 주세요';
+    calcEl.textContent = info.known ? info.calcDesc : '';
   }
 
   // ── 4. 거시적 거점 & 일자 배분 엔진 (Macro Hub Allocation Engine) ──
@@ -806,7 +679,7 @@
   }
 
   // ── 5. 오프라인 기본 30분 일정 초안 생성기 ──
-  function generateAutoSpotsForTrip(destination, durationDays, concepts, wishlist, arrivalTime = '14:00', departureTime = '17:00', fullDestContext = '', customHubs = null) {
+  function generateAutoSpotsForTrip(destination, durationDays, concepts, wishlist, arrivalTime = '14:00', departureTime = '17:00', fullDestContext = '', customHubs = null, startDate = '') {
     const conceptList = (concepts && concepts.length > 0) ? concepts : ['사용자 맞춤 여행'];
     const conceptStr = conceptList.join(', ');
     const wishlistItems = wishlist ? wishlist.split(/[,\n]/).map(s => s.trim()).filter(Boolean) : [];
@@ -846,7 +719,9 @@
       const isTransitDay = (!isFirstDay && hubDay === 1 && hubIdx > 0);
       const prevHub = isTransitDay ? hubs[hubIdx - 1] : null;
 
-      const tzInfo = detectDestinationTimezone(hub.name + ' ' + hubCity + ' ' + (fullDestContext || ''));
+      // 그날의 거점을 먼저 본다. 여러 나라를 도는 여행에서 앞에 적은 나라의 시차를 쓰지 않는다.
+      const hubDate = startDate ? T.TripAdapter.dateForDay(startDate, i - 1) : '', here = detectDestinationTimezone(`${hub.name} ${hubCity}`, hubDate);
+      const tzInfo = here.known ? here : detectDestinationTimezone(`${hub.name} ${hubCity} ${fullDestContext || ''}`, hubDate);
       const arrMin = timeToMinutes(arrivalTime, 14 * 60);
       const depMin = timeToMinutes(departureTime, 17 * 60);
 
@@ -890,7 +765,7 @@
           id: `spot_${stamp}_1_2`,
           time: flightDepKstStr,
           title: `비행기 탑승 & ${hub.name}행 항공편 이륙`,
-          memo: `[비행 이동: 한국 KST ${flightDepKstStr}] 약 ${tzInfo.flightHours}시간 비행 (기내식, 기내 수면). 시차 ${tzInfo.tzDiff}시간 적용`,
+          memo: `[비행 이동: 한국 KST ${flightDepKstStr}] ${tzInfo.flightLabel} (기내식, 기내 수면). ${tzInfo.tzLabel}`,
           cat: 'flight',
           cost: 0,
           currency: 'KRW',
@@ -1349,7 +1224,7 @@
           days = pack.getGoldenItinerary(durationDays);
         } else {
           const fullDestContext = (countriesStr ? countriesStr + ' ' : '') + (citiesStr ? citiesStr + ' ' : '') + (title || primaryDest || '여행지');
-          days = generateAutoSpotsForTrip(primaryDest || '여행지', durationDays, concepts, wishlist, arrivalTime, departureTime, fullDestContext, calculatedHubs);
+          days = generateAutoSpotsForTrip(primaryDest || '여행지', durationDays, concepts, wishlist, arrivalTime, departureTime, fullDestContext, calculatedHubs, start);
         }
         if (start) {
           days.forEach((d, idx) => { d.date = formatCalendarDateOffset(start, idx); });

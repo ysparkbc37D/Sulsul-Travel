@@ -90,6 +90,17 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       return out;
     });
 
+    // v2.8.7까지는 만든 여행에 시간대가 없어 어느 나라에서나 '한국과 시차 없음'이고 현지 시각이 서울 시각이었다.
+    await check('시간대를 적지 않은 여행도 그날 도시의 시각과 시차를 보이고, 모르는 도시는 지어내지 않는다',async()=>{
+      const out=await page.evaluate(()=>{const trip=getActiveTrip(),keep={timeZone:trip.timeZone,countries:trip.countries,city:trip.days[0].city};
+        const see=(countries,city)=>{delete trip.timeZone;trip.countries=countries;trip.days[0].city=city;SulsulTravel.TodayView.selectDay(0);const box=document.getElementById('today-overview-container');
+          return [box.querySelector('[data-today-offset]').textContent.replace(/ \(서울 .*\)$/,''),box.querySelector('[data-today-clock]').textContent!==SulsulTravel.TripAdapter.localTimeKey(new Date(),'Asia/Seoul'),box.querySelector('.companion-next-header .companion-countdown-badge').textContent.trim()];};
+        const seen={paris:see(['프랑스'],'파리'),osaka:see(['일본'],'오사카'),unknown:see(['미국'],'가상시')};Object.assign(trip,{timeZone:keep.timeZone,countries:keep.countries});trip.days[0].city=keep.city;SulsulTravel.TodayView.render();return seen;});
+      assert.deepEqual(out.paris.slice(0,2),['한국보다 7시간 느림',true]);assert.deepEqual(out.osaka.slice(0,2),['한국과 시차 없음',false]);assert.equal(out.unknown[0],'시차를 몰라 휴대폰 시각이에요');
+      assert.notEqual(out.paris[2],out.osaka[2],'남은 시간도 여행지의 시계로 센다');
+      return out;
+    });
+
     await check('버튼: 상황 조정·지출·길찾기·기록·순간 기록·지도·완료가 실제로 동작한다',async()=>{
       await closeAll();await page.evaluate(()=>document.querySelectorAll('#today-overview-container details[open]').forEach(d=>d.open=false));
       await today('[data-on-click="today.adjust"]').first().click();

@@ -118,7 +118,14 @@ const planStart = page => page.evaluate(() => ({
         }));
         assert.equal(jpState.curr, 'JPY');
         assert.equal(jpState.aria, 'true');
-        assert.ok(jpState.tzText.includes('동아시아') || jpState.tzText.includes('시차'));
+        assert.match(jpState.tzText, /일본 표준시 · 한국과 같은 시각 · 비행 약 2\.5시간/);
+        // 시차 안내는 domain/trip-zone.js가 정한다(v2.8.8). 여러 권역에 걸친 표가 '1~2시간 느림'이라고 하던 곳과 표에 없던 나라
+        const zones = await page.evaluate(() => { const at = (text, date = '2030-08-01') => { const info = SulsulTravel.CreateTrip.detectDestinationTimezone(text, date); return [info.known, info.tzDiff, info.tzLabel]; };
+          return { bangkok: at('태국 방콕'), singapore: at('싱가포르'), paris: at('프랑스 파리'), winter: at('프랑스 파리', '2030-12-25'), usa: at('미국'), newYork: at('미국 뉴욕'), nairobi: at('케냐 나이로비'), unknown: at('어딘가') }; });
+        assert.deepEqual(zones, { bangkok: [true, -2, '한국보다 2시간 느림'], singapore: [true, -1, '한국보다 1시간 느림'], paris: [true, -7, '한국보다 7시간 느림'], winter: [true, -8, '한국보다 8시간 느림'], usa: [true, -13, '한국보다 13시간 느림'], newYork: [true, -13, '한국보다 13시간 느림'], nairobi: [true, -6, '한국보다 6시간 느림'], unknown: [false, 0, '시차는 항공권에서 확인하세요'] });
+        const multi = await page.evaluate(() => { const hubs = SulsulTravel.CreateTrip.allocateTripHubs(['일본', '프랑스'], ['오사카', '파리'], 6), days = SulsulTravel.CreateTrip.generateAutoSpotsForTrip('일본', 6, [], '', '14:00', '17:00', '일본, 프랑스, 오사카, 파리', hubs, '2030-08-01');
+          return { out: days[0].spots.map(spot => spot.time).slice(0, 4), home: days[5].spots.filter(spot => /인천공항 도착|한국 공항 도착/.test(spot.title)).map(spot => spot.time) }; });
+        assert.deepEqual(multi, { out: ['07:30', '08:30', '11:30', '14:00'], home: ['+1일 12:00'] }, '돌아오는 날은 파리의 시차와 비행 시간으로 센다');
 
         // 도시 칩 토글 및 아포스트로피 포함 소도시 Enter 추가
         await page.click('[data-city-chip="true"][data-code="JP"][data-city="도쿄"]');

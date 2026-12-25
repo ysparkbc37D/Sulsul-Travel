@@ -770,7 +770,8 @@
         settings.arrivalTime,
         settings.departureTime,
         context,
-        settings.hubAllocations
+        settings.hubAllocations,
+        settings.startDate
       );
       if (getActiveTrip()?.id !== tripId) {
         throw new Error('다른 여행으로 이동했습니다. 원래 여행에서 다시 생성해 주세요.');

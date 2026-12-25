@@ -53,6 +53,7 @@ const PRECACHE_ASSETS = [
   './js/domain/trip-text.js?v=2.8.7',
   './js/domain/schedule-overlap.js?v=2.8.7',
   './js/domain/itinerary-lines.js?v=2.8.7',
+  './js/domain/trip-zone.js?v=2.8.7',
   './js/domain/trip-calendar.js?v=2.8.7',
   './js/domain/expense-split.js?v=2.8.7',
   './js/domain/share-base.js?v=2.8.7',

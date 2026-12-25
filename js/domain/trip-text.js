@@ -16,12 +16,10 @@
     const [year, month, day] = date.split('-').map(Number);
     return `${withYear ? `${year}년 ` : ''}${month}월 ${day}일(${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
   }
-  // 그날 여행지의 시계가 한국과 다른지 본다. 일본처럼 시차가 없는 곳은 같다고 본다. 모르는 시간대는 밝히지 않는다.
-  function differsFromSeoul(timeZone, date) {
-    if (!timeZone) return false;
-    const noon = new Date(`${T.TripDates.iso(date) || '2030-01-01'}T03:00:00Z`);
-    const clock = zone => new Intl.DateTimeFormat('en-US', { timeZone: zone, day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: false }).format(noon);
-    try { return clock(timeZone) !== clock('Asia/Seoul'); } catch (_) { return false; }
+  // 그 일정의 시계가 한국과 다른지 본다. 일본처럼 시차가 없는 곳은 같다고 본다. 모르는 시간대는 밝히지 않는다.
+  function differsFromSeoul(trip, day, spot) {
+    const zone = T.TripZone.zoneFor(trip, day, spot);
+    return !!zone && T.TripZone.gapOn(zone, day.date || trip.startDate) !== 0;
   }
   const costText = cost => typeof cost === 'number' ? `${cost.toLocaleString('ko-KR')}원` : line(cost);
   const dayNumber = (day, index) => Number(day?.dayNum) || index + 1;
@@ -75,7 +73,7 @@
       indexes.forEach(index => blocks.push(dayLines(trip, index, { memo, cost })));
     } else blocks.push([title, ...dayLines(trip, dayIndex, { memo, cost })]);
     // 한국과 시각이 다른 곳의 일정은 한국에 있는 사람이 잘못 읽지 않게 밝힌다.
-    if (differsFromSeoul(trip.timeZone, trip.startDate) && kept.some(spot => line(spot.time))) blocks.push(['시각은 현지 기준입니다.']);
+    if (indexes.some(index => (days[index].spots || []).some(spot => active(spot) && line(spot.time) && differsFromSeoul(trip, days[index], spot)))) blocks.push(['시각은 현지 기준입니다.']);
     return { text: blocks.map(lines => lines.join('\n')).join('\n\n'), ...found };
   }
 

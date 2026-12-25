@@ -10,6 +10,7 @@
  *   - 30분·45분 단위 시차(인도·네팔·애들레이드)를 시간 단위로 반올림해 보여 줬다.
  *   - 자정을 넘기는 일정(23:00~01:00)이 진행 중인데 "예정 시각 22시간 30분 지남"으로 보였다.
  *   - 다른 날을 미리 볼 때 HUD가 그날 지출과 완주를 "오늘"이라고 불렀다.
+ * v2.8.8: 현지 시각·시차·남은 시간은 domain/trip-zone.js에 묻는다. 여행에 적힌 시간대만 보던 때는 적는 곳이 없어 늘 '한국과 시차 없음'이었다.
  * 셸·다른 파일의 함수(getActiveTrip·escapeHtml·switchTab·SulsulTravel.SpotCards(일정 카드·날짜 고르기 줄, v2.3.2)·
  * renderLiveToolbar·openActivityJournal·openMomentJournal·navigateToInteractiveMap·
  * CURRENCY_INFO·SulsulTravel.BudgetPacing)와 전역 State는 부를 때 찾는다.
@@ -18,7 +19,6 @@
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const CONTAINER_ID = 'today-overview-container';
-  const SEOUL = 'Asia/Seoul';
   const DAY_MINUTES = 24 * 60;
   let clockTimer = null;
   let rendered = null; // 마지막으로 그린 화면: {tripId, dateKey} (dateKey는 여행지 현지 날짜)
@@ -37,12 +37,13 @@
     if (!matches.length) return null;
     const startH = Number(matches[0][1]), startM = Number(matches[0][2]);
     if (startH > 23 || startM > 59) return null;
-    const startMinutes = startH * 60 + startM;
+    // '+1일 05:30'처럼 다음 날 새벽에 시작하는 일정
+    const later = Number(/^\s*\+(\d)일/.exec(timeStr)?.[1] || 0) * DAY_MINUTES, startMinutes = later + startH * 60 + startM;
     let endMinutes = null, endTimeStr = null;
     if (matches.length > 1) {
       const endH = Number(matches[1][1]), endM = Number(matches[1][2]);
       if (endH <= 23 && endM <= 59) {
-        endMinutes = endH * 60 + endM;
+        endMinutes = later + endH * 60 + endM;
         endTimeStr = `${pad(endH)}:${pad(endM)}`;
         if (endMinutes < startMinutes) endMinutes += DAY_MINUTES;
       }
@@ -51,8 +52,8 @@
   }
 
   // 지금 이 일정이 어디쯤인지: before(시작 전) · active(진행 중) · passed(끝난 뒤). 끝 시각이 없으면 1시간짜리로 본다.
-  function spotPhase(range, curMinutes) {
-    const end = range.endMinutes != null ? range.endMinutes : range.startMinutes + 60;
+  function spotPhase(range, curMinutes, realEnd = null) {
+    const end = realEnd ?? range.endMinutes ?? range.startMinutes + 60;
     if (curMinutes < range.startMinutes) return { phase: 'before', minutes: range.startMinutes - curMinutes, end };
     if (curMinutes <= end) return { phase: 'active', minutes: 0, end };
     return { phase: 'passed', minutes: curMinutes - end, end };
@@ -63,7 +64,8 @@
     return [h ? `${h}시간` : '', m ? `${m}분` : ''].filter(Boolean).join(' ');
   };
 
-  function countdownBadgeHtml(next, day, today, localTime) {
+  // at: 그 일정이 있는 곳의 지금 시각('10:30') 또는 {now, end}(그날 0시부터의 분, nextMoment)
+  function countdownBadgeHtml(next, day, today, at) {
     if (!day) return '';
     if (day.date !== today) {
       if (day.date < today) return '<span class="companion-countdown-badge is-past"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 지난 여행일</span>';
@@ -78,7 +80,7 @@
     if (!next.time) return '<span class="companion-countdown-badge is-next"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> 다음 목적지</span>';
     const range = parseTimeRange(next.time);
     if (!range) return `<span class="companion-countdown-badge is-next"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escapeHtml(next.time)}</span>`;
-    const {phase, minutes, end} = spotPhase(range, minutesOf(localTime));
+    const {phase, minutes, end} = typeof at === 'string' ? spotPhase(range, minutesOf(at)) : spotPhase(range, at.now, at.end);
     const startHtml = escapeHtml(range.startTimeStr);
     if (phase === 'before') {
       if (minutes <= 60) return `<span class="companion-countdown-badge is-urgent" title="예정 시작 시각: ${startHtml}"><span class="badge-pulse-amber"></span>⏱️ ${Number(minutes)}분 뒤 시작</span>`;
@@ -91,29 +93,16 @@
     return `<span class="companion-countdown-badge is-passed" title="예정 시각: ${startHtml}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ⚠️ 예정 시각 ${escapeHtml(durationText(minutes))} 지남</span>`;
   }
 
-  // 그 시간대의 벽시계를 분 단위로 센다. 날짜까지 넣으므로 날짜 변경선을 넘어도 차이가 맞다.
-  function zoneClockMinutes(now, timeZone) {
-    const parts = {};
-    new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: false })
-      .formatToParts(now).forEach(part => { parts[part.type] = part.value; });
-    return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour) % 24, Number(parts.minute)) / 60000;
-  }
-
-  // 현지 시각과 한국과의 시차. 시차는 분 단위로 계산해 30분·45분 시차도 그대로 보여 준다.
+  // 여행지의 지금 시각과 한국과의 시차. 시간대를 모르는 곳이면 지어내지 않고 휴대폰 시각이라고 밝힌다(v2.8.8).
   function tripTimeInfo(timeZone, now = new Date()) {
-    const tz = timeZone || SEOUL;
-    const seoulTime = T.TripAdapter.localTimeKey(now, SEOUL);
-    let localTime = seoulTime, diffMinutes = 0;
-    try {
-      localTime = T.TripAdapter.localTimeKey(now, tz);
-      diffMinutes = Math.round(zoneClockMinutes(now, tz) - zoneClockMinutes(now, SEOUL));
-    } catch (_) {
-      localTime = seoulTime;
-      diffMinutes = 0;
-    }
-    const span = durationText(Math.abs(diffMinutes));
-    const diffLabel = diffMinutes > 0 ? `한국보다 ${span} 빠름 (서울 ${seoulTime})` : diffMinutes < 0 ? `한국보다 ${span} 느림 (서울 ${seoulTime})` : '한국과 시차 없음';
-    return { localTime, seoulTime, diffMinutes, diffLabel };
+    if (!timeZone) return { localTime: T.TripAdapter.localTimeKey(now), diffLabel: '시차를 몰라 휴대폰 시각이에요' };
+    const { time, gap } = T.TripZone.clock(timeZone, now), label = T.TripZone.gapText(gap);
+    return { localTime: time, diffLabel: label ? `${label} (서울 ${T.TripAdapter.localTimeKey(now, T.TripZone.SEOUL)})` : '한국과 시차 없음' };
+  }
+  // 다음 일정까지 얼마나 남았는지는 그 일정이 있는 곳의 시계로 센다. 인천에서 떠나는 비행은 한국 시각이다.
+  function nextMoment(trip, day, next, now) {
+    const range = parseTimeRange(next?.time);
+    return (range && T.TripZone.progress(trip, day, next, { start: range.startMinutes, end: range.endMinutes }, now)) || { now: minutesOf(T.TripAdapter.localTimeKey(now, trip.timeZone)), end: null };
   }
 
   // 아는 장소일 때만 날씨·고도를 알려 준다(SulsulTravel.PlanTimeline.dayConditions). 모르면 값이 null이고 칩을 그리지 않는다.
@@ -152,7 +141,7 @@
 
   // preview: 오늘이 아닌 날을 보고 있으면 지출·완주 문구를 "이 날"로 부른다. 현지 시각은 늘 지금이다.
   function smartHudHtml(trip, day, { preview = false } = {}) {
-    const timeInfo = tripTimeInfo(trip?.timeZone);
+    const timeInfo = tripTimeInfo(T.TripZone.zoneFor(trip, day, null));
     const city = day.city || day.loc || trip.cities?.[0] || '현지';
     const which = preview ? '이 날' : '오늘';
     const expense = dayExpenseSummary(trip, day);
@@ -262,10 +251,10 @@
   }
 
   // 지금 시각에 다음 일정이 진행 중인지(오늘 화면일 때만).
-  function nextIsActive(next, preview, localTime) {
+  function nextIsActive(next, preview, moment) {
     if (!next?.time || preview) return false;
     const range = parseTimeRange(next.time);
-    return !!range && spotPhase(range, minutesOf(localTime)).phase === 'active';
+    return !!range && spotPhase(range, moment.now, moment.end).phase === 'active';
   }
 
   function render() {
@@ -290,8 +279,7 @@
     const liveCount = (day.spots || []).filter(live).length;
     const now = new Date();
     const today = T.TripAdapter.localDateKey(now, trip.timeZone);
-    const localTime = T.TripAdapter.localTimeKey(now, trip.timeZone);
-    const preview = day.date !== today;
+    const preview = day.date !== today, moment = nextMoment(trip, day, next, now);
     const indexed = (day.spots || []).map((spot, spotIndex) => ({ spot, spotIndex }));
     const pending = indexed.filter(item => !item.spot.completed && !retired(item.spot));
     const completed = indexed.filter(item => item.spot.completed && live(item.spot));
@@ -307,10 +295,10 @@
     target.innerHTML = `${T.TripDatesUI.noticeHtml(trip)}<div class="companion-section-title"><h3>하루의 여행</h3><div class="flex items-center gap-1.5"><button type="button" class="companion-button" data-on-click="capsule.open" title="음성·사진으로 빠르게 남기기"><i class="fa-solid fa-microphone" aria-hidden="true"></i> 퀵 캡슐</button><button type="button" class="companion-button" data-on-click="today.openMap"><i class="fa-solid fa-map" aria-hidden="true"></i> 지도</button></div></div>
     ${pickerHtml}
     ${preview ? `<p class="companion-preview">${day.date < today ? '지난 여행일을 보고 있어요' : '미리 보는 하루'} · ${escapeHtml(day.date)}</p>` : ''}
-    <section class="companion-next ${nextIsActive(next, preview, localTime) ? 'is-active' : ''}">
+    <section class="companion-next ${nextIsActive(next, preview, moment) ? 'is-active' : ''}">
       <div class="companion-next-header">
         <p class="companion-eyebrow">${next ? 'NEXT STOP · 다음 일정' : 'YOUR DAY · 하루의 기록'}</p>
-        ${countdownBadgeHtml(next, day, today, localTime)}
+        ${countdownBadgeHtml(next, day, today, moment)}
       </div>
       <h3>${escapeHtml(title)}</h3>
       <p>${escapeHtml(next?.time || T.SpotCards.date(day.date))} · ${escapeHtml(day.city || day.loc || '여행')} · ${doneCount}/${liveCount} 완료</p>
@@ -337,18 +325,18 @@
     const today = T.TripAdapter.localDateKey(now, trip.timeZone);
     if (!rendered || rendered.tripId !== trip.id || rendered.dateKey !== today) { render(); return; }
     if (!trip.days?.length) return;
-    const info = tripTimeInfo(trip.timeZone, now);
+    const day = trip.days[State.activeTodayDayIndex];
+    if (!day) return;
+    const info = tripTimeInfo(T.TripZone.zoneFor(trip, day, null), now);
     const clock = target.querySelector('[data-today-clock]');
     if (clock) clock.textContent = info.localTime;
     const offset = target.querySelector('[data-today-offset]');
     if (offset) { offset.textContent = info.diffLabel; offset.title = info.diffLabel; }
-    const day = trip.days[State.activeTodayDayIndex];
-    if (!day) return;
     const next = (day.spots || []).find(spot => !spot.completed && !T.ScheduleChange.retired(spot));
-    const preview = day.date !== today;
+    const preview = day.date !== today, moment = nextMoment(trip, day, next, now);
     const badge = target.querySelector('.companion-next-header .companion-countdown-badge');
-    if (badge) badge.outerHTML = countdownBadgeHtml(next, day, today, info.localTime);
-    target.querySelector('.companion-next')?.classList.toggle('is-active', nextIsActive(next, preview, info.localTime));
+    if (badge) badge.outerHTML = countdownBadgeHtml(next, day, today, moment);
+    target.querySelector('.companion-next')?.classList.toggle('is-active', nextIsActive(next, preview, moment));
   }
 
   function scheduleTick() {
