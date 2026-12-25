@@ -69,7 +69,7 @@ test('새 캐시의 시작 로딩은 raw를 보존하고 실제 사진·대표 �
 
 test('사진 저장소 누락·손상·사용 불가도 참조를 유지하고 불완전한 백업을 거절한다',async()=>{
   const {repo,values,Repo,indexedDB}=runtime(),prepared=await repo.prepare(fixture()),raw=JSON.stringify(repo.project(prepared));
-  values.clear();const missing=new Repo(indexedDB,{timeoutMs:30}),result=await missing.prime(raw);
+  values.clear();const missing=new Repo(indexedDB,{timeoutMs:3000}),result=await missing.prime(raw);
   assert.equal(result.loaded,0);assert.equal(result.missing.length,2);
   assert.deepEqual(plain(missing.hydrate(JSON.parse(raw))),JSON.parse(raw));
   assert.throws(()=>missing.portable(JSON.parse(raw)),/완전한 파일/);

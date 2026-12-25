@@ -1,6 +1,6 @@
 # 술술트래블 (Sulsul Travel)
 
-> 현재 작업 버전: **v2.8.9** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리 & 취향 아카이브.
+> 현재 작업 버전: **v2.9.0** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리 & 취향 아카이브.
 
 술술트래블은 개인 브라우저에 여행 데이터를 저장하는 정적 웹 앱입니다. Gemini AI는 사용자가 요청할 때 계획·기록 초안을 돕고, 최종 일정과 기록은 사용자가 검토하고 저장합니다.
 
@@ -57,7 +57,7 @@ js/infrastructure/storage/         여행 저장소, 일기 초과 저장소
 js/presentation/                    동행 화면, 기록 편집, 지출 편집, 공유 UI, 준비물 화면(checklist-tab.js), 기록 탭(journal-tab.js),
                                    가계부 탭(expenses-tab.js)·환전과 환율(exchange-ui.js)·셸 공통 동작(shell-actions.js),
                                    초기 자산과 통화 선택(budget-ui.js)·사용내역 통계(expense-analytics.js)·지출 입력창(expense-editor.js),
-                                   계획 탭 큰 계획·구간 상세·서브탭(plan-blocks.js)·예약·도시 가이드(plan-guides.js)·일정표(plan-timeline.js)·지도(plan-map.js)·노선도(route-map.js)·도시의 자리(domain/place-coords.js),
+                                   계획 탭 큰 계획·구간 상세·서브탭(plan-blocks.js)·도시별 날짜(domain/trip-cities.js, trip-cities-ui.js)·예약·도시 가이드(plan-guides.js)·일정표(plan-timeline.js)·지도(plan-map.js)·노선도(route-map.js)·도시의 자리(domain/place-coords.js),
                                    평생 여행 통계 대시보드(lifetime-analytics.js)·내 여행 허브(hub-view.js),
                                    동행 현장 모달(companion-modals-ui.js)·현장 퀵 캡슐(quick-capsule-ui.js)·오늘 화면과 현장 HUD(today-view.js)·일일 예산 소진 속도(budget-pacing.js)·일정 카드(spot-cards.js),
                                    화면 동작 위임(ui-actions.js: data-on-click 등 → UiActions.define)
@@ -97,6 +97,7 @@ node tests/expense-form.browser.cjs
 node tests/plan-guides.browser.cjs
 node tests/plan-timeline.browser.cjs
 node tests/plan-map.browser.cjs
+node tests/trip-cities.browser.cjs
 node tests/route-map.browser.cjs
 node tests/plan-blocks.browser.cjs
 node tests/lifetime-analytics.browser.cjs

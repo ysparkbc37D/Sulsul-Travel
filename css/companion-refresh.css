@@ -393,6 +393,23 @@ body :is(.text-\[7px\],.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[10\.5p
 .trip-dates-notice p { margin:0 0 10px; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
 .trip-dates-notice div { display:flex; flex-wrap:wrap; gap:8px; }
 .trip-dates-notice .companion-button { flex:1 1 150px; min-height:44px; padding:8px 12px; justify-content:center; text-align:center; }
+.trip-cities-hint { display:grid; gap:10px; margin-bottom:14px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); }
+.trip-cities-hint p { margin:0; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+.trip-cities-hint .companion-button { min-height:44px; justify-content:center; }
+.trip-cities-body { display:grid; gap:12px; }
+.trip-cities-body > p { margin:0; font-size:14px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
+.trip-cities-body > .companion-muted { color:var(--ink2); font-size:13px; }
+.trip-cities-body > label { font-size:14px; font-weight:700; color:var(--ink); }
+.trip-cities-days,.trip-cities-body ul { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.trip-cities-days li { display:grid; grid-template-columns:minmax(104px,auto) minmax(0,1fr); align-items:center; gap:10px; }
+.trip-cities-days .is-new-city { margin-top:6px; padding-top:10px; border-top:1px solid var(--line); }
+.trip-cities-days label { font-size:14px; color:var(--ink); }
+.trip-cities-days label span { color:var(--ink2); font-size:13px; }
+.trip-cities-body select,.trip-cities-body input { width:100%; min-width:0; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:16px; }
+.trip-cities-body #trip-cities-waiting p { margin:0 0 6px; font-size:13px; color:var(--ink2); }
+.trip-cities-body #trip-cities-waiting li { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px; color:var(--ink); overflow-wrap:anywhere; }
+.trip-cities-add { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.trip-cities-body .companion-button { min-height:44px; justify-content:center; }
 .trip-dates-body,.trip-reuse-body { display:grid; gap:12px; }
 .trip-dates-body p,.trip-reuse-body p { margin:0; font-size:14px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
 .trip-dates-body .companion-button,.trip-reuse-body .companion-button { min-height:48px; justify-content:center; }

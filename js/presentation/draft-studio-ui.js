@@ -633,6 +633,7 @@
       showToast(error.message);
       return false;
     }
+    const legs = T.TripCities.draftLegs(trip, settings);
     savingSettings = true;
     if (button) button.disabled = true;
     if (saveBtn) saveBtn.disabled = true;
@@ -643,7 +644,7 @@
         T.TripDatesUI.announce(tripId, saved.saved, saved.decision, { undo: false });
         // generateAiItinerary()는 button.disabled를 자체 중복 실행 가드로 확인하므로 호출 직전에 풀어 준다.
         if (button) button.disabled = false;
-        await generateAiItinerary();
+        await generateAiItinerary({ hubs: legs });
         return true;
       } finally {
         savingSettings = false;
@@ -664,7 +665,7 @@
         settings.arrivalTime,
         settings.departureTime,
         context,
-        settings.hubAllocations,
+        legs,
         settings.startDate
       );
       if (getActiveTrip()?.id !== tripId) {
@@ -687,7 +688,7 @@
           minSpotsPerDay: 3,
           edgeMinSpotsPerDay: 2,
           replacePlanStructure: true,
-          hubs: settings.hubAllocations,
+          hubs: legs,
           defaultCity: settings.cities[0] || settings.countries[0] || '여행지'
         }
       });

@@ -240,7 +240,7 @@
       <div class="companion-metrics"><span><b>${Number(blocks.length)}</b>개 거점</span><span><b>${Number((trip.days || []).length)}</b>일의 여행</span><span><b>${Number(spots.length)}</b>개 일정</span></div>
     </section>
     ${routeHtml}
-    <div class="companion-section-title"><h3>우리의 여정</h3><span>도시를 눌러 하루 계획 보기</span></div>
+    <div class="companion-section-title"><div><h3>우리의 여정</h3><span class="companion-muted">도시를 눌러 하루 계획 보기</span></div>${T.TripCitiesUI.buttonHtml(trip)}</div>${T.TripCitiesUI.hintHtml(trip)}
     <div class="companion-block-list">${blocksHtml}</div>`;
     setPresentation($('tab-content-plan').dataset.presentation || 'overview');
   }
@@ -532,8 +532,8 @@
         const before = { ...target, days: target.days.map(day => ({ date: day.date })) };
         if (targetBlock) syncDayDates(targetBlock, form.startDate, form.endDate || form.startDate);
         if (T.TripDates.follow(target, before)) delete target.dateMismatchKept;
-        const blockCities = buildBlocks(target).flatMap(item => splitTravelList(item.place)).filter(Boolean);
-        if (blockCities.length) target.cities = blockCities.filter((city, index, list) => list.indexOf(city) === index).slice(0, 10);
+        // 거점 이름을 바꿨을 때만 도시 목록이 따라간다. v2.8.9까지는 메모만 고쳐도 고른 도시가 지워지고 거점 이름만 남았다.
+        T.TripCities.renamePlace(target, block.days.map(item => item.dayIndex), block.place, form.place, splitTravelList(form.place));
         if (!target.subtitle || target.subtitle === '자유여행') target.subtitle = form.title || form.place || '사용자 계획';
         if (Array.isArray(target.concepts) && target.concepts.length === 1 && target.concepts[0] === '자유여행') target.concepts = [];
       });

@@ -157,6 +157,8 @@
     let checklistCheckedCapped = 0;
     let checklistRawCount = 0;
 
+    // 나라 이름은 도시로 세지 않는다. 도시를 정하지 않은 날에는 나라 이름이 적혀 있다.
+    const isCountry = name => root.SulsulTravel?.PlaceCoords?.isCountry(name) === true;
     realTrips.forEach(trip => {
       if (stageFn(trip) === 'completed') completedTripCount++;
 
@@ -166,7 +168,7 @@
       });
       (Array.isArray(trip.cities) ? trip.cities : []).forEach(ct => {
         const clean = String(ct || '').trim();
-        if (clean) citiesSet.add(clean);
+        if (clean && !isCountry(clean)) citiesSet.add(clean);
       });
 
       const days = tripDaysCount(trip);
@@ -176,7 +178,7 @@
       (Array.isArray(trip.days) ? trip.days : []).forEach(day => {
         if (day?.city) {
           const clean = String(day.city).trim();
-          if (clean) citiesSet.add(clean);
+          if (clean && !isCountry(clean)) citiesSet.add(clean);
         }
         (Array.isArray(day?.spots) ? day.spots : []).forEach(spot => {
           if (spot && spot.completed && !spot.removed && !spot.cancelled) completedSpots++;

@@ -89,7 +89,8 @@ test('new trip creation passes major cities into the AI itinerary flow', () => {
 
 test('AI itinerary approval updates day identity, rebuilds initial plan blocks, and rejects sparse schedules', () => {
   assert.match(aiEngine, /target\.title = plainValue\(proposed\.title/);
-  assert.match(aiEngine, /target\.city = plainValue\(proposed\.city/);
+  assert.match(aiEngine, /const city = plainValue\(proposed\.city, 100\)/);
+  assert.match(aiEngine, /T\.TripCities\.placeDay\(target, city, trip\.countries\)/);
   assert.match(aiEngine, /replacePlanStructure: Boolean\(job\.input\.replacePlanStructure\)/);
   assert.match(aiEngine, /trip\.days\.forEach\(day => delete day\.planBlockId\)/);
   const validator = readFileSync(new URL('../js/domain/ai-draft-validation.js', import.meta.url), 'utf8');

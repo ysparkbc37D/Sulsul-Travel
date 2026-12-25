@@ -610,6 +610,8 @@
       }
     }
 
+    hubs = T.TripCities.legs({ hubs }); // 한 구간은 도시 하나다. 도시를 날마다 번갈아 넣지 않는다.
+
     const days = [];
     const stamp = Date.now();
 
@@ -621,15 +623,14 @@
       const hub = hubs.find(h => i >= h.startDayNum && i <= h.endDayNum) || hubs[0];
       const hubIdx = hubs.indexOf(hub);
       const hubDay = i - hub.startDayNum + 1;
-      const hubCity = (hub.cities && hub.cities.length > 0)
-        ? (hub.cities[(hubDay - 1) % hub.cities.length] || hub.name)
-        : hub.name;
+      // 도시마다 공항이 있는 것은 아니다. 비행기와 공항, 시차는 나라 이름으로 말한다.
+      const hubCity = hub.name, land = hub.country || hub.name;
       const isTransitDay = (!isFirstDay && hubDay === 1 && hubIdx > 0);
       const prevHub = isTransitDay ? hubs[hubIdx - 1] : null;
 
       // 그날의 거점을 먼저 본다. 여러 나라를 도는 여행에서 앞에 적은 나라의 시차를 쓰지 않는다.
-      const hubDate = startDate ? T.TripAdapter.dateForDay(startDate, i - 1) : '', here = detectDestinationTimezone(`${hub.name} ${hubCity}`, hubDate);
-      const tzInfo = here.known ? here : detectDestinationTimezone(`${hub.name} ${hubCity} ${fullDestContext || ''}`, hubDate);
+      const hubDate = startDate ? T.TripAdapter.dateForDay(startDate, i - 1) : '', here = detectDestinationTimezone(`${land} ${hubCity}`, hubDate);
+      const tzInfo = here.known ? here : detectDestinationTimezone(`${land} ${hubCity} ${fullDestContext || ''}`, hubDate);
       const arrMin = timeToMinutes(arrivalTime, 14 * 60);
       const depMin = timeToMinutes(departureTime, 17 * 60);
 
@@ -672,7 +673,7 @@
         daySpots.push({
           id: `spot_${stamp}_1_2`,
           time: flightDepKstStr,
-          title: `비행기 탑승 & ${hub.name}행 항공편 이륙`,
+          title: `비행기 탑승 & ${land}행 항공편 이륙`,
           memo: `[비행 이동: 한국 KST ${flightDepKstStr}] ${tzInfo.flightLabel} (기내식, 기내 수면). ${tzInfo.tzLabel}`,
           cat: 'flight',
           cost: 0,
@@ -685,7 +686,7 @@
         daySpots.push({
           id: `spot_${stamp}_1_3`,
           time: arrLocalStr,
-          title: `🛬 ${hub.name} 공항 착륙 & 입국 수속`,
+          title: `🛬 ${land} 공항 착륙 & 입국 수속`,
           memo: `[현지 도착: ${tzInfo.tzLabel}${dateLineNote}] 현지 시각 ${arrLocalStr} 착륙. 입국 심사, 수하물 수취, 현지 교통편 탑승`,
           cat: 'flight',
           cost: 10000,
@@ -697,7 +698,7 @@
         daySpots.push({
           id: `spot_${stamp}_1_4`,
           time: minutesToTime(arrMin + 60),
-          title: `${hub.name} 공항 ➔ 숙소/호텔 이동`,
+          title: `공항 ➔ ${hub.name} 숙소/호텔 이동`,
           memo: '[시내 이동: 현지시각] 공항철도/리무진버스/택시 탑승 및 시내 이동',
           cat: 'tour',
           cost: 20000,
@@ -747,17 +748,16 @@
           }
         }
       } else if (isTransitDay) {
-        let transitTitle = `${prevHub.name} ➔ ${hub.name} 도시 간 환승 이동 (페리/고속철)`;
+        // 거점은 도시다. 홍콩·마카오처럼 나라로 가르는 안내는 나라 이름까지 본다.
+        const from = `${prevHub.country || ''} ${prevHub.name}`, to = `${hub.country || ''} ${hub.name}`, abroad = prevHub.country !== hub.country;
+        let transitTitle = `${prevHub.name} ➔ ${hub.name} 이동`;
         let transitMemo = `[거점 이동] ${prevHub.name}에서 ${hub.name}으로 이동 및 새 거점 여정 시작`;
-        if (prevHub.name.includes('홍콩') && hub.name.includes('마카오')) {
+        if (abroad && from.includes('홍콩') && to.includes('마카오')) {
           transitTitle = '홍콩 ➔ 마카오 페리/강주아오 대교 탑승 & 이동 (약 1시간)';
           transitMemo = '[해상/대교 이동] 홍콩 페리 터미널 또는 HZMB 버스 탑승, 마카오 입국 심사';
-        } else if (prevHub.name.includes('마카오') && hub.name.includes('중국')) {
+        } else if (abroad && from.includes('마카오') && to.includes('중국')) {
           transitTitle = '마카오 ➔ 중국 국경(공베이/주하이) 출입국 수속 & 시내 이동';
           transitMemo = '[국경 통과] 공베이 코안 수속 및 중국 시내/고속철 탑승';
-        } else if (prevHub.country === '일본' && hub.country === '일본') {
-          transitTitle = `${prevHub.name} ➔ ${hub.name} 신칸센 고속열차 탑승 & 이동`;
-          transitMemo = `[고속철 이동] 신칸센 지정석 탑승 및 ${hub.name} 역 도착`;
         }
 
         daySpots.push({
@@ -879,7 +879,7 @@
           daySpots.push({
             id: `spot_${stamp}_${i}_3`,
             time: minutesToTime(airportMoveMin),
-            title: `숙소 짐 픽업 & ${hub.name} 공항 이동`,
+            title: `숙소 짐 픽업 & 공항 이동`,
             memo: '[공항 이동] 호텔에서 짐 찾기 후 공항철도/리무진/택시로 공항 이동',
             cat: 'tour',
             cost: 20000,
@@ -899,7 +899,7 @@
           daySpots.push({
             id: `spot_${stamp}_${i}_5`,
             time: minutesToTime(depMin),
-            title: `🛫 ${hub.name} 공항 출발 & 귀국 비행기 탑승`,
+            title: `🛫 ${land} 공항 출발 & 귀국 비행기 탑승`,
             memo: `[귀국 비행: 현지 시각 ${minutesToTime(depMin)}] 항공기 탑승, 한국행 출발 (약 ${tzInfo.returnFlightHours}시간 비행)`,
             cat: 'flight',
             cost: 0,
@@ -1021,7 +1021,7 @@
         date: `Day ${i}`,
         city: hub.name,
         subCity: hubCity,
-        hub: hub.name,
+        hub: hub.country || hub.name,
         blockPlace: hub.name,
         spots: daySpots
       });
@@ -1110,20 +1110,21 @@
       primaryDest = cleanCityName(primaryDest);
 
       const calculatedHubs = allocateTripHubs(countries, requestedCities, durationDays);
+      // 나라마다 나눈 날을 다시 도시마다 나눈다. 나누기는 domain/trip-cities.js가 한다.
+      const legs = T.TripCities.legs({ hubs: calculatedHubs, countries }), legOf = dayNum => legs.find(leg => dayNum >= leg.startDayNum && dayNum <= leg.endDayNum) || legs[0];
 
       if (planStart === 'ai' && hasGeminiKey()) {
         shouldGenerateAi = true;
         for (let i = 1; i <= durationDays; i++) {
-          const currentHub = calculatedHubs.find(h => i >= h.startDayNum && i <= h.endDayNum) || calculatedHubs[0];
-          const hubCity = (currentHub.cities && currentHub.cities.length > 0) ? currentHub.cities[0] : currentHub.name;
+          const { name: place, country } = legOf(i);
           days.push({
             dayNum: i,
-            title: `Day ${i} ${currentHub.name} ${hubCity !== currentHub.name ? hubCity + ' ' : ''}계획`,
+            title: `Day ${i} ${place} 계획`,
             date: formatCalendarDateOffset(start, i - 1),
-            city: currentHub.name,
-            subCity: hubCity,
-            hub: currentHub.name,
-            blockPlace: currentHub.name,
+            city: place,
+            subCity: place,
+            hub: country || place,
+            blockPlace: place,
             spots: []
           });
         }
@@ -1132,24 +1133,21 @@
           days = pack.getGoldenItinerary(durationDays);
         } else {
           const fullDestContext = (countriesStr ? countriesStr + ' ' : '') + (citiesStr ? citiesStr + ' ' : '') + (title || primaryDest || '여행지');
-          days = generateAutoSpotsForTrip(primaryDest || '여행지', durationDays, concepts, wishlist, arrivalTime, departureTime, fullDestContext, calculatedHubs, start);
+          days = generateAutoSpotsForTrip(primaryDest || '여행지', durationDays, concepts, wishlist, arrivalTime, departureTime, fullDestContext, legs, start);
         }
         if (start) {
           days.forEach((d, idx) => { d.date = formatCalendarDateOffset(start, idx); });
         }
       } else {
         for (let i = 1; i <= durationDays; i++) {
-          const currentHub = calculatedHubs.find(h => i >= h.startDayNum && i <= h.endDayNum) || calculatedHubs[0];
-          const hubCity = (currentHub.cities && currentHub.cities.length > 0) ? currentHub.cities[0] : currentHub.name;
-          // 도시를 하나만 골랐으면 그 도시로 적는다. 나라 이름이면 지도 검색과 하루 이름이 넓어진다.
-          const place = currentHub.cities?.length === 1 ? hubCity : currentHub.name;
+          const { name: place, country } = legOf(i);
           days.push({
             dayNum: i,
             title: `Day ${i} ${place} 여행 일정`,
             date: formatCalendarDateOffset(start, i - 1),
             city: place,
-            subCity: hubCity,
-            hub: currentHub.name,
+            subCity: place,
+            hub: country || place,
             blockPlace: place,
             spots: []
           });

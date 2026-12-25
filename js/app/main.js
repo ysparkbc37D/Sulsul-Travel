@@ -928,7 +928,7 @@ function startAiDraftJob(request) { return SulsulTravel.AiDraft.start(request); 
 function approveActiveAiDraft() { return SulsulTravel.AiDraft.approve(); }
 function rejectActiveAiDraft() { return SulsulTravel.AiDraft.reject(); }
 function cancelActiveAiJob() { return SulsulTravel.AiDraft.cancel(); }
-function generateAiItinerary() { return SulsulTravel.AiDraft.generateItinerary(); }
+function generateAiItinerary(options) { return SulsulTravel.AiDraft.generateItinerary(options); }
 function generateAiJournalEssay() { return SulsulTravel.AiDraft.generateJournal(); }
 
 // 여행 설정·일정 초안 편집 스튜디오(#modal-ai-trip, 약 675줄)는 js/presentation/draft-studio-ui.js(SulsulTravel.DraftStudio)로 옮겼다(v2.2.5, 4단계).

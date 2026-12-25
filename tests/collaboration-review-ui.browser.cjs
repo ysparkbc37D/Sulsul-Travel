@@ -71,7 +71,7 @@ try{
 
   // 4) 적용을 누르고 저장이 끝나기 전에 닫아도, 저장이 끝나면 '적용함'을 알린다.
   await seed();await start();
-  await page.evaluate(()=>{window.__delay=900;});
+  await page.evaluate(()=>{window.__delay=2500;});
   await page.locator('#collaboration-review-apply').click();await page.waitForTimeout(450);
   await modal.getByRole('button',{name:'닫기',exact:true}).click();
   assert.equal(await isClosed(),true,'저장 중에도 창은 닫힌다');
@@ -82,7 +82,7 @@ try{
 
   // 5) 저장 중에 닫았는데 저장이 실패하면 '적용 안 함'과 안내. 기존 여행은 그대로다.
   await seed();await start();
-  await page.evaluate(()=>{window.__delay=900;window.__fail=true;});
+  await page.evaluate(()=>{window.__delay=2500;window.__fail=true;});
   await page.locator('#collaboration-review-apply').click();await page.waitForTimeout(450);
   await modal.getByRole('button',{name:'닫기',exact:true}).click();
   await page.waitForFunction(()=>window.reviewResult);await page.waitForTimeout(300);

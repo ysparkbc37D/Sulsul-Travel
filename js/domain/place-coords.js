@@ -271,7 +271,7 @@
   }
 
   const names = code => list(places().byCode.get(code)).map(place => place.name);
-  const api = Object.freeze({ locate, describe, bounds, forTrip, citiesOnly, names, distance, validPoint });
+  const api = Object.freeze({ locate, describe, bounds, forTrip, citiesOnly, isCountry, names, distance, validPoint });
   T.PlaceCoords = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

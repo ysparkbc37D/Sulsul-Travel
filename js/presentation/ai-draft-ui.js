@@ -213,7 +213,7 @@
   }
 
   // 여행 설정·초안 편집 스튜디오(#modal-ai-trip)의 'AI 일정 만들기'.
-  async function generateItinerary() {
+  async function generateItinerary({ hubs: planned } = {}) {
     const trip = getActiveTrip();
     if (!trip) return;
     const userPrompt = $('ai-trip-prompt').value.trim();
@@ -226,10 +226,13 @@
     const cityNote = Array.isArray(trip.cities) && trip.cities.length ? `\n우선 방문할 주요 도시/거점(입력 순서 존중): ${trip.cities.join(', ')}` : '';
     const destination = (trip.countries || []).join(', ') || (trip.cities || []).join(', ') || trip.title || '사용자 지정 여행지';
     const expectedDayCount = Number(trip.durationDays || trip.days?.length || 5);
-    const hubs = trip.hubAllocations?.length ? trip.hubAllocations : T.CreateTrip.allocateTripHubs(trip.countries || [], trip.cities || [], expectedDayCount);
+    // 나라가 아니라 도시마다 며칠인지 알린다. 날마다의 도시를 정해 두었으면 그대로 따른다(domain/trip-cities.js).
+    const hubs = planned?.length ? planned : T.TripCities.legs({ countries: trip.countries, days: trip.days, hubs: trip.hubAllocations?.length ? trip.hubAllocations : T.CreateTrip.allocateTripHubs(trip.countries || [], trip.cities || [], expectedDayCount) });
     const hubAllocationDesc = hubs.length > 1
       ? '\n거점별 체류 계획 (반드시 준수):\n' + hubs.map(h => `- Day ${h.startDayNum}~${h.endDayNum}: ${h.name} (${h.dayCount}일 체류, 세부 도시: ${h.cities.join(', ') || h.name})`).join('\n')
       : '';
+    const unplaced = T.TripCities.unplaced(trip.cities, hubs.map(h => h.name)).filter(name => !T.TripCities.isVague(name));
+    const unplacedNote = unplaced.length ? `\n날이 모자라 따로 날을 두지 않은 도시: ${unplaced.join(', ')} (무리하지 않고 당일에 들를 수 있을 때만 넣고, city 필드에는 쓰지 마세요)` : '';
     const hasCustomizedPlanBlocks = Object.values(trip.planBlockMeta || {}).some(meta =>
       meta && (meta.title || meta.place || meta.lodging || meta.notes || (Array.isArray(meta.priorities) && meta.priorities.length) || (meta.status && meta.status !== 'draft')));
     const replacePlanStructure = trip.planSource === 'ai_pending' || trip.planSource === 'local_draft' ||
@@ -245,7 +248,7 @@ ${cityNote}
 기간: ${expectedDayCount}일
 여행 날짜: ${trip.startDate || '미정'} ~ ${trip.endDate || '미정'} (날짜는 이 범위를 바꾸지 마세요)
 테마: ${userPrompt || trip.style || trip.subtitle || '랜드마크 & 미식'}${arrivalNote}${departureNote}
-${hubAllocationDesc}
+${hubAllocationDesc}${unplacedNote}
 아래 일정 밀도와 시간 규칙을 반드시 지키세요.
 - 정확히 ${expectedDayCount}개의 day를 만들고 dayNum은 1부터 순서대로 사용합니다.
 - 각 날짜의 city 필드는 해당 날짜가 속한 거점 명칭(${hubs.map(h => h.name).join(', ')})을 반드시 정확히 기재하세요.

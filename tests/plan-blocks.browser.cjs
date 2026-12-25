@@ -210,7 +210,7 @@ function makeTrips() {
       assert.equal(persisted.meta.endDate, '2026-04-15');
       assert.equal(persisted.dayDate, '2026-04-15');
       assert.equal(persisted.detailMeta, '4.15 · 1일 체류', '하루 구간은 날짜 하나(v2.3.3)');
-      assert.equal(persisted.wsPlaces, '1개국 4도시');
+      assert.equal(persisted.wsPlaces, '1개국 3도시', '톨레도를 그라나다·세비야로 바꿨으니 톨레도는 목록에서 빠진다(v2.9.0)');
       assert.equal(persisted.idbMeta.endDate, '2026-04-15');
       assert.equal(persisted.idbMeta.status, 'confirmed');
 

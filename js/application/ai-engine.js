@@ -252,9 +252,8 @@
     }
 
     // 2. Built-in 30-minute timetable rule engine with multi-hub support
-    const hubs = (trip?.hubAllocations && trip.hubAllocations.length > 0)
-      ? trip.hubAllocations
-      : T.CreateTrip.allocateTripHubs(trip?.countries || [], trip?.cities || [], durationDays);
+    const hubs = T.TripCities.legs({ countries: trip?.countries, days: trip?.days, hubs: trip?.hubAllocations?.length
+      ? trip.hubAllocations : T.CreateTrip.allocateTripHubs(trip?.countries || [], trip?.cities || [], durationDays) });
 
     const autoDays = T.CreateTrip.generateAutoSpotsForTrip(
       primaryDest, durationDays, concepts, wishlist, arrivalTime, departureTime, fullDestContext, hubs, trip?.startDate
@@ -392,7 +391,9 @@
         trip.days.push(target);
       }
       target.title = plainValue(proposed.title || target.title || `Day ${dayNum} 추천 일정`, 200);
-      target.city = plainValue(proposed.city || target.city, 100);
+      // 도시를 정해 둔 날에 나라 이름만 돌아오면 정해 둔 도시를 지킨다.
+      const city = plainValue(proposed.city, 100).trim(), kept = !city || (T.TripCities.isVague(city) && !T.TripCities.isVague(target.city));
+      if (!kept && replacePlanStructure) T.TripCities.placeDay(target, city, trip.countries); else if (!kept) target.city = city;
       if (!Array.isArray(target.spots)) target.spots = [];
       (proposed.spots || []).forEach((spot, spotIndex) => {
         const duplicate = target.spots.some(existing =>

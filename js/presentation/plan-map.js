@@ -122,7 +122,7 @@
     return (trip?.days || []).flatMap(day => (day.spots || []).filter(spot => T.LiveItinerary.active(spot) && [spot.city, day.city, day.subCity].includes(name)).map(spot => spot.title)).filter(Boolean).slice(0, 4);
   }
   function noteFor(dest) {
-    if (dest.wide) return '도시를 정하지 않은 여행이라 나라 전체를 보여 줍니다. 여행에 도시를 더하면 핀이 생깁니다.';
+    if (dest.wide) return '도시를 정하지 않은 여행이라 나라 전체를 보여 줍니다. 도시를 정하면 핀이 생깁니다.';
     if (dest.lat == null) return '이 도시가 지도 어디에 있는지 모릅니다. 위치를 한 번 정해 두면 다음부터 그 자리를 보여 줍니다.';
     return dest.pinned ? '직접 정한 위치입니다.' : '';
   }
@@ -143,6 +143,7 @@
     const link = $('btn-google-maps-link'), mine = trip.id === getActiveTrip()?.id;
     if (link) link.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dest.googleMapsQuery)}`;
     text('btn-map-pick', !mine || dest.wide ? '' : dest.lat == null ? '지도에서 위치 정하기' : '위치 바꾸기');
+    $('btn-map-cities')?.classList.toggle('hidden', !mine || !dest.wide || !trip.days?.length);
     text('btn-map-unpin', mine && dest.pinned ? '정한 위치 지우기' : '');
   }
 

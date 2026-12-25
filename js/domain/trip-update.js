@@ -223,8 +223,7 @@
     }
 
     // 5) 거점 카드. 카드 ID는 기기마다 다르게 붙을 수 있어 하루를 거쳐 잇는다.
-    const blockOf = new Map();
-    for (const pair of pairs) if (pair.theirs.planBlockId && pair.mine.planBlockId && !blockOf.has(pair.theirs.planBlockId)) blockOf.set(pair.theirs.planBlockId, pair.mine.planBlockId);
+    const blockOf = pairBlocks(pairs);
     for (const [id, meta] of Object.entries(object(theirs.planBlockMeta) ? theirs.planBlockMeta : {})) {
       const own = blockOf.get(id);
       if (!own || !object(meta)) continue;
@@ -286,6 +285,37 @@
     if (diaries) notices.push(`보낸 사람의 하루 회고와 일정 기록 ${diaries}편은 넣지 않습니다. 모두 보려면 따로 추가해 주세요.`);
     changes.sort((a, b) => a.group.order - b.group.order);
     return { changes, notices, known: ctx.sure || ctx.hinted, stale, previous: ctx.previous };
+  }
+
+  // 보낸 거점 하나는 내 거점 하나에만 짝짓는다. 짝이 없으면 보낸 쪽이 새로 나눈 거점이다(v2.9.0, 도시별 날짜).
+  function pairBlocks(pairs) {
+    const found = new Map(), taken = new Set();
+    const join = ({ theirs, mine }) => { const id = theirs.planBlockId, own = mine.planBlockId; if (id && own && !found.has(id) && !taken.has(own)) { found.set(id, own); taken.add(own); } };
+    pairs.filter(pair => pair.theirs.planBlockId === pair.mine.planBlockId).forEach(join);
+    pairs.forEach(join);
+    return found;
+  }
+
+  /* 하루의 도시가 바뀌면 거점도 보낸 쪽을 따라 다시 묶는다. 안 그러면 하루는 '오타루'인데 거점은 '일본' 하나로 남는다.
+   * 도시가 바뀐 날만 옮긴다. 내가 따로 나눠 둔 다른 거점은 그대로다. */
+  function regroup(trip, theirs, days, blockOf, moved) {
+    trip.planBlockMeta = object(trip.planBlockMeta) ? trip.planBlockMeta : {};
+    const touched = new Set(), used = new Set([...trip.days.map(day => day.planBlockId), ...Object.keys(trip.planBlockMeta)]);
+    for (const id of moved) {
+      const day = days.get(id), source = theirs.days.find(item => item.id === id), their = source?.planBlockId;
+      if (!day?.planBlockId || !their) continue;
+      if (!blockOf.has(their)) {
+        let own = their, number = 1;
+        while (used.has(own)) own = `${their}_${++number}`;
+        used.add(own); blockOf.set(their, own);
+        if (object(theirs.planBlockMeta?.[their])) trip.planBlockMeta[own] = clone(theirs.planBlockMeta[their]);
+      }
+      if (day.planBlockId === blockOf.get(their)) continue;
+      touched.add(day.planBlockId).add(blockOf.get(their));
+      day.planBlockId = blockOf.get(their);
+    }
+    // 맡은 날이 달라진 거점의 기간은 하루 날짜를 따른다.
+    for (const id of touched) if (object(trip.planBlockMeta[id])) { delete trip.planBlockMeta[id].startDate; delete trip.planBlockMeta[id].endDate; }
   }
 
   // ---- 반영 ----
@@ -352,7 +382,9 @@
         if (trip.durationDays) trip.durationDays = daysBetween(trip.startDate, trip.endDate) + 1;
       }
     }
+    const blockOf = pairBlocks(theirs.days.filter(day => days.has(day.id)).map(day => ({ theirs: day, mine: days.get(day.id) })));
     for (const change of of('day')) setFields(days.get(change.dayId), theirDay(change.dayId), change.fields);
+    regroup(trip, theirs, days, blockOf, of('day').filter(change => change.fields.some(field => field.name === 'city' || field.name === 'blockPlace')).map(change => change.dayId));
     for (const change of [...of('edit'), ...of('move'), ...of('remove')]) {
       const found = locate(change.spotId), source = theirSpot(change.spotId);
       if (!found) continue;
