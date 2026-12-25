@@ -1,27 +1,19 @@
-/* 같은 여행의 새 판을 알아보고 바뀐 곳만 반영한다 (v2.8.7, SulsulTravel.TripUpdate). DOM과 저장소에 의존하지 않는다.
- * 받은 여행에는 shareSource를 둔다: originId(처음 만든 여행의 ID), shareId·seen(받은 사본 번호), exportedAt·receivedAt, base(마지막에 받은 계획).
+/* 같은 여행의 새 판을 알아보고 바뀐 곳만 반영한다 (v2.8.7, 기준은 v2.8.8부터 domain/share-base.js, SulsulTravel.TripUpdate). DOM과 저장소에 의존하지 않는다.
+ * 받은 여행에는 shareSource를 둔다: originId(처음 만든 여행의 ID), shareId·seen(받은 사본 번호), exportedAt·receivedAt(마지막에 받은 사본), bases(보낸 사람마다 마지막에 받은 계획).
  *   find(trips, payload)     받은 사본과 같은 여행을 찾는다. {trip, how:'seen'|'origin'|'spots'} 또는 null
- *   compare(trip, payload)   칸마다 내 것·받은 것·기준을 견준다. {changes, notices, known, stale}
+ *   compare(trip, payload)   칸마다 내 것·받은 것·기준을 견준다. {changes, notices, known, stale, previous}
  *   apply(trip, payload, ids) 고른 변경만 반영한 새 여행을 돌려준다. 받은 여행과 내 여행은 고치지 않는다.
  *   accept(trip, payload)    처음 받은 여행에 shareSource를 붙인다.
- *   trail(trip)              받은 사본을 다시 보낼 때 함께 적을 값({originId, edited})
- * 내가 고친 칸은 말없이 지키고, 둘 다 고친 칸은 보여 주되 골라 두지 않는다. 내 기록·사진·완료 표시·준비물 체크·예산·지갑은 건드리지 않는다.
- * 설계와 까닭: docs/companion-plan-design-v2.8.7-2026-12-25.md */
+ * 미리 골라 두는 것(checked)은 보낸 쪽이 바꾼 것이 확실하고 나는 고치지 않은 곳뿐이다. 근거가 없으면 보여 주기만 한다.
+ * 내 기록·사진·완료 표시·준비물 체크·예산, 지출의 분류·메모·영수증은 건드리지 않는다.
+ * 설계와 까닭: docs/companion-plan-design-v2.8.7-2026-12-25.md, 기준을 나눈 까닭: docs/app-review-v2.8.7-2026-12-25.md §2 */
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const node = (name, file) => root.SulsulTravel[name] || (typeof require === 'function' ? require(file) : null);
-  const adapter = () => node('TripAdapter', './trip-adapter.js'), split = () => node('ExpenseSplit', './expense-split.js');
-  const SEEN_MAX = 20, IMPORT_SUFFIX = ' (공유받음)';
-  const NOTE_FIELDS = ['desc', 'description', 'memo', 'tip'];
-  // 받는 사람이 남긴 것이거나 화면이 만든 값이라 계획의 차이로 보지 않는다.
-  const OWN_SPOT = ['id', 'completed', 'completedAt', 'visitedAt', 'recordId', 'sourceCategory'];
-  const STATE_FIELDS = ['skipped', 'cancelled', 'cancelReason', 'cancelledAt', 'removed', 'removedAt', 'deferred', 'deferredAt', 'replacesSpotId', 'replacedBySpotId'];
-  const DAY_SKIP = ['id', 'dayId', 'day', 'dayNum', 'date', 'sourceDate', 'spots', 'timeline', 'planBlockId'];
-  const INFO_FIELDS = ['title', 'subtitle', 'arrivalTime', 'departureTime', 'timeZone', 'countries', 'concepts', 'coverEmoji', 'hubAllocations'];
-  const PERIOD_FIELDS = ['startDate', 'endDate', 'durationDays', 'isBucketlist'];
-  const BLOCK_FIELDS = ['place', 'title', 'lodging', 'priorities', 'notes', 'status'];
-  const EXPENSE_FIELDS = ['title', 'amount', 'curr', 'krw', 'date', 'time', 'cat', 'memo', 'paidBy', 'sharedWith'];
+  const adapter = () => node('TripAdapter', './trip-adapter.js'), split = () => node('ExpenseSplit', './expense-split.js'), baseline = () => node('ShareBase', './share-base.js');
+  const SEEN_MAX = 20, IMPORT_SUFFIX = ' (공유받음)', ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const UNSURE = '확인이 필요한 곳', KEPT = '보낸 쪽이 반영하지 않은 곳';
   const LABELS = {
     title: '이름', name: '이름', time: '시각', desc: '설명', description: '설명', memo: '메모', tip: '팁', cost: '예상 비용', currency: '통화', curr: '통화', cat: '분류', category: '분류', city: '도시', country: '나라',
     lat: '위치', lng: '위치', latitude: '위치', longitude: '위치', location: '장소', address: '주소', placeId: '위치', url: '주소', bookingUrl: '예약 주소', durationMinutes: '머무는 시간', fixed: '시각 고정', isDraft: '초안 표시'
@@ -31,42 +23,27 @@
   const HIDDEN_VALUE = new Set(['lat', 'lng', 'latitude', 'longitude', 'placeId', 'hubAllocations', 'status', 'isDraft', 'cat', 'category', 'fixed']);
   const STATE_TEXT = { active: '예정', removed: '지움', deferred: '나중에 갈 곳', skipped: '취소' };
 
+  const EXPENSE_LABELS = { title: '이름', amount: '금액', curr: '금액', date: '날짜', paidBy: '나누기', sharedWith: '나누기' };
+
   const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
   const list = value => Array.isArray(value) ? value : [];
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const text = value => typeof value === 'string' ? value.trim() : '';
   const pick = (value, keys) => Object.fromEntries(keys.filter(key => value?.[key] !== undefined).map(key => [key, clone(value[key])]));
   const without = (value, keys) => Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
-  // 빈 글·없음·거짓·빈 목록은 같은 '빈 칸'이다. 링크로 보내면 빈 칸이 빠지기 때문이다.
-  function key(value) {
-    if (value === undefined || value === null || value === '' || value === false) return '';
-    if (typeof value === 'object' && !Object.keys(value).length) return '';
-    return JSON.stringify(typeof value === 'string' ? value.trim() : value);
-  }
-  const same = (a, b) => key(a) === key(b);
-  const statusOf = spot => spot?.removed ? 'removed' : spot?.deferred ? 'deferred' : spot?.skipped || spot?.cancelled ? 'skipped' : 'active';
-  const plainTitle = title => text(title).replace(/( \(공유받음\))+$/, '');
-  const originOf = trip => text(trip?.shareSource?.originId) || trip?.id || '';
-  const payloadOrigin = payload => text(payload?.originId) || text(payload?.trip?.id);
   const isoTime = value => Number.isFinite(Date.parse(value)) ? Date.parse(value) : 0;
-
-  /* 칸 하나의 판정. 바꿀 것이 없으면 null, 있으면 {conflict}. 기준을 모르면 비어 있는 칸은 지운 것으로 보지 않는다. */
-  function decide(mine, theirs, base, known) {
-    if (same(mine, theirs)) return null;
-    if (!known) return key(theirs) ? { conflict: false } : null;
-    if (same(theirs, base)) return null;
-    return { conflict: !same(mine, base) };
-  }
+  const addDays = (date, count) => new Date(Date.parse(`${date}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
+  const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
   // ---- 같은 여행 찾기 ----
   const spotIds = trip => new Set(list(trip?.days).flatMap(day => list(day?.spots).map(spot => spot?.id)).filter(Boolean));
   function find(trips, payload, { usable = () => true } = {}) {
-    const shareId = text(payload?.shareId), origin = payloadOrigin(payload);
+    const shareId = text(payload?.shareId), origin = baseline().payloadOrigin(payload);
     const seen = shareId && trips.find(trip => trip.importedShareId === shareId || list(trip.shareSource?.seen).includes(shareId));
     if (seen) return { trip: seen, how: 'seen' };
     const candidates = trips.filter(trip => !trip.isSample && usable(trip));
     const latest = found => found.sort((a, b) => isoTime(b.shareSource?.receivedAt) - isoTime(a.shareSource?.receivedAt))[0];
-    const related = latest(candidates.filter(trip => origin && originOf(trip) === origin));
+    const related = latest(candidates.filter(trip => origin && baseline().originOf(trip) === origin));
     if (related) return { trip: related, how: 'origin' };
     // v2.8.6까지 받은 사본에는 원본 ID가 없다. 일정 ID가 절반 이상 겹치면 같은 여행이다.
     const theirs = spotIds(payload?.trip);
@@ -78,33 +55,13 @@
     return old ? { trip: old, how: 'spots' } : null;
   }
 
-  // ---- 기준 ----
-  const expenseCore = expense => ({ ...pick(expense, ['title', 'amount', 'curr', 'date', 'paidBy']), sharedWith: split().membersOf(expense) });
-  const expenseKey = expense => JSON.stringify([text(expense.title), Number(expense.amount), expense.curr || 'KRW', expense.date || '', expense.paidBy, [...split().membersOf(expense)].sort()]);
-  const sharedExpenses = trip => list(trip?.expenses).filter(expense => split().isShared(expense));
-  const itemKey = item => text(item?.text || item?.title || item?.name);
-  function capture(trip, brief) {
-    const compact = (value, skip) => Object.fromEntries(Object.entries(value).filter(([name, item]) => !skip.includes(name) && key(item)));
-    return {
-      ...(brief ? { brief: true } : {}),
-      ...pick(trip, [...INFO_FIELDS, ...PERIOD_FIELDS, 'cities']), title: plainTitle(trip.title),
-      days: list(trip.days).map(day => ({ ...compact(day, ['spots', 'timeline']), id: day.id, spots: list(day.spots).map(spot => ({ ...compact(spot, OWN_SPOT), id: spot.id })) })),
-      planBlockMeta: clone(object(trip.planBlockMeta) ? trip.planBlockMeta : {}),
-      checklist: list(trip.checklist).map(itemKey).filter(Boolean),
-      expenses: Object.fromEntries(sharedExpenses(trip).map(expense => [expense.id, expenseCore(expense)])),
-      moments: list(trip.momentEntries).map(entry => entry?.id).filter(Boolean)
-    };
-  }
-  const hasNotes = trip => list(trip?.days).some(day => list(day?.spots).some(spot => NOTE_FIELDS.some(name => key(spot?.[name]))));
-  // 메모를 뺀 링크에는 brief가 있다. 표시가 없던 v2.8.6까지는 메모가 하나도 없으면 뺀 것으로 본다.
-  const marksBrief = payload => { const found = /(\d+)\.(\d+)\.(\d+)/.exec(text(payload?.ver)); return !!found && Number(found[1]) * 10000 + Number(found[2]) * 100 + Number(found[3]) >= 20807; };
-  const isBrief = payload => payload?.brief === true || (!marksBrief(payload) && !hasNotes(payload?.trip));
-  function sourceFor(trip, payload, now) {
-    const before = trip.shareSource || {}, shareId = text(payload.shareId), stamp = new Date(now ?? Date.now()).toISOString();
+  // ---- 받은 사본 기억하기 ----
+  function sourceFor(trip, payload, now, { self = false, kept = [] } = {}) {
+    const { originOf, payloadOrigin, remember, basesOf } = baseline(), before = trip.shareSource || {}, shareId = text(payload.shareId), stamp = new Date(now ?? Date.now()).toISOString();
     return {
       originId: originOf(trip) !== trip.id ? originOf(trip) : payloadOrigin(payload) || trip.id,
       shareId, seen: [...new Set([...list(before.seen), text(trip.importedShareId), shareId].filter(Boolean))].slice(-SEEN_MAX),
-      exportedAt: text(payload.exportedAt), receivedAt: stamp, base: capture(adapter().normalizeTrip(payload.trip), isBrief(payload))
+      exportedAt: text(payload.exportedAt), receivedAt: stamp, bases: self ? basesOf(trip.shareSource) : remember(trip.shareSource, payload, stamp, kept)
     };
   }
   const accept = (trip, payload, { now } = {}) => ({ ...trip, shareSource: sourceFor({ ...trip, shareSource: undefined }, payload, now) });
@@ -115,7 +72,7 @@
   const periodText = trip => { const start = shortDate(trip?.startDate), end = shortDate(trip?.endDate); return start ? end && end !== start ? `${start}–${end}` : start : '날짜 미정'; };
   function valueText(name, value) {
     if (HIDDEN_VALUE.has(name) || object(value)) return '';
-    const shown = Array.isArray(value) ? value.filter(item => typeof item === 'string').join(', ') : key(value) ? String(value).trim() : '없음';
+    const shown = Array.isArray(value) ? value.filter(item => typeof item === 'string').join(', ') : baseline().key(value) ? String(value).trim() : '없음';
     return shown.length > 120 ? `${shown.slice(0, 119)}…` : shown;
   }
   // 같은 뜻의 칸(desc와 description, 위도와 경도)은 한 줄로 보인다.
@@ -127,125 +84,142 @@
     }
     return [...rows.values()];
   }
-  function fieldChanges(names, mine, theirs, base, known) {
-    return names.map(name => ({ name, verdict: decide(mine?.[name], theirs?.[name], base?.[name], typeof known === 'function' ? known(name) : known) })).filter(item => item.verdict).map(({ name, verdict }) => ({ name, conflict: verdict.conflict }));
-  }
-  function matchDays(mine, theirs) {
-    const match = new Map(), used = new Set(), pair = (index, day) => { match.set(theirs[index].id, day); used.add(day.id); };
-    theirs.forEach((day, index) => { const found = mine.find(item => item.id === day.id); if (found && !used.has(found.id)) pair(index, found); });
-    // AI로 다시 짜면 하루 ID가 바뀐다. 그때는 날짜가 같은 하루를 같은 날로 본다.
-    theirs.forEach((day, index) => { if (match.has(day.id) || !text(day.date)) return; const found = mine.find(item => !used.has(item.id) && item.date === day.date); if (found) pair(index, found); });
-    return match;
-  }
   function recordedSpots(trip) {
     const ids = new Set();
     for (const day of trip.days) for (const spot of day.spots) if (spot.completed || spot.recordId) ids.add(spot.id);
     for (const entry of [...list(trip.momentEntries), ...Object.values(trip.activityRecords || {})]) for (const id of [entry?.activityLink?.spotId, entry?.context?.spotId]) if (id) ids.add(id);
     return ids;
   }
+  /* 더한 하루가 내 여행에서 들어갈 날짜. 가까운 같은 날이 내 여행에서 며칠 옮겨져 있는지 보고 그만큼 옮긴다.
+   * 내 여행이 날짜 미정이면 빈 글이다. */
+  function landingDate(days, theirDays, day) {
+    if (!ISO_DATE.test(day.date || '')) return '';
+    const at = theirDays.indexOf(day), near = [...theirDays.slice(0, at).reverse(), ...theirDays.slice(at + 1)].find(item => days.has(item.id) && ISO_DATE.test(item.date || ''));
+    if (!near) return day.date;
+    const mine = days.get(near.id).date;
+    return ISO_DATE.test(mine || '') ? addDays(day.date, daysBetween(near.date, mine)) : '';
+  }
+  const walletOf = expense => expense.paymentSource !== 'none' && !!text(expense.walletCurr);
 
   function compare(tripInput, payload) {
+    const { NOTE_FIELDS, BLOCK_NOTES, BLOCK_FIELDS, INFO_FIELDS, EXPENSE_FIELDS, same, mark, statusOf, plainTitle, itemKey, sharedExpenses, expenseCore, spotFields, dayFields, hasNotes, isBrief, matchDays } = baseline();
     const mine = adapter().normalizeTrip(tripInput), theirs = adapter().normalizeTrip(payload.trip);
-    const source = mine.shareSource || {}, base = object(source.base) && Array.isArray(source.base.days) ? source.base : null;
-    const known = !!base, brief = isBrief(payload), notesKnown = known && !base.brief;
-    const edited = !known && object(payload.edited) ? payload.edited : null, touched = (group, id) => !edited || list(edited[group]).includes(id);
-    const stale = isoTime(payload.exportedAt) > 0 && isoTime(payload.exportedAt) < isoTime(source.exportedAt);
+    const ctx = baseline().context(mine, payload), { base, stale, self, settled, record, noteOf, judge, isKept } = ctx, brief = isBrief(payload);
+    const knowsNotes = entity => !!base && !base.brief && !entity?.['@brief'];
     const changes = [], notices = [], recorded = recordedSpots(mine);
-    const push = change => changes.push({ note: '', details: [], ...change, checked: !stale && !change.conflict });
+    // keeps: 이 변경을 고르지 않으면 '반영하지 않고 둔 값'으로 적어 둘 칸들. 내가 고친 칸은 내 수정이므로 넣지 않는다.
+    const push = change => changes.push({ note: '', details: [], conflict: false, keeps: [], ...change, ...(change.sure === false && !change.conflict && !change.note ? { note: UNSURE } : {}), checked: !stale && !self && !change.conflict && change.sure !== false });
+    // 칸마다 판정해 새 소식만 남긴다. has(name)은 기준이 그 칸을 아는지다.
+    const part = (id, name, options) => { const verdict = judge({ note: noteOf(options.group === 'info' ? ctx.trail?.info : record(options.group, id), name), ...options }); return verdict && { name, ...verdict, keep: verdict.conflict ? null : [options.group, id, name, mark(options.proof ?? options.mine)] }; };
+    const fieldChanges = (group, id, names, now, next, before, has) => names.map(name => part(id, name, { group, mine: now?.[name], theirs: next?.[name], before: before?.[name], has: has(name) })).filter(Boolean);
+    const keepsOf = parts => parts.map(item => item.keep).filter(Boolean), keptNote = parts => parts.some(item => item.kept) && parts.every(item => item.kept || !item.conflict) ? KEPT : '';
+    const conflicted = fields => fields.some(item => item.conflict), certain = fields => fields.every(item => item.sure);
 
     const days = matchDays(mine.days, theirs.days), theirDayOf = new Map([...days].map(([id, day]) => [day.id, id]));
     const baseDays = new Map(list(base?.days).map(day => [day.id, day]));
-    const baseSpots = new Map(list(base?.days).flatMap(day => list(day.spots).map(spot => [spot.id, { spot, dayId: day.id }])));
-    const mineSpots = new Map(mine.days.flatMap(day => day.spots.map(spot => [spot.id, { spot, dayId: day.id }])));
-    const theirSpots = new Map(theirs.days.flatMap(day => day.spots.map(spot => [spot.id, { spot, dayId: day.id }])));
-    const groupOf = day => ({ key: day.id, order: theirs.days.indexOf(day), label: [dayLabel(day, theirs.days.indexOf(day)), shortDate(day.date), day.city].filter(Boolean).join(' · ') });
+    const spotsOf = trip => new Map(list(trip?.days).flatMap(day => list(day.spots).map(spot => [spot.id, { spot, dayId: day.id }])));
+    const baseSpots = spotsOf(base), mineSpots = spotsOf(mine), theirSpots = spotsOf(theirs);
+    const wentAway = (group, id) => !!record(group, id)?.['@gone'], isNew = (group, id) => !!record(group, id)?.['@new'] || !!record(group, id)?.['@any'];
     const tripGroup = { key: 'trip', order: -1, label: '여행 전체' };
 
     // 1) 날짜: 여행 기간과 하루 날짜를 한 줄로 묻는다.
     const pairs = theirs.days.filter(day => days.has(day.id)).map(day => ({ theirs: day, mine: days.get(day.id), base: baseDays.get(day.id) }));
     const datesOf = (trip, dayOf) => JSON.stringify([text(trip?.startDate), text(trip?.endDate), pairs.map(pair => text(dayOf(pair)?.date))]);
-    const mineDates = datesOf(mine, pair => pair.mine), theirDates = datesOf(theirs, pair => pair.theirs), baseDates = known ? datesOf(base, pair => pair.base || pair.theirs) : '';
-    if (mineDates !== theirDates && !(known && theirDates === baseDates) && (known || text(theirs.startDate)) && (!edited || edited.dates)) {
+    const dates = base || text(theirs.startDate) ? part('trip', 'dates', { group: 'dates', note: ctx.trail?.dates, mine: datesOf(mine, pair => pair.mine), theirs: datesOf(theirs, pair => pair.theirs), has: !!base, before: base ? datesOf(base, pair => pair.base || pair.theirs) : '', proof: baseline().datesOf(mine) }) : null;
+    if (dates) {
       const before = periodText(mine), after = periodText(theirs);
-      push({ id: 'dates', kind: 'dates', group: tripGroup, title: '여행 날짜', conflict: known && mineDates !== baseDates, details: [before === after ? { label: '하루 날짜', before: '', after: '' } : { label: '기간', before, after }] });
+      push({ id: 'dates', kind: 'dates', group: tripGroup, title: '여행 날짜', conflict: dates.conflict, sure: dates.sure, note: keptNote([dates]), keeps: keepsOf([dates]), details: [before === after ? { label: '하루 날짜', before: '', after: '' } : { label: '기간', before, after }] });
     }
+    const datesFollow = !!changes[0]?.checked;
+    // 하루의 날짜는 반영한 뒤 내 여행에서 보일 날짜로 적는다. 보낸 쪽 날짜로 적으면 내 날짜를 옮긴 여행에서 다른 날처럼 읽힌다.
+    const dateShown = day => { const own = days.get(day.id); return datesFollow ? day.date : own ? own.date : landingDate(days, theirs.days, day); };
+    const groupOf = day => ({ key: day.id, order: theirs.days.indexOf(day), label: [dayLabel(day, theirs.days.indexOf(day)), shortDate(dateShown(day)), day.city].filter(Boolean).join(' · ') });
+
     // 2) 여행 정보. 받을 때 붙인 ' (공유받음)'은 이름의 차이로 보지 않는다.
     const infoOf = trip => ({ ...trip, title: plainTitle(trip?.title) }), mineInfo = infoOf(mine), theirInfo = infoOf(theirs);
-    const info = !edited || edited.info ? fieldChanges(INFO_FIELDS, mineInfo, theirInfo, base, known) : [];
-    if (info.length) push({ id: 'info', kind: 'info', group: tripGroup, title: '여행 정보', conflict: info.some(item => item.conflict), details: details(info, mineInfo, theirInfo, INFO_LABELS), fields: info });
+    const info = fieldChanges('info', 'trip', INFO_FIELDS, mineInfo, theirInfo, base, () => !!base);
+    if (info.length) push({ id: 'info', kind: 'info', group: tripGroup, title: '여행 정보', conflict: conflicted(info), sure: certain(info), note: keptNote(info), keeps: keepsOf(info), details: details(info, mineInfo, theirInfo, INFO_LABELS), fields: info });
 
     // 3) 하루 추가·삭제
     const addedDays = new Set();
     for (const day of theirs.days) {
       if (days.has(day.id)) continue;
-      const before = baseDays.get(day.id);
+      const before = baseDays.get(day.id), freshSpots = day.spots.some(spot => isNew('spots', spot.id));
+      if (settled('days') && !record('days', day.id) && !freshSpots) continue; // 내가 예전에 보낸 날을 그대로 갖고 있다
       if (before && list(before.spots).length === day.spots.length && day.spots.every(spot => baseSpots.has(spot.id))) continue; // 내가 뺀 날이고 보낸 쪽은 고치지 않았다
       addedDays.add(day.id);
-      const count = day.spots.filter(spot => statusOf(spot) !== 'removed').length;
-      push({ id: `day-add:${day.id}`, kind: 'day-add', dayId: day.id, group: groupOf(day), title: `${dayLabel(day, theirs.days.indexOf(day))} 추가`, conflict: !!before, note: before ? '내가 뺀 날' : '', details: [{ label: '일정', before: '', after: `${count}개${count ? ` (${day.spots.filter(spot => statusOf(spot) !== 'removed').slice(0, 3).map(spot => spot.title).join(', ')}${count > 3 ? ' …' : ''})` : ''}` }] });
+      const passed = isKept(record('days', day.id)?.['@new']), dropped = passed || !!before || (settled('days') && !isNew('days', day.id)), kept = day.spots.filter(spot => statusOf(spot) !== 'removed'), date = landingDate(days, theirs.days, day);
+      push({ id: `day-add:${day.id}`, kind: 'day-add', dayId: day.id, group: groupOf(day), title: `${dayLabel(day, theirs.days.indexOf(day))} 추가`, conflict: dropped, note: passed ? KEPT : dropped ? '내가 뺀 날' : '', keeps: [['days', day.id, '@gone', '-']], details: [{ label: '일정', before: '', after: `${kept.length}개${kept.length ? ` (${kept.slice(0, 3).map(spot => spot.title).join(', ')}${kept.length > 3 ? ' …' : ''})` : ''}` },
+        ...(datesFollow || !date || date === day.date ? [] : [{ label: '날짜', before: '', after: `${shortDate(date)} (내 여행 날짜에 맞춤)` }])] });
     }
     let keptDays = 0;
     const removedDays = new Set();
     for (const [index, day] of mine.days.entries()) {
-      if (theirDayOf.has(day.id) || !baseDays.has(day.id)) continue;
+      if (theirDayOf.has(day.id)) continue;
+      const known = baseDays.has(day.id), gone = wentAway('days', day.id);
+      if (!known && !gone || (settled('days') && !gone)) continue;
       // 기록이 있거나 내가 넣은 일정이 있는 날은 지우자고 묻지 않는다.
-      const own = day.spots.some(spot => recorded.has(spot.id) || !baseSpots.has(spot.id)) || !!adapter().getJournalEntry(mine, index) || list(mine.momentEntries).some(entry => entry?.date && entry.date === day.date);
+      const own = day.spots.some(spot => recorded.has(spot.id) || !(baseSpots.has(spot.id) || wentAway('spots', spot.id))) || !!adapter().getJournalEntry(mine, index) || list(mine.momentEntries).some(entry => entry?.date && entry.date === day.date);
       if (own) { keptDays++; continue; }
       removedDays.add(day.id);
-      push({ id: `day-remove:${day.id}`, kind: 'day-remove', dayId: day.id, group: { key: day.id, order: 1000 + index, label: [dayLabel(day, index), shortDate(day.date), day.city].filter(Boolean).join(' · ') }, title: `${dayLabel(day, index)} 지움`, conflict: false, details: [{ label: '일정', before: `${day.spots.length}개`, after: '없음' }] });
+      push({ id: `day-remove:${day.id}`, kind: 'day-remove', dayId: day.id, group: { key: day.id, order: 1000 + index, label: [dayLabel(day, index), shortDate(day.date), day.city].filter(Boolean).join(' · ') }, title: `${dayLabel(day, index)} 지움`, conflict: isKept(record('days', day.id)?.['@gone']), sure: ctx.sure && known, note: isKept(record('days', day.id)?.['@gone']) ? KEPT : '', keeps: [['days', day.id, '@new', '-']], details: [{ label: '일정', before: `${day.spots.length}개`, after: '없음' }] });
     }
 
     // 4) 하루마다: 하루 정보, 일정, 순서
     let keptRecorded = 0;
+    const home = dayId => days.get(dayId)?.id || dayId;
+    // 내가 그 일정의 칸을 고치거나 다른 날로 옮겼는가
+    const editedByMe = (local, origin) => spotFields(local.spot, origin.spot).some(name => (knowsNotes(origin.spot) || !NOTE_FIELDS.includes(name)) && !same(local.spot[name], origin.spot[name])) || home(origin.dayId) !== local.dayId;
+    function spotChange(day, target, spot, group) {
+      const local = mineSpots.get(spot.id), origin = baseSpots.get(spot.id), id = spot.id;
+      const names = spotFields(spot, local.spot).filter(name => !(brief && NOTE_FIELDS.includes(name)));
+      const changed = fieldChanges('spots', id, names, local.spot, spot, origin?.spot, name => !!origin && (knowsNotes(origin.spot) || !NOTE_FIELDS.includes(name)));
+      const states = [statusOf(local.spot), statusOf(spot)], stateNote = noteOf(record('spots', id), '@state');
+      const status = origin || stateNote !== undefined || states[1] !== 'active' ? part(id, '@state', { group: 'spots', mine: states[0], theirs: states[1], before: statusOf(origin?.spot), has: !!origin }) : null;
+      const moved = target ? part(id, '@day', { group: 'spots', mine: local.dayId, theirs: target.id, before: home(origin?.dayId), has: !!origin }) : null;
+      const done = recorded.has(spot.id), state = status && states[1] !== 'active' && done ? null : status;
+      if (status && !state) keptRecorded++;
+      if (!changed.length && !state && !moved) return;
+      const gone = !!state && states[1] === 'removed', parts = [...changed, state, moved].filter(Boolean);
+      // 기준이 있는데 이 일정이 없으면 내가 넣은 일정이다. 보낸 쪽이 고쳤어도 골라 두지 않는다.
+      const mineOwn = ctx.sure && !origin && !certain(parts), conflict = mineOwn || done || conflicted(parts) || (gone && !!origin && editedByMe(local, origin));
+      const fromIndex = mine.days.findIndex(item => item.id === local.dayId);
+      const rows = gone ? [] : [...(moved ? [{ label: '날짜', before: dayLabel(mine.days[fromIndex], fromIndex), after: dayLabel(target, mine.days.indexOf(target)) }] : []), ...(state ? [{ label: '상태', before: STATE_TEXT[states[0]], after: STATE_TEXT[states[1]] }] : []), ...details(changed, local.spot, spot, LABELS)];
+      push({ id: `spot:${spot.id}`, kind: gone ? 'remove' : moved ? 'move' : 'edit', spotId: spot.id, dayId: day.id, group, title: local.spot.title, time: text(local.spot.time), conflict, sure: gone ? ctx.sure && !!origin : certain(parts), note: done ? '다녀온 곳' : mineOwn ? '내가 넣은 일정' : keptNote(parts) || (conflict ? '나도 고친 곳' : ''), keeps: keepsOf(parts), details: rows, fields: gone ? [] : changed, state: !!state, moved: !gone && !!moved });
+    }
     for (const day of theirs.days) {
-      const target = days.get(day.id);
-      if (!target) continue;
-      const before = baseDays.get(day.id), group = groupOf(day);
-      const names = [...new Set([...Object.keys(day), ...Object.keys(target)])].filter(name => !DAY_SKIP.includes(name));
-      const fields = touched('days', day.id) ? fieldChanges(names, target, day, before, !!before) : [];
-      if (fields.length) push({ id: `day:${day.id}`, kind: 'day', dayId: day.id, group, title: `${dayLabel(day, theirs.days.indexOf(day))} 정보`, conflict: fields.some(item => item.conflict), details: details(fields, target, day, { title: '하루 제목', city: '도시' }), fields });
+      const target = days.get(day.id), group = groupOf(day);
+      // 새로 더한 날로 옮긴 일정은 날과 함께 온다. 그 일정의 바뀐 칸은 따로 보인다.
+      if (!target) { if (addedDays.has(day.id)) for (const spot of day.spots) if (mineSpots.has(spot.id)) spotChange(day, null, spot, group); continue; }
+      const before = baseDays.get(day.id);
+      const fields = fieldChanges('days', day.id, dayFields(day, target), target, day, before, () => !!before);
+      if (fields.length) push({ id: `day:${day.id}`, kind: 'day', dayId: day.id, group, title: `${dayLabel(day, theirs.days.indexOf(day))} 정보`, conflict: conflicted(fields), sure: certain(fields), note: keptNote(fields), keeps: keepsOf(fields), details: details(fields, target, day, { title: '하루 제목', city: '도시' }), fields });
       for (const spot of day.spots) {
-        const local = mineSpots.get(spot.id), origin = baseSpots.get(spot.id);
-        if (!local) {
-          if (statusOf(spot) === 'removed' || !touched('spots', spot.id)) continue;
-          if (origin && !fieldChanges(Object.keys(spot).filter(name => !OWN_SPOT.includes(name) && !(brief && NOTE_FIELDS.includes(name))), origin.spot, spot, origin.spot, true).length) continue; // 내가 뺀 일정이고 보낸 쪽은 고치지 않았다
-          push({ id: `spot-add:${spot.id}`, kind: 'add', spotId: spot.id, dayId: day.id, group, title: spot.title, time: text(spot.time), conflict: !!origin, note: origin ? '내가 뺀 일정' : '' });
-          continue;
-        }
-        if (!touched('spots', spot.id)) continue;
-        const spotNames = [...new Set([...Object.keys(spot), ...Object.keys(local.spot)])].filter(name => !OWN_SPOT.includes(name) && !STATE_FIELDS.includes(name) && !(brief && NOTE_FIELDS.includes(name)));
-        // 기준이 있는데 이 일정이 없으면 내가 넣은 일정이다. 보낸 쪽이 고쳤어도 골라 두지 않는다.
-        const mineOwn = known && !origin;
-        const changed = fieldChanges(spotNames, local.spot, spot, origin?.spot, name => !!origin && (notesKnown || !NOTE_FIELDS.includes(name)));
-        const status = decide(statusOf(local.spot), statusOf(spot), statusOf(origin?.spot), !!origin) && (origin || edited || statusOf(spot) !== 'active') ? { conflict: !!origin && statusOf(local.spot) !== statusOf(origin.spot) } : null;
-        const home = days.get(origin?.dayId)?.id || origin?.dayId, moved = decide(local.dayId, target.id, home, !!origin);
-        const done = recorded.has(spot.id), state = status && statusOf(spot) !== 'active' && done ? null : status;
-        if (status && !state) keptRecorded++;
-        if (!changed.length && !state && !moved) continue;
-        const conflict = mineOwn || done || changed.some(item => item.conflict) || !!state?.conflict || !!moved?.conflict;
-        const gone = state && statusOf(spot) === 'removed', fromIndex = mine.days.findIndex(item => item.id === local.dayId);
-        const rows = gone ? [] : [...(moved ? [{ label: '날짜', before: dayLabel(mine.days[fromIndex], fromIndex), after: dayLabel(target, mine.days.indexOf(target)) }] : []), ...(state ? [{ label: '상태', before: STATE_TEXT[statusOf(local.spot)], after: STATE_TEXT[statusOf(spot)] }] : []), ...details(changed, local.spot, spot, LABELS)];
-        push({ id: `spot:${spot.id}`, kind: gone ? 'remove' : moved ? 'move' : 'edit', spotId: spot.id, dayId: day.id, group, title: local.spot.title, time: text(local.spot.time), conflict, note: done ? '다녀온 곳' : mineOwn ? '내가 넣은 일정' : conflict ? '나도 고친 곳' : '', details: rows, fields: gone ? [] : changed, state: !!state, moved: !gone && !!moved });
+        if (mineSpots.has(spot.id)) { spotChange(day, target, spot, group); continue; }
+        const origin = baseSpots.get(spot.id), added = isNew('spots', spot.id);
+        if (statusOf(spot) === 'removed' || (settled('spots') && !record('spots', spot.id))) continue;
+        if (origin && !spotFields(spot).some(name => !(NOTE_FIELDS.includes(name) && (brief || !knowsNotes(origin.spot))) && !same(spot[name], origin.spot[name]))) continue; // 내가 뺀 일정이고 보낸 쪽은 고치지 않았다
+        const passed = isKept(record('spots', spot.id)?.['@new']), dropped = passed || !!origin || (settled('spots') && !added);
+        push({ id: `spot-add:${spot.id}`, kind: 'add', spotId: spot.id, dayId: day.id, group, title: spot.title, time: text(spot.time), conflict: dropped, note: passed ? KEPT : dropped ? '내가 뺀 일정' : '', keeps: [['spots', spot.id, '@gone', '-']] });
       }
       // 두 쪽에 모두 있는 일정끼리만 순서를 견준다. 넣거나 옮긴 일정은 위에서 이미 알렸다.
-      const here = new Set(target.spots.map(spot => spot.id)), common = day.spots.filter(spot => here.has(spot.id) && statusOf(spot) !== 'removed').map(spot => spot.id), shared = new Set(common);
-      const mineOrder = target.spots.map(spot => spot.id).filter(id => shared.has(id)), baseOrder = list(before?.spots).map(spot => spot.id).filter(id => shared.has(id));
-      const orderKnown = baseOrder.length === common.length;
-      if (common.length > 1 && !same(mineOrder, common) && !(orderKnown && same(common, baseOrder)) && touched('days', day.id)) {
-        push({ id: `order:${day.id}`, kind: 'order', dayId: day.id, group, title: `${dayLabel(day, theirs.days.indexOf(day))} 순서`, conflict: orderKnown && !same(mineOrder, baseOrder), details: [{ label: '순서', before: '', after: common.map(id => theirSpots.get(id).spot.title).join(' → ').slice(0, 200) }] });
-      }
+      const here = new Set(target.spots.map(spot => spot.id)), common = day.spots.filter(spot => here.has(spot.id) && statusOf(spot) !== 'removed').map(spot => spot.id), both = new Set(common);
+      const mineOrder = target.spots.map(spot => spot.id).filter(id => both.has(id)), baseOrder = list(before?.spots).map(spot => spot.id).filter(id => both.has(id));
+      const order = common.length > 1 ? part(day.id, '@order', { group: 'days', mine: mineOrder, theirs: common, before: baseOrder, has: baseOrder.length === common.length }) : null;
+      if (order) push({ id: `order:${day.id}`, kind: 'order', dayId: day.id, group, title: `${dayLabel(day, theirs.days.indexOf(day))} 순서`, conflict: order.conflict, sure: order.sure, note: keptNote([order]), keeps: keepsOf([order]), details: [{ label: '순서', before: '', after: common.map(id => theirSpots.get(id).spot.title).join(' → ').slice(0, 200) }] });
     }
-    // 보낸 쪽에 없는 일정. 기준에 있던 것만 '지웠다'로 본다.
+    // 보낸 쪽에 없는 일정. 기준에 있던 것이나 보낸 쪽이 뺐다고 적은 것만 '지웠다'로 본다.
     let ownSpots = 0, unknownSpots = 0;
-    for (const [id, { spot, dayId }] of mineSpots) {
+    for (const [id, local] of mineSpots) {
+      const { spot, dayId } = local;
       if (theirSpots.has(id) || removedDays.has(dayId) || statusOf(spot) === 'removed') continue;
-      const origin = baseSpots.get(id);
-      if (!origin) { if (known) ownSpots++; else unknownSpots++; continue; }
+      const origin = baseSpots.get(id), gone = wentAway('spots', id);
+      if (!gone && (!origin || settled('spots'))) { if (ctx.sure || settled('spots')) ownSpots++; else unknownSpots++; continue; }
       if (recorded.has(id)) { keptRecorded++; continue; }
-      const day = mine.days.find(item => item.id === dayId), theirDay = theirs.days.find(item => item.id === theirDayOf.get(dayId));
+      const theirDay = theirs.days.find(item => item.id === theirDayOf.get(dayId));
       if (!theirDay) continue; // 지우지 않고 남긴 날의 일정
-      const conflict = Object.keys({ ...spot, ...origin.spot }).some(name => !OWN_SPOT.includes(name) && !(base.brief && NOTE_FIELDS.includes(name)) && !same(spot[name], origin.spot[name])) || (days.get(origin.dayId)?.id || origin.dayId) !== day.id;
-      push({ id: `spot:${id}`, kind: 'remove', spotId: id, dayId: theirDay.id, group: groupOf(theirDay), title: spot.title, time: text(spot.time), conflict, note: conflict ? '나도 고친 곳' : '', fields: [], state: true, moved: false });
+      const passed = isKept(record('spots', id)?.['@gone']), conflict = passed || (!!origin && editedByMe(local, origin));
+      push({ id: `spot:${id}`, kind: 'remove', spotId: id, dayId: theirDay.id, group: groupOf(theirDay), title: spot.title, time: text(spot.time), conflict, sure: ctx.sure && !!origin, note: passed ? KEPT : conflict ? '나도 고친 곳' : '', keeps: [['spots', id, '@new', '-']], fields: [], state: true, moved: false });
     }
 
     // 5) 거점 카드. 카드 ID는 기기마다 다르게 붙을 수 있어 하루를 거쳐 잇는다.
@@ -253,42 +227,54 @@
     for (const pair of pairs) if (pair.theirs.planBlockId && pair.mine.planBlockId && !blockOf.has(pair.theirs.planBlockId)) blockOf.set(pair.theirs.planBlockId, pair.mine.planBlockId);
     for (const [id, meta] of Object.entries(object(theirs.planBlockMeta) ? theirs.planBlockMeta : {})) {
       const own = blockOf.get(id);
-      if (!own || !object(meta) || !touched('blocks', id)) continue;
-      const local = mine.planBlockMeta?.[own] || {}, fields = fieldChanges(BLOCK_FIELDS, local, meta, base?.planBlockMeta?.[id], known);
-      if (fields.length) push({ id: `block:${id}`, kind: 'block', blockId: id, ownBlockId: own, group: tripGroup, title: `거점 카드 ‘${text(meta.title) || text(meta.place) || text(local.title) || text(local.place) || '이름 없음'}’`, conflict: fields.some(item => item.conflict), details: details(fields, local, meta, BLOCK_LABELS), fields });
+      if (!own || !object(meta)) continue;
+      const local = mine.planBlockMeta?.[own] || {}, before = base?.planBlockMeta?.[id];
+      const fields = fieldChanges('blocks', id, BLOCK_FIELDS.filter(name => !(brief && BLOCK_NOTES.includes(name))), local, meta, before, name => !!base && (knowsNotes(before) || !BLOCK_NOTES.includes(name)));
+      if (fields.length) push({ id: `block:${id}`, kind: 'block', blockId: id, ownBlockId: own, group: tripGroup, title: `거점 카드 ‘${text(meta.title) || text(meta.place) || text(local.title) || text(local.place) || '이름 없음'}’`, conflict: conflicted(fields), sure: certain(fields), note: keptNote(fields), keeps: keepsOf(fields), details: details(fields, local, meta, BLOCK_LABELS), fields });
     }
     // 6) 준비물은 더하기만 한다. 내 체크와 내가 뺀 준비물은 그대로 둔다.
-    const have = new Set(list(mine.checklist).map(itemKey)), dropped = new Set(list(base?.checklist));
-    const items = list(theirs.checklist).filter(item => itemKey(item) && !have.has(itemKey(item)) && !dropped.has(itemKey(item)));
-    if (items.length) push({ id: 'checklist', kind: 'checklist', group: tripGroup, title: `준비물 ${items.length}개 추가`, conflict: false, details: [{ label: '준비물', before: '', after: `${items.slice(0, 5).map(itemKey).join(', ')}${items.length > 5 ? ' …' : ''}` }], items: items.map(itemKey) });
+    const have = new Set(list(mine.checklist).map(itemKey)), dropped = new Set(list(base?.checklist)), newItems = new Set(list(ctx.trail?.checklist));
+    const items = list(theirs.checklist).filter(item => itemKey(item) && !have.has(itemKey(item)) && !dropped.has(itemKey(item)) && (!settled('checklist') || newItems.has(mark(itemKey(item)))));
+    if (items.length) push({ id: 'checklist', kind: 'checklist', group: tripGroup, title: `준비물 ${items.length}개 추가`, details: [{ label: '준비물', before: '', after: `${items.slice(0, 5).map(itemKey).join(', ')}${items.length > 5 ? ' …' : ''}` }], items: items.map(itemKey) });
 
     // 7) 함께 쓴 지출. 나누지 않은 지출은 보낸 사람의 것이라 넣지 않는다.
     const joined = split().mergePeople(split().people(mine), split().people(theirs)), moneyGroup = { key: 'money', order: 5000, label: '함께 쓴 지출' };
     const translate = expense => ({ ...expense, paidBy: joined.idOf(expense.paidBy), sharedWith: split().membersOf(expense).map(joined.idOf) });
     const view = { ...mine, splitPeople: joined.people }, expenseText = expense => [split().money(expense.curr || 'KRW', Number(expense.amount) || 0), split().summaryText(view, expense)].filter(Boolean).join(' · ');
-    const theirExpenses = sharedExpenses(theirs), baseExpenses = object(base?.expenses) ? base.expenses : {};
+    const theirExpenses = sharedExpenses(theirs), baseExpenses = base?.money && object(base.expenses) ? base.expenses : {}, sameExpense = (a, b) => same(expenseCore(a), expenseCore(b));
+    const firstMoney = !sharedExpenses(mine).length;
     for (const raw of theirExpenses) {
-      const expense = translate(raw), local = list(mine.expenses).find(item => item.id === raw.id), before = baseExpenses[raw.id];
-      if (before && expenseKey(before) === expenseKey(raw)) continue;
-      if (!local) { push({ id: `expense:${raw.id}`, kind: 'expense-add', expenseId: raw.id, group: moneyGroup, title: raw.title, conflict: !!before, note: before ? '내가 지운 지출' : '', details: [{ label: '금액', before: '', after: expenseText(expense) }] }); continue; }
-      const mineKey = expenseKey(local);
-      if (mineKey === expenseKey(expense)) continue;
-      const conflict = known && (!before || mineKey !== expenseKey(translate(before)));
-      push({ id: `expense:${raw.id}`, kind: 'expense-edit', expenseId: raw.id, group: moneyGroup, title: local.title, conflict, note: conflict ? '나도 고친 지출' : '', details: [{ label: '금액', before: expenseText(local), after: expenseText(expense) }, ...(text(local.title) === text(raw.title) ? [] : [{ label: '이름', before: text(local.title), after: text(raw.title) }])] });
+      const expense = translate(raw), local = list(mine.expenses).find(item => item.id === raw.id), before = baseExpenses[raw.id] && translate(baseExpenses[raw.id]), listed = record('expenses', raw.id);
+      if (!local) {
+        if ((settled('expenses') && !listed) || (before && sameExpense(before, expense))) continue; // 내가 지운 지출이고 보낸 쪽은 고치지 않았다
+        const passed = isKept(listed?.['@new']), deleted = passed || !!before || (settled('expenses') && !isNew('expenses', raw.id));
+        push({ id: `expense:${raw.id}`, kind: 'expense-add', expenseId: raw.id, group: moneyGroup, title: raw.title, conflict: deleted, sure: (ctx.sure && !!base?.money) || isNew('expenses', raw.id) || firstMoney, note: passed ? KEPT : deleted ? '내가 지운 지출' : '', keeps: [['expenses', raw.id, '@gone', '-']], details: [{ label: '금액', before: '', after: expenseText(expense) }] });
+        continue;
+      }
+      const now = expenseCore(local), next = expenseCore(expense), fields = fieldChanges('expenses', raw.id, EXPENSE_FIELDS, now, next, before && expenseCore(before), () => !!before);
+      if (!fields.length) continue;
+      const labels = new Set(fields.map(field => EXPENSE_LABELS[field.name])), has = name => fields.some(field => field.name === name), after = { ...local, ...pick(next, fields.map(field => field.name)) };
+      push({ id: `expense:${raw.id}`, kind: 'expense-edit', expenseId: raw.id, group: moneyGroup, title: local.title, conflict: conflicted(fields), sure: certain(fields), note: keptNote(fields) || (conflicted(fields) ? '나도 고친 지출' : ''), keeps: keepsOf(fields), fields, details: [
+        ...(labels.has('금액') || labels.has('나누기') ? [{ label: '금액', before: expenseText(local), after: expenseText(after) }] : []),
+        ...(labels.has('이름') ? [{ label: '이름', before: now.title, after: next.title }] : []), ...(labels.has('날짜') ? [{ label: '날짜', before: shortDate(now.date), after: shortDate(next.date) }] : []),
+        ...(has('curr') && walletOf(local) ? [{ label: '지갑', before: `${local.walletCurr} 지갑에서 냄`, after: '지갑 연결을 풂' }] : [])] });
     }
-    if (payload.scope?.finances) for (const [id, before] of Object.entries(baseExpenses)) {
-      const local = list(mine.expenses).find(item => item.id === id);
-      if (!local || theirExpenses.some(item => item.id === id)) continue;
-      const conflict = expenseKey(local) !== expenseKey(translate(before));
-      push({ id: `expense:${id}`, kind: 'expense-remove', expenseId: id, group: moneyGroup, title: local.title, conflict, note: conflict ? '나도 고친 지출' : '', details: [{ label: '금액', before: expenseText(local), after: '지움' }] });
+    if (payload.scope?.finances) for (const local of sharedExpenses(mine)) {
+      const before = baseExpenses[local.id] && translate(baseExpenses[local.id]), gone = wentAway('expenses', local.id);
+      if (theirExpenses.some(item => item.id === local.id) || (!before && !gone) || (settled('expenses') && !gone)) continue;
+      // 내가 메모나 영수증을 붙인 지출은 함께 사라지므로 골라 두지 않는다.
+      const passed = isKept(record('expenses', local.id)?.['@gone']), mineOn = !!text(local.memo) || list(local.photos).length > 0, changed = !!before && !sameExpense(local, before);
+      push({ id: `expense:${local.id}`, kind: 'expense-remove', expenseId: local.id, group: moneyGroup, title: local.title, conflict: passed || changed || mineOn, sure: ctx.sure && !!before, note: passed ? KEPT : changed ? '나도 고친 지출' : mineOn ? '메모나 영수증이 있는 지출' : '', keeps: [['expenses', local.id, '@new', '-']], details: [{ label: '금액', before: expenseText(local), after: '지움' }] });
     }
     // 8) 새 순간 기록
-    const owned = new Set([...list(mine.momentEntries).map(entry => entry?.id), ...list(base?.moments)]);
-    const moments = list(theirs.momentEntries).filter(entry => entry?.id && !owned.has(entry.id)), photos = moments.reduce((sum, entry) => sum + list(entry.photos).length, 0);
-    if (moments.length) push({ id: 'moments', kind: 'moments', group: { key: 'moments', order: 6000, label: '기록' }, title: `순간 기록 ${moments.length}개 추가`, conflict: false, details: photos ? [{ label: '사진', before: '', after: `${photos}장` }] : [], items: moments.map(entry => entry.id) });
+    const owned = new Set([...list(mine.momentEntries).map(entry => entry?.id), ...list(base?.moments)]), newMoments = new Set(list(ctx.trail?.moments));
+    const moments = list(theirs.momentEntries).filter(entry => entry?.id && !owned.has(entry.id) && (!settled('moments') || newMoments.has(mark(entry.id)))), photos = moments.reduce((sum, entry) => sum + list(entry.photos).length, 0);
+    if (moments.length) push({ id: 'moments', kind: 'moments', group: { key: 'moments', order: 6000, label: '기록' }, title: `순간 기록 ${moments.length}개 추가`, details: photos ? [{ label: '사진', before: '', after: `${photos}장` }] : [], items: moments.map(entry => entry.id) });
 
-    if (stale) notices.push('지금 가진 판보다 먼저 보낸 계획입니다. 필요한 곳만 골라 주세요.');
-    if (!known && !edited && changes.length) notices.push('처음 받은 계획이 남아 있지 않아 내가 고친 곳과 구별하지 못합니다. 바꾸고 싶지 않은 곳은 체크를 풀어 주세요.');
+    const unsure = changes.filter(change => change.note === UNSURE).length;
+    if (self) notices.push('이 기기에서 보냈던 사본입니다. 지금 여행이 더 새것일 수 있어 아무것도 골라 두지 않았습니다.');
+    else if (stale) notices.push('지금 가진 판보다 먼저 보낸 계획입니다. 필요한 곳만 골라 주세요.');
+    else if (unsure) notices.push(`누가 나중에 고쳤는지 구별하지 못합니다. ‘${UNSURE}’ ${unsure}개는 골라 두지 않았으니 보고 골라 주세요.`);
     if (brief && hasNotes(mine)) notices.push('설명·메모·팁이 없는 사본입니다. 내 일정에 적힌 설명과 메모는 그대로 둡니다.');
     if (ownSpots) notices.push(`내가 넣은 일정 ${ownSpots}개는 그대로 둡니다.`);
     if (unknownSpots) notices.push(`받은 계획에 없는 일정 ${unknownSpots}개는 지우지 않고 그대로 둡니다.`);
@@ -299,7 +285,7 @@
     const diaries = Object.values(theirs.journals || {}).filter(entry => text(entry?.text) || list(entry?.photos).length).length + Object.keys(theirs.activityRecords || {}).length;
     if (diaries) notices.push(`보낸 사람의 하루 회고와 일정 기록 ${diaries}편은 넣지 않습니다. 모두 보려면 따로 추가해 주세요.`);
     changes.sort((a, b) => a.group.order - b.group.order);
-    return { changes, notices, known, stale };
+    return { changes, notices, known: ctx.sure || ctx.hinted, stale, previous: ctx.previous };
   }
 
   // ---- 반영 ----
@@ -311,10 +297,22 @@
     spots.push(spot);
   }
   const setFields = (target, source, fields) => { for (const { name } of fields) { if (source[name] === undefined) delete target[name]; else target[name] = clone(source[name]); } };
-  const freshSpot = spot => ({ ...without(clone(spot), OWN_SPOT.filter(name => name !== 'id' && name !== 'sourceCategory')), completed: false });
+  const freshSpot = spot => ({ ...without(clone(spot), baseline().OWN_SPOT.filter(name => name !== 'id' && name !== 'sourceCategory')), completed: false });
+
+  /* 함께 쓴 지출에서 바뀐 칸만 옮긴다. 분류·메모·영수증·결제 수단은 내 것이라 그대로 둔다.
+   * 통화가 바뀌면 그 지갑에서 낸 돈이 아니게 되므로 지갑 연결을 푼다. 안 풀면 달러 지갑에서 원화 금액이 빠진다. */
+  function editExpense(mine, theirs, names) {
+    const next = { ...mine, ...pick(theirs, names) }, money = names.includes('amount') || names.includes('curr');
+    if (money) { if (theirs.krw === undefined) delete next.krw; else next.krw = theirs.krw; }
+    if (names.includes('date') && text(theirs.time)) next.time = theirs.time;
+    if (!names.includes('curr')) return next;
+    return { ...without(next, ['walletCurr']), paymentSource: 'none' };
+  }
 
   function apply(tripInput, payload, chosen, { now } = {}) {
-    const wanted = new Set(chosen), changes = compare(tripInput, payload).changes.filter(change => wanted.has(change.id));
+    const { PERIOD_FIELDS, STATE_FIELDS, statusOf, plainTitle, itemKey, matchDays, same } = baseline();
+    const wanted = new Set(chosen), found = compare(tripInput, payload).changes, changes = found.filter(change => wanted.has(change.id));
+    const kept = found.filter(change => !wanted.has(change.id)).flatMap(change => change.keeps);
     const trip = adapter().normalizeTrip(tripInput), theirs = adapter().normalizeTrip(payload.trip), stamp = new Date(now ?? Date.now()).toISOString();
     const days = matchDays(trip.days, theirs.days), of = kind => changes.filter(change => change.kind === kind);
     const theirDay = id => theirs.days.find(day => day.id === id), theirSpot = id => theirs.days.flatMap(day => day.spots).find(spot => spot.id === id);
@@ -339,7 +337,7 @@
       setFields(trip, { ...theirs, title: `${plainTitle(theirs.title)}${suffix}` }, change.fields);
     }
     for (const change of of('day-add')) {
-      const day = theirDay(change.dayId), added = { ...clone(day), spots: day.spots.map(spot => {
+      const day = theirDay(change.dayId), date = landingDate(days, theirs.days, day), added = { ...clone(day), date, spots: day.spots.map(spot => {
         const found = locate(spot.id);
         if (found) return found.day.spots.splice(found.index, 1)[0]; // 다른 날에 있던 일정을 새 날로 옮긴 것이다
         return statusOf(spot) === 'removed' ? null : freshSpot(spot);
@@ -348,6 +346,11 @@
       trip.days.splice(before ? trip.days.findIndex(item => item.id === before) + 1 : 0, 0, added);
       if (day.planBlockId && theirs.planBlockMeta?.[day.planBlockId] && !trip.planBlockMeta?.[day.planBlockId]) trip.planBlockMeta = { ...(trip.planBlockMeta || {}), [day.planBlockId]: clone(theirs.planBlockMeta[day.planBlockId]) };
       days.set(day.id, added);
+      if (date && !of('dates').length && ISO_DATE.test(trip.startDate || '') && ISO_DATE.test(trip.endDate || '')) {
+        if (date > trip.endDate) trip.endDate = date;
+        if (date < trip.startDate) trip.startDate = date;
+        if (trip.durationDays) trip.durationDays = daysBetween(trip.startDate, trip.endDate) + 1;
+      }
     }
     for (const change of of('day')) setFields(days.get(change.dayId), theirDay(change.dayId), change.fields);
     for (const change of [...of('edit'), ...of('move'), ...of('remove')]) {
@@ -372,8 +375,8 @@
       trip.days = trip.days.filter(day => day.id !== change.dayId);
     }
     if (of('day-add').length || of('day-remove').length) {
-      if (trip.days.every(day => /^\d{4}-\d{2}-\d{2}$/.test(day.date || ''))) trip.days.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-      trip.days.forEach((day, index) => { day.dayNum = index + 1; });
+      if (trip.days.every(day => ISO_DATE.test(day.date || ''))) trip.days.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      trip.days.forEach((day, index) => { day.dayNum = index + 1; if (!ISO_DATE.test(day.date || '')) day.date = `Day ${index + 1}`; });
     }
     for (const change of of('block')) {
       trip.planBlockMeta = trip.planBlockMeta || {};
@@ -390,10 +393,10 @@
       for (const change of money) {
         const index = trip.expenses.findIndex(expense => expense.id === change.expenseId), source = list(theirs.expenses).find(expense => expense.id === change.expenseId);
         if (change.kind === 'expense-remove') { if (index >= 0) trip.expenses.splice(index, 1); continue; }
-        const shared = { ...pick(source, EXPENSE_FIELDS), paidBy: joined.idOf(source.paidBy), sharedWith: split().membersOf(source).map(joined.idOf) };
-        if (index >= 0) trip.expenses[index] = { ...trip.expenses[index], ...shared };
+        const people = { paidBy: joined.idOf(source.paidBy), sharedWith: split().membersOf(source).map(joined.idOf) };
+        if (index >= 0) { trip.expenses[index] = editExpense(trip.expenses[index], { ...source, ...people }, change.fields.map(field => field.name)); continue; }
         // 보낸 사람의 지갑 이름은 이 기기에서 뜻이 없다. 내가 낸 지출이라도 어느 지갑에서 나갔는지 모르므로 잔액에서 빼지 않는다.
-        else trip.expenses.unshift({ ...without(clone(source), ['walletCurr', 'expensePhotoArchive']), ...shared, paymentSource: 'none' });
+        trip.expenses.unshift({ ...without(clone(source), ['walletCurr', 'expensePhotoArchive']), ...people, paymentSource: 'none' });
       }
       trip.activeCurrencies = [...new Set([...list(trip.activeCurrencies), ...money.map(change => trip.expenses.find(expense => expense.id === change.expenseId)?.curr).filter(Boolean)])];
     }
@@ -405,25 +408,15 @@
       trip.momentEntries = [...list(trip.momentEntries), ...added];
     }
     // 도시 목록은 하루의 도시를 따라간다. 내가 고치지 않았을 때만 받은 목록으로 바꾼다.
-    const base = trip.shareSource?.base;
+    const base = baseline().context(trip, payload).base;
     if (changes.length && base && same(trip.cities, base.cities)) trip.cities = clone(theirs.cities);
     if (changes.some(change => !change.kind.startsWith('expense-') && change.kind !== 'moments' && change.kind !== 'checklist')) trip.planRevision = (Number.isSafeInteger(trip.planRevision) && trip.planRevision >= 0 ? trip.planRevision : 0) + 1;
     if (text(payload.shareId)) trip.importedShareId = text(payload.shareId);
-    trip.shareSource = sourceFor({ ...trip, importedShareId: tripInput.importedShareId }, payload, now);
+    trip.shareSource = sourceFor({ ...trip, importedShareId: tripInput.importedShareId }, payload, now, { self: text(payload.trip?.id) === trip.id, kept });
     return adapter().normalizeTrip(trip);
   }
 
-  /* 받은 사본을 다시 보낼 때 함께 적을 값. 처음 만든 사람은 기준이 없으므로 내가 고친 곳을 알려 준다. */
-  function trail(trip) {
-    const origin = originOf(trip), base = trip?.shareSource?.base;
-    if (!origin || origin === trip.id) return {};
-    if (!object(base) || !Array.isArray(base.days)) return { originId: origin };
-    const { changes } = compare({ ...clone(base), id: trip.id, title: base.title || trip.title, checklist: [], expenses: [], momentEntries: [], shareSource: { originId: origin, base } }, { ver: '2.8.7', trip: { ...trip, expenses: [], momentEntries: [], journals: {}, activityRecords: {}, checklist: [] } });
-    const ids = (kinds, name) => [...new Set(changes.filter(change => kinds.includes(change.kind)).map(change => change[name]))];
-    const edited = { spots: ids(['add', 'edit', 'move', 'remove'], 'spotId'), days: ids(['day', 'order'], 'dayId'), blocks: ids(['block'], 'blockId'), dates: changes.some(change => change.kind === 'dates'), info: changes.some(change => change.kind === 'info') };
-    return { originId: origin, edited: Object.fromEntries(Object.entries(edited).filter(([, value]) => value === true || value.length)) };
-  }
-
+  const originOf = trip => baseline().originOf(trip), trail = (trip, options) => baseline().trail(trip, options);
   const api = Object.freeze({ find, compare, apply, accept, trail, originOf });
   T.TripUpdate = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

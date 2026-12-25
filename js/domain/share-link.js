@@ -13,15 +13,28 @@
   const MAX_SOURCE = 100000;           // 이보다 큰 자료는 어떻게 줄여도 링크 한도에 들지 않는다. 압축하느라 화면을 멈추지 않는다.
   const MAX_OUTPUT = 20 * 1024 * 1024; // 풀었을 때의 한도(여행 파일과 같다)
   const NOTE_FIELDS = ['desc', 'description', 'memo', 'tip'];
+  const PRIVATE_NOTES = [...NOTE_FIELDS, 'notes', 'risk', 'bookingNote']; // 거점 카드의 위험·예약 메모까지
   const BROKEN = '링크가 잘렸거나 손상되었습니다. 여행 파일을 요청해 주세요.';
 
   const blank = value => value === '' || value === null || value === undefined || value === false;
   const dropBlank = (value, extra = []) => Object.fromEntries(Object.entries(value).filter(([key, item]) => !blank(item) && !extra.includes(key)));
-  // brief: 일정의 설명·메모·팁까지 뺀다. 시간·장소·날짜는 남는다.
+  const without = (value, names) => Object.fromEntries(Object.entries(value).filter(([key]) => !names.includes(key)));
+  const mapValues = (value, change) => Object.fromEntries(Object.entries(value || {}).map(([key, item]) => [key, change(item)]));
+  // 돌려보내는 사본에 적은 '고친 칸'에서도 메모 칸을 뺀다. 담지 않은 메모를 고쳤다고 적으면 받는 쪽이 헷갈린다.
+  function briefTrail(trail) {
+    const strip = group => Object.fromEntries(Object.entries(mapValues(group, item => without(item, PRIVATE_NOTES))).filter(([, item]) => Object.keys(item).length));
+    const { spots, blocks, ...rest } = trail, left = { spots: strip(spots), blocks: strip(blocks) };
+    return { ...rest, ...Object.fromEntries(Object.entries(left).filter(([, group]) => Object.keys(group).length)) };
+  }
+  /* brief: 적어 둔 글을 모두 뺀다. 일정의 설명·메모·팁, 거점 카드의 위험·예약 메모, 지출 메모까지다(v2.8.8). 시간·장소·날짜·숙소는 남는다.
+   * v2.8.7까지는 일정의 글만 빼서, '메모를 뺀 링크'에 거점 카드 메모와 지출 메모가 그대로 갔다. */
   function slim(payload, { brief = false } = {}) {
-    const days = (payload.trip.days || []).map(day => ({ ...dropBlank(day), spots: (day.spots || []).map(spot => dropBlank(spot, brief ? NOTE_FIELDS : [])) }));
+    const trip = payload.trip, days = (trip.days || []).map(day => ({ ...dropBlank(day), spots: (day.spots || []).map(spot => dropBlank(spot, brief ? NOTE_FIELDS : [])) }));
+    if (!brief) return { ...payload, trip: { ...trip, days } };
     // 받는 쪽이 빈 메모를 '지웠다'로 읽지 않게 뺐다고 적는다(v2.8.7).
-    return { ...payload, ...(brief ? { brief: true } : {}), trip: { ...payload.trip, days } };
+    return { ...payload, brief: true, ...(payload.trail ? { trail: briefTrail(payload.trail) } : {}), trip: { ...trip, days,
+      ...(trip.planBlockMeta ? { planBlockMeta: mapValues(trip.planBlockMeta, meta => without(meta, PRIVATE_NOTES)) } : {}),
+      ...(trip.expenses ? { expenses: trip.expenses.map(expense => without(expense, PRIVATE_NOTES)) } : {}) } };
   }
 
   const supported = () => typeof root.CompressionStream === 'function' && typeof root.DecompressionStream === 'function';

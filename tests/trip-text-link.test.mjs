@@ -70,6 +70,13 @@ test('설명·메모·팁을 뺀 링크에는 시간·장소·날짜가 남는�
   assert.deepEqual(Object.keys(parsed.trip.days[0].spots[0]).sort(),['cat','cost','id','time','title']);
   assert.equal(payload.trip.days[0].spots[0].tip,'가상 팁 0-0','원본은 바꾸지 않는다');
 });
+test('메모를 뺀 링크에는 거점 카드의 위험·예약 메모와 지출 메모도 없다. 숙소와 금액은 남는다',async()=>{
+  const source=trip(2,2);source.planBlockMeta={pb:{title:'가상 거점',lodging:'가상 숙소',notes:'객실 비밀번호 9999',risk:'가상 위험',bookingNote:'예약 A1'}};
+  source.expenses=[{id:'e',title:'가상 저녁',amount:100,curr:'KRW',krw:100,type:'expense',cat:'meal',date:'2030-01-01',memo:'카드 끝자리 1234',photos:[]}];
+  const payload=transfer.create(source,{finances:true},'2.8.8'),{parsed}=await roundTrip(payload,{brief:true}),sent=JSON.stringify(parsed);
+  for(const hidden of ['비밀번호','가상 위험','예약 A1','1234'])assert.equal(sent.includes(hidden),false,hidden);
+  assert.deepEqual([parsed.trip.planBlockMeta.pb,parsed.trip.expenses[0].amount],[{title:'가상 거점',lodging:'가상 숙소'},100]);assert.equal(payload.trip.planBlockMeta.pb.notes,'객실 비밀번호 9999');
+});
 
 test('잘리거나 바뀐 링크와 모르는 글은 열지 않는다',async()=>{
   const {packed}=await link.pack(transfer.create(trip(5,6),{},'2.8.4'),room),broken=/잘렸거나 손상/;

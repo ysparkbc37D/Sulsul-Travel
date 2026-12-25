@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load=createRequire(import.meta.url);
-const adapter=load('../js/domain/trip-adapter.js');load('../js/domain/expense-split.js');load('../js/domain/currency-wallets.js');load('../js/domain/live-itinerary.js');
+const adapter=load('../js/domain/trip-adapter.js');load('../js/domain/expense-split.js');load('../js/domain/currency-wallets.js');load('../js/domain/live-itinerary.js');const shares=load('../js/domain/share-base.js');
 const update=load('../js/domain/trip-update.js'),transfer=load('../js/domain/trip-transfer.js'),link=load('../js/domain/share-link.js');
 const VER='v2.8.7';
 const spot=(id,time,title,extra={})=>({id,time,title,cat:'tour',completed:false,...extra});
@@ -22,7 +22,7 @@ const start=()=>{const a=original();return {a,b:receive(send(a))};};
 
 test('바뀐 것이 없으면 알릴 것도 없다. 받은 여행은 처음 만든 여행을 기억하고 내보낼 때는 빼 둔다',()=>{
   const {a,b}=start();assert.equal(b.shareSource.originId,'trip_a');assert.deepEqual(update.compare(b,send(a)).changes,[]);assert.deepEqual(update.compare(b,send(a)).notices,[]);
-  const again=transfer.create(b,{},VER);assert.equal(JSON.stringify(again).includes('shareSource'),false);assert.equal(again.originId,'trip_a');assert.deepEqual(again.edited,{});
+  const again=transfer.create(b,{},VER);assert.equal(JSON.stringify(again).includes('shareSource'),false);assert.equal(again.originId,'trip_a');assert.deepEqual(again.trail,{from:'trip_a',at:b.shareSource.exportedAt});
   assert.equal(transfer.create(a,{},VER).originId,undefined);
 });
 test('보낸 쪽이 고친 곳만 골라 보이고 내가 고친 곳은 말없이 지킨다',()=>{
@@ -105,7 +105,7 @@ test('메모를 뺀 링크와 빈 칸은 내 메모를 지우지 않는다. 메�
 });
 test('처음 만든 사람은 동행이 돌려준 판에서 동행이 고친 곳만 본다',()=>{
   const {a,b}=start(),fixed=edit(b,t=>{find(t,'s21').time='09:40';t.days[0].spots.push(spot('b1','20:00','동행이 넣은 가상 바'));t.planBlockMeta.pb_a_0.lodging='동행이 고른 숙소';}),later=edit(a,t=>{find(t,'s31').time='07:00';});
-  const payload=send(fixed);assert.deepEqual(payload.edited,{spots:['b1','s21'],blocks:['pb_a_0']});
+  const payload=send(fixed);assert.deepEqual([payload.trail.spots,payload.trail.blocks],[{b1:{'@new':1},s21:{time:shares.mark('09:00')}},{pb_a_0:{lodging:shares.mark('가상 호텔')}}]);
   const found=update.find([later],payload);assert.deepEqual([found.how,found.trip.id],['origin','trip_a']);
   const result=update.compare(later,payload);assert.deepEqual(all(result).sort(),['block:pb_a_0','spot-add:b1','spot:s21']);assert.deepEqual(result.notices,[]);
   const merged=update.apply(later,payload,all(result));assert.deepEqual([merged.title,find(merged,'s31').time,find(merged,'s21').time,merged.planBlockMeta.pb_a_0.lodging,merged.shareSource.originId],['가상 오사카','07:00','09:40','동행이 고른 숙소','trip_a']);
@@ -114,7 +114,7 @@ test('처음 만든 사람은 동행이 돌려준 판에서 동행이 고친 곳
 });
 test('v2.8.6까지 받은 사본은 일정 ID로 알아보고 구별하지 못한다고 알린다',()=>{
   const {a,b}=start(),old=edit(b,t=>{delete t.shareSource;find(t,'s11').memo='내 메모';}),next=edit(a,t=>{find(t,'s21').time='08:00';}),payload=send(next);
-  assert.equal(update.find([old],payload).how,'spots');const result=update.compare(old,payload);assert.equal(result.known,false);assert.deepEqual(brief(result),['spot:s11','spot:s21']);assert.ok(result.notices.some(n=>/구별하지 못합니다/.test(n)));
+  assert.equal(update.find([old],payload).how,'spots');const result=update.compare(old,payload);assert.equal(result.known,false);assert.deepEqual(brief(result),['spot:s11(off)','spot:s21(off)']);assert.ok(result.notices.some(n=>/구별하지 못합니다/.test(n)));
   assert.equal(update.apply(old,payload,['spot:s21']).shareSource.originId,'trip_a');
   assert.equal(update.find([edit(old,t=>{delete t.importedShareId;})],payload),null);assert.equal(update.find([edit(old,t=>{t.days.forEach(d=>d.spots.forEach(s=>{s.id+='x';}));})],payload),null);
 });

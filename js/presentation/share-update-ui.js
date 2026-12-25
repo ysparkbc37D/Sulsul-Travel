@@ -47,12 +47,12 @@
     }
     // 공유 창 위에 떠야 하므로 열 때마다 맨 뒤로 옮긴다.
     document.body.append(modal);
-    const changed = result.changes.length > 0, sent = whenText(payload.exportedAt), had = whenText(trip.shareSource?.exportedAt);
-    const whenHtml = sent ? `<p class="companion-muted">받은 계획: ${escapeHtml(sent)}에 보냄${had ? ` · 지금 가진 판: ${escapeHtml(had)}에 보냄` : ''}</p>` : '';
+    const changed = result.changes.length > 0, sent = whenText(payload.exportedAt), had = whenText(result.previous), money = result.changes.some(change => change.kind === 'expense-edit');
+    const whenHtml = sent ? `<p class="companion-muted">받은 계획: ${escapeHtml(sent)}에 보냄${had ? ` · 지난번에 받은 판: ${escapeHtml(had)}에 보냄` : ''}</p>` : '';
     const noticesHtml = result.notices.length ? `<ul class="share-update-notices">${result.notices.map(notice => `<li>${escapeHtml(notice)}</li>`).join('')}</ul>` : '';
     const pickHtml = result.changes.length > 3 ? '<div class="share-update-pick"><button type="button" class="companion-button" data-on-click="shareUpdate.all">모두 고르기</button><button type="button" class="companion-button" data-on-click="shareUpdate.none">모두 풀기</button></div>' : '';
     const bodyHtml = changed
-      ? `<p>같은 여행의 새 계획을 받았습니다. 체크한 곳만 내 여행에 반영하고, 고르지 않은 곳은 보낸 쪽이 다시 고칠 때까지 묻지 않습니다. 내 기록과 사진, 완료 표시, 지갑은 바뀌지 않습니다.</p>${whenHtml}${noticesHtml}${pickHtml}${groupsHtml(result.changes)}`
+      ? `<p>같은 여행의 새 계획을 받았습니다. 체크한 곳만 내 여행에 반영하고, 고르지 않은 곳은 보낸 쪽이 다시 고칠 때까지 묻지 않습니다. 내 기록과 사진, 완료 표시, 예산은 바뀌지 않습니다.${money ? ' 내가 낸 지출의 금액이 바뀌면 지갑 잔액도 따라 바뀝니다.' : ''}</p>${whenHtml}${noticesHtml}${pickHtml}${groupsHtml(result.changes)}`
       : `<p>이미 가진 여행과 같은 계획입니다. 바뀐 곳이 없습니다.</p>${whenHtml}${noticesHtml}`;
     const mainHtml = changed
       ? '<button type="button" id="share-update-apply" class="companion-button companion-primary" data-on-click="shareUpdate.apply"></button>'

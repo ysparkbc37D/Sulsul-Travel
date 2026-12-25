@@ -10,6 +10,7 @@
  *  - 브라우저가 클립보드 쓰기를 거절하면 링크를 받을 길이 없었다. 이제 클립보드가 없을 때처럼 링크를 직접 복사할 창을 띄운다.
  * 링크(v2.8.4, 실록 189호): 주소에 담고 꺼내는 일은 SulsulTravel.ShareLink가 한다. 창을 열거나 내용을 고를 때 링크를 미리 만들어 둔다.
  * 누른 뒤에 만들면 압축을 기다리는 사이 iOS가 복사를 거절할 수 있다. 한도를 넘으면 설명·메모·팁을 뺀 링크를 따로 권한다.
+ * 메모 빼기(v2.8.8): 고르면 링크와 파일 모두 적어 둔 글(일정·거점 카드·지출의 메모)을 뺀다. 무엇을 빼는지는 ShareLink.slim이 정한다.
  * 받은 사본이 이미 가진 여행의 새 판이면 여행을 하나 더 만들지 않고 바뀐 곳을 보여 준다(v2.8.7, share-update-ui.js·domain/trip-update.js).
  * 셸 함수(State·getActiveTrip·openModal·closeModal·showToast·switchView·replaceAppUrl·commitTrip·renderActiveTripWorkspace·
  * mountTravelCollaboration·TripRepository·APP_VER)는 부를 때 찾는다. */
@@ -24,6 +25,7 @@
     const journals = $('share-include-journals')?.checked ? true : $('share-include-shared')?.checked ? 'shared' : false;
     return {journals,finances:$('share-include-finances')?.checked ? true : $('share-include-split')?.checked ? 'shared' : false};
   }
+  const withoutNotes = () => !$('modal-share-room')?.classList.contains('sheet-closed') && !!$('share-without-notes')?.checked;
   // 공유 표시한 순간이 몇 개인지 보인다. 하나도 없으면 고를 수 없다.
   function renderSharedCount() {
     const trip = getActiveTrip();
@@ -34,7 +36,7 @@
       : '아직 없습니다. 순간 기록에서 ‘공유 표시’를 고르면 보낼 수 있어요.';
     const split = sharedExpenseCount(trip);
     $('share-include-split').disabled = !split;
-    $('share-split-count').textContent = split ? `지출 ${split}건. 환전과 지갑, 나누지 않은 지출은 빠집니다.` : '아직 없습니다. 지출에 낸 사람과 함께한 사람을 적으면 보낼 수 있어요.';
+    $('share-split-count').textContent = split ? `지출 ${split}건의 이름·금액·날짜와 나눈 사람만 보냅니다. 메모와 영수증 사진, 결제 수단, 지갑은 빠집니다.` : '아직 없습니다. 지출에 낸 사람과 함께한 사람을 적으면 보낼 수 있어요.';
   }
   const sharedExpenseCount = trip => (trip?.expenses || []).filter(expense => T.ExpenseSplit.isShared(expense)).length;
   function includedText(trip, options) {
@@ -56,6 +58,7 @@
   function prepareShareOptions() {
     $('share-include-none').checked = true;
     $('share-include-finances').checked = false;
+    $('share-without-notes').checked = false;
     $('share-include-split').checked = false;
     renderSharedCount();
   }
@@ -75,15 +78,19 @@
     prepareLink();
   }
 
+  const NO_NOTES = '적어 둔 설명·메모·팁은 뺐습니다. ';
   const linkBase = () => `${location.origin}${location.pathname}#share=`;
   // 이 주소는 다른 사람의 기기에서 열리지 않는다.
   const localAddress = () => location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
   // 담을 내용 자체를 열쇠로 쓴다. 여행을 고치거나 보낼 내용을 바꾸면 열쇠가 달라져 미리 만든 링크를 쓰지 않는다.
-  const linkKey = (trip, options, brief) => JSON.stringify([T.TripTransfer.create(trip, options, APP_VER).trip, options, brief]);
+  function linkKey(trip, options, brief) {
+    const { trip: body, trail } = T.TripTransfer.create(trip, options, APP_VER);
+    return JSON.stringify([body, trail, options, brief]);
+  }
   let readyLinks = new Map(); // 미리 만든 링크. 한도에 든 것만 둔다.
 
   /* 여행 사본 링크를 만든다. 결과: {url, length, fits}. 자료가 너무 커서 만들지 않았으면 length가 0이다.
-   * brief는 일정의 설명·메모·팁을 뺀 링크다. */
+   * brief는 적어 둔 메모를 모두 뺀 링크다. */
   async function buildTripShareUrl(tripId, options = {}, { brief = false } = {}) {
     const trip = State.trips.find(t => t.id === tripId);
     if (!trip) return null;
@@ -110,6 +117,7 @@
     if (!trip || localAddress()) return;
     const turn = ++preparing, options = tripShareOptions();
     try {
+      if (withoutNotes()) { await buildReady(trip, options, true); return; }
       const brief = !(await buildReady(trip, options, false)) && !!(await buildReady(trip, options, true));
       if (turn === preparing && brief) showShortLink(readyLinks.get(linkKey(trip, options, true)));
     } catch (_) {} // 누를 때 다시 만들고 이유를 알린다
@@ -117,9 +125,9 @@
   async function sendTripSnapshotFile() {
     const trip = getActiveTrip();
     if (!trip) return;
-    const options = tripShareOptions(), included = includedText(trip, options);
+    const options = tripShareOptions(), noNotes = withoutNotes(), included = `${includedText(trip, options)}${noNotes ? NO_NOTES : ''}`;
     try {
-      const content = JSON.stringify(T.TripTransfer.create(trip, options, APP_VER),null,2);
+      const payload = T.TripTransfer.create(trip, options, APP_VER), content = JSON.stringify(noNotes ? T.ShareLink.slim(payload, { brief: true }) : payload,null,2);
       if (new TextEncoder().encode(content).length > T.TripTransfer.MAX_BYTES) throw new Error('파일이 20MB를 넘습니다. 보낼 기록을 줄이거나 전체 백업을 사용해 주세요.');
       const filename = `sulsul-trip-${new Date().toISOString().slice(0,10)}.json`;
       const file = new File([content],filename,{type:'application/json'});
@@ -131,12 +139,12 @@
       shareFeedback(`${included}여행 파일을 내려받았습니다. 동행자는 앱의 여행 파일 가져오기로 열 수 있습니다.`);
     } catch (error) { shareFeedback(error.message); }
   }
-  async function copyTravelSnapshotLink({ brief = false } = {}) {
+  async function copyTravelSnapshotLink({ brief = withoutNotes() } = {}) {
     const trip = getActiveTrip(); if (!trip) return;
     if (localAddress()) {
       showTravelFileAlternative('이 주소는 내 컴퓨터에서만 열립니다. 여행 파일을 보내거나 배포된 앱에서 링크를 만들어 주세요.'); return;
     }
-    const options = tripShareOptions(), included = `${includedText(trip, options)}${brief ? '설명·메모·팁은 뺐습니다. ' : ''}`;
+    const options = tripShareOptions(), included = `${includedText(trip, options)}${brief ? NO_NOTES : ''}`;
     let url;
     try {
       const link = readyLinks.get(linkKey(trip, options, brief)) || await buildTripShareUrl(trip.id, options, { brief });

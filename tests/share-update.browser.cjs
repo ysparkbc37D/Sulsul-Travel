@@ -80,7 +80,8 @@ try{
   await edit(a,"find('s23').time='17:00';");await edit(b,"find('s21').title='동행이 바꾼 가상 성';");
   const [download]=await Promise.all([b.waitForEvent('download'),(async()=>{await b.evaluate(()=>{Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});SulsulTravel.TripShare.open();});await b.waitForTimeout(400);await b.click('#modal-share-room [data-on-click="share.sendFile"]');})()]);
   await a.evaluate(()=>SulsulTravel.TripShare.open());await a.waitForTimeout(400);await a.locator('#trip-share-file').setInputFiles({name:'back.json',mimeType:'application/json',buffer:fs.readFileSync(await download.path())});
-  await a.waitForSelector('#modal-share-update:not(.sheet-closed)');result.back=await sheet(a);assert.deepEqual(result.back.rows,['spot:s12','spot:s13','spot:s21']); // 동행이 반영하지 않고 둔 곳(s12·s13)도 서로 다르므로 보인다. 내가 고친 s23은 묻지 않는다.
+  await a.waitForSelector('#modal-share-update:not(.sheet-closed)');result.back=await sheet(a);assert.deepEqual(result.back.rows,['spot:s12','spot:s13(off)','spot:s21']); // 동행이 적은 메모(s12)는 동행의 수정이고, 반영하지 않고 둔 시각(s13)은 골라 두지 않는다. 내가 고친 s23은 묻지 않는다.
+  assert.match(await a.textContent('#modal-share-update'),/보낸 쪽이 반영하지 않은 곳/);
   // 비교하는 사이 여행이 바뀌면 덮어쓰지 않는다.
   await edit(a,"find('s11').memo='보는 사이 고침';");await a.click('#share-update-apply');await a.waitForFunction(()=>/여행이 바뀌었습니다/.test(document.getElementById('share-update-feedback').textContent));
   assert.equal(await a.evaluate(()=>State.trips[0].days[0].spots[0].memo),'보는 사이 고침');await a.waitForTimeout(350);await a.keyboard.press('Escape');await closed(a,'modal-share-update');

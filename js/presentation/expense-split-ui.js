@@ -128,7 +128,9 @@
     return '';
   }
   const draft = () => form.on ? { paidBy: form.paidBy, members: form.members, people: usedPeople(), selfId: form.selfId } : null;
+  // 끈 채로 닫았으면(null) 끈 상태로 되살린다. 지출에 사람이 적혀 있어도 다시 켜지 않는다.
   function restore(data) {
+    if (data === null && form.on) { form.on = false; render(); }
     if (!data || !Array.isArray(data.people) || !Array.isArray(data.members)) return;
     Object.assign(form, { on: true, paidBy: String(data.paidBy || ''), members: data.members.map(String), selfId: String(data.selfId || form.selfId) });
     for (const person of data.people) if (person?.id && !form.people.some(item => item.id === person.id)) form.people.push({ id: String(person.id), name: split().cleanName(person.name) });
@@ -203,7 +205,13 @@
       <p class="companion-muted">내 자리에 이름을 적어 두면 정산 글과 보내는 사본에 그 이름이 보입니다. 지출에 들어간 사람은 뺄 수 없습니다.</p>`;
   }
 
-  async function savePeople(work, message) {
+  // 이름을 고치자마자 더하기를 눌러도 앞의 저장이 끝난 뒤에 이어서 한다.
+  let lastSave = Promise.resolve();
+  function savePeople(work, message) {
+    lastSave = lastSave.catch(() => {}).then(() => savePeopleNow(work, message));
+    return lastSave;
+  }
+  async function savePeopleNow(work, message) {
     if (!await commitTrip(tripId, trip => { trip.splitPeople = split().people(trip).map(person => ({ ...person })); work(trip); })) return false;
     renderSheet();
     feedback(message);
@@ -223,7 +231,14 @@
     if (problem) { renderSheet(); feedback(problem); return false; }
     return savePeople(trip => { trip.splitPeople.find(person => person.id === id).name = name; }, '이름을 바꿨습니다.');
   }
+  // 두 번 눌러도 한 사람만 더한다(v2.8.8). 저장하는 사이의 두 번째 누름은 버린다.
+  let adding = false;
   async function add() {
+    if (adding) return false;
+    adding = true;
+    try { return await addPerson(); } finally { adding = false; }
+  }
+  async function addPerson() {
     const trip = currentTrip(), people = split().people(trip), name = split().cleanName($('split-new-name').value), problem = nameError(name, people);
     if (problem) { feedback(problem); $('split-new-name').focus(); return false; }
     // 처음 더할 때는 내 자리도 함께 만든다.

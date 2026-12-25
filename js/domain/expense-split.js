@@ -1,5 +1,6 @@
 /* 함께 쓴 돈 나누기 (v2.8.7, SulsulTravel.ExpenseSplit). DOM과 저장소에 의존하지 않는다.
- *   여행: splitPeople [{id,name}] 함께 쓴 사람(보낼 때 함께 간다), splitSelfId 이 기기의 주인(보내지 않는다)
+ *   여행: splitPeople [{id,name,aliases?}] 함께 쓴 사람(보낼 때 함께 간다), splitSelfId 이 기기의 주인(보내지 않는다)
+ *         aliases는 이 사람과 합친 다른 ID들이다(v2.8.8). 받은 지출이 예전 ID로 와도 한 사람으로 읽는다.
  *   지출: paidBy 낸 사람 ID, sharedWith 함께한 사람 ID들(똑같이 나눈다). 두 칸이 없으면 나누지 않은 지출이다.
  * 금액은 가장 작은 단위의 정수로 셈한다(원화는 1원, 달러는 1센트). 나누어떨어지지 않는 나머지는 낸 사람이 맡아
  * 모든 사람의 차이를 더하면 늘 0이다. 총 지출은 바꾸지 않는다. 설계: docs/companion-plan-design-v2.8.7-2026-12-25.md */
@@ -12,6 +13,8 @@
   const text = value => typeof value === 'string' ? value.trim() : '';
   const list = value => Array.isArray(value) ? value : [];
   const cleanName = value => text(value).replace(/\s+/g, ' ').slice(0, NAME_MAX);
+  const aliasesOf = person => [...new Set(list(person?.aliases).map(text).filter(id => id && id !== person.id))].slice(0, PEOPLE_MAX);
+  const personOf = (id, name, aliases = []) => ({ id, name, ...(aliases.length ? { aliases } : {}) });
 
   // 낸 사람과 함께한 사람이 모두 적힌 지출만 나눈다. 수입은 나누지 않는다.
   const isShared = expense => !!expense && expense.type !== 'income' && !!text(expense.paidBy) && list(expense.sharedWith).some(id => text(id));
@@ -22,7 +25,7 @@
   /* 함께 쓴 사람. 지출에는 있는데 목록에서 빠진 사람도 이름 없이 넣는다. 조용히 빼면 정산이 틀린다. */
   function people(trip) {
     const found = new Map();
-    for (const person of list(trip?.splitPeople)) if (person && text(person.id) && !found.has(person.id)) found.set(person.id, { id: person.id, name: cleanName(person.name) || UNKNOWN_NAME });
+    for (const person of list(trip?.splitPeople)) if (person && text(person.id) && !found.has(person.id)) found.set(person.id, personOf(person.id, cleanName(person.name) || UNKNOWN_NAME, aliasesOf(person)));
     for (const expense of list(trip?.expenses)) if (isShared(expense)) for (const id of [expense.paidBy, ...membersOf(expense)]) if (!found.has(id)) found.set(id, { id, name: UNKNOWN_NAME });
     return [...found.values()];
   }
@@ -115,27 +118,34 @@
 
   /* 보낼 때의 사람 목록. 이름을 적지 않은 내 자리는 받는 쪽에서 '나'로 읽히지 않게 바꾼다. */
   const peopleToSend = trip => people(trip).map(person => person.id === trip?.splitSelfId && person.name === SELF_NAME ? { ...person, name: SENDER_NAME } : person);
-  /* 두 번 들어간 같은 사람을 합친다. fromId가 들어간 자리를 모두 toId로 바꾼다. 받은 여행 객체를 고친다. */
+  /* 두 번 들어간 같은 사람을 합친다. fromId가 들어간 자리를 모두 toId로 바꾸고, fromId를 toId의 다른 이름으로 기억한다. 받은 여행 객체를 고친다. */
   function joinPeople(trip, fromId, toId) {
-    const swap = id => id === fromId ? toId : id;
+    const swap = id => id === fromId ? toId : id, from = list(trip.splitPeople).find(person => person?.id === fromId);
     trip.expenses = list(trip.expenses).map(expense => isShared(expense) && (expense.paidBy === fromId || membersOf(expense).includes(fromId))
       ? { ...expense, paidBy: swap(expense.paidBy), sharedWith: [...new Set(membersOf(expense).map(swap))] } : expense);
-    trip.splitPeople = list(trip.splitPeople).filter(person => person?.id !== fromId);
+    trip.splitPeople = list(trip.splitPeople).filter(person => person?.id !== fromId).map(person => person?.id === toId ? personOf(toId, person.name, aliasesOf({ id: toId, aliases: [...aliasesOf(person), fromId, ...aliasesOf(from)] })) : person);
     if (trip.splitSelfId === fromId) trip.splitSelfId = toId;
     return trip;
   }
-  /* 받은 사람 목록을 내 목록에 잇는다. ID가 같으면 같은 사람, ID가 달라도 이름이 같으면 같은 사람이다.
+  /* 받은 사람 목록을 내 목록에 잇는다. ID가 같거나 서로 합친 적이 있는 ID면 같은 사람이고, ID가 달라도 이름이 같으면 같은 사람이다.
+   * 이은 ID는 aliases에 적어 둔다. 나중에 이름을 바꾸거나 합쳐도 다시 둘로 갈라지지 않는다.
    * 결과: {people: 합친 목록, idOf: 받은 ID → 내 ID} */
   function mergePeople(mine, theirs) {
     const merged = mine.map(person => ({ ...person })), ids = new Map();
     const generic = name => !name || [SELF_NAME, SENDER_NAME, UNKNOWN_NAME].includes(name);
+    const linked = (item, person) => { const all = new Set([item.id, ...aliasesOf(item)]); return [person.id, ...aliasesOf(person)].some(id => all.has(id)); };
     for (const person of theirs) {
-      const same = merged.find(item => item.id === person.id) || (!generic(person.name) && merged.find(item => item.name === person.name && !theirs.some(other => other.id === item.id)));
-      if (!same) { merged.push({ ...person }); ids.set(person.id, person.id); continue; }
-      ids.set(person.id, same.id);
+      const same = merged.find(item => item.id === person.id) || merged.find(item => linked(item, person))
+        || (!generic(person.name) && merged.find(item => item.name === person.name && !theirs.some(other => other.id === item.id)));
+      const target = same || person;
+      if (!same) merged.push({ ...person });
+      for (const id of [...aliasesOf(person), person.id]) ids.set(id, target.id);
+      if (!same) continue;
+      const aliases = aliasesOf({ id: same.id, aliases: [...aliasesOf(same), person.id, ...aliasesOf(person)] });
+      if (aliases.length) same.aliases = aliases;
       if ([SENDER_NAME, UNKNOWN_NAME].includes(same.name) && !generic(person.name)) same.name = person.name;
     }
-    return { people: merged, idOf: id => ids.get(id) || id };
+    return { people: merged, idOf: id => ids.get(id) || merged.find(item => aliasesOf(item).includes(id))?.id || id };
   }
 
   const api = Object.freeze({ NAME_MAX, PEOPLE_MAX, SELF_NAME, cleanName, isShared, membersOf, paidByOther, people, nameOf, uses, settle, money, eachText, summaryText, toText, peopleToSend, unnamedSelf, joinPeople, mergePeople });

@@ -77,6 +77,8 @@
   const MOMENT_FIELDS = ['id','source','title','date','time','dayIndex','text','mood','photos','photoThumbnails','coverIndex','visibility','aiDraftAcceptedAt','createdAt','updatedAt'];
   const LINK_FIELDS = ['dayIndex','spotIndex','spotId','title','date','time','city'];
   const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]));
+  /* '함께 쓴 지출만' 보낼 때의 칸(v2.8.8). 메모·영수증 사진·결제 수단·지갑 이름은 정산에 쓰이지 않고 내 것이라 뺀다. 모두 보내려면 '지출 내역'을 고른다. */
+  const SHARED_EXPENSE_FIELDS = ['id','title','type','cat','amount','curr','krw','date','time','dayIndex','paidBy','sharedWith'];
   function sharedMoments(trip) {
     return (Array.isArray(trip?.momentEntries) ? trip.momentEntries : []).filter(entry => entry?.visibility === 'shared');
   }
@@ -111,7 +113,7 @@
       expenses:[], exchanges:[], journals:{}, momentEntries:[], activeCurrencies:currencies});
   }
   // journals: false 보내지 않음 / 'shared' 공유 표시한 순간만 / true 나만 보기 기록까지 모두
-  // finances: false 보내지 않음 / 'shared' 함께 쓴 지출만(환전·지갑 제외) / true 지출·환전·지갑 모두
+  // finances: false 보내지 않음 / 'shared' 함께 쓴 지출의 정산에 필요한 칸만 / true 지출·환전·지갑 모두
   function snapshot(trip, {journals: scope = false, finances = false} = {}) {
     const journals = scope === true;
     if (!trip || typeof trip !== 'object' || Array.isArray(trip)) throw new Error('여행 자료 형식을 확인해 주세요.');
@@ -123,7 +125,7 @@
     result.journals = journals ? result.journals || {} : {};
     result.momentEntries = journals ? result.momentEntries || [] : scope === 'shared' ? clone(sharedMoments(trip).map(publicMoment)) : [];
     result.expenses = finances ? result.expenses || [] : [];
-    if (finances === 'shared') result.expenses = result.expenses.filter(expense => split().isShared(expense));
+    if (finances === 'shared') result.expenses = result.expenses.filter(expense => split().isShared(expense)).map(expense => pick(expense, SHARED_EXPENSE_FIELDS));
     if (result.splitPeople) result.splitPeople = split().peopleToSend({...trip, splitPeople:result.splitPeople});
     result.exchanges = finances ? result.exchanges || [] : [];
     // 선택하지 않은 개인 기록의 내용·형식은 일정 사본 검증에 참여하지 않는다.
@@ -133,10 +135,10 @@
     // 적용된 AI 작업, 인증 정보 및 서버 멤버십은 내보내지 않는다.
     return canonicalTrip(result);
   }
-  // 받은 사본을 다시 보낼 때 처음 만든 여행의 ID와 내가 고친 곳을 함께 적는다(v2.8.7, domain/trip-update.js).
-  const shareTrail = trip => root.SulsulTravel?.TripUpdate?.trail(trip) || {};
+  // 받은 사본을 다시 보낼 때 처음 만든 여행의 ID와 내가 고친 곳을 함께 적는다(v2.8.7, 칸마다 적기는 v2.8.8, domain/share-base.js).
+  const shareTrail = (trip, options) => root.SulsulTravel?.TripUpdate?.trail(trip, {finances:!!options.finances, journals:!!options.journals}) || {};
   function create(trip, options = {}, version = '') {
-    return {format:'sulsul-trip',schemaVersion:1,ver:version,shareId:root.crypto?.randomUUID?.() || `share-${Date.now()}-${Math.random().toString(36).slice(2)}`,exportedAt:new Date().toISOString(),scope:{journals:options.journals === true,...(options.journals === 'shared' ? {moments:'shared'} : {}),finances:!!options.finances,...(options.finances === 'shared' ? {money:'shared'} : {})},...shareTrail(trip),trip:snapshot(trip, options)};
+    return {format:'sulsul-trip',schemaVersion:1,ver:version,shareId:root.crypto?.randomUUID?.() || `share-${Date.now()}-${Math.random().toString(36).slice(2)}`,exportedAt:new Date().toISOString(),scope:{journals:options.journals === true,...(options.journals === 'shared' ? {moments:'shared'} : {}),finances:!!options.finances,...(options.finances === 'shared' ? {money:'shared'} : {})},...shareTrail(trip, options),trip:snapshot(trip, options)};
   }
   function parse(text) {
     if (typeof text !== 'string' || new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('공유 파일은 20MB 이하만 지원합니다.');

@@ -84,6 +84,11 @@ try{
   const long=await copyLink('c');assert.equal(long.link,'');assert.match(long.message,/길어 복사하지 않았습니다/);assert.match(long.short,/설명·메모·팁을 뺀 링크 복사 \([\d,]+자\)/);
   await page.locator('#share-short-link').click();await page.waitForFunction(()=>window.__copied.length===1);const brief=await page.evaluate(()=>window.__copied[0]);
   result.long={message:long.message,short:brief.length};assert.ok(brief.length<=2000);assert.match(await page.textContent('#share-feedback'),/설명·메모·팁은 뺐습니다/);
+  // 메모 빼기를 고르면 짧은 여행의 링크와 파일에서도 뺀다(v2.8.8). 다시 열면 풀려 있다.
+  await page.evaluate(()=>closeModal('modal-share-room',true));await page.evaluate(()=>{State.activeTripId='a';window.__copied=[];openShareModal();});await page.waitForTimeout(300);await page.check('#share-without-notes');await page.waitForTimeout(150);
+  await page.locator('#modal-share-room [data-on-click="share.copyLink"]').click();await page.waitForFunction(()=>window.__copied.length===1);assert.match(await page.textContent('#share-feedback'),/설명·메모·팁은 뺐습니다/);
+  const noNotes=await page.evaluate(async()=>await SulsulTravel.ShareLink.unpack(window.__copied[0].split('#share=')[1]));assert.equal(JSON.parse(noNotes).brief,true);assert.equal(JSON.parse(noNotes).trip.days.some(d=>d.spots.some(s=>s.memo||s.desc||s.tip)),false);assert.match(noNotes,/가상 호텔/);
+  await page.evaluate(()=>closeModal('modal-share-room',true));await page.evaluate(()=>openShareModal());await page.waitForTimeout(300);assert.equal(await page.isChecked('#share-without-notes'),false);await page.evaluate(()=>{State.activeTripId='c';});
   // 기록까지 고르면 링크로 권하지 않는다. 고친 여행은 새로 만든 링크로 나간다.
   await page.evaluate(()=>closeModal('modal-share-room',true));await page.evaluate(()=>commitTrip('b',t=>{t.days[0].spots[0].title='방금 고친 가상 장소';}));
   const edited=await copyLink('b');assert.notEqual(edited.link,five.link);

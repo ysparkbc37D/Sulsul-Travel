@@ -62,6 +62,9 @@ test('사본에는 함께 쓴 지출만 고를 수 있고 누가 나인지는 �
   assert.deepEqual(shared.trip.expenses.map(e=>e.title),['가상 저녁']);assert.deepEqual(shared.scope,{journals:false,finances:true,money:'shared'});
   for(const hidden of ['splitSelfId','혼자 산 선물','500000'])assert.equal(encoded.includes(hidden),false,hidden);assert.deepEqual(shared.trip.exchanges,[]);
   assert.deepEqual(shared.trip.splitPeople[0],{id:'a',name:'계획을 보낸 사람'});assert.equal(t.splitPeople[0].name,'나');
+  // 정산에 쓰이지 않는 칸(메모·영수증·결제 수단·지갑)은 빼고, 모두 보내기를 고르면 함께 간다
+  const own={memo:'카드 끝자리 1234',photos:['data:image/png;base64,AAAA'],primaryPhotoIndex:0,payMethod:'card',paymentSource:'wallet_krw',walletCurr:'KRW'},mine=trip([spend('저녁',10000,'a',['a','b'],own)]);
+  assert.deepEqual(Object.keys(own).filter(key=>key in transfer.create(mine,{finances:'shared'}).trip.expenses[0]),[]);assert.equal(transfer.create(mine,{finances:true}).trip.expenses[0].memo,own.memo);assert.equal(mine.expenses[0].memo,own.memo);
   const plain=transfer.create(t);assert.equal(plain.trip.splitPeople,undefined);assert.deepEqual(plain.trip.expenses,[]);
   const all=transfer.parse(JSON.stringify(transfer.create(t,{finances:true}))).trip;assert.equal(all.expenses.length,2);assert.equal(all.splitPeople.length,3);assert.deepEqual(all.expenses[0].sharedWith,['a','b']);
   for(const broken of [{splitPeople:{}},{splitPeople:[{id:'a'}]},{splitPeople:[null]},{expenses:[{...spend('x',1,3,['a'])}]},{expenses:[{...spend('x',1,'a','a')}]}])assert.throws(()=>transfer.validateTrip({...t,...broken}));

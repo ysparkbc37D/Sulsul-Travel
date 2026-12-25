@@ -62,6 +62,10 @@ try{
   await page.close();page=await start();await page.click('#draft-bar-resume');await page.waitForFunction(()=>!document.getElementById('modal-expense').classList.contains('sheet-closed'));
   assert.deepEqual([await pressed('payer'),await pressed('member'),await page.inputValue('#exp-form-amount')],[['민지'],['나','민지','서연'],'3000']);await page.waitForTimeout(360);await save();
   assert.deepEqual((await people())[0],['나','민지','준호 <3 &amp; J','서연']);
+  // '함께 쓴 돈'을 끄고 앱이 닫혔으면 이어 써도 꺼져 있다(v2.8.8).
+  await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(0));await page.waitForTimeout(360);assert.equal(await page.isVisible('#exp-split-body'),true);await page.click('#exp-split .trip-text-check');await page.fill('#exp-form-memo','가상 메모');await page.waitForTimeout(700);
+  await page.close();page=await start();await page.click('#draft-bar-resume');await page.waitForFunction(()=>!document.getElementById('modal-expense').classList.contains('sheet-closed'));
+  assert.deepEqual([await page.inputValue('#exp-form-memo'),await page.isVisible('#exp-split-body')],['가상 메모',false]);await page.evaluate(()=>closeModal('modal-expense',true));await page.waitForTimeout(360);
 
   // 6) 정산 창. 원화로 셈한 돈과 글이 맞는다.
   await page.click('.expense-toolbar [data-on-click="split.open"]');const view=()=>page.evaluate(()=>({moves:[...document.querySelectorAll('.split-transfers li')].map(e=>e.textContent.replace('님이 보내고 받는 사람은','').replace(/\s+/g,' ').trim()),notes:[...document.querySelectorAll('.split-notes li')].map(e=>e.textContent)}));
@@ -76,7 +80,7 @@ try{
   // 7) 사람 관리: 이름을 고치고, 지출에 든 사람은 뺄 수 없으며, 같은 이름으로 고치면 한 사람으로 합친다.
   await page.click('#split-people summary');const nameBox=name=>page.locator(`#split-people-list input[value="${name}"]`);
   await nameBox('나').fill('영상');await nameBox('나').press('Tab');await page.waitForFunction(()=>getActiveTrip().splitPeople[0].name==='영상');assert.match(await page.evaluate(()=>SulsulTravel.ExpenseSplit.toText(getActiveTrip())),/영상: 낸 돈/);
-  await page.fill('#split-new-name','잠깐');await page.click('[data-on-click="split.add"]');await page.waitForFunction(()=>getActiveTrip().splitPeople.length===5);
+  await page.fill('#split-new-name','잠깐');await page.evaluate(()=>{const button=document.querySelector('[data-on-click="split.add"]');button.click();button.click();});await page.waitForFunction(()=>getActiveTrip().splitPeople.length>=5);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>getActiveTrip().splitPeople.length),5,'두 번 눌러도 한 사람');
   assert.equal(await page.locator('[data-on-click="split.remove"]').count(),1);await page.click('[data-on-click="split.remove"]');await page.waitForFunction(()=>getActiveTrip().splitPeople.length===4);
   const asked=dialogs.length;await nameBox('서연').fill('민지');await nameBox('서연').press('Tab');await page.waitForFunction(()=>getActiveTrip().splitPeople.length===3);
   assert.match(dialogs[asked],/민지.*같은 사람/);assert.deepEqual([(await expenses())[0].sharedWith.length,(await people())[0]],[2,['영상','민지','준호 <3 &amp; J']]);
