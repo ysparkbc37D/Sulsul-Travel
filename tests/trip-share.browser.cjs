@@ -171,6 +171,7 @@ try{
     tab.on('pageerror',e=>errors.push(e.message));tab.on('dialog',d=>d.accept());await tab.goto(url);await tab.waitForFunction(()=>window.SulsulShell?.started);await tab.addStyleTag({content:'*,*::before,*::after{transition:none!important;animation:none!important}'});return tab;};
   const count=tab=>tab.evaluate(()=>({trips:State.trips.length,title:getActiveTrip()?.title||''})),closed=tab=>tab.evaluate(()=>document.getElementById('modal-received-link').classList.contains('sheet-closed'));
   {const tab=await fresh('','https://travel.test/');await tab.click('#demo-onboarding-offer [data-on-click="receivedLink.open"]');
+    assert.deepEqual(await tab.evaluate(()=>['보내요 https://travel.test/#share=Z.a-b_c.e 확인해 주세요','(https://travel.test/#share=Z.a-b_c.e)','https://travel.test/'].map(SulsulTravel.ReceivedLink.packedIn)),['Z.a-b_c.e','Z.a-b_c.e',''],'앞뒤의 글을 링크로 읽지 않는다');
     await tab.fill('#received-link-text','여행 일정 보내요~ '+link+' 확인해 주세요');await tab.click('#modal-received-link [data-on-click="receivedLink.submit"]');
     await tab.waitForFunction(()=>State.trips.length===1);assert.deepEqual(await count(tab),{trips:1,title:'가상 공유 원본 (공유받음)'});assert.equal(await closed(tab),true);
     await tab.evaluate(()=>{dismissDemoOffer();});await tab.context().close();}
