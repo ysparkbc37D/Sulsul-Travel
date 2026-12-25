@@ -93,7 +93,7 @@
 
   function visPillHtml(visId) {
     const v = visMeta(visId);
-    return `<span class="es-vis-pill" data-vis="${escapeHtml(v.id)}"><span>${escapeHtml(v.icon)}</span><span>${escapeHtml(v.label)}</span></span>`;
+    return `<span class="es-vis-pill" data-vis="${escapeHtml(v.id)}">${root.SulsulTravel.TravelSpirit.visibilityIconHtml(v.id)}<span>${escapeHtml(v.label)}</span></span>`;
   }
 
   function regionChipHtml(regionId, catalog) {
@@ -274,7 +274,7 @@
     const reg = essay.regionId ? catalog?.byId?.get(essay.regionId) : null;
     const visObj = visMeta(essay.visibility);
     const visButtonsHtml = (domain.VISIBILITY_LIST || []).map(v =>
-      `<button type="button" class="es-vis-btn" data-on-click="essay.setDetailVis" data-essay-id="${escapeHtml(essay.id)}" data-vis="${escapeHtml(v.id)}" aria-pressed="${essay.visibility === v.id ? 'true' : 'false'}"><span>${escapeHtml(v.icon)}</span><span>${escapeHtml(v.label)}</span></button>`
+      `<button type="button" class="es-vis-btn" data-on-click="essay.setDetailVis" data-essay-id="${escapeHtml(essay.id)}" data-vis="${escapeHtml(v.id)}" aria-pressed="${essay.visibility === v.id ? 'true' : 'false'}">${root.SulsulTravel.TravelSpirit.visibilityIconHtml(v.id)}<span>${escapeHtml(v.label)}</span></button>`
     ).join('');
 
     const photosHtml = (essay.photos || []).length
@@ -507,7 +507,7 @@
       : '';
 
     const visButtonsHtml = (domain.VISIBILITY_LIST || []).map(v =>
-      `<button type="button" class="es-vis-btn" data-on-click="essay.setEditorVis" data-vis="${escapeHtml(v.id)}" aria-pressed="${editor.visibility === v.id ? 'true' : 'false'}"><span>${escapeHtml(v.icon)}</span><span>${escapeHtml(v.label)}</span></button>`
+      `<button type="button" class="es-vis-btn" data-on-click="essay.setEditorVis" data-vis="${escapeHtml(v.id)}" aria-pressed="${editor.visibility === v.id ? 'true' : 'false'}">${root.SulsulTravel.TravelSpirit.visibilityIconHtml(v.id)}<span>${escapeHtml(v.label)}</span></button>`
     ).join('');
     const activeVis = visMeta(editor.visibility);
 

@@ -8,7 +8,7 @@
 const {chromium}=require('./helpers/playwright.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(process.env.SULSUL_TEST_ROOT||path.join(__dirname,'..'));
-const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.woff2':'font/woff2'};
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.json':'application/json','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
@@ -52,10 +52,13 @@ async function scan(browser,origin,theme){
   page.setDefaultTimeout(8000);page.on('dialog',dialog=>dialog.accept());page.on('pageerror',error=>errors.push(error.message));
   await page.goto(origin+'/');await page.waitForFunction(()=>window.SulsulShell?.started);
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
+  // 색이 옮겨 가는 도중에 재면 앱과 다른 값이 나온다. 끝나는 움직임이 모두 끝난 뒤에 잰다(v2.9.1).
+  const settled=()=>page.evaluate(()=>Promise.all(document.getAnimations().filter(item=>item.effect?.getComputedTiming().iterations!==Infinity).map(item=>item.finished.catch(()=>{}))).then(()=>true));
+  const measure=async label=>{await page.waitForTimeout(60);await settled();const {id,count,low}=await page.evaluate(audit);texts+=count;if(count<3)unopened.push(`${label}: 글자 ${count}개만 쟀다`);for(const [text,ratio] of Object.entries(low))faint.push(`${theme} ${label}(${id}) ${ratio} ${text}`);};
+  await page.evaluate(theme=>SulsulTravel.SettingsUI.setTheme(theme),theme);await measure('첫 화면');
   await page.evaluate(async theme=>{SulsulTravel.SettingsUI.setTheme(theme);await addDemoTrip();const trip=structuredClone(getActiveTrip());
     trip.momentEntries=[...(trip.momentEntries||[]),{id:'contrast-capsule',source:'capsule',date:trip.days[0].date,dayIndex:0,time:'10:00',text:'가상 순간',mood:'설렘',photos:[],photoThumbnails:[],mediaIds:[],coverIndex:0,visibility:'private'}];
     await commitTripsCommand(State.trips.map(item=>item.id===trip.id?trip:item),{bumpTripId:trip.id});},theme);
-  const measure=async label=>{await page.waitForTimeout(60);const {id,count,low}=await page.evaluate(audit);texts+=count;if(count<3)unopened.push(`${label}: 글자 ${count}개만 쟀다`);for(const [text,ratio] of Object.entries(low))faint.push(`${theme} ${label}(${id}) ${ratio} ${text}`);};
   await page.evaluate(()=>switchView('hub'));await measure('허브');
   for(const tab of ['plan','today','expenses','journal','checklist']){await page.evaluate(tab=>{switchView('workspace');switchTab(tab);},tab);await measure(tab);}
   for(const view of ['timeline','map']){await page.evaluate(view=>{switchTab('plan');SulsulTravel.PlanBlocks.switchSubTab(view);},view);await measure(view);}

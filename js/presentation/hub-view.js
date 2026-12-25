@@ -486,7 +486,7 @@
     const stage = T.TripAdapter.resolveTripStage(trip, now);
     const state = stage === 'bucketlist' ? 'bucket' : stage;
     const diff = Math.round((Date.parse(trip.startDate) - Date.parse(T.TripAdapter.localDateKey(now, trip.timeZone))) / 86400000);
-    const label = stage === 'planned' ? `D-${diff}` : stage === 'ongoing' ? '여행 중 ✈️' : stage === 'completed' ? '완료' : '버킷리스트';
+    const label = stage === 'planned' ? `D-${diff}` : stage === 'ongoing' ? '여행 중' : stage === 'completed' ? '완료' : '버킷리스트';
     return `<span class="travel-status" data-status="${escapeHtml(state)}">${escapeHtml(label)}</span>`;
   }
 
@@ -514,7 +514,7 @@
         ? '<span class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-black text-[11px] shadow-md flex items-center gap-1.5 shrink-0"><i class="fa-solid fa-star text-[10px]"></i><span>대표 여정</span></span>'
         : '',
       trip.isSample
-        ? '<span class="px-2 py-0.5 rounded-full hub-sample-badge text-[11px] font-bold">🧭 가상 기능 예제</span>'
+        ? '<span class="px-2 py-0.5 rounded-full hub-sample-badge text-[11px] font-bold">가상 기능 예제</span>'
         : '',
       '</div>',
       '<div class="hub-card-cover-actions relative z-10 flex items-center gap-1.5">',
@@ -723,10 +723,8 @@
         return;
       }
       grid.innerHTML = `
-        <div class="col-span-full p-10 text-center rounded-2xl bg-white border border-[#e8e2d5] space-y-4 shadow-sm">
-          <div class="w-16 h-16 rounded-2xl bg-[#fdf6ec] border border-[#f5dfb8] text-[#a2601b] mx-auto flex items-center justify-center text-2xl shadow-inner pulse-gold">
-            <i class="fa-solid fa-compass"></i>
-          </div>
+        <div class="col-span-full hub-empty-spirit p-6 text-center rounded-2xl bg-white border border-[#e8e2d5] space-y-4 shadow-sm">
+          ${T.TravelSpirit.poseHtml('map')}
           <div class="space-y-1">
             <h3 class="text-base font-black text-[#1c1917]">${trips.length ? '해당 조건의 여행이 없습니다' : '첫 여행을 기록해 보세요'}</h3>
             <p class="text-xs text-[#78716c]">${trips.length ? '필터를 초기화하거나 새로운 여행 다이어리를 등록해 보세요.' : '내 여행을 만들거나 설정에서 가상 예제를 선택할 수 있습니다.'}</p>
@@ -865,7 +863,7 @@
           '<div class="min-w-0 flex-1">',
           '<div class="flex items-center gap-2 flex-wrap">',
           `<h4 class="text-sm sm:text-base font-extrabold tracking-tight text-[#1E2B24] dark:text-white group-hover:text-[#2C3A2E] dark:group-hover:text-[#D4AF37] transition truncate"><button type="button" class="hub-trip-open" data-on-click="hub.openTrip" data-trip-id="${escapeHtml(trip.id)}" aria-label="${escapeHtml(trip.title)} 여행 열기">${escapeHtml(trip.title)}</button></h4>`,
-          trip.isSample ? '<span class="px-2 py-0.5 rounded-full bg-[#fdf6ec] text-[#a2601b] border border-[#f5dfb8] text-[10px] font-bold">🧭 가상 기능 예제</span>' : '',
+          trip.isSample ? '<span class="px-2 py-0.5 rounded-full bg-[#fdf6ec] text-[#a2601b] border border-[#f5dfb8] text-[10px] font-bold">가상 기능 예제</span>' : '',
           renderDDayBadge(trip, now),
           '</div>',
           '<div class="flex items-center gap-1.5 mt-1 text-xs text-[#78716c] dark:text-stone-400 flex-wrap">',

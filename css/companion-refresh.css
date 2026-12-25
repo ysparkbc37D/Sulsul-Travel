@@ -1,7 +1,4 @@
 /* 여행 단계와 순간 기록을 위한 모바일 화면. 기존 메뉴 ID는 유지한다. */
-:root,:root[data-theme="modern"],:root[data-theme="light"] { --ink3:#6F5E4E; }
-:root[data-theme="deepblack"],:root[data-theme="dark"] { --ink3:#A5B4C7; }
-:root[data-theme="lightgray"] { --ink3:#596273; }
 /* 가로 넘침은 차단하되 body가 별도 스크롤 컨테이너가 되어 고정 헤더를 풀지 않도록 한다. */
 @supports (overflow:clip) { html,body { overflow-x:clip; } }
 .collaboration-plan-comparison { border:1px solid var(--line); border-radius:12px; padding:12px; margin:12px 0; color:var(--ink); overflow-wrap:anywhere; }

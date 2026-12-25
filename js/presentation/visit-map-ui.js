@@ -14,6 +14,12 @@
   const MAP_MODAL_ID = 'modal-visit-map';
   const QUICK_MODAL_ID = 'modal-quick-visit';
 
+  // 그림은 모두 여행정령 모듈이 그린다(v2.9.1). 이름을 모르면 빈 문자열이다.
+  const iconHtml = name => ns().TravelSpirit.iconHtml(name);
+  const tagIconHtml = tag => ns().TravelSpirit.tagIconHtml(tag);
+  const visibilityIconHtml = id => ns().TravelSpirit.visibilityIconHtml(id);
+  const poseHtml = name => ns().TravelSpirit.poseHtml(name);
+
   const MACRO_REGIONS = Object.freeze([
     Object.freeze({ id: 'all', label: '전체' }),
     Object.freeze({ id: 'east_asia', label: '동아시아' }),
@@ -131,7 +137,7 @@
       '  <div class="sheet-handle sm:hidden shrink-0"></div>',
       '  <header class="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3 shrink-0">',
       '    <div class="min-w-0">',
-      '      <h3 id="visit-map-modal-title" class="text-base font-black text-[var(--ink)] truncate">🗺️ 내 방문 지도</h3>',
+      `      <h3 id="visit-map-modal-title" class="text-base font-black text-[var(--ink)] truncate">${iconHtml('map')} 내 방문 지도</h3>`,
       '      <p class="text-[11px] text-[var(--ink2)] truncate">어디를 갔는지보다, 어떤 장소에 끌리는지</p>',
       '    </div>',
       '    <div class="flex items-center gap-1.5 shrink-0">',
@@ -157,8 +163,9 @@
       '<section class="sheet-box max-w-lg w-full p-4 sm:p-5 space-y-3 max-h-[90vh] flex flex-col bg-[var(--surface)] text-[var(--ink)] rounded-t-3xl sm:rounded-3xl border border-[var(--line)] shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="quick-visit-modal-title">',
       '  <div class="sheet-handle sm:hidden shrink-0"></div>',
       '  <header class="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3 shrink-0">',
-      '    <div class="min-w-0">',
-      '      <h3 id="quick-visit-modal-title" class="text-base font-black text-[var(--ink)] truncate">⚡ 10초 방문 기록</h3>',
+      `    ${poseHtml('pencil')}`,
+      '    <div class="min-w-0 flex-1">',
+      '      <h3 id="quick-visit-modal-title" class="text-base font-black text-[var(--ink)] truncate">10초 방문 기록</h3>',
       '      <p class="text-[11px] text-[var(--ink2)] truncate">지역을 고르고 한 줄과 끌림만 남기면 바로 저장됩니다</p>',
       '    </div>',
       '    <button type="button" data-on-click="visitMap.closeQuick" class="vm-btn vm-btn-sm" aria-label="10초 기록 창 닫기">✕</button>',
@@ -175,8 +182,8 @@
     const tagMap = new Map((domain?.PLACE_TAGS || []).map(t => [t.id, t]));
     return (tags || []).map(id => {
       const info = tagMap.get(id);
-      const label = info ? `${info.icon} ${info.label}` : id;
-      return `<span class="px-2 py-0.5 rounded-full bg-[var(--surface2)] border border-[var(--line)] text-[11px] font-bold text-[var(--ink2)]">${escapeHtml(label)}</span>`;
+      const label = info ? info.label : id;
+      return `<span class="px-2 py-0.5 rounded-full bg-[var(--surface2)] border border-[var(--line)] text-[11px] font-bold text-[var(--ink2)]">${tagIconHtml(id)} ${escapeHtml(label)}</span>`;
     }).join('');
   }
 
@@ -191,23 +198,28 @@
       ? ns().TravelEssays.summarizeEssays(ns().EssayStore.getState())
       : { total: 0 };
     const subText = c.totalRegions === 0 && c.wishlistCount === 0 && essaySummary.total === 0
-      ? '일정 없이도 다녀온 지역·끌림과 에세이를 10초 만에 기록해 보세요 (예시 제외 기준)'
+      ? '일정 없이도 다녀온 곳과 끌린 곳, 에세이를 모아 둡니다'
       : `국내 시군구 ${c.domesticSigunguVisited}/${c.domesticSigunguTotal} · 해외 ${c.overseasRegions}곳 · 찜 ${c.wishlistCount}곳 · 에세이 ${essaySummary.total}편 (예시 제외)`;
 
     slot.innerHTML = [
       '<section class="vm-hub-banner" aria-label="방문 지도 · 에세이 및 10초 기록">',
-      '  <div class="vm-hub-meta">',
-      '    <div class="vm-hub-title-row">',
-      '      <h2 class="vm-hub-title">🗺️ 내 방문 지도</h2>',
+      '  <div class="vm-hub-map">',
+      `    ${poseHtml('pin')}`,
+      '    <div class="vm-hub-meta">',
+      '      <h2 class="vm-hub-title">내 방문 지도</h2>',
       `      <span class="vm-hub-badge">방문 ${Number(c.totalRegions)}곳 · 찜 ${Number(c.wishlistCount)}곳 · 에세이 ${Number(essaySummary.total)}편</span>`,
+      `      <p class="vm-hub-sub">${escapeHtml(subText)}</p>`,
+      '      <div class="vm-hub-actions">',
+      `        <button type="button" id="btn-hub-open-visit-map" data-on-click="visitMap.open" class="vm-btn vm-btn-ghost">${iconHtml('map')}<span>지도 보기</span></button>`,
+      `        <button type="button" id="btn-hub-open-essays" data-on-click="essay.open" class="vm-btn vm-btn-ghost">${iconHtml('book')}<span>에세이</span></button>`,
+      '      </div>',
       '    </div>',
-      `    <p class="vm-hub-sub">${escapeHtml(subText)}</p>`,
       '  </div>',
-      '  <div class="vm-hub-actions">',
-      '    <button type="button" id="btn-hub-open-visit-map" data-on-click="visitMap.open" class="vm-btn vm-btn-ghost"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span>지도 보기</span></button>',
-      '    <button type="button" id="btn-hub-open-essays" data-on-click="essay.open" class="vm-btn vm-btn-ghost"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><span>에세이</span></button>',
-      '    <button type="button" id="btn-hub-quick-visit" data-on-click="visitMap.openQuick" class="vm-btn vm-btn-primary"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>10초 기록</span></button>',
-      '  </div>',
+      '  <button type="button" id="btn-hub-quick-visit" data-on-click="visitMap.openQuick" class="vm-hub-quick">',
+      `    ${poseHtml('pencil')}`,
+      '    <span class="vm-hub-quick-text"><strong>10초 기록</strong><span>다녀온 곳과 한 줄이면 끝나요</span></span>',
+      '    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>',
+      '  </button>',
       '</section>'
     ].join('');
     return snap;
@@ -319,7 +331,7 @@
     if (!ui.selectedSidoId) {
       const sidoChipsHtml = (snap.sidoProgress || []).map(p => {
         const label = p.visitedSigunguCount > 0 ? `${p.shortName} ${p.visitedSigunguCount}/${p.totalSigunguCount}` : `${p.shortName} 0/${p.totalSigunguCount}`;
-        const wishMark = p.wishlistCount > 0 && p.status !== 'visited' ? ' 💛' : '';
+        const wishMark = p.wishlistCount > 0 && p.status !== 'visited' ? ' ♥\uFE0E' : '';
         return `<button type="button" class="vm-chip" data-on-click="visitMap.selectSido" data-sido-id="${escapeHtml(p.sidoId)}" data-state="${escapeHtml(p.status)}"><span>${escapeHtml(label)}${escapeHtml(wishMark)}</span><i class="fa-solid fa-chevron-right text-[10px] opacity-60" aria-hidden="true"></i></button>`;
       }).join('');
 
@@ -359,7 +371,7 @@
     const chipsHtml = filtered.map(reg => {
       const entry = snap.regionStates.get(reg.id);
       const st = statusForRegion(entry);
-      const badge = st === 'visited' ? ` (${entry.visitCount})` : (st === 'wishlist' ? ' 💛' : '');
+      const badge = st === 'visited' ? ` (${entry.visitCount})` : (st === 'wishlist' ? ' ♥\uFE0E' : '');
       return `<button type="button" class="vm-chip" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(reg.id)}" data-state="${escapeHtml(st)}"><span>${escapeHtml(reg.name)}${escapeHtml(badge)}</span></button>`;
     }).join('');
 
@@ -437,14 +449,14 @@
       const cityChipsHtml = matchedCities.map(ct => {
         const ce = snap.regionStates.get(ct.id);
         const st = statusForRegion(ce);
-        return `<button type="button" class="vm-chip" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(ct.id)}" data-state="${escapeHtml(st)}">${escapeHtml(ct.name)}${ce?.visited ? ` (${Number(ce.visitCount)})` : (ce?.wishlisted ? ' 💛' : '')}</button>`;
+        return `<button type="button" class="vm-chip" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(ct.id)}" data-state="${escapeHtml(st)}">${escapeHtml(ct.name)}${ce?.visited ? ` (${Number(ce.visitCount)})` : (ce?.wishlisted ? ` ${iconHtml('heart')}` : '')}</button>`;
       }).join('');
       const st = statusForRegion(entry);
       return [
         '<div class="p-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2">',
         '  <div class="flex items-center justify-between gap-2 flex-wrap">',
         `    <button type="button" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-sm" data-state="${escapeHtml(st)}"><span>${escapeHtml(country.flag)} ${escapeHtml(country.name)}</span>${visitedCityCount > 0 ? `<span class="text-[11px] opacity-80">도시 ${Number(visitedCityCount)}곳</span>` : ''}</button>`,
-        `    <div class="flex items-center gap-1.5"><button type="button" data-on-click="visitMap.toggleWishlist" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-sm" aria-pressed="${entry?.wishlisted ? 'true' : 'false'}">${entry?.wishlisted ? '💛 찜됨' : '🤍 찜'}</button><button type="button" data-on-click="visitMap.openQuickForRegion" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-primary vm-btn-sm">기록</button></div>`,
+        `    <div class="flex items-center gap-1.5"><button type="button" data-on-click="visitMap.toggleWishlist" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-sm" aria-pressed="${entry?.wishlisted ? 'true' : 'false'}">${iconHtml('heart')} ${entry?.wishlisted ? '찜됨' : '찜'}</button><button type="button" data-on-click="visitMap.openQuickForRegion" data-region-id="${escapeHtml(country.id)}" class="vm-btn vm-btn-primary vm-btn-sm">기록</button></div>`,
         '  </div>',
         cityChipsHtml ? `<div class="vm-chip-grid">${cityChipsHtml}</div>` : '',
         '</div>'
@@ -479,14 +491,14 @@
     const filterBtnsHtml = [
       ['all', '전체'],
       ['visited', '방문'],
-      ['wishlist', '찜'],
-      ['revisit', '🔁 또 가고 싶다'],
-      ['recommend', '👍 추천한다']
-    ].map(([k, label]) => `<button type="button" class="vm-chip" data-on-click="visitMap.setListFilter" data-filter="${escapeHtml(k)}" aria-pressed="${ui.listFilter === k ? 'true' : 'false'}">${escapeHtml(label)}</button>`).join('');
+      ['wishlist', '찜', 'heart'],
+      ['revisit', '또 가고 싶다', 'repeat'],
+      ['recommend', '추천한다', 'thumb']
+    ].map(([k, label, icon]) => `<button type="button" class="vm-chip" data-on-click="visitMap.setListFilter" data-filter="${escapeHtml(k)}" aria-pressed="${ui.listFilter === k ? 'true' : 'false'}">${iconHtml(icon)} ${escapeHtml(label)}</button>`).join('');
 
     const tagFilterBtnsHtml = [
       `<button type="button" class="vm-tag-btn" data-on-click="visitMap.setListTagFilter" data-tag-id="all" aria-pressed="${ui.listTagFilter === 'all' ? 'true' : 'false'}">전체 태그</button>`,
-      ...(domain?.PLACE_TAGS || []).map(tag => `<button type="button" class="vm-tag-btn" data-on-click="visitMap.setListTagFilter" data-tag-id="${escapeHtml(tag.id)}" aria-pressed="${ui.listTagFilter === tag.id ? 'true' : 'false'}">${escapeHtml(tag.icon)} ${escapeHtml(tag.label)}</button>`)
+      ...(domain?.PLACE_TAGS || []).map(tag => `<button type="button" class="vm-tag-btn" data-on-click="visitMap.setListTagFilter" data-tag-id="${escapeHtml(tag.id)}" aria-pressed="${ui.listTagFilter === tag.id ? 'true' : 'false'}">${tagIconHtml(tag.id)} ${escapeHtml(tag.label)}</button>`)
     ].join('');
 
     const rowsHtml = filtered.map(e => {
@@ -500,9 +512,9 @@
         '  </div>',
         '  <div class="flex items-center gap-1 shrink-0">',
         e.visited ? `<span class="px-2 py-0.5 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-bold">방문 ${Number(e.visitCount)}</span>` : '',
-        e.wishlisted ? '<span class="text-xs" aria-label="찜">💛</span>' : '',
-        e.revisit ? '<span class="text-xs" aria-label="또 가고 싶다">🔁</span>' : '',
-        e.recommend ? '<span class="text-xs" aria-label="추천한다">👍</span>' : '',
+        e.wishlisted ? `<span class="text-xs" role="img" aria-label="찜">${iconHtml('heart')}</span>` : '',
+        e.revisit ? `<span class="text-xs" role="img" aria-label="또 가고 싶다">${iconHtml('repeat')}</span>` : '',
+        e.recommend ? `<span class="text-xs" role="img" aria-label="추천한다">${iconHtml('thumb')}</span>` : '',
         '  </div>',
         '</button>'
       ].join('');
@@ -521,9 +533,9 @@
     if (!essayDomain) return '';
     const linked = essayState ? essayDomain.findEssayByVisitId(essayState, visit.id) : null;
     if (linked) {
-      return `<button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(linked.id)}" class="vm-btn vm-btn-sm">📖 연결된 에세이</button>`;
+      return `<button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(linked.id)}" class="vm-btn vm-btn-sm">${iconHtml('book')} 연결된 에세이</button>`;
     }
-    return `<button type="button" data-on-click="essay.growFromVisit" data-visit-id="${escapeHtml(visit.id)}" data-region-id="${escapeHtml(regionId)}" class="vm-btn vm-btn-sm">✍️ 에세이로 키우기</button>`;
+    return `<button type="button" data-on-click="essay.growFromVisit" data-visit-id="${escapeHtml(visit.id)}" data-region-id="${escapeHtml(regionId)}" class="vm-btn vm-btn-sm">${iconHtml('pencil')} 에세이로 키우기</button>`;
   }
 
   function regionEssaysSectionHtml(regionId, essayDomain, essayState) {
@@ -531,13 +543,13 @@
     const items = essayDomain.getEssaysByRegion(essayState, regionId);
     const visModes = essayDomain.VISIBILITY_MODES || {};
     const listHtml = items.map(item => {
-      const v = visModes[item.visibility] || visModes.private || { icon: '🔒', label: '비공개' };
+      const v = visModes[item.visibility] || visModes.private || { label: '비공개' };
       return [
         '<article class="es-card">',
         '  <div class="flex items-center justify-between gap-2 flex-wrap">',
-        `    <div class="flex items-center gap-1.5 flex-wrap"><span class="es-vis-pill" data-vis="${escapeHtml(item.visibility)}">${escapeHtml(v.icon)} ${escapeHtml(v.label)}</span><span class="text-[11px] font-mono text-[var(--ink2)]">${escapeHtml(item.date)}</span></div>`,
+        `    <div class="flex items-center gap-1.5 flex-wrap"><span class="es-vis-pill" data-vis="${escapeHtml(item.visibility)}">${visibilityIconHtml(item.visibility)} ${escapeHtml(v.label)}</span><span class="text-[11px] font-mono text-[var(--ink2)]">${escapeHtml(item.date)}</span></div>`,
         '    <div class="flex items-center gap-1.5">',
-        `      <button type="button" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(item.id)}" class="vm-btn vm-btn-sm">📮 엽서</button>`,
+        `      <button type="button" data-on-click="essay.openPostcard" data-essay-id="${escapeHtml(item.id)}" class="vm-btn vm-btn-sm">${iconHtml('letter')} 엽서</button>`,
         `      <button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(item.id)}" class="vm-btn vm-btn-sm">읽기</button>`,
         '    </div>',
         '  </div>',
@@ -568,17 +580,17 @@
 
     const tagTogglesHtml = (domain?.PLACE_TAGS || []).map(tag => {
       const active = activeTags.includes(tag.id);
-      return `<button type="button" class="vm-tag-btn" data-on-click="visitMap.toggleDetailTag" data-region-id="${escapeHtml(regionId)}" data-tag-id="${escapeHtml(tag.id)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(tag.icon)} ${escapeHtml(tag.label)}</button>`;
+      return `<button type="button" class="vm-tag-btn" data-on-click="visitMap.toggleDetailTag" data-region-id="${escapeHtml(regionId)}" data-tag-id="${escapeHtml(tag.id)}" aria-pressed="${active ? 'true' : 'false'}">${tagIconHtml(tag.id)} ${escapeHtml(tag.label)}</button>`;
     }).join('');
 
     const visitsHtml = entry.visits.map(v => {
       const isDerived = v.source === 'derived';
       const photoHtml = v.photo ? `<img src="${escapeHtml(v.photo)}" alt="${escapeHtml(reg.name)} 방문 사진" class="vm-visit-photo">` : '';
       const metaBadgesHtml = [
-        v.companion ? `<span class="px-2 py-0.5 rounded-full bg-[var(--surface2)] text-[11px] font-bold">👥 ${escapeHtml(v.companion)}</span>` : '',
-        v.mood ? `<span class="px-2 py-0.5 rounded-full bg-[var(--surface2)] text-[11px] font-bold">💭 ${escapeHtml(v.mood)}</span>` : '',
-        v.signals?.revisit ? '<span class="px-2 py-0.5 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-bold">🔁 또 가고 싶다</span>' : '',
-        v.signals?.recommend ? '<span class="px-2 py-0.5 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-bold">👍 추천한다</span>' : ''
+        v.companion ? `<span class="px-2 py-0.5 rounded-full bg-[var(--surface2)] text-[11px] font-bold">${iconHtml('people')} ${escapeHtml(v.companion)}</span>` : '',
+        v.mood ? `<span class="px-2 py-0.5 rounded-full bg-[var(--surface2)] text-[11px] font-bold">${iconHtml('bubble')} ${escapeHtml(v.mood)}</span>` : '',
+        v.signals?.revisit ? `<span class="px-2 py-0.5 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-bold">${iconHtml('repeat')} 또 가고 싶다</span>` : '',
+        v.signals?.recommend ? `<span class="px-2 py-0.5 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-bold">${iconHtml('thumb')} 추천한다</span>` : ''
       ].filter(Boolean).join('');
 
       const growHtml = visitEssayActionHtml(v, regionId, essayDomain, essayState);
@@ -625,7 +637,7 @@
       '    </div>',
       '    <div class="flex items-center gap-2 flex-wrap">',
       `      <button type="button" id="vm-detail-quick-record" data-on-click="visitMap.openQuickForRegion" data-region-id="${escapeHtml(regionId)}" class="vm-btn vm-btn-primary flex-1"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>이 지역 10초 기록</span></button>`,
-      `      <button type="button" id="vm-detail-wishlist-btn" data-on-click="visitMap.toggleWishlist" data-region-id="${escapeHtml(regionId)}" class="vm-btn" aria-pressed="${entry.wishlisted ? 'true' : 'false'}">${entry.wishlisted ? '💛 찜 해제' : '🤍 찜(가고 싶다)'}</button>`,
+      `      <button type="button" id="vm-detail-wishlist-btn" data-on-click="visitMap.toggleWishlist" data-region-id="${escapeHtml(regionId)}" class="vm-btn" aria-pressed="${entry.wishlisted ? 'true' : 'false'}">${iconHtml('heart')} ${entry.wishlisted ? '찜 해제' : '찜(가고 싶다)'}</button>`,
       `      <button type="button" id="vm-detail-create-trip" data-on-click="visitMap.createTrip" data-region-id="${escapeHtml(regionId)}" class="vm-btn flex-1"><i class="fa-solid fa-suitcase" aria-hidden="true"></i><span>이곳으로 여행 만들기</span></button>`,
       '    </div>',
       wishlistReasonHtml,
@@ -673,9 +685,9 @@
 
     const tabsHtml = [
       '<div class="vm-tabs" role="tablist" aria-label="방문 지도 보기 방식">',
-      `  <button type="button" id="vm-tab-domestic" class="vm-tab-btn" data-on-click="visitMap.switchTab" data-tab="domestic" aria-pressed="${ui.tab === 'domestic' ? 'true' : 'false'}">🇰🇷 국내 시군구</button>`,
-      `  <button type="button" id="vm-tab-overseas" class="vm-tab-btn" data-on-click="visitMap.switchTab" data-tab="overseas" aria-pressed="${ui.tab === 'overseas' ? 'true' : 'false'}">🌎 해외 국가·도시</button>`,
-      `  <button type="button" id="vm-tab-list" class="vm-tab-btn" data-on-click="visitMap.switchTab" data-tab="list" aria-pressed="${ui.tab === 'list' ? 'true' : 'false'}">📋 내 지역 목록</button>`,
+      `  <button type="button" id="vm-tab-domestic" class="vm-tab-btn" data-on-click="visitMap.switchTab" data-tab="domestic" aria-pressed="${ui.tab === 'domestic' ? 'true' : 'false'}">${iconHtml('pin')} 국내 시군구</button>`,
+      `  <button type="button" id="vm-tab-overseas" class="vm-tab-btn" data-on-click="visitMap.switchTab" data-tab="overseas" aria-pressed="${ui.tab === 'overseas' ? 'true' : 'false'}">${iconHtml('globe')} 해외 국가·도시</button>`,
+      `  <button type="button" id="vm-tab-list" class="vm-tab-btn" data-on-click="visitMap.switchTab" data-tab="list" aria-pressed="${ui.tab === 'list' ? 'true' : 'false'}">${iconHtml('list')} 내 지역 목록</button>`,
       '</div>'
     ].join('');
 
@@ -724,7 +736,7 @@
     const recentIds = recentManualRegionIds(placeState, 5);
     const recentRegs = recentIds.map(id => snap.catalog.byId.get(id)).filter(Boolean);
 
-    const recentChipsHtml = recentRegs.map(r => `<button type="button" class="vm-chip" data-on-click="visitMap.selectQuickRegion" data-region-id="${escapeHtml(r.id)}"><span>🕒 ${escapeHtml(r.name)}</span></button>`).join('');
+    const recentChipsHtml = recentRegs.map(r => `<button type="button" class="vm-chip" data-on-click="visitMap.selectQuickRegion" data-region-id="${escapeHtml(r.id)}"><span>${iconHtml('clock')} ${escapeHtml(r.name)}</span></button>`).join('');
     const featuredChipsHtml = featured.map(r => `<button type="button" class="vm-chip" data-on-click="visitMap.selectQuickRegion" data-region-id="${escapeHtml(r.id)}"><span>${escapeHtml(r.sidoShortName)} · ${escapeHtml(r.name)}</span></button>`).join('');
     const searchResultsHtml = quickSearchListHtml(snap);
 
@@ -764,7 +776,7 @@
           '</div>'
         ].join('');
 
-    const tagsHtml = (domain.PLACE_TAGS || []).map(tag => `<button type="button" class="vm-tag-btn" data-on-click="visitMap.toggleQuickTag" data-tag-id="${escapeHtml(tag.id)}" aria-pressed="${quick.tags.includes(tag.id) ? 'true' : 'false'}">${escapeHtml(tag.icon)} ${escapeHtml(tag.label)}</button>`).join('');
+    const tagsHtml = (domain.PLACE_TAGS || []).map(tag => `<button type="button" class="vm-tag-btn" data-on-click="visitMap.toggleQuickTag" data-tag-id="${escapeHtml(tag.id)}" aria-pressed="${quick.tags.includes(tag.id) ? 'true' : 'false'}">${tagIconHtml(tag.id)} ${escapeHtml(tag.label)}</button>`).join('');
     const companionHtml = domain.COMPANION_OPTIONS.map(opt => `<button type="button" class="vm-chip" data-on-click="visitMap.selectQuickCompanion" data-value="${escapeHtml(opt)}" aria-pressed="${quick.companion === opt ? 'true' : 'false'}">${escapeHtml(opt)}</button>`).join('');
     const moodHtml = domain.MOOD_OPTIONS.map(opt => `<button type="button" class="vm-chip" data-on-click="visitMap.selectQuickMood" data-value="${escapeHtml(opt)}" aria-pressed="${quick.mood === opt ? 'true' : 'false'}">${escapeHtml(opt)}</button>`).join('');
 
@@ -779,7 +791,7 @@
       : '<input id="qv-photo-input" type="file" accept="image/*" class="vm-field" data-on-change="visitMap.handleQuickPhoto" aria-label="방문 사진 선택">';
 
     const titleEl = $('quick-visit-modal-title');
-    if (titleEl) titleEl.textContent = quick.editVisitId ? '✏️ 방문 기록 수정' : '⚡ 10초 방문 기록';
+    if (titleEl) titleEl.textContent = quick.editVisitId ? '방문 기록 수정' : '10초 방문 기록';
 
     body.innerHTML = [
       '<div class="space-y-3">',
@@ -797,9 +809,9 @@
       '  <div class="space-y-1.5">',
       '    <div class="text-xs font-extrabold text-[var(--ink)]">4. 이 장소에 끌리는 마음 (단순 토글)</div>',
       '    <div class="vm-signal-row">',
-      `      <button type="button" id="qv-sig-revisit" class="vm-signal-btn" data-on-click="visitMap.toggleQuickSignal" data-signal="revisit" aria-pressed="${quick.revisit ? 'true' : 'false'}">🔁 또 가고 싶다</button>`,
-      `      <button type="button" id="qv-sig-recommend" class="vm-signal-btn" data-on-click="visitMap.toggleQuickSignal" data-signal="recommend" aria-pressed="${quick.recommend ? 'true' : 'false'}">👍 추천한다</button>`,
-      `      <button type="button" id="qv-sig-wishlist" class="vm-signal-btn" data-on-click="visitMap.toggleQuickSignal" data-signal="wishlist" aria-pressed="${quick.wishlist ? 'true' : 'false'}">💛 찜(가고 싶다)</button>`,
+      `      <button type="button" id="qv-sig-revisit" class="vm-signal-btn" data-on-click="visitMap.toggleQuickSignal" data-signal="revisit" aria-pressed="${quick.revisit ? 'true' : 'false'}">${iconHtml('repeat')} 또 가고 싶다</button>`,
+      `      <button type="button" id="qv-sig-recommend" class="vm-signal-btn" data-on-click="visitMap.toggleQuickSignal" data-signal="recommend" aria-pressed="${quick.recommend ? 'true' : 'false'}">${iconHtml('thumb')} 추천한다</button>`,
+      `      <button type="button" id="qv-sig-wishlist" class="vm-signal-btn" data-on-click="visitMap.toggleQuickSignal" data-signal="wishlist" aria-pressed="${quick.wishlist ? 'true' : 'false'}">${iconHtml('heart')} 찜(가고 싶다)</button>`,
       '    </div>',
       '  </div>',
       '  <details class="p-3 rounded-xl border border-[var(--line)] bg-[var(--surface2)] space-y-2">',
@@ -826,15 +838,15 @@
     const c = snap.counts;
 
     const tagsHtml = snap.tagDistribution.length
-      ? snap.tagDistribution.slice(0, 8).map(t => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--surface2)] border border-[var(--line)] text-xs font-bold text-[var(--ink)]"><span>${escapeHtml(t.icon)}</span><span>${escapeHtml(t.label)}</span><span class="px-1.5 py-0.2 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-mono">${Number(t.count)}곳</span></span>`).join('')
+      ? snap.tagDistribution.slice(0, 8).map(t => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--surface2)] border border-[var(--line)] text-xs font-bold text-[var(--ink)]">${tagIconHtml(t.id)}<span>${escapeHtml(t.label)}</span><span class="px-1.5 py-0.2 rounded-full bg-[var(--accent-bg)] text-[var(--accent)] text-[11px] font-mono">${Number(t.count)}곳</span></span>`).join('')
       : '<span class="text-xs text-[var(--ink2)]">방문 지역에 종류 태그를 붙이면 취향 분포가 보입니다.</span>';
 
     const topHtml = snap.topAttractionRegions.length
       ? snap.topAttractionRegions.slice(0, 6).map(r => {
           const reasonParts = [];
-          if (r.revisit) reasonParts.push('🔁 또 가고');
-          if (r.recommend) reasonParts.push('👍 추천');
-          if (r.wishlisted) reasonParts.push('💛 찜');
+          if (r.revisit) reasonParts.push('또 가고');
+          if (r.recommend) reasonParts.push('추천');
+          if (r.wishlisted) reasonParts.push('찜');
           if (r.visitCount > 0) reasonParts.push(`${r.visitCount}회`);
           return `<button type="button" data-on-click="visitMap.openRegionFromAnalytics" data-region-id="${escapeHtml(r.regionId)}" class="vm-chip"><span>${escapeHtml(r.flag)} ${escapeHtml(r.name)}</span><span class="text-[11px] text-[var(--accent)] font-bold">${escapeHtml(reasonParts.join(' · '))}</span></button>`;
         }).join('')
@@ -863,7 +875,7 @@
       '  <div class="p-3 rounded-xl bg-[var(--surface2)] border border-[var(--line)] flex items-center justify-between gap-2 flex-wrap">',
       '    <div class="min-w-0">',
       `      <div class="text-xs font-extrabold text-[var(--ink)]">독립 에세이 <strong id="stat-lt-essays-total" class="text-[var(--accent)]">${Number(essaySummary.total)}편</strong></div>`,
-      `      <div class="text-[11px] text-[var(--ink2)]">🔒 비공개 ${Number(essaySummary.privateCount)} · 🤝 지인용 ${Number(essaySummary.linkCount)} · 🌍 공개용 ${Number(essaySummary.publicCount)} (예시 제외)</div>`,
+      `      <div class="text-[11px] text-[var(--ink2)]">비공개 ${Number(essaySummary.privateCount)} · 지인용 ${Number(essaySummary.linkCount)} · 공개용 ${Number(essaySummary.publicCount)} (예시 제외)</div>`,
       '    </div>',
       '    <button type="button" data-on-click="essay.openFromAnalytics" class="vm-btn vm-btn-sm">에세이 열기</button>',
       '  </div>',
@@ -1018,7 +1030,7 @@
         return res.state;
       });
       refreshAllViews();
-      notify(wishlisted ? '💛 찜한 지역에 담았습니다.' : '찜한 지역에서 뺐습니다.');
+      notify(wishlisted ? '찜한 지역에 담았습니다.' : '찜한 지역에서 뺐습니다.');
       return true;
     } catch (error) {
       notify(`저장하지 못했습니다. ${error?.message || ''}`);

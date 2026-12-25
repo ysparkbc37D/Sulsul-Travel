@@ -28,7 +28,7 @@
       '  <div class="sheet-handle sm:hidden shrink-0"></div>',
       '  <header class="flex items-center justify-between gap-2 border-b border-[#e8e2d5] dark:border-stone-800 pb-3 shrink-0">',
       '    <div class="flex items-center gap-2 min-w-0">',
-      '      <span id="travel-level-header-icon" class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center text-base shrink-0" aria-hidden="true">🌱</span>',
+      '      <span id="travel-level-header-icon" class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center text-base shrink-0" aria-hidden="true"></span>',
       '      <div class="min-w-0">',
       '        <h3 id="travel-level-title" class="text-sm sm:text-base font-extrabold text-[#1E2B24] dark:text-white truncate">나의 여행 레벨</h3>',
       '        <p class="text-[11px] text-[#78716c] dark:text-stone-400 truncate">여정·탐험·기록·정산으로 자라는 술술 여행가 등급</p>',
@@ -43,6 +43,18 @@
     return modal;
   }
 
+  // 등급·항목·업적의 이모지는 도메인 값으로 남겨 두고, 화면에는 기기마다 모양이 같은 선 아이콘을 그린다(v2.9.1).
+  const TIER_ICONS = Object.freeze({ seed: 'sprout', explorer: 'compass', collector: 'plane', navigator: 'globe', chronicler: 'mountain', grand: 'crown', legend: 'spark' });
+  const PART_ICONS = Object.freeze({
+    trips: 'plane', destinations: 'globe', days: 'calendar', records: 'book', finances: 'card', packing: 'suitcase',
+    first_trip: 'ticket', completed_trip: 'flag', world_3: 'globe', world_10: 'map', chronicler_10: 'book', photographer_20: 'camera', budget_pro: 'card', long_voyage: 'suitcase'
+  });
+  const spirit = () => root.SulsulTravel.TravelSpirit;
+  const tierIconHtml = id => spirit().iconHtml(TIER_ICONS[id] || 'compass');
+  const partIconHtml = id => spirit().iconHtml(PART_ICONS[id] || 'spark');
+  // 막 시작한 여행자에게는 새싹을, 그 뒤로는 지도를 든 정령을 보여 준다.
+  const levelPoseHtml = id => spirit().poseHtml(id === 'seed' ? 'sprout' : 'map');
+
   function renderBadge() {
     const slot = $('hub-level-banner');
     if (!slot || !root.SulsulTravel?.TravelLevel) return null;
@@ -55,7 +67,8 @@
     slot.innerHTML = [
       `<button type="button" id="btn-hub-travel-level" data-on-click="travelLevel.open" class="w-full text-left px-3 py-2.5 rounded-2xl bg-white dark:bg-[#16181d] border border-[#e8e2d5] dark:border-stone-800 hover:border-amber-500/60 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition cursor-pointer flex items-center justify-between gap-2.5 min-w-0" aria-label="여행 레벨 상세 보기">`,
       '  <div class="flex items-center gap-2.5 min-w-0 flex-1">',
-      `    <span class="travel-level-chip px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-black font-mono shrink-0 flex items-center gap-1"><span>${escapeHtml(data.icon)}</span><span>Lv.${Number(data.level)}</span></span>`,
+      `    ${levelPoseHtml(data.tierId)}`,
+      `    <span class="travel-level-chip px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-black font-mono shrink-0 flex items-center gap-1">${tierIconHtml(data.tierId)}<span>Lv.${Number(data.level)}</span></span>`,
       '    <div class="min-w-0 flex-1">',
       '      <div class="flex items-center justify-between gap-2 min-w-0">',
       `        <span class="text-xs font-extrabold text-[#1E2B24] dark:text-white truncate">${escapeHtml(data.title)}</span>`,
@@ -76,7 +89,7 @@
   function renderModalContent(data) {
     const body = $('travel-level-body');
     const iconEl = $('travel-level-header-icon');
-    if (iconEl) iconEl.textContent = data.icon;
+    if (iconEl) iconEl.innerHTML = tierIconHtml(data.tierId);
     if (!body) return;
 
     const pct = Math.max(0, Math.min(100, Number(data.progress) || 0));
@@ -94,7 +107,7 @@
     const breakdownHtml = data.breakdown.map(item => [
       '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#1e2028] border border-[#e8e2d5] dark:border-stone-800 min-w-0">',
       '  <div class="flex items-center gap-2 min-w-0">',
-      `    <span class="text-base shrink-0" aria-hidden="true">${escapeHtml(item.icon)}</span>`,
+      `    <span class="text-base shrink-0" aria-hidden="true">${partIconHtml(item.id)}</span>`,
       '    <div class="min-w-0">',
       `      <div class="text-xs font-extrabold text-[#1E2B24] dark:text-white truncate">${escapeHtml(item.label)}</div>`,
       `      <div class="text-[11px] text-stone-500 dark:text-stone-400 truncate">${escapeHtml(item.detail)}</div>`,
@@ -106,7 +119,7 @@
 
     const achievementsHtml = data.achievements.map(ach => [
       `<div class="p-2.5 rounded-xl border ${ach.unlocked ? 'bg-amber-500/10 border-amber-500/35' : 'bg-[#faf8f5] dark:bg-[#1e2028] border-[#e8e2d5] dark:border-stone-800 opacity-65'} flex items-start gap-2 min-w-0">`,
-      `  <span class="text-lg shrink-0" aria-hidden="true">${escapeHtml(ach.icon)}</span>`,
+      `  <span class="text-lg shrink-0" aria-hidden="true">${partIconHtml(ach.id)}</span>`,
       '  <div class="min-w-0 flex-1">',
       '    <div class="flex items-center justify-between gap-1">',
       `      <span class="text-xs font-extrabold text-[#1E2B24] dark:text-white truncate">${escapeHtml(ach.name)}</span>`,
@@ -124,7 +137,7 @@
       return [
         `<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${active ? 'bg-amber-500/15 border-amber-500/45' : (reached ? 'bg-[#faf8f5] dark:bg-[#1e2028] border-[#e8e2d5] dark:border-stone-800' : 'bg-transparent border-dashed border-[#e8e2d5] dark:border-stone-800')}">`,
         '  <div class="flex items-center gap-2 min-w-0">',
-        `    <span class="text-sm shrink-0" aria-hidden="true">${escapeHtml(tier.icon)}</span>`,
+        `    <span class="text-sm shrink-0" aria-hidden="true">${tierIconHtml(tier.id)}</span>`,
         `    <span class="text-xs font-extrabold text-[#1E2B24] dark:text-white truncate">${escapeHtml(tier.title)}</span>`,
         '  </div>',
         `  <span class="text-[11px] font-mono font-bold shrink-0 ${active ? 'text-amber-700 dark:text-amber-300' : 'text-stone-500 dark:text-stone-400'}">Lv.${Number(tier.minLevel)}+${active ? ' · 현재' : ''}</span>`,
@@ -136,7 +149,7 @@
       '<section class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/30 space-y-2.5">',
       '  <div class="flex items-center justify-between gap-2">',
       '    <div class="flex items-center gap-2.5 min-w-0">',
-      `      <span class="text-3xl shrink-0" aria-hidden="true">${escapeHtml(data.icon)}</span>`,
+      `      ${levelPoseHtml(data.tierId)}`,
       '      <div class="min-w-0">',
       `        <div class="text-lg font-black font-mono text-amber-700 dark:text-amber-300 leading-tight">Lv.${Number(data.level)} <span class="text-sm font-extrabold text-[#1E2B24] dark:text-white">${escapeHtml(data.title)}</span></div>`,
       `        <p class="text-[11px] text-stone-600 dark:text-stone-300 mt-0.5">${escapeHtml(data.tierDesc)}</p>`,

@@ -685,7 +685,7 @@ function renderActiveTripWorkspace() {
   // 여행 현지 날짜와 완료 상태를 허브와 동일한 기준으로 계산한다.
   const ddayStage=SulsulTravel.TripAdapter.resolveTripStage(trip);
   const diffDays=Math.round((Date.parse(trip.startDate)-Date.parse(SulsulTravel.TripAdapter.localDateKey(new Date(),trip.timeZone)))/86400000);
-  const ddayText=ddayStage==='planned'?`D-${diffDays}`:ddayStage==='ongoing'?'여행 중 ✈️':ddayStage==='completed'?'완료':'버킷리스트';
+  const ddayText=ddayStage==='planned'?`D-${diffDays}`:ddayStage==='ongoing'?'여행 중':ddayStage==='completed'?'완료':'버킷리스트';
   if (wsDDay) wsDDay.innerText = ddayText;
   if (subDDay) subDDay.innerText = ddayText;
   [wsDDay, subDDay].filter(Boolean).forEach(el => {

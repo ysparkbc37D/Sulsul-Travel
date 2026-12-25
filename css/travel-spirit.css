@@ -1,0 +1,92 @@
+/* 여행정령(v2.9.1): 첫 화면의 세 겹 그림(풍경 → 카드 → 정령), 카드마다 다른 포즈, 이모지를 대신하는 선 아이콘.
+ * 카드·글자·단추 색은 테마 변수를 그대로 쓴다. 새 색은 말풍선 테두리의 하늘색과 핀의 복숭아색뿐이고, 배경 전체를 밝히지 않는다. */
+:root { --spirit-sky: #5b9bc4; --spirit-paper: #fffdf9; --spirit-paper-ink: #2b2118; --spirit-dim: 1; }
+:root[data-theme="dark"], :root[data-theme="deepblack"] { --spirit-dim: .5; }
+
+.spirit-icon { width: 1.25em; height: 1.25em; flex: none; display: inline-block; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.spirit-pose { display: block; flex: none; height: auto; user-select: none; }
+.app-brand-face { width: 40px; height: 40px; object-fit: cover; object-position: 50% 0; border-radius: 50%; background: #f6e7cf; border: 1.5px solid var(--accent-line, #c8a27a); }
+
+/* ── 첫 화면 ── */
+.spirit-hero { --spirit-x: 0; --spirit-y: 0; position: relative; padding: 0; margin-top: 10px; box-shadow: var(--shadow-bento); }
+.spirit-stage { position: relative; height: 300px; }
+.spirit-scene {
+  position: absolute; inset: 0; border-radius: 19px 19px 0 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent);
+}
+.spirit-scene::before {
+  content: ''; position: absolute; inset: -8px; background: url("../icons/spirit/scene.webp") 46% 60% / cover no-repeat;
+  filter: brightness(var(--spirit-dim)); transform: translate(calc(var(--spirit-x) * -4px), calc(var(--spirit-y) * 4px)); transition: transform .3s ease-out;
+}
+.spirit-guide { position: absolute; left: 4%; bottom: 4px; height: 292px; transform: translate(calc(var(--spirit-x) * 6px), calc(var(--spirit-y) * -6px)); transition: transform .3s ease-out; pointer-events: none; }
+.spirit-guide img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 6px 7px rgba(43, 33, 24, .28)); animation: spirit-float 5.5s ease-in-out infinite; }
+.spirit-shadow { position: absolute; left: calc(4% + 42px); bottom: -1px; width: 86px; height: 14px; border-radius: 50%; background: radial-gradient(rgba(43, 33, 24, .42), rgba(43, 33, 24, 0) 70%); animation: spirit-shadow 5.5s ease-in-out infinite; }
+@keyframes spirit-float { 50% { transform: translateY(-4px); } }
+@keyframes spirit-shadow { 50% { transform: scale(.9); opacity: .75; } }
+
+.spirit-bubble {
+  position: absolute; left: calc(4% + 172px); right: 12px; top: 26px; max-width: 250px; min-height: 64px; padding: 10px 14px; text-align: left; cursor: pointer;
+  background: var(--spirit-paper); color: var(--spirit-paper-ink); border: 2px solid var(--spirit-sky); border-radius: 18px; box-shadow: 0 8px 18px -6px rgba(43, 33, 24, .35);
+}
+.spirit-bubble::after { content: ''; position: absolute; left: -9px; top: 30px; width: 14px; height: 14px; background: inherit; border: solid var(--spirit-sky); border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; transform: rotate(45deg); }
+.spirit-bubble span, .spirit-bubble strong { display: block; line-height: 1.4; word-break: keep-all; }
+.spirit-bubble span { font-size: 12px; font-weight: 600; color: #59493b; }
+.spirit-bubble strong { font-size: 15px; font-weight: 800; text-decoration: underline; text-decoration-color: var(--spirit-sky); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.spirit-bubble:active { transform: scale(.98); }
+
+.spirit-copy { position: relative; padding: 4px 18px 18px; }
+.spirit-copy h2 { margin: 0; font-size: clamp(20px, 5.4vw, 26px); word-break: keep-all; text-wrap: balance; }
+.spirit-copy p { margin: 4px 0 14px; color: var(--ink2); }
+.spirit-hero .spirit-primary { width: 100%; box-shadow: 0 8px 18px -8px rgba(43, 33, 24, .5); min-height: 54px; justify-content: center; gap: 10px; font-size: 16px; font-weight: 800; border-radius: 16px; }
+.spirit-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; margin-top: 6px; }
+.spirit-link { min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink2); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 4px; }
+.spirit-hero small { margin-top: 4px; color: var(--ink2); text-align: center; word-break: keep-all; }
+
+/* 첫 화면에서 짙은 단추는 '내 여행부터 만들기' 하나다. 머리의 '추가'는 테두리만 남긴다. */
+body:has(#demo-onboarding-offer:not([hidden])) #header-btn-create-trip { background: transparent !important; border: 1px solid var(--line2) !important; box-shadow: none !important; }
+body:has(#demo-onboarding-offer:not([hidden])) #header-btn-create-trip * { color: var(--ink) !important; }
+
+@media (max-width: 359px) {
+  .spirit-stage { height: 262px; }
+  .spirit-guide { height: 254px; left: 2%; }
+  .spirit-shadow { left: calc(2% + 34px); }
+  .spirit-bubble { left: calc(2% + 146px); right: 8px; padding: 8px 10px; }
+  .spirit-bubble strong { font-size: 14px; }
+}
+@media (min-width: 720px) {
+  .spirit-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; }
+  .spirit-stage { height: 380px; }
+  .spirit-scene { border-radius: 19px 0 0 19px; -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); }
+  .spirit-guide { height: 356px; left: 8%; bottom: 14px; }
+  .spirit-shadow { left: calc(8% + 58px); bottom: 8px; }
+  .spirit-bubble { left: calc(8% + 214px); top: 44px; }
+  .spirit-copy { padding: 24px 28px; }
+  .spirit-links { justify-content: flex-start; margin-left: -10px; }
+  .spirit-hero small { text-align: left; }
+}
+
+/* 아이콘과 글이 한 줄에 다 못 들어가는 좁은 단추는 아이콘을 위에 얹는다. */
+.vm-tab-btn:has(> .spirit-icon), .vm-signal-btn:has(> .spirit-icon) { flex-direction: column; gap: 2px; line-height: 1.35; word-break: keep-all; }
+
+/* ── 카드 포즈 ── */
+.spirit-pose-sprout, .spirit-pose-pencil, .spirit-pose-map { width: 58px; }
+#hub-level-banner .spirit-pose { margin: -14px 0 -10px -2px; filter: drop-shadow(0 3px 3px rgba(43, 33, 24, .2)); }
+#modal-quick-visit .spirit-pose { width: 48px; margin-bottom: -12px; }
+.hub-empty-spirit .spirit-pose-map { width: 148px; margin: 0 auto; }
+
+.vm-hub-map { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+.vm-hub-map .spirit-pose-pin { width: 66px; margin: -24px 0 0; filter: drop-shadow(0 4px 4px rgba(43, 33, 24, .22)); }
+.vm-hub-map .vm-hub-actions { margin-top: 8px; }
+.vm-hub-map .vm-btn { white-space: nowrap; }
+@media (max-width: 359px) { .vm-hub-map .vm-btn { padding-inline: 9px; } }
+.vm-hub-quick { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 4px 14px 0 8px; text-align: left; color: var(--ink); background: var(--surface2); border: 1px solid var(--line2); border-radius: 14px; cursor: pointer; }
+.vm-hub-quick .spirit-pose { width: 56px; margin-top: -10px; align-self: flex-end; }
+.vm-hub-quick-text { flex: 1; min-width: 0; padding-bottom: 4px; }
+.vm-hub-quick-text > * { display: block; line-height: 1.45; word-break: keep-all; }
+.vm-hub-quick-text strong { font-size: 14px; font-weight: 800; }
+.vm-hub-quick-text span { font-size: 12px; color: var(--ink2); }
+.vm-hub-quick > i { font-size: 11px; color: var(--ink2); }
+
+/* 떠다니는 움직임과 전환은 css/companion.css의 공통 규칙이 끈다. 여기서는 따라 움직이던 자리만 되돌린다. */
+@media (prefers-reduced-motion: reduce) { .spirit-guide, .spirit-scene::before { transform: none; } }
+@media print { .spirit-pose, .spirit-hero { display: none !important; } }

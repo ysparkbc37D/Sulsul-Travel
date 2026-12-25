@@ -21,7 +21,7 @@
   --border-prominent: var(--line2);
   --ink: #2B2118;
   --ink2: #59493B;
-  --ink3: #8A7868;
+  --ink3: #5F4F41;
   --accent: #2C3A2E;
   --accent2: #C8A27A;
   --accent-bg: #EAE4D7;
@@ -72,7 +72,7 @@
   --border-prominent: var(--line2);
   --ink: #111827;
   --ink2: #4B5563;
-  --ink3: #6B7280;
+  --ink3: #4F5868;
   --accent: #1E293B;
   --accent2: #3B82F6;
   --accent-bg: #E0E7FF;
@@ -121,7 +121,7 @@
   --border-prominent: rgba(212, 175, 55, 0.35);
   --ink: #EDEDED;
   --ink2: #94A3B8;
-  --ink3: #64748B;
+  --ink3: #A5B4C7;
   --accent: #D4AF37;
   --accent2: #7E9A86;
   --accent-bg: rgba(212, 175, 55, 0.12);
