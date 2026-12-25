@@ -1493,7 +1493,7 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
    아이디어 3: 가계부 일일 예산 소진 속도 (Burn-Rate) & 페이싱 HUD
    ========================================================================== */
 #budget-pacing-hud { box-sizing:border-box; width:100%; transition:all .2s ease; }
-.pacing-progress-track { height:8px; background:#1e293b; border-radius:999px; overflow:hidden; position:relative; width:100%; }
+.pacing-progress-track { height:8px; background:var(--line, #E2D7C8); box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); border-radius:999px; overflow:hidden; position:relative; width:100%; }
 .pacing-progress-bar { height:100%; border-radius:999px; transition:width .4s ease, background-color .3s ease; }
 .pacing-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; }
 .pacing-badge.status-safe { background:rgba(16,185,129,.15); color:#10b981; border:1px solid rgba(16,185,129,.3); }

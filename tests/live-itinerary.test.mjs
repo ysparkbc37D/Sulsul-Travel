@@ -207,3 +207,33 @@ test('가져온 역패치의 위치·필드·ID를 검증하고 정상 JSON 이�
     assert.throws(()=>apply(trip,{type:'undo'}),/이력/); assert.equal(JSON.stringify(trip),before);
   }
 });
+
+test('끝이 시작과 같거나 빠른 직접 입력 범위를 알아보고 +1일·다른 도시 범위는 그대로 둔다(v2.9.3)',()=>{
+  for (const value of ['16:30~16:00','16:00~16:00','16:30 - 09:00']) assert.equal(live.endsBeforeStart(value),true,value);
+  for (const value of ['16:00~16:30','16:00','','23:30~+1일 00:30','+1일 01:00~+1일 00:30','09:00 (서울)~08:00 (도쿄)','25:00~01:00']) assert.equal(live.endsBeforeStart(value),false,value);
+});
+
+test('직접 입력한 시각을 09:00~09:30 모양으로 맞추고 괄호 설명이나 잘못된 값은 그대로 둔다(v2.9.3)',()=>{
+  assert.equal(live.normalizeTime('19:30 - 20:00'),'19:30~20:00');
+  assert.equal(live.normalizeTime(' 19:30 ～ 20:00 '),'19:30~20:00');
+  assert.equal(live.normalizeTime('23:30 → +1일 00:30'),'23:30~+1일 00:30');
+  assert.equal(live.normalizeTime('+1일  00:30'),'+1일 00:30');
+  assert.equal(live.normalizeTime('09:00'),'09:00');
+  assert.equal(live.normalizeTime(''),'');
+  assert.equal(live.normalizeTime('09:00 (서울)~11:00 (도쿄)'),'09:00 (서울)~11:00 (도쿄)');
+  assert.equal(live.normalizeTime('두시'),'두시');
+});
+
+test('기록 없이 추가한 일정을 되돌리면 보관 목록에 남기지 않고 뺀다(v2.9.3)',()=>{
+  const trip=fixture(), before=JSON.stringify(trip.days);
+  apply(trip,{type:'insert',dayId:'d1',position:'after',anchorId:'a',item:{id:'n',title:'가상 방문',time:'09:10~09:20'}});
+  apply(trip,{type:'undo'});
+  assert.equal(JSON.stringify(trip.days),before);
+  assert.equal(live.validateMetadata(trip),true);
+  // 다른 곳에서 부르는 일정은 연결을 잃지 않도록 보관한다.
+  const linked=fixture();
+  apply(linked,{type:'insert',dayId:'d1',position:'end',item:{id:'m',title:'가상 연결'}});
+  linked.expenses=[{id:'e',spotId:'m',amount:1}];
+  apply(linked,{type:'undo'});
+  assert.equal(linked.days[0].spots.find(spot=>spot.id==='m').removed,true);
+});

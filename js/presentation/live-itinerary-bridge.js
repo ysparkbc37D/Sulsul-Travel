@@ -37,9 +37,15 @@ async function submitLiveSpot({keepOpen=false}={}){
   const trip=getActiveTrip(),session=document.getElementById('modal-spot').dataset;
   if(!trip||trip.id!==session.tripId){showToast('편집하던 여행으로 돌아가 다시 저장해 주세요.');return false;}
   const day=trip.days[Number(document.getElementById('spot-form-day').value)],title=document.getElementById('spot-form-title').value.trim();
-  const time=document.getElementById('spot-form-time').value.trim();
+  let time=document.getElementById('spot-form-time').value.trim();
   if(!title){showToast('활동명을 입력해 주세요.');return false;}
   if(!day||!SulsulTravel.LiveItinerary.validTime(time,{allowEmpty:true})){showToast('시간은 비워 두거나 09:30, 09:30~10:00, +1일 00:30 형식으로 입력해 주세요.');return false;}
+  // 손대지 않은 시각은 저장된 모양 그대로 둔다(v2.9.3). 새로 적은 시각만 앞뒤를 확인하고 '09:00~09:30' 모양으로 맞춘다.
+  const savedTime=session.editSpotId?trip.days.flatMap(item=>item.spots||[]).find(item=>item.id===session.editSpotId)?.time:undefined;
+  if(time!==String(savedTime??'').trim()){
+    if(SulsulTravel.LiveItinerary.endsBeforeStart(time)){showToast('끝 시각이 시작 시각과 같거나 빨라요. 다음 날까지라면 23:00~+1일 01:00처럼 +1일을 붙여 주세요.');return false;}
+    time=SulsulTravel.LiveItinerary.normalizeTime(time);
+  }
   const cat=document.getElementById('spot-form-cat').value;
   const changes={title,time,cat,typeIcon:getCategoryIcon(cat),desc:document.getElementById('spot-form-memo').value.trim(),tip:document.getElementById('spot-form-tip').value.trim(),cost:document.getElementById('spot-form-cost').value.trim(),fixed:document.getElementById('spot-form-fixed').checked};
   // 주소를 적지 않은 일정에 빈 칸을 만들지 않는다. 지운 것은 빈 글로 남긴다.
