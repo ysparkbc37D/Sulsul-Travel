@@ -57,12 +57,29 @@ function showToast(msg, duration = 2500) {
   markSpan.dataset.mark = mark.name;
   markSpan.innerHTML = mark.name ? spirit.iconHtml(mark.name) : '';
   textSpan.textContent = mark.text;
+  placeToast();
   toast.classList.remove('opacity-0', 'translate-y-4');
   toast.classList.add('opacity-100', 'translate-y-0');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, Math.min(Number(duration) || 2500, 8000));
 }
 window.showToast = showToast;
+
+// 알림은 화면 맨 위에 두되, 키가 큰 창의 제목·닫기 단추와 겹치면 그 아래로 내린다(v2.9.5).
+// 창이 올라오는 도중에 재지 않도록 움직임(transform)이 빠진 배치 값(offsetTop)을 쓴다.
+function placeToast() {
+  const toast = document.getElementById('sulsul-global-toast');
+  if (!toast) return;
+  toast.style.top = '';
+  const id = SulsulTravel.MobileNavigation?.topModal(), sheet = id && document.getElementById(id);
+  const heading = sheet && [...sheet.querySelectorAll('h2,h3,h4')].find(element => element.offsetParent);
+  if (!heading) return;
+  let top = 0;
+  for (let element = heading; element && element !== sheet; element = element.offsetParent) top += element.offsetTop;
+  // 제목 줄에는 높이 44px인 닫기 단추가 함께 있다.
+  const own = toast.offsetTop, middle = top + heading.offsetHeight / 2, half = Math.max(heading.offsetHeight / 2, 22), bottom = middle + half;
+  if (middle - half < own + toast.offsetHeight && bottom > own) toast.style.top = `${bottom + 8}px`;
+}
 
 // 앱 버전(APP_VER)은 index.html 머리말에 있다. 서비스 워커가 HTML에서 읽어 셸과 자산의 버전을 맞춘다.
 
@@ -561,6 +578,8 @@ function switchView(viewName) {
   const btnShare = document.getElementById('header-btn-share');
 
   if (viewName === 'hub') {
+    // 하루 계획 창은 화면 전체를 덮는다. 여행 밖으로 나가면(예제 삭제 등) 함께 닫는다(v2.9.5).
+    if (document.getElementById('plan-block-detail-page')?.getAttribute('aria-hidden') === 'false') SulsulTravel.PlanBlocks.hideDetail({ restoreScroll: false });
     if (vHub) vHub.classList.remove('hidden');
     if (vWs) vWs.classList.add('hidden');
     if (btnBackHub) btnBackHub.classList.add('hidden');

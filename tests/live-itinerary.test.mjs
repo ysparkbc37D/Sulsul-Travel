@@ -208,9 +208,13 @@ test('가져온 역패치의 위치·필드·ID를 검증하고 정상 JSON 이�
   }
 });
 
-test('끝이 시작과 같거나 빠른 직접 입력 범위를 알아보고 +1일·다른 도시 범위는 그대로 둔다(v2.9.3)',()=>{
-  for (const value of ['16:30~16:00','16:00~16:00','16:30 - 09:00']) assert.equal(live.endsBeforeStart(value),true,value);
-  for (const value of ['16:00~16:30','16:00','','23:30~+1일 00:30','+1일 01:00~+1일 00:30','09:00 (서울)~08:00 (도쿄)','25:00~01:00']) assert.equal(live.endsBeforeStart(value),false,value);
+test('밤을 넘기는 시각에는 +1일을 붙이고, 앞뒤를 바꿔 적은 시각만 알아본다(v2.9.5)',()=>{
+  const settle=value=>live.settleTime(value);
+  for (const [value,time] of [['23:00~01:00','23:00~+1일 01:00'],['22:00 - 06:00','22:00~+1일 06:00'],['16:00~08:00','16:00~+1일 08:00'],['+1일 23:00~01:00','+1일 23:00~+2일 01:00']]) assert.deepEqual(settle(value),{time,overnight:true,reversed:false},value);
+  for (const value of ['16:30~16:00','16:00~16:00','16:00~08:01','16:30 - 15:00','+1일 01:00~00:30']) assert.equal(settle(value).reversed,true,value);
+  for (const [value,time] of [['16:00 - 16:30','16:00~16:30'],['16:00','16:00'],['',''],['23:30~+1일 00:30','23:30~+1일 00:30'],['+1일 01:00~02:00','+1일 01:00~02:00'],['+1일 01:00~+1일 00:30','+1일 01:00~+1일 00:30'],['09:00 (서울)~08:00 (도쿄)','09:00 (서울)~08:00 (도쿄)'],['25:00~01:00','25:00~01:00']]) assert.deepEqual(settle(value),{time,overnight:false,reversed:false},value);
+  // 시차를 넘는 비행은 끝이 빨라도 그대로 둔다.
+  assert.deepEqual(live.settleTime('21:00~16:30',{crosses:true}),{time:'21:00~16:30',overnight:false,reversed:false});
 });
 
 test('직접 입력한 시각을 09:00~09:30 모양으로 맞추고 괄호 설명이나 잘못된 값은 그대로 둔다(v2.9.3)',()=>{

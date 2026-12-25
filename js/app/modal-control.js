@@ -27,6 +27,8 @@ function openModal(modalId) {
   }
   rule.onOpened?.();
   if (m) SulsulTravel.DraftRecovery?.opened(modalId);
+  // 연 쪽이 내용을 마저 채우면 창의 높이가 달라지므로 그린 뒤에 잰다(v2.9.5).
+  requestAnimationFrame(placeToast);
 }
 
 function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
@@ -60,6 +62,7 @@ function closeModal(modalId, force = false, {fromNavigation = false} = {}) {
     const anyOpen = document.querySelector('.sheet-container:not(.sheet-closed)');
     if (!anyOpen) document.body.style.overflow = document.getElementById('plan-block-detail-page')?.classList.contains('hidden') ? '' : 'hidden';
     SulsulTravel.ModalFocus?.closed(modalId);
+    placeToast();
     SulsulTravel.DraftRecovery?.closed(modalId);
   }
 }

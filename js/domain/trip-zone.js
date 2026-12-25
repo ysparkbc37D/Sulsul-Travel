@@ -108,6 +108,12 @@
     // 도착지를 모르면 그날 머무는 도시로 본다. 한국에서 떠나는 날의 도시는 보통 도착한 곳이다.
     return there || (start === SEOUL ? zoneFor(trip, day, null) || start : start);
   }
+  // 떠나는 곳과 내리는 곳의 시계가 다른 이동인가. 이런 일정은 '21:00~16:30'처럼 끝이 빨라도 바른 시각이다(v2.9.5).
+  function crosses(trip, day, spot) {
+    const zone = T.TripDates.iso(day?.date) ? zoneFor(trip, day, spot) : '';
+    return !!zone && endZone(trip, day, spot) !== zone;
+  }
+
   function span(trip, day, spot, at) {
     const date = T.TripDates.iso(day?.date), zone = date && at ? zoneFor(trip, day, spot) : '';
     if (!zone) return null;
@@ -141,7 +147,7 @@
     return `${name} · ${gapText(gapOf(at, zone)) || '한국과 같은 시각'}`;
   }
 
-  const api = Object.freeze({ SEOUL, ZONES, CITY_ZONES, zoneFor, endZone, span, progress, clock, ofPlaces, gapOn, gapText, zoneText });
+  const api = Object.freeze({ SEOUL, ZONES, CITY_ZONES, zoneFor, endZone, crosses, span, progress, clock, ofPlaces, gapOn, gapText, zoneText });
   T.TripZone = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

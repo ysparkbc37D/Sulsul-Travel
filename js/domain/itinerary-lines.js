@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const live = () => T.LiveItinerary || (typeof require === 'function' ? require('./live-itinerary.js') : null);
   const MAX_ENTRIES = 200, TITLE_MAX = 200, MEMO_MAX = 2000, LONG_TITLE = 60;
   const ORDINALS = ['첫', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   const WEEKDAY = '(?:\\s*(?:\\(\\s*[일월화수목금토](?:요일)?\\s*\\)|\\[\\s*[일월화수목금토]\\s*\\]|[일월화수목금토]요일|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\\.?))?';
@@ -112,9 +113,9 @@
     if (end) {
       to = end.total;
       if (to < from && end.bare && to + 720 > from) to += 720;
-      if (to <= from) to = to < 1440 && to + 1440 - from <= 960 ? to + 1440 : null;
+      if (to <= from) to = to < 1440 ? live().endAfter(from, to) : null;
     }
-    return { from, guessed, text: to === null || to >= 2880 ? format(from) : `${format(from)}~${format(to)}` };
+    return { from, guessed, reversed: !!end && to === null, text: to === null || to >= 2880 ? format(from) : `${format(from)}~${format(to)}` };
   }
 
   function categoryOf(title) {
@@ -144,7 +145,7 @@
       const cut = label.length > LONG_TITLE ? /\s+[-–—|]\s+|\s*[:：]\s+/.exec(label) : null;
       if (cut && cut.index >= 2 && cut.index <= LONG_TITLE) { note = [label.slice(cut.index + cut[0].length), note].filter(Boolean).join('\n'); label = label.slice(0, cut.index); }
       if (label.length > TITLE_MAX) { note = [label, note].filter(Boolean).join('\n'); label = `${label.slice(0, TITLE_MAX - 1)}…`; }
-      last = { time: time?.text || '', title: label, memo: note.slice(0, MEMO_MAX), cat: categoryOf(label), guessed: !!time?.guessed };
+      last = { time: time?.text || '', title: label, memo: note.slice(0, MEMO_MAX), cat: categoryOf(label), guessed: !!time?.guessed, reversed: !!time?.reversed };
       if (time) previous = time.from;
       group.entries.push(last);
       count += 1;

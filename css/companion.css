@@ -45,7 +45,8 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline:3px solid
 .companion-app-header .font-serif-brand { font-family:inherit; font-weight:800; letter-spacing:-.04em; }
 .companion-app-header button { min-height:44px; min-width:44px; box-shadow:none !important; }
 .companion-app-header img { box-shadow:none; }
-#sulsul-global-toast { top:calc(12px + var(--safe-top, 0px)); min-width:min(300px,85vw); }
+/* 자리(top)는 움직이지 않고 바로 바뀐다. 옮겨 가는 도중에 창 제목과 겹치는지 재면 틀린다(v2.9.5). */
+#sulsul-global-toast { top:calc(12px + var(--safe-top, 0px)); min-width:min(300px,85vw); transition-property:opacity,transform; }
 #view-workspace { max-width:1000px; }
 .companion-trip-bar { box-shadow:none !important; border:0 !important; padding:6px 0 10px !important; background:transparent !important; flex-wrap:wrap; }
 #ws-trip-sub-title { font-size:22px; line-height:1.35; letter-spacing:-.04em; white-space:normal; }

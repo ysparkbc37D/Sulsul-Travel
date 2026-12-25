@@ -8,10 +8,11 @@
   const $ = id => document.getElementById(id);
   const MODAL_ID = 'modal-itinerary-paste';
   const TIME_HELP = '시각은 비워 두거나 09:30, 09:30~10:00, +1일 00:30처럼 적어 주세요.';
-  const REVERSED_HELP = '끝 시각이 시작 시각과 같거나 빨라요. 다음 날까지라면 23:00~+1일 01:00처럼 +1일을 붙여 주세요.';
+  const REVERSED_HELP = '끝 시각이 시작 시각과 같거나 빨라요. 다음 날까지라면 끝에 +1일을 붙여 주세요.';
   let tripId = '', text = '', startDay = 0, groups = null, skipped = [], more = 0, saving = false;
 
   const currentTrip = () => { const trip = getActiveTrip(); return trip?.id === tripId ? trip : null; };
+  const settle = (trip, group, entry) => T.LiveItinerary.settleTime(entry.time, { crosses: T.TripZone.crosses(trip, trip.days.find(day => day.id === group.dayId), { title: entry.title }) });
   const total = () => (groups || []).reduce((sum, group) => sum + group.entries.length, 0);
   const position = element => ({ group: groups?.[Number(element.dataset.group)], index: Number(element.dataset.entry) });
 
@@ -39,7 +40,7 @@
     const day = trip.days.find(item => item.id === group.dayId);
     const already = day?.spots?.some(spot => T.LiveItinerary.active(spot) && sameName(spot.title) === sameName(entry.title));
     const atHtml = `data-group="${Number(groupIndex)}" data-entry="${Number(index)}"`;
-    const hints = [entry.guessed ? '오전·오후가 적혀 있지 않아 짐작한 시각입니다.' : '', already ? '이날 같은 이름의 일정이 이미 있습니다.' : ''].filter(Boolean);
+    const hints = [entry.guessed ? '오전·오후가 적혀 있지 않아 짐작한 시각입니다.' : '', entry.reversed ? '끝 시각이 시작보다 빨라 시작 시각만 남겼습니다.' : '', already ? '이날 같은 이름의 일정이 이미 있습니다.' : ''].filter(Boolean);
     const nameHtml = escapeHtml(entry.title || '이름 없는 일정');
     return `<li class="paste-entry">
         <input type="text" class="paste-time" value="${escapeHtml(entry.time)}" placeholder="시각 미정" maxlength="30" autocomplete="off" aria-label="${nameHtml} 시각" ${atHtml} data-on-input="itineraryPaste.time">
@@ -151,13 +152,13 @@
         const at = `[data-group="${groupIndex}"][data-entry="${index}"]`;
         if (!entry.title.trim()) return stop(`.paste-title${at}`, '이름이 빈 일정이 있습니다. 이름을 적거나 빼 주세요.');
         if (!T.LiveItinerary.validTime(entry.time, { allowEmpty: true })) return stop(`.paste-time${at}`, TIME_HELP);
-        // 일정 편집 창과 같이 끝이 시작보다 이른 범위는 넣기 전에 알린다(v2.9.4).
-        if (T.LiveItinerary.endsBeforeStart(entry.time.trim())) return stop(`.paste-time${at}`, REVERSED_HELP);
+        // 일정 편집 창과 같은 규칙으로 본다. 밤을 넘기는 시각에는 +1일을 붙이고 앞뒤가 바뀐 시각만 알린다(v2.9.5).
+        if (settle(trip, group, entry).reversed) return stop(`.paste-time${at}`, REVERSED_HELP);
       }
     }
     const count = total(), ids = new Set();
     const makeId = () => { const id = `spot_${root.crypto?.randomUUID?.() || `${Date.now().toString(36)}_${ids.size}`}`; ids.add(id); return id; };
-    const ready = groups.map(group => ({ dayId: group.dayId, entries: group.entries.map(entry => ({ ...entry, title: entry.title.trim(), time: T.LiveItinerary.normalizeTime(entry.time.trim()), icon: getCategoryIcon(entry.cat) })) }));
+    const ready = groups.map(group => ({ dayId: group.dayId, entries: group.entries.map(entry => ({ ...entry, title: entry.title.trim(), time: settle(trip, group, entry).time, icon: getCategoryIcon(entry.cat) })) }));
     T.PlanTimeline.expand(ready.map(group => group.dayId));
     saving = true;
     $('paste-save').disabled = true;

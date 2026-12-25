@@ -84,6 +84,14 @@ test('비행은 내리는 곳의 시계로 끝 시각을 적는다(v2.8.8)', () 
   assert.deepEqual(ends('에펠탑 → 개선문', '09:00~11:00'), ['20300801T070000Z', '20300801T090000Z'], '한 도시 안에서 걷는 일정');
   assert.deepEqual(ends('파리 → 런던', '09:00~09:30', '2030-08-01', { countries: ['프랑스', '영국'] }), ['20300801T070000Z', '20300801T083000Z']);
 });
+test('시계가 다른 곳에 내리는 이동을 알아본다(v2.9.5)', () => {
+  const day = { date: '2030-08-01', city: '파리' }, trip = { countries: ['프랑스'] };
+  assert.equal(Zone.crosses(trip, day, { title: '파리 → 인천' }), true);
+  assert.equal(Zone.crosses(trip, day, { title: '에펠탑 → 개선문' }), false);
+  assert.equal(Zone.crosses(trip, day, { title: '가상 저녁' }), false);
+  assert.equal(Zone.crosses({}, { date: '2030-08-01', city: '이름 모를 마을' }, { title: '가상' }), false);
+  assert.equal(Zone.crosses(trip, undefined, { title: '파리 → 인천' }), false);
+});
 test('여행에 시간대가 적혀 있지 않아도 도시로 시차를 알고, 모르면 지어내지 않는다(v2.8.8)', () => {
   const at = new Date('2030-08-01T01:30:00Z'), clock = (countries, city) => Zone.clock(Zone.zoneFor({ countries }, { city }, null), at);
   assert.deepEqual(clock(['태국'], '방콕'), { time: '08:30', gap: -120 }); assert.deepEqual(clock(['스페인'], '바르셀로나'), { time: '03:30', gap: -420 });

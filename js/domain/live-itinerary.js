@@ -28,14 +28,28 @@
     return Number(match[1] || 0) * 1440 + Number(match[2]) * 60 + Number(match[3]);
   }
 
-  // 직접 적은 시각 범위의 끝이 시작과 같거나 빠른지(v2.9.3). '+1일'을 붙이거나 괄호로 다른 도시를 적은 범위는 시계가 달라 보지 않는다.
-  // '16:30~16:00'처럼 앞뒤를 바꿔 적으면 겹침 검사가 다음 날까지 이어지는 23시간 반짜리 일정으로 읽었다.
-  function endsBeforeStart(value) {
-    if (!validTime(value) || value.includes('(')) return false;
-    const match = timePattern.exec(value.trim());
-    if (match[4] === undefined && match[5] === undefined) return false;
-    if (match[1] !== undefined || match[4] !== undefined) return false;
-    return Number(match[5]) * 60 + Number(match[6]) <= Number(match[2]) * 60 + Number(match[3]);
+  /* 날짜 표시 없이 적은 끝 시각(분)을 시작과 견줘 정한다(v2.9.5). 붙여넣기와 편집 창이 함께 쓴다.
+   * 끝은 시작과 같은 날로 보고, 시작보다 이르면 다음 날로 본다. 그 길이가 16시간을 넘으면 앞뒤를 바꿔 적은 것이라 null이다. */
+  const OVERNIGHT_MAX = 16 * 60;
+  function endAfter(from, to) {
+    const end = Math.floor(from / 1440) * 1440 + to % 1440;
+    if (end > from) return end;
+    return end + 1440 - from <= OVERNIGHT_MAX ? end + 1440 : null;
+  }
+
+  /* 직접 적은 시각을 저장할 모양으로 정한다(v2.9.5). {time, overnight, reversed}
+   *   '23:00~01:00' → '23:00~+1일 01:00'(overnight), '16:30~16:00' → reversed.
+   * 끝에 '+1일'을 직접 붙였거나 괄호로 다른 도시를 적은 범위, 시차를 넘는 이동(crosses)은 시계가 달라 앞뒤를 보지 않는다. */
+  function settleTime(value, {crosses = false} = {}) {
+    const time = normalizeTime(value), settled = {time, overnight:false, reversed:false};
+    if (crosses || !validTime(time) || time.includes('(')) return settled;
+    const match = timePattern.exec(time);
+    if (match[5] === undefined || match[4] !== undefined) return settled;
+    const from = minutes(time), to = Number(match[5]) * 60 + Number(match[6]), end = endAfter(from,to);
+    if (end === null) return {...settled, reversed:true};
+    const days = Math.floor(end / 1440);
+    if (days === Math.floor(from / 1440)) return settled;
+    return {time:time.slice(0,time.indexOf('~') + 1) + '+' + days + '일 ' + match[5] + ':' + match[6], overnight:true, reversed:false};
   }
 
   // 직접 적은 시각 범위를 입력 안내와 같은 '09:00~09:30' 모양으로 맞춘다(v2.9.3). 괄호 설명이 있거나 형식이 다르면 그대로 둔다.
@@ -399,7 +413,7 @@
     return {eventId,affectedDayIds,itemId};
   }
 
-  const api = {apply,minutes,validTime,endsBeforeStart,normalizeTime,active,validateMetadata};
+  const api = {apply,minutes,validTime,endAfter,settleTime,normalizeTime,active,validateMetadata};
   root.SulsulTravel = root.SulsulTravel || {};
   root.SulsulTravel.LiveItinerary = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

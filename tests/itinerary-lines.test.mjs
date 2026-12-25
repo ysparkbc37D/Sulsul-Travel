@@ -90,3 +90,7 @@ test('밤 일정 다음의 새벽은 다음 날이고, 괄호 안의 안내 시�
   assert.deepEqual(rows(parse('가상 식당 [마감 21:00] 18:30')), [[0, '18:30 가상 식당 [마감 21:00]']]);
   assert.deepEqual(rows(parse('성당 (09:00)\n공원 (10:00~11:00)')), [[0, '09:00 성당', '10:00~11:00 공원']]);
 });
+test('앞뒤를 바꿔 적은 시각은 시작만 남기고 그 사실을 알린다(v2.9.5)', () => {
+  const entries = value => parse(value).groups[0].entries.map(entry => [entry.time, entry.reversed]);
+  assert.deepEqual(entries('16:30~16:00 가상 산책\n23:00~01:00 가상 야간 버스\n09:00~10:00 가상 아침'), [['16:30', true], ['23:00~+1일 01:00', false], ['09:00~10:00', false]]);
+});

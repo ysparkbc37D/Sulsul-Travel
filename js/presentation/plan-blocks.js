@@ -329,9 +329,12 @@
     container.innerHTML = detailHtml(block, selected);
   }
 
+  // 창을 연 여행. 그 여행이 지워지면 활성 여행이 다른 여행으로 바뀌므로, 남은 창의 단추가 다른 여행을 고치지 못하게 한다(v2.9.5).
+  let detailTripId = null;
+
   function getActive() {
     const trip = getActiveTrip();
-    if (!trip || !State.activePlanBlockId) return null;
+    if (!trip || !State.activePlanBlockId || (detailTripId && detailTripId !== trip.id)) return null;
     return buildBlocks(trip).find(block => block.id === State.activePlanBlockId) || null;
   }
 
@@ -343,6 +346,7 @@
       page.setAttribute('aria-hidden', 'true');
     }
     State.activePlanBlockId = null;
+    detailTripId = null;
     if (!document.querySelector('.sheet-container:not(.sheet-closed)')) document.body.style.overflow = '';
     if (page) T.ModalFocus.closed('plan-block-detail-page');
     if (restoreScroll) requestAnimationFrame(() => window.scrollTo({ top: State.planBlockReturnY || 0, behavior: 'auto' }));
@@ -363,6 +367,7 @@
     const block = buildBlocks(trip).find(item => item.id === blockId);
     if (!block) return;
     State.activePlanBlockId = block.id;
+    detailTripId = trip.id;
     const page = $('plan-block-detail-page');
     if (!page) return;
     page.classList.remove('hidden');
