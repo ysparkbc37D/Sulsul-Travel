@@ -122,6 +122,7 @@ const PRECACHE_ASSETS = [
   './js/presentation/trip-text-ui.js?v=2.8.7',
   './js/presentation/itinerary-paste-ui.js?v=2.8.7',
   './js/presentation/trip-calendar-ui.js?v=2.8.7',
+  './js/presentation/received-link-ui.js?v=2.8.7',
   './js/presentation/expense-split-ui.js?v=2.8.7',
   './js/presentation/share-update-ui.js?v=2.8.7',
   './js/presentation/trip-actions.js?v=2.8.7',

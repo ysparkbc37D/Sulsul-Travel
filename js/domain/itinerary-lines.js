@@ -103,7 +103,8 @@
     let from = start.total, guessed = false;
     const early = from < 300, follows = previous !== null && from < previous;
     let shift = 0;
-    if (follows && early && previous >= 1200 && (start.bare || start.zero)) shift = 1440;
+    // '22:00' 다음의 '새벽 1시'도 다음 날이다(v2.8.8). '밤 1시'는 clockOf가 이미 다음 날로 본다.
+    if (follows && early && previous >= 1200 && (start.bare || start.zero || ['새벽', '오전', 'am'].includes(start.mark))) shift = 1440;
     else if (start.bare && (follows ? early || from + 720 >= previous : early && start.korean)) shift = 720;
     if (shift) { from += shift; guessed = true; }
     let to = null;
@@ -181,7 +182,7 @@
       if (last && !waiting && (isNote || (indent >= lastIndent + 2 && !TIME_AT_START.test(line)))) { addMemo(line); continue; }
       let match = isNote ? null : TIME_AT_START.exec(line), name = line, time = null;
       if (!match && !isNote) {
-        const inside = TIME.exec(line);
+        const inside = TIME.exec(hideNotes(line));
         // 이름에 붙은 숫자가 아니라 따로 적은 시각일 때만 쓴다.
         if (inside && (/[:：]/.test(inside[0]) || /[\s(\u0001]$/.test(line.slice(0, inside.index)))) match = inside;
       }
@@ -206,6 +207,11 @@
     settleTitle();
     return { groups: groups.filter(item => item.entries.length), skipped, count, more };
   }
+  /* '성당 (09:00 오픈)'의 시각은 가는 시각이 아니라 그곳의 정보다(v2.8.8). 자리를 지키며 가려서 시각으로 읽지 않고 이름에 남긴다.
+   * '성당 (09:00)'과 '성당 (09:00~10:00)'처럼 시각만 있는 괄호는 가는 시각으로 읽는다. */
+  const ONLY_TIME = new RegExp(`^\\s*${TIME.source}\\s*$`, 'i');
+  const hideNotes = line => line.replace(/\(([^()]*)\)|\[([^[\]]*)\]/g, (whole, round, square) => ONLY_TIME.test(round ?? square) ? whole : '\u0002'.repeat(whole.length));
+
   // '람블라스 → 보케리아 → 고딕 지구'처럼 화살표가 둘 이상이면 곳마다 나눈다. 하나면 이동 일정으로 둔다.
   function splitRoute(text) {
     const parts = text.split(/\s*(?:→|➔|➜|➡️?|⇒|->|=>)\s*/).map(part => part.trim()).filter(Boolean);

@@ -80,3 +80,13 @@ test('넣는 명령은 시각이 있으면 시간순, 없으면 앞 줄 뒤에 �
   const command = L.toCommand([{ dayId: 'd0', entries: [{ title: 'A', time: '', cat: 'tour', memo: '' }, { title: 'B', time: '09:00', cat: 'tour', memo: '' }, { title: 'C', time: '', cat: 'tour', memo: '' }] }], () => `n${++next}`);
   assert.deepEqual(command.commands.map(({ position, anchorId }) => [position, anchorId]), [['end', undefined], ['time', undefined], ['after', 'n2']]);
 });
+
+test('밤 일정 다음의 새벽은 다음 날이고, 괄호 안의 안내 시각은 이름에 남긴다(v2.8.8)', () => {
+  assert.deepEqual(rows(parse('22:00 야시장\n새벽 1시 숙소')), [[0, '22:00 야시장', '+1일 01:00 숙소']]);
+  assert.deepEqual(rows(parse('오후 11시 공연\n오전 12시 30분 택시')), [[0, '23:00 공연', '+1일 00:30 택시']]);
+  assert.deepEqual(rows(parse('새벽 5시 공항\n09:00 비행')), [[0, '05:00 공항', '09:00 비행']]);
+  assert.deepEqual(rows(parse('14:00 도착\n새벽 1시 숙소')), [[0, '14:00 도착', '01:00 숙소']], '낮 일정 다음이면 순서를 섞어 적은 것으로 둔다');
+  assert.deepEqual(rows(parse('기요미즈데라 (09:00 오픈)\n10:00 산책')), [[0, '- 기요미즈데라 (09:00 오픈)', '10:00 산책']]);
+  assert.deepEqual(rows(parse('가상 식당 [마감 21:00] 18:30')), [[0, '18:30 가상 식당 [마감 21:00]']]);
+  assert.deepEqual(rows(parse('성당 (09:00)\n공원 (10:00~11:00)')), [[0, '09:00 성당', '10:00~11:00 공원']]);
+});

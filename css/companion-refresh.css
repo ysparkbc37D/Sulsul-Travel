@@ -552,3 +552,6 @@ body :is(.text-\[7px\],.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[10\.5p
 #create-trip-country-chips:has(.destination-ask), #draft-studio-country-chips:has(.destination-ask) { max-height:none; }
 .destination-ask p { margin:0; overflow-wrap:anywhere; }
 .destination-ask select { width:100%; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:16px; }
+/* 받은 링크 창(v2.8.8) */
+#received-link-text { display:block; box-sizing:border-box; width:100%; min-height:92px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--surface2); color:var(--ink); font-size:16px; line-height:1.5; overflow-wrap:anywhere; resize:vertical; }
+.received-link-choices { display:grid; gap:10px; margin:14px 0; }

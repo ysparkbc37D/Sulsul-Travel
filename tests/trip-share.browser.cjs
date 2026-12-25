@@ -1,7 +1,7 @@
 /* 여행 사본 공유 창(SulsulTravel.TripShare, v2.3.9)을 실제 버튼으로 검사한다. 배포 주소처럼 보이는 가상 주소(travel.test)에서
  * 앱 파일만 내려주고 다른 외부 요청은 막는다. 사용자 데이터를 쓰지 않는다.
  * - 모듈은 고정되어 있고 공유 창에는 인라인 처리기가 없다(share.* 동작). 예전 전역 이름은 그대로 불린다.
- * - '받은 링크 다시 가져오기'는 주소에 받은 링크가 없으면 이유를 알린다. v2.3.8은 아무 반응이 없었다.
+ * - 받은 링크는 붙여 넣어 연다(v2.8.8). 링크가 아니면 이유를 알린다. 메신저 안에서 열린 링크는 저장하기 전에 먼저 알린다.
  * - 링크로 가져온 사본을 같은 링크로 다시 열면 주소의 링크를 지우고 그 여행을 연다. v2.3.8은 링크가 주소에 남아
  *   새로 고칠 때마다 '이미 가져온 여행 사본입니다'가 반복됐고 여행 목록에 머물렀다.
  * - 클립보드 쓰기가 거절되면 링크를 직접 복사할 창을 띄운다. v2.3.8은 링크를 받을 길이 없었다.
@@ -35,7 +35,7 @@ try{
     actions:document.querySelectorAll('#modal-share-room [data-on-click^="share."],#modal-share-room [data-on-change^="share."]').length,
     globals:['downloadTravelFile','acceptTravelSnapshot','importTravelSnapshotFile','copyTravelSnapshotLink','sendTripSnapshotFile','tripShareOptions','buildTripShareUrl','importTravelSnapshotHash'].every(n=>typeof window[n]==='function'),
     oldJoin:typeof window.joinTripByRoomCode}));
-  assert.deepEqual(result.shape,{frozen:true,inline:0,actions:6,globals:true,oldJoin:'undefined'});
+  assert.deepEqual(result.shape,{frozen:true,inline:0,actions:5,globals:true,oldJoin:'undefined'});
 
   // 1-B) 화면보다 긴 창도 끝까지 넘겨 볼 수 있다. v2.8.6까지는 낮은 화면에서 아래쪽 버튼을 누를 수 없었다.
   result.reach=[];for(const [width,height] of [[320,568],[390,740],[1280,640]]){await page.setViewportSize({width,height});for(const id of ['modal-share-room','modal-install-guide']){await page.evaluate(id=>openModal(id),id);await page.waitForTimeout(150);
@@ -43,10 +43,13 @@ try{
       const inside=e=>{const r=e.getBoundingClientRect();return r.top>=-0.5&&r.bottom<=innerHeight+0.5&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));};return inside(last)&&inside(close);},id));await page.evaluate(id=>closeModal(id,true),id);}}
   assert.deepEqual(result.reach,Array(6).fill(true));await page.setViewportSize({width:390,height:844});
 
-  // 2) 받은 링크가 없을 때 '받은 링크 다시 가져오기'는 이유를 알린다.
+  // 2) 받은 링크 창은 링크가 아닌 글에 이유를 알린다.
   await openShare();
-  await page.locator('#modal-share-room [data-on-click="share.reimport"]').click();
-  result.noLink=await feedback();assert.match(result.noLink,/주소에 받은 여행 사본 링크가 없습니다/);
+  await page.locator('#modal-share-room [data-on-click="receivedLink.open"]').click();await page.waitForTimeout(200);
+  const received=async text=>{await page.fill('#received-link-text',text);await page.click('#modal-received-link [data-on-click="receivedLink.submit"]');await page.waitForTimeout(120);return page.textContent('#received-link-feedback');};
+  assert.match(await received(''),/먼저 붙여 넣어/);assert.match(await received('https://travel.test/'),/여행 사본 링크가 아닙니다/);
+  assert.match(await received('https://travel.test/#invite=abc'),/초대 링크입니다/);assert.match(await received('https://travel.test/#share=abc'),/손상되었습니다/);
+  await page.evaluate(()=>closeModal('modal-received-link',true));
 
   // 3) 링크 복사: 클립보드가 받으면 복사, 거절하면 링크를 직접 복사할 창
   await page.evaluate(()=>{window.__copied=null;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:v=>{window.__copied=v;return Promise.resolve();}}});});
@@ -161,6 +164,20 @@ try{
   await boot('https://travel.test/?room=abc123');
   result.room=await page.evaluate(()=>({search:location.search,toast:document.body.textContent.includes('룸코드 ABC123만으로는')}));
   assert.deepEqual(result.room,{search:'',toast:true});
+
+  // 7) 여행이 없는 새 기기: 첫 화면에서 받은 링크를 붙여 넣어 연다. 메신저 안이면 저장하기 전에 먼저 알린다(v2.8.8).
+  const fresh=async(userAgent,url)=>{const other=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',...(userAgent?{userAgent}:{})}),tab=await other.newPage();
+    await other.route('**/*',route=>{const u=new URL(route.request().url());if(u.hostname!=='travel.test')return route.abort();const file=path.resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));fs.readFile(file,(e,b)=>e?route.fulfill({status:404,body:''}):route.fulfill({status:200,contentType:types[path.extname(file)]||'application/octet-stream',body:b}));});
+    tab.on('pageerror',e=>errors.push(e.message));tab.on('dialog',d=>d.accept());await tab.goto(url);await tab.waitForFunction(()=>window.SulsulShell?.started);await tab.addStyleTag({content:'*,*::before,*::after{transition:none!important;animation:none!important}'});return tab;};
+  const count=tab=>tab.evaluate(()=>({trips:State.trips.length,title:getActiveTrip()?.title||''})),closed=tab=>tab.evaluate(()=>document.getElementById('modal-received-link').classList.contains('sheet-closed'));
+  {const tab=await fresh('','https://travel.test/');await tab.click('#demo-onboarding-offer [data-on-click="receivedLink.open"]');
+    await tab.fill('#received-link-text','여행 일정 보내요~ '+link+' 확인해 주세요');await tab.click('#modal-received-link [data-on-click="receivedLink.submit"]');
+    await tab.waitForFunction(()=>State.trips.length===1);assert.deepEqual(await count(tab),{trips:1,title:'가상 공유 원본 (공유받음)'});assert.equal(await closed(tab),true);
+    await tab.evaluate(()=>{dismissDemoOffer();});await tab.context().close();}
+  {const tab=await fresh('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 KAKAOTALK 10.8.0',link);
+    await tab.waitForSelector('#modal-received-link:not(.sheet-closed)');assert.equal((await count(tab)).trips,0,'알리기 전에 저장하지 않는다');
+    assert.match(await tab.textContent('#modal-received-link'),/카카오톡 안에서 열렸어요[\s\S]*카카오톡 안에만[\s\S]*기본 브라우저로 열기/);
+    await tab.click('[data-on-click="receivedLink.here"]');await tab.waitForFunction(()=>State.trips.length===1);assert.equal(await closed(tab),true);assert.equal(await tab.evaluate(()=>location.hash),'');await tab.context().close();}
 
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({passed:true,checks:'고정 모듈·인라인 없음·예전 전역, 링크 없을 때 다시 가져오기 안내, 복사·클립보드 거절 시 직접 복사, 링크 가져오기·같은 링크 재열기·새로 고침, 파일 가져오기, ?room= 정리',...result}));

@@ -21,12 +21,18 @@ const server=http.createServer((req,res)=>{
    window.originalJournals=JSON.stringify(getActiveTrip().journals);window.originalActivities=JSON.stringify(getActiveTrip().activityRecords);openMomentJournal(0);
   });
   assert.equal(await page.locator('#moment-record-visibility').inputValue(),'private');
-  await page.locator('#moment-record-text').fill('따뜻한 아침 햇살');await page.locator('#moment-record-time').fill('09:00');
+  // 글과 사진이 먼저 나오고 날짜·시각·연결·공유는 한 줄로 접힌다(v2.8.8). 예전에는 사진 추가가 저장 단추 뒤로 밀렸다.
+  const first=await page.evaluate(()=>{const seen=id=>{const r=document.getElementById(id).getBoundingClientRect(),f=document.querySelector('.moment-sheet-footer').getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=f.top+1;};return {text:seen('moment-record-text'),photo:seen('moment-photo-add'),summary:seen('moment-record-summary'),open:document.getElementById('moment-record-more').open,line:document.getElementById('moment-record-summary').textContent};});
+  assert.deepEqual({...first,line:/^10월 7일 \d{2}:\d{2} · 일정 연결 없음 · 나만 보기$/.test(first.line)},{text:true,photo:true,summary:true,open:false,line:true});
+  // 오늘 일정이면 지금 시각에 가까운 것을 미리 연결한다. 그것만으로 '저장하지 않은 글'이 되지는 않는다
+  const linked=await page.evaluate(()=>{closeMomentJournal(true);const trip=getActiveTrip(),day=trip.days[0],keep=[day.date,day.spots[0].time],now=momentLocalDateTime(trip);day.date=now.date;day.spots[0].time=now.time;openMomentJournal(0);const out={link:document.getElementById('moment-record-link').value,line:document.getElementById('moment-record-summary').textContent.includes(day.spots[0].title+'에 연결'),dirty:momentEditorDirty()};closeMomentJournal(true);[day.date,day.spots[0].time]=keep;openMomentJournal(0);return out;});
+  assert.deepEqual(linked,{link:'0:0',line:true,dirty:false});
+  await page.locator('#moment-record-text').fill('따뜻한 아침 햇살');await page.locator('#moment-record-summary').click();await page.locator('#moment-record-time').fill('09:00');
   assert.equal(await page.evaluate(()=>saveMomentRecord()),true);
   await page.evaluate(()=>{window.firstMomentId=State.momentRecordEditor.entryId;closeMomentJournal(true);});
   await page.waitForTimeout(150);
   await page.evaluate(()=>openMomentJournal(0));
-  await page.locator('#moment-record-visibility').selectOption('shared');
+  await page.locator('#moment-record-summary').click();await page.locator('#moment-record-visibility').selectOption('shared');
   const photos=await page.evaluate(async()=>{
    const files=[];for(const [width,height,color] of [[3200,1800,'#c59a5c'],[1800,3200,'#517c66']]){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').fillStyle=color;canvas.getContext('2d').fillRect(0,0,width,height);const blob=await new Promise(resolve=>canvas.toBlob(resolve));files.push(new File([blob],'moment.png',{type:'image/png'}));}
    document.getElementById('moment-record-time').value='21:00';await addMomentPhotos({target:{files,value:'moment.png'}});setMomentCover(1);const ok=await saveMomentRecord();window.secondMomentId=State.momentRecordEditor.entryId;
@@ -55,7 +61,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#modal-moment-record').isVisible(),true);
   await page.evaluate(()=>history.back());await page.waitForTimeout(100);assert.equal(await page.locator('#modal-moment-record').isVisible(),true);assert.equal(await page.locator('#moment-record-text').inputValue(),'닫지 않고 보존할 초안');
   await page.evaluate(async ()=>{window.confirm=()=>true;await saveMomentRecord();closeMomentJournal(true);});await page.waitForTimeout(150);
-  await page.evaluate(()=>openMomentJournal(0,firstMomentId));await page.locator('#moment-record-link').selectOption('0:0');assert.equal(await page.evaluate(()=>saveMomentRecord()),true);
+  await page.evaluate(()=>openMomentJournal(0,firstMomentId));await page.locator('#moment-record-summary').click();await page.locator('#moment-record-link').selectOption('0:0');assert.equal(await page.evaluate(()=>saveMomentRecord()),true);
   await page.evaluate(async()=>{callGeminiApiWithFallback=async()=> '햇살이 아침을 따뜻하게 감쌌다.';await generateMomentEssay();});
   assert.equal(await page.evaluate(()=>momentEntries(getActiveTrip()).find(item=>item.id===firstMomentId).text),'따뜻한 아침 햇살');
   assert.equal(await page.locator('#modal-ai-draft-review').isVisible(),true);await page.locator('#btn-apply-ai-draft').click();

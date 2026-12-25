@@ -4,7 +4,7 @@
  * 다른 화면과 검사가 부르는 이름(downloadTravelFile·acceptTravelSnapshot·importTravelSnapshotFile·copyTravelSnapshotLink …)은
  * 아래에서 전역으로도 내보낸다. share.* 동작을 등록하므로 ui-actions.js 뒤에 불러온다.
  * v2.3.8에서 재현해 고친 것(실록 144호):
- *  - '받은 링크 다시 가져오기'는 주소에 받은 링크가 없으면 아무 반응이 없었다. 이제 이유와 다른 방법을 알린다.
+ *  - '받은 링크 다시 가져오기'는 주소에 받은 링크가 없으면 아무 반응이 없었다. v2.8.8부터 링크를 붙여 넣는 창(received-link-ui.js)이 대신한다.
  *  - 이미 가져온 링크를 다시 열면 링크가 주소에 남아 새로 고칠 때마다 같은 안내가 떴고 여행 목록에 머물렀다.
  *    이제 주소에서 링크를 지우고 이미 가져온 그 여행을 연다.
  *  - 브라우저가 클립보드 쓰기를 거절하면 링크를 받을 길이 없었다. 이제 클립보드가 없을 때처럼 링크를 직접 복사할 창을 띄운다.
@@ -225,26 +225,20 @@
       if (fromUrl) replaceAppUrl(location.pathname+location.search);
       T.HubView.updateFilterDropdowns(); switchView('workspace');
       closeModal('modal-share-room',true);
+      if ($('modal-received-link')) closeModal('modal-received-link',true);
       showToast('여행 사본을 이 기기에 저장했습니다.'); return true;
     } finally {
       acceptingSnapshot = false;
     }
   }
-  // 앱을 열 때 부른다. 주소에 받은 링크가 없으면 조용히 끝낸다.
-  async function importTravelSnapshotHash() {
+  // 앱을 열 때 부른다. 주소에 받은 링크가 없으면 조용히 끝낸다. 메신저 안이면 먼저 알리고, 거기서 열겠다고 하면(here) 이어 간다.
+  async function importTravelSnapshotHash({ here = false } = {}) {
     if (!location.hash.startsWith('#share=')) return;
+    if (!here && T.ReceivedLink.holdInApp()) return false;
     try {
       const json = await T.ShareLink.unpack(location.hash.slice(7));
       return await acceptTravelSnapshot(T.TripTransfer.parse(json),{fromUrl:true});
     } catch (error) { shareFeedback(error.message || '공유 링크를 읽지 못했습니다. 원본 링크를 다시 확인해 주세요.'); return false; }
-  }
-  // '받은 링크 다시 가져오기' 버튼. 앱을 열 때와 달리 링크가 없으면 이유를 알린다.
-  async function reimportLink() {
-    if (!location.hash.startsWith('#share=')) {
-      shareFeedback('주소에 받은 여행 사본 링크가 없습니다. 동행자가 보낸 링크를 다시 열거나 여행 파일 가져오기를 사용해 주세요.');
-      return false;
-    }
-    return importTravelSnapshotHash();
   }
   async function importTravelSnapshotFile(event) {
     const file = event.target.files?.[0]; if (!file) return;
@@ -273,7 +267,7 @@
   }
 
   T.TripShare = Object.freeze({ open, options: tripShareOptions, buildUrl: buildTripShareUrl, sendFile: sendTripSnapshotFile, copyLink: copyTravelSnapshotLink,
-    accept: acceptTravelSnapshot, archivePhotos: archiveIncomingPhotos, importHash: importTravelSnapshotHash, reimportLink, importFile: importTravelSnapshotFile, saveToDevice, checkRoomParam,
+    accept: acceptTravelSnapshot, archivePhotos: archiveIncomingPhotos, importHash: importTravelSnapshotHash, importFile: importTravelSnapshotFile, saveToDevice, checkRoomParam,
     download: downloadTravelFile });
   T.UiActions.define('share', {
     open: () => open(),
@@ -281,7 +275,6 @@
     copyShortLink: () => copyTravelSnapshotLink({ brief: true }),
     prepareLink: () => prepareLink(),
     sendFile: () => sendTripSnapshotFile(),
-    reimport: () => reimportLink(),
     importFile: (element, event) => importTravelSnapshotFile(event),
     saveToDevice: () => saveToDevice()
   });

@@ -54,13 +54,25 @@ function mountMomentJournalFeed(containerOrId, dayIndex = State.activeJournalDay
 function ensureMomentJournalModal() {
   if(document.getElementById('modal-moment-record'))return;
   const modal=document.createElement('div');modal.id='modal-moment-record';modal.className='sheet-container sheet-closed';
-  modal.innerHTML=`<div class="sheet-scrim" data-on-click="momentJournal.close"></div><div class="sheet-box activity-sheet moment-sheet" role="dialog" aria-modal="true" aria-labelledby="moment-record-title"><header class="activity-sheet-header"><div><p>여행의 순간</p><h3 id="moment-record-title">순간 기록</h3><p id="moment-record-meta"></p></div><button type="button" class="companion-button" data-on-click="momentJournal.close" aria-label="순간 기록 닫기">닫기</button></header><div class="activity-sheet-body"><div class="moment-date-fields"><label>날짜<input id="moment-record-date" type="date" data-on-change="momentJournal.rememberDraft"></label><label>시각<input id="moment-record-time" type="time" data-on-change="momentJournal.rememberDraft"></label></div><label class="moment-link-label" for="moment-record-link">일정 연결 (선택)</label><select id="moment-record-link" data-on-change="momentJournal.rememberDraft"></select><div class="activity-field-heading"><label for="moment-record-text">기억하고 싶은 순간</label><button type="button" id="moment-record-ai" class="companion-button" data-on-click="momentJournal.aiEssay">AI로 다듬기</button></div><textarea id="moment-record-text" rows="5" maxlength="20000" data-on-input="momentJournal.rememberDraft" placeholder="맛있었던 한 입, 만난 사람, 잊고 싶지 않은 장면… 한 줄도 좋아요."></textarea><details id="moment-record-original-wrap" hidden><summary>AI 다듬기 전 원문</summary><p id="moment-record-original"></p></details><div class="activity-field-heading"><div><strong>사진</strong><p>보관본의 비율을 유지하고 카드에는 대표사진 한 장을 보여요.</p></div><button type="button" id="moment-photo-add" class="companion-button" data-on-click="momentJournal.addPhotoClick">사진 추가</button></div><input id="moment-photo-input" type="file" accept="image/*" multiple hidden data-on-change="momentJournal.addPhotos"><div id="moment-record-photos"></div><p id="moment-record-feedback" role="status" aria-live="polite"></p></div><footer class="activity-sheet-footer moment-sheet-footer"><button type="button" id="moment-record-delete" class="companion-button" data-on-click="momentJournal.remove">삭제</button><button type="button" class="companion-button" data-on-click="momentJournal.downloadDraft">글 파일 보관</button><button type="button" id="moment-record-save" class="companion-button companion-primary" data-on-click="momentJournal.save">기록 저장</button></footer><div id="moment-record-viewer" hidden><button type="button" class="companion-button" data-on-click="momentJournal.closeViewer">사진 닫기</button><img id="moment-record-full-photo" alt="선택한 순간 사진 크게 보기"></div></div>`;
-  const visibility=document.createElement('div');visibility.className='moment-visibility-field';
-  visibility.innerHTML='<label class="moment-link-label" for="moment-record-visibility">공유할 때</label><select id="moment-record-visibility" data-on-change="momentJournal.rememberDraft"><option value="private">나만 보기</option><option value="shared">공유 표시</option></select><p>표시만으로 보내지는 않아요. 여행 사본을 보낼 때 ‘공유 표시한 순간만’을 고르면 이 글과 사진이 함께 갑니다.</p>';
-  modal.querySelector('.activity-field-heading').before(visibility);
+  modal.innerHTML=`<div class="sheet-scrim" data-on-click="momentJournal.close"></div><div class="sheet-box activity-sheet moment-sheet" role="dialog" aria-modal="true" aria-labelledby="moment-record-title"><header class="activity-sheet-header"><div><p>여행의 순간</p><h3 id="moment-record-title">순간 기록</h3><p id="moment-record-meta"></p></div><button type="button" class="companion-button" data-on-click="momentJournal.close" aria-label="순간 기록 닫기">닫기</button></header><div class="activity-sheet-body"><div class="activity-field-heading"><label for="moment-record-text">기억하고 싶은 순간</label><button type="button" id="moment-record-ai" class="companion-button" data-on-click="momentJournal.aiEssay">AI로 다듬기</button></div><textarea id="moment-record-text" rows="5" maxlength="20000" data-on-input="momentJournal.rememberDraft" placeholder="맛있었던 한 입, 만난 사람, 잊고 싶지 않은 장면… 한 줄도 좋아요."></textarea><details id="moment-record-original-wrap" hidden><summary>AI 다듬기 전 원문</summary><p id="moment-record-original"></p></details><div class="activity-field-heading"><div><strong>사진</strong><p>글 없이 사진만 남겨도 돼요.</p></div><button type="button" id="moment-photo-add" class="companion-button" data-on-click="momentJournal.addPhotoClick">사진 추가</button></div><input id="moment-photo-input" type="file" accept="image/*" multiple hidden data-on-change="momentJournal.addPhotos"><div id="moment-record-photos"></div><details id="moment-record-more"><summary id="moment-record-summary"></summary><div class="moment-date-fields"><label>날짜<input id="moment-record-date" type="date" data-on-change="momentJournal.rememberDraft"></label><label>시각<input id="moment-record-time" type="time" data-on-change="momentJournal.rememberDraft"></label></div><label class="moment-link-label" for="moment-record-link">일정 연결 (선택)</label><select id="moment-record-link" data-on-change="momentJournal.rememberDraft"></select><div class="moment-visibility-field"><label class="moment-link-label" for="moment-record-visibility">공유할 때</label><select id="moment-record-visibility" data-on-change="momentJournal.rememberDraft"><option value="private">나만 보기</option><option value="shared">공유 표시</option></select><p>표시만으로 보내지는 않아요. 여행 사본을 보낼 때 ‘공유 표시한 순간만’을 고르면 이 글과 사진이 함께 갑니다.</p></div></details><p id="moment-record-feedback" role="status" aria-live="polite"></p></div><footer class="activity-sheet-footer moment-sheet-footer"><button type="button" id="moment-record-delete" class="companion-button" data-on-click="momentJournal.remove">삭제</button><button type="button" class="companion-button" data-on-click="momentJournal.downloadDraft">글 파일 보관</button><button type="button" id="moment-record-save" class="companion-button companion-primary" data-on-click="momentJournal.save">기록 저장</button></footer><div id="moment-record-viewer" hidden><button type="button" class="companion-button" data-on-click="momentJournal.closeViewer">사진 닫기</button><img id="moment-record-full-photo" alt="선택한 순간 사진 크게 보기"></div></div>`;
   // 공통 AI 검토 시트가 DOM에서 뒤에 있어 승인 버튼이 순간 편집 시트 위에 뜬다.
   const review=document.getElementById('modal-ai-draft-review');
   if(review?.parentNode)review.parentNode.insertBefore(modal,review);else document.body.appendChild(modal);
+}
+/* 지금 있을 만한 일정(v2.8.8). 오늘 일정 가운데 시작한 지 3시간이 안 된 가장 늦은 것, 없으면 30분 안에 시작할 것. 없으면 -1.
+ * 새 순간을 열 때 미리 연결해 둔다. 창 아래 한 줄에 보이고 바꿀 수 있다. */
+function momentNearbySpot(day,now) {
+  const minutes=text=>{const match=/^(\d{2}):(\d{2})/.exec(String(text || ''));return match?Number(match[1])*60+Number(match[2]):null;};
+  const at=minutes(now?.time);let best=-1,bestStart=-1,soon=-1,soonStart=Infinity;
+  if(!day?.date||day.date!==now?.date||at===null)return -1;
+  (day.spots || []).forEach((spot,index)=>{const start=minutes(spot.time);if(start===null)return;if(start<=at&&at-start<=180&&start>=bestStart){best=index;bestStart=start;}else if(start>at&&start-at<=30&&start<soonStart){soon=index;soonStart=start;}});
+  return best>=0?best:soon;
+}
+// 접어 둔 날짜·시각·연결·공유를 한 줄로 보인다.
+function renderMomentSummary() {
+  const draft=State.momentRecordEditor?.draft,summary=document.getElementById('moment-record-summary');if(!draft||!summary)return;
+  const [,month,day]=(draft.date || '').split('-').map(Number);
+  summary.textContent=[[month&&day?`${month}월 ${day}일`:'날짜 미정',draft.time].filter(Boolean).join(' '),draft.activityLink?`${draft.activityLink.title}에 연결`:'일정 연결 없음',draft.visibility==='shared'?'공유 표시':'나만 보기'].join(' · ');
 }
 function setMomentFeedback(message) { const element=document.getElementById('moment-record-feedback');if(element)element.textContent=message; }
 function momentEditorDirty() {
@@ -77,7 +89,7 @@ function rememberMomentDraft() {
   editor.draft.visibility=document.getElementById('moment-record-visibility').value;
   editor.draft.activityLink=editor.linkOptions?.[link.value] || null;
   const trip=State.trips.find(t=>t.id===editor.tripId),dayIndex=trip?.days?.findIndex(day=>day.date===date.value);
-  editor.draft.dayIndex=dayIndex>=0?dayIndex:editor.initialDayIndex;
+  editor.draft.dayIndex=dayIndex>=0?dayIndex:editor.initialDayIndex;renderMomentSummary();
 }
 function openMomentJournal(dayIndex = State.activeJournalDay, entryId = null, event) {
   event?.stopPropagation();const trip=getActiveTrip();if(!trip)return;
@@ -92,8 +104,9 @@ function openMomentJournal(dayIndex = State.activeJournalDay, entryId = null, ev
   const draft={date:entry?.date || (/^\d{4}-\d{2}-\d{2}$/.test(day?.date || '')?day.date:local.date),time:entry?.time ?? local.time,dayIndex:entry?.dayIndex ?? dayIndex,text:entry?.text || '',photos:[...(entry?.photos || [])],photoThumbnails:[...(entry?.photoThumbnails || [])],mediaIds:[...(entry?.mediaIds || [])],coverIndex:entry?.coverIndex || 0,activityLink:entry?.activityLink || null,visibility:entry?.visibility==='shared'?'shared':'private'};
   const linkOptions={};
   (trip.days || []).forEach((linkDay,di)=>(linkDay.spots || []).forEach((spot,si)=>{linkOptions[`${di}:${si}`]={dayIndex:di,spotIndex:si,title:spot.title || '일정',date:linkDay.date || '',time:spot.time || '',city:linkDay.city || '',...(spot.recordId?{recordId:spot.recordId}:{}),...(spot.id?{spotId:spot.id}:{})};}));
-  let selected='';
-  if(draft.activityLink){selected=Object.keys(linkOptions).find(key=>{const item=linkOptions[key],saved=draft.activityLink;return saved.recordId?item.recordId===saved.recordId:saved.spotId?item.spotId===saved.spotId:item.dayIndex===saved.dayIndex&&item.spotIndex===saved.spotIndex&&item.title===saved.title;}) || 'archived';if(selected==='archived')linkOptions.archived=draft.activityLink;}
+  let selected='';const near=entry?-1:momentNearbySpot(day,local);
+  if(near>=0){selected=`${dayIndex}:${near}`;draft.activityLink=linkOptions[selected];}
+  else if(draft.activityLink){selected=Object.keys(linkOptions).find(key=>{const item=linkOptions[key],saved=draft.activityLink;return saved.recordId?item.recordId===saved.recordId:saved.spotId?item.spotId===saved.spotId:item.dayIndex===saved.dayIndex&&item.spotIndex===saved.spotIndex&&item.title===saved.title;}) || 'archived';if(selected==='archived')linkOptions.archived=draft.activityLink;}
   State.momentRecordEditor={tripId:trip.id,entryId:entry?.id || `moment_${crypto.randomUUID()}`,draft,savedDraft:JSON.stringify(draft),baseEntry:JSON.stringify(entry || null),initialDayIndex:dayIndex,linkOptions,loading:false,saving:false,aiBusy:false};
   document.getElementById('moment-record-title').textContent=entry?'순간 기록 수정':'새 순간 남기기';
   document.getElementById('moment-record-meta').textContent=[draft.date,day?.city].filter(Boolean).join(' · ');
@@ -101,7 +114,7 @@ function openMomentJournal(dayIndex = State.activeJournalDay, entryId = null, ev
   document.getElementById('moment-record-visibility').value=draft.visibility;
   document.getElementById('moment-record-link').innerHTML='<option value="">일정 없이 기록</option>'+Object.entries(linkOptions).map(([key,item])=>`<option value="${escapeHtml(key)}">${key==='archived'?'변경 전 일정 · ':''}${escapeHtml([item.date,item.time,item.title].filter(Boolean).join(' · '))}</option>`).join('');document.getElementById('moment-record-link').value=selected;
   document.getElementById('moment-record-original').textContent=entry?.originalText || '';document.getElementById('moment-record-original-wrap').hidden=!entry?.originalText;document.getElementById('moment-record-delete').hidden=!entry;
-  setMomentFeedback('한 줄 또는 사진만 저장할 수 있어요. 기존 하루 회고는 그대로 남습니다.');renderMomentPhotos();openModal('modal-moment-record');
+  setMomentFeedback('한 줄 또는 사진만 저장할 수 있어요. 기존 하루 회고는 그대로 남습니다.');document.getElementById('moment-record-more').open=false;renderMomentSummary();renderMomentPhotos();openModal('modal-moment-record');
   if(!SulsulTravel.MobileNavigation?.active&&!history.state?.stMomentSheet)history.pushState({...history.state,stMomentSheet:true},'');
   document.getElementById('moment-record-text').focus({preventScroll:true});
 }
@@ -158,8 +171,8 @@ function refreshMomentSurfaces() {
 async function saveMomentRecord({quiet=false}={}) {
   const editor=State.momentRecordEditor;if(!editor||editor.loading||editor.saving)return false;rememberMomentDraft();
   if(!editor.draft.text.trim()&&!editor.draft.photos.length){setMomentFeedback('한 줄의 글 또는 사진을 먼저 남겨 주세요.');return false;}
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(editor.draft.date)||!Number.isFinite(new Date(`${editor.draft.date}T12:00:00`).getTime())){setMomentFeedback('기록 날짜를 확인해 주세요.');return false;}
-  if(editor.draft.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(editor.draft.time)){setMomentFeedback('기록 시각을 확인해 주세요.');return false;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(editor.draft.date)||!Number.isFinite(new Date(`${editor.draft.date}T12:00:00`).getTime())){document.getElementById('moment-record-more').open=true;setMomentFeedback('기록 날짜를 확인해 주세요.');return false;}
+  if(editor.draft.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(editor.draft.time)){document.getElementById('moment-record-more').open=true;setMomentFeedback('기록 시각을 확인해 주세요.');return false;}
   if(!['private','shared'].includes(editor.draft.visibility)){setMomentFeedback('공유 표시를 확인해 주세요.');return false;}
   editor.saving=true;renderMomentPhotos();
   try {
@@ -234,7 +247,7 @@ if(typeof window!=='undefined'){
     window.addEventListener('beforeunload',event=>{if(momentEditorDirty()){event.preventDefault();event.returnValue='';}});
   }
   window.SulsulTravel=window.SulsulTravel || {};
-  window.SulsulTravel.MomentJournal={entries:momentEntries,feedEntries:momentFeedEntries,strayEntries:momentStrayEntries,localDateTime:momentLocalDateTime,mount:mountMomentJournalFeed,open:openMomentJournal,close:closeMomentJournal,save:saveMomentRecord,remove:deleteMomentRecord};
+  window.SulsulTravel.MomentJournal={entries:momentEntries,feedEntries:momentFeedEntries,strayEntries:momentStrayEntries,localDateTime:momentLocalDateTime,nearbySpot:momentNearbySpot,mount:mountMomentJournalFeed,open:openMomentJournal,close:closeMomentJournal,save:saveMomentRecord,remove:deleteMomentRecord};
   window.SulsulTravel.ModalRules?.define('modal-moment-record',{closeAlwaysWith:force=>closeMomentJournal(force),closeViewer:window.SulsulTravel.ModalRules.viewer('moment-record-viewer',()=>closeMomentPhotoViewer())});
   // 앱이 꺼졌을 때 되살릴 글(v2.8.2)
   window.SulsulTravel.DraftRecovery?.define('moment',{modal:'modal-moment-record',label:'순간 기록',
@@ -268,4 +281,4 @@ if(typeof window!=='undefined'){
     removePhoto:el=>removeMomentPhoto(Number(el.dataset.index))
   });
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={momentEntries,momentFeedEntries,momentStrayEntries,momentLocalDateTime};
+if(typeof module!=='undefined'&&module.exports)module.exports={momentEntries,momentFeedEntries,momentStrayEntries,momentLocalDateTime,momentNearbySpot};

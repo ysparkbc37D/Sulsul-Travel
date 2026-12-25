@@ -46,3 +46,10 @@
   .moment-feed-heading h3 { font-size:16px; }
   .moment-feed-heading p { font-size:13px; }
 }
+/* 접어 둔 날짜·시각·연결·공유(v2.8.8) */
+#moment-record-more { margin-bottom:14px; border:1px solid var(--line); border-radius:12px; padding:0 14px; }
+#moment-record-more[open] { padding-bottom:4px; }
+#moment-record-summary { display:flex; align-items:center; min-height:48px; font-size:14px; font-weight:700; line-height:1.5; color:var(--ink); cursor:pointer; list-style:none; overflow-wrap:anywhere; }
+#moment-record-summary::-webkit-details-marker { display:none; }
+#moment-record-summary::after { content:'바꾸기'; flex-shrink:0; margin-left:auto; padding-left:12px; font-size:13px; color:var(--ink2); }
+#moment-record-more[open] #moment-record-summary::after { content:'접기'; }

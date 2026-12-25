@@ -70,7 +70,7 @@ try{
     await stray.locator('summary').click();assert.match(await stray.textContent(),/2030-08-01/);await shot('stray');
     await stray.locator('[data-moment-id="m1"]').click();await page.waitForFunction(()=>!document.getElementById('modal-moment-record')?.classList.contains('sheet-closed'));
     assert.equal(await page.inputValue('#moment-record-text'),'옮기기 전 순간');assert.equal(await page.inputValue('#moment-record-date'),'2030-08-01');
-    await page.fill('#moment-record-date','2030-10-02');await page.click('#moment-record-save');await page.waitForFunction(()=>getActiveTrip().momentEntries[0].date==='2030-10-02');
+    await page.click('#moment-record-summary');await page.fill('#moment-record-date','2030-10-02');await page.click('#moment-record-save');await page.waitForFunction(()=>getActiveTrip().momentEntries[0].date==='2030-10-02');
     assert.equal(await stray.count(),0,'날짜를 고치면 그날로 간다');
     await page.evaluate(()=>closeModal('modal-moment-record',true));
   });

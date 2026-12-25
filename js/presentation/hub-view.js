@@ -732,12 +732,13 @@
             <p class="text-xs text-[#78716c]">${trips.length ? '필터를 초기화하거나 새로운 여행 다이어리를 등록해 보세요.' : '내 여행을 만들거나 설정에서 가상 예제를 선택할 수 있습니다.'}</p>
           </div>
           <div class="flex items-center justify-center gap-2.5 pt-2 flex-wrap">
-            <button type="button" data-on-click="hub.resetFilters" class="px-4 py-2 rounded-xl bg-[#faf8f5] hover:bg-[#f0ece1] border border-[#e8e2d5] text-[#1c1917] text-xs font-bold transition cursor-pointer">
+            <button type="button" data-on-click="hub.resetFilters" ${trips.length ? '' : 'hidden'} class="px-4 py-2 rounded-xl bg-[#faf8f5] hover:bg-[#f0ece1] border border-[#e8e2d5] text-[#1c1917] text-xs font-bold transition cursor-pointer">
               필터 초기화
             </button>
             <button type="button" data-on-click="hub.createTrip" class="btn-gold px-4 py-2 rounded-xl text-xs font-black shadow-md cursor-pointer">
               + 새 여행 만들기
             </button>
+            ${trips.length ? '' : '<button type="button" data-on-click="receivedLink.open" class="companion-button">받은 링크로 열기</button>'}
           </div>
         </div>
       `;
