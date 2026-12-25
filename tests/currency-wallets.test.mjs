@@ -118,3 +118,15 @@ test('convert는 맞춤·실시간·MEP 환율을 단일 원천으로 계산하�
   assert.equal(clamped.krw, 0);
   assert.equal(clamped.usd, 0);
 });
+
+test('exampleAmount는 입력칸 예시 금액을 그 여행의 통화로 대략 보여 준다(v2.9.4)', () => {
+  const { exampleAmount } = CurrencyWallets;
+  assert.equal(exampleAmount('KRW'), '약 2만 원');
+  assert.equal(exampleAmount('TWD'), '약 480 TWD');
+  assert.equal(exampleAmount('JPY'), '약 2,200 JPY');
+  assert.equal(exampleAmount('USD'), '약 15 USD');
+  assert.equal(exampleAmount('VND'), '약 360,000 VND');
+  assert.equal(exampleAmount('PEN'), '약 56 PEN');
+  assert.equal(exampleAmount('UNKNOWN'), '약 2만 원', '모르는 통화는 원화로');
+  assert.equal(exampleAmount(undefined), '약 2만 원');
+});

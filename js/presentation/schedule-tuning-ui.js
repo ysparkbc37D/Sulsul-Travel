@@ -98,6 +98,23 @@
   function clearSpotFields() {
     for (const [id, value] of [['spot-form-time', ''], ['spot-form-cat', 'tour'], ['spot-form-title', ''], ['spot-form-address', ''], ['spot-form-memo', ''], ['spot-form-tip', ''], ['spot-form-cost', '']]) $(id).value = value;
     $('spot-form-fixed').checked = false;
+    delete $('modal-spot').dataset.savedCat;
+    showSpotExamples(getActiveTrip());
+  }
+  // 예상 비용 예시는 이 여행의 통화로 보여 준다(v2.9.4). 예전에는 어느 여행에서나 페루 예시(120 PEN)가 나왔다.
+  function showSpotExamples(trip) {
+    const wallets = T.CurrencyWallets, known = code => Boolean(code && wallets?.CURRENCY_INFO?.[code]);
+    const fromCountry = (Array.isArray(trip?.countries) ? trip.countries : []).map(name => T.CountryCatalog?.resolveCountryInfo(name)?.currency).find(known);
+    const code = trip?.currency && trip.currency !== 'KRW' && known(trip.currency) ? trip.currency : fromCountry || 'KRW';
+    const cost = $('spot-form-cost');
+    if (cost && wallets?.exampleAmount) cost.placeholder = `예: ${wallets.exampleAmount(code)}`;
+  }
+  // 일정 종류 목록은 일정용 여섯 가지만 둔다(v2.9.4). 지출 분류(식사·교통 등)로 저장된 일정은 가까운 종류를 고르고,
+  // 종류를 바꾸지 않고 저장하면 원래 값을 그대로 둔다(live-itinerary-bridge.js).
+  function spotFormCategory(cat) {
+    const select = $('spot-form-cat');
+    if ([...select.options].some(option => option.value === cat)) return cat;
+    return T.TripAdapter?.normalizeSpotCategory(cat || 'tour') || 'tour';
   }
   // 저장하고 계속 추가: 고른 날과 넣을 위치는 두고 나머지를 비운다. '뒤에'로 넣던 중이면 방금 넣은 일정 뒤로 이어 간다.
   function readyNextSpot(trip, anchorId) {
@@ -168,7 +185,9 @@
     const timeInput = $('spot-form-time');
     if (timeInput) timeInput.value = spot.time || '';
     const catSelect = $('spot-form-cat');
-    if (catSelect) catSelect.value = spot.cat || 'tour';
+    if (catSelect) catSelect.value = spotFormCategory(spot.cat);
+    if (spot.cat) modal.dataset.savedCat = spot.cat; else delete modal.dataset.savedCat;
+    showSpotExamples(trip);
     const titleInput = $('spot-form-title');
     if (titleInput) titleInput.value = spot.title || '';
     $('spot-form-address').value = spot.address || '';
