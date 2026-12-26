@@ -6,7 +6,7 @@
 
 - 정적 PWA: `index.html`, CSS, 로컬 JavaScript 모듈을 브라우저에서 실행합니다. 개인 사용은 서버 없이 가능하며 공동 계획만 선택형 Supabase REST 서버를 사용합니다.
 - 앱 셸: `index.html`에는 화면 마크업과 버전·부팅 보호 스크립트만 있고, 전역 상태·부팅·화면 전환은 `js/app/main.js`(v2.6.7), 저장 명령은 `trip-commands.js`, 창 제어는 `modal-control.js`에 있습니다(v2.7.1). 저장·AI 오케스트레이션·RePlan·기록 편집·지출 편집·공유는 독립 파일입니다.
-- 저장: 여행 컬렉션은 `localStorage['st_trips_v2']`에 저장합니다. 일기 초과 보관과 사진 Blob/썸네일은 IndexedDB를 사용합니다. 사진 JSON fallback도 남으므로 사진 전체 저장소 이전은 완료되지 않았습니다.
+- 저장: 여행 컬렉션은 IndexedDB(`sulsul-travel-trips-v1`, v2.0.8)에 여행 하나씩 저장하며, 지역·방문 기록(`sulsul-travel-places-v1`)과 독립 에세이(`sulsul-travel-essays-v1`)는 전용 IndexedDB 저장소를 씁니다. 일기 초과 보관과 기록·지출 사진 Blob/썸네일도 IndexedDB를 사용합니다(`localStorage['st_trips_v2']`는 이전 버전용 사본 및 IDB 불가 환경 폴백으로만 유지).
 - AI: 브라우저가 사용자가 제공한 Gemini 키로 Google API를 호출합니다. AI 결과는 초안이며 승인이 있어야 적용됩니다.
 - 공유: 링크/파일은 사본, Gist는 개인 백업, 서버 초대는 공동 계획 연결입니다. 서버 변경은 명시 확인/전송·비교/승인·revision 충돌 방어로 반영하며 자동 병합을 하지 않습니다.
 - 예제: 공용 KB는 기능 설명용 가상 자료만 담습니다. 최초 방문 자동 주입이나 개인 자료로 채우는 자가 치유를 하지 않습니다. 사용자의 명시 선택으로 추가하고 정확한 ID·표식으로 삭제합니다.
@@ -119,7 +119,7 @@
 | `js/destinations/emergency-contacts.js` | 출처·확인일이 있는 국가별 긴급 번호와 오늘 도시 기준 국가 판별. 우리나라 공관 번호(`MISSIONS`, 외교부 누리집에서 확인한 것만)도 여기 한 곳에 둔다. 확인하지 못한 국가는 추정하지 않음 |
 | `js/presentation/modal-rules.js` | 창별 규칙 등록부(v2.7.2, `SulsulTravel.ModalRules`, 고정): 창을 가진 화면 파일이 `define(창, {busy, dirty, closeWith, closeViewer, onOpened, onClosed …})`로 등록하고 `modal-control.js`와 뒤로가기(`mobile-navigation.js`)가 읽는다. 저장이나 입력이 있는 새 창은 여기에 등록한다 |
 | `js/presentation/ui-actions.js` | 화면 동작 위임(v2.0.9). `data-on-click`·`data-on-change`·`data-on-input`의 동작 이름을 문서 한 곳에서 받아 `UiActions.define`으로 등록된 처리기로 넘긴다. 등록되지 않은 이름은 오류. `role="button"`을 단 버튼 아닌 요소(여행 제목 h2)는 Enter·Space도 클릭으로 바꾼다(v2.4.7) |
-| `js/presentation/expenses-tab.js` | 가계부 탭 본문(v2.1.1): 지갑 보드, 빠른 환율 계산기, 지출·환전 목록과 보기 전환, 환전 기록 안전 삭제. 공용 환율 계산(`CURRENCY_INFO`·`getCurrencyRate`·`calculateTripWallets`)은 셸에 있다 |
+| `js/presentation/expenses-tab.js` | 가계부 탭 본문(v2.1.1): 지갑 보드, 빠른 환율 계산기, 지출·환전 목록과 보기 전환, 환전 기록 안전 삭제. 공용 환율 계산(`CURRENCY_INFO`·`getCurrencyRate`·`calculateTripWallets`)은 `js/domain/currency-wallets.js`(`CurrencyWallets`)에 있다 |
 | `js/presentation/exchange-ui.js` | 환전 창과 환율 관리(v2.1.1): 금액·환율 계산과 저장, 실시간 환율 갱신(open.er-api.com), 맞춤 환율(`st_custom_rates`), 아르헨티나 MEP 스위치 |
 | `js/presentation/plan-blocks.js` | 계획 탭 큰 계획·구간 상세·서브탭(v2.1.8, `SulsulTravel.PlanBlocks`): 거점 추론(`inferPlace`), 블록 구조화(`buildBlocks`), 구간 상세 열기/닫기, 큰 계획 편집 모달(1일 구간 종료일 동기화·확정 상태 칩 `aria-pressed`·저장 후 워크스페이스 갱신), 보기 방식·4대 서브탭 전환(`planBlocks.*`). v2.3.3부터 큰 계획 화면(`render`)·거점 상세 본문(`renderDetail`)·날짜 고르기(`selectDetailDay`)·거점 바로가기(`jumpToBlock`, `planBlocks.jump`)도 여기에 있다. 기간 표기는 `periodText` 하나로 만든다 |
 | `js/presentation/plan-timeline.js` | 계획 탭 일정표(v2.1.5, `SulsulTravel.PlanTimeline`): 일자 아코디언, 장소·이동 카드, 완료·고정·편집·삭제·튜닝·스팟 추가 버튼(셸 함수를 부름). `dayConditions(day)`는 아는 장소일 때만 고도·날씨·복장을 돌려주고 모르면 null이다(오늘 화면도 이것을 쓴다) |
@@ -163,97 +163,30 @@
 
 ## 운영 배포
 
-운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전 `v2.6.5`의 push와 운영 반영 여부는 이 문서 갱신만으로 확인되지 않습니다.
+운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전 `v3.0.1`의 원격 반영과 운영 배포 여부는 별도로 확인합니다.
 
 ## 검증
 
-Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다.
+Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다(현재 단위 검사 `59`개 파일, 브라우저 검사 `104`종).
 
 ```powershell
-$testFiles = Get-ChildItem .\tests -Filter '*.test.mjs' | ForEach-Object { $_.FullName }
+$testFiles = Get-ChildItem .\tests -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName }
 node --test $testFiles
 node .\tools\lint-boundaries.cjs
 node .\tools\check-release.cjs
-node .\tests\activity-journal.browser.cjs
-node .\tests\photo-compression.browser.cjs
-node .\tests\photo-optimization.browser.cjs
-node .\tests\expense-editor.browser.cjs
-node .\tests\expense-photo-repository.browser.cjs
-node .\tests\expense-photo-quota.browser.cjs
-node .\tests\mobile-navigation.browser.cjs
-node .\tests\reliability.browser.cjs
-node .\tests\mobile-ui.browser.cjs
-node .\tests\header-hub.browser.cjs
-node .\tests\schedule-change.browser.cjs
-node .\tests\live-itinerary.browser.cjs
-node .\tests\moment-journal.browser.cjs
-node .\tests\travel-story.browser.cjs
-node .\tests\companion-refresh.browser.cjs
-node .\tests\collaboration-review.browser.cjs
-node .\tests\backup-restore.browser.cjs
-node .\tests\field-records.browser.cjs
-node .\tests\records-consistency.browser.cjs
-node .\tests\record-media.browser.cjs
-node .\tests\trip-store-idb.browser.cjs
-node .\tests\checklist-tab.browser.cjs
-node .\tests\journal-tab.browser.cjs
-node .\tests\expenses-tab.browser.cjs
-node .\tests\budget-analytics.browser.cjs
-node .\tests\expense-form.browser.cjs
-node .\tests\plan-guides.browser.cjs
-node .\tests\plan-timeline.browser.cjs
-node .\tests\plan-map.browser.cjs
-node .\tests\trip-cities.browser.cjs
-node .\tests\route-map.browser.cjs
-node .\tests\plan-blocks.browser.cjs
-node .\tests\lifetime-analytics.browser.cjs
-node .\tests\hub-view.browser.cjs
-node .\tests\quick-capsule.browser.cjs
-node .\tests\today-view.browser.cjs
-node .\tests\budget-pacing.browser.cjs
-node .\tests\spot-cards.browser.cjs
-node .\tests\plan-overview.browser.cjs
-node .\tests\journal-actions.browser.cjs
-node .\tests\receipt-scan.browser.cjs
-node .\tests\ai-draft-review.browser.cjs
-node .\tests\ai-engine.browser.cjs
-node .\tests\trip-actions.browser.cjs
-node .\tests\undo-delete.browser.cjs
-node .\tests\record-search.browser.cjs
-node .\tests\modal-focus.browser.cjs
-node .\tests\draft-recovery.browser.cjs
-node .\tests\trip-dates.browser.cjs
-node .\tests\trip-text.browser.cjs
-node .\tests\trip-essays.browser.cjs
-node .\tests\share-update.browser.cjs
-node .\tests\expense-split.browser.cjs
-node .\tests\quick-plan.browser.cjs
-node .\tests\trip-calendar.browser.cjs
-node .\tests\contrast.browser.cjs
-node .\tests\device-theme.browser.cjs
-node .\tests\small-text.browser.cjs
-node .\tests\trip-share.browser.cjs
-node .\tests\schedule-change-ui.browser.cjs
-node .\tests\photo-optimization-ui.browser.cjs
-node .\tests\travel-backup-ui.browser.cjs
-node .\tests\live-itinerary-ui.browser.cjs
-node .\tests\spot-realignment-ui.browser.cjs
-node .\tests\collaboration-review-ui.browser.cjs
-node .\tests\mobile-navigation-ui.browser.cjs
-node .\tests\workspace-header.browser.cjs
-node .\tests\visit-map.browser.cjs
-node .\tests\travel-essays.browser.cjs
-node .\tests\document-store.browser.cjs
-node .\tests\feature-placement.browser.cjs
-node .\tests\expense-list-paging.browser.cjs
-node .\tests\korea-map-lazy.browser.cjs
-node .\tests\modal-rules.browser.cjs
-node .\tests\money-and-touch.browser.cjs
-node .\tests\hub-journal.browser.cjs
-node .\tests\trip-journal.browser.cjs
-node .\tests\archive-windows.browser.cjs
+
+# 브라우저 검사 전체(104종) 순차 실행
+Get-ChildItem .\tests -Filter '*.browser.cjs' | Sort-Object Name | ForEach-Object {
+  node $_.FullName
+  if ($LASTEXITCODE -ne 0) { throw "FAIL: $($_.Name)" }
+}
+
+# 종합 게이트(단독 실행 권장)
 .\tools-verify.ps1
 ```
+
+브라우저 검사 목록(104종, `tests/<이름>.browser.cjs`):
+`activity-journal`, `ai-draft-review`, `ai-engine`, `ai-reliability`, `archive-windows`, `backup-restore`, `budget-analytics`, `budget-pacing`, `checklist-tab`, `collaboration-review`, `collaboration-review-ui`, `commit-guards-modal-close`, `companion-modals`, `companion-refresh`, `contrast`, `create-trip`, `demo-onboarding`, `device-theme`, `document-store`, `domestic-trip`, `draft-recovery`, `draft-studio`, `entry-safety`, `expense-editor`, `expense-form`, `expense-list-paging`, `expense-photo-quota`, `expense-photo-repository`, `expense-split`, `expenses-tab`, `feature-placement`, `field-records`, `field-tools`, `header-hub`, `hub-journal`, `hub-view`, `journal-actions`, `journal-identity`, `journal-tab`, `korea-map-lazy`, `lifetime-analytics`, `line-icons`, `live-itinerary`, `live-itinerary-ui`, `mobile-navigation`, `mobile-navigation-ui`, `mobile-ui`, `modal-focus`, `modal-rules`, `moment-journal`, `money-and-touch`, `photo-compression`, `photo-optimization`, `photo-optimization-ui`, `plan-blocks`, `plan-guides`, `plan-map`, `plan-overview`, `plan-timeline`, `quick-capsule`, `quick-plan`, `readability`, `receipt-scan`, `record-media`, `record-persistence`, `records-consistency`, `record-search`, `reliability`, `report-gist-chat`, `route-map`, `schedule-change`, `schedule-change-ui`, `schedule-tuning`, `service-worker`, `service-worker-upgrade`, `settings-ui`, `share-update`, `shell-zero-inline`, `small-text`, `spot-cards`, `spot-realignment-ui`, `structural-reliability`, `today-view`, `travel-backup-ui`, `travel-essays`, `travel-level`, `travel-spirit`, `travel-story`, `trip-actions`, `trip-calendar`, `trip-cities`, `trip-dates`, `trip-essays`, `trip-journal`, `trip-share`, `trip-store-idb`, `trip-text`, `undo-delete`, `ux-worst-case`, `version-history`, `visit-map`, `voucher-import`, `weak-network`, `workspace-header`.
 
 Playwright 브라우저를 내려받지 않은 환경에서는 `PLAYWRIGHT_MODULE`(playwright 모듈 경로)과 `CHROME_PATH`(설치된 Chrome 실행 파일)를 지정하면 같은 검사를 실행할 수 있습니다. 브라우저 테스트는 독립 합성 여행을 사용합니다. 사용자 여행, 실제 Gemini API 호출, GitHub 쓰기를 사용하지 않습니다. 테스트 요약은 각 스크립트의 출력에서 확인합니다. 헤드리스 Edge CDP를 사용할 수 없는 환경에서는 `tools-verify.ps1`의 브라우저 게이트가 실패할 수 있으므로 변경 기능 브라우저 검사를 별도로 실행하고 제한을 기록합니다.
 

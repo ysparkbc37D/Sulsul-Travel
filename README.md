@@ -77,75 +77,26 @@ tests/                             계약·브라우저 통합 검사
 
 PowerShell에서 저장소 루트의 `.\tools-serve.ps1`을 실행하고 `http://localhost:8080/`을 엽니다. PWA와 서비스워커 검증에는 `file://` 대신 localhost를 사용합니다.
 
-Node.js 18 이상이 있는 환경에서는 다음을 실행합니다.
+Node.js 18 이상이 있는 환경에서는 아래 명령으로 전체 단위 검사(59개 파일)·경계/릴리스 검사·브라우저 검사(104종)·종합 게이트를 실행합니다.
 
 ```powershell
-node --test tests/*.test.mjs
-node tests/activity-journal.browser.cjs
-node tests/expense-editor.browser.cjs
-node tests/reliability.browser.cjs
-node tests/mobile-ui.browser.cjs
-node tests/moment-journal.browser.cjs
-node tests/travel-story.browser.cjs
-node tests/companion-refresh.browser.cjs
-node tests/collaboration-review.browser.cjs
-node tests/backup-restore.browser.cjs
-node tests/checklist-tab.browser.cjs
-node tests/journal-tab.browser.cjs
-node tests/expenses-tab.browser.cjs
-node tests/budget-analytics.browser.cjs
-node tests/expense-form.browser.cjs
-node tests/plan-guides.browser.cjs
-node tests/plan-timeline.browser.cjs
-node tests/plan-map.browser.cjs
-node tests/trip-cities.browser.cjs
-node tests/route-map.browser.cjs
-node tests/plan-blocks.browser.cjs
-node tests/lifetime-analytics.browser.cjs
-node tests/hub-view.browser.cjs
-node tests/quick-capsule.browser.cjs
-node tests/today-view.browser.cjs
-node tests/budget-pacing.browser.cjs
-node tests/spot-cards.browser.cjs
-node tests/plan-overview.browser.cjs
-node tests/journal-actions.browser.cjs
-node tests/receipt-scan.browser.cjs
-node tests/ai-draft-review.browser.cjs
-node tests/ai-engine.browser.cjs
-node tests/trip-actions.browser.cjs
-node tests/undo-delete.browser.cjs
-node tests/record-search.browser.cjs
-node tests/modal-focus.browser.cjs
-node tests/draft-recovery.browser.cjs
-node tests/trip-dates.browser.cjs
-node tests/trip-text.browser.cjs
-node tests/trip-essays.browser.cjs
-node tests/share-update.browser.cjs
-node tests/expense-split.browser.cjs
-node tests/quick-plan.browser.cjs
-node tests/trip-calendar.browser.cjs
-node tests/contrast.browser.cjs
-node tests/device-theme.browser.cjs
-node tests/small-text.browser.cjs
-node tests/trip-share.browser.cjs
-node tests/schedule-change-ui.browser.cjs
-node tests/photo-optimization-ui.browser.cjs
-node tests/travel-backup-ui.browser.cjs
-node tests/live-itinerary-ui.browser.cjs
-node tests/spot-realignment-ui.browser.cjs
-node tests/collaboration-review-ui.browser.cjs
-node tests/travel-level.browser.cjs
-node tests/voucher-import.browser.cjs
-node tests/visit-map.browser.cjs
-node tests/travel-essays.browser.cjs
-node tests/document-store.browser.cjs
-node tests/feature-placement.browser.cjs
-node tests/expense-list-paging.browser.cjs
-node tests/korea-map-lazy.browser.cjs
-node tests/modal-rules.browser.cjs
-node tests/money-and-touch.browser.cjs
+$unitTests = Get-ChildItem .\tests -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName }
+node --test $unitTests
+node .\tools\lint-boundaries.cjs
+node .\tools\check-release.cjs
+
+# 브라우저 검사 전체(104종) 일괄 실행
+Get-ChildItem .\tests -Filter '*.browser.cjs' | Sort-Object Name | ForEach-Object {
+  node $_.FullName
+  if ($LASTEXITCODE -ne 0) { throw "FAIL: $($_.Name)" }
+}
+
+# 종합 게이트(단독 실행 권장)
 .\tools-verify.ps1
 ```
+
+개별 브라우저 검사 목록(104종, 알파벳 순):
+`activity-journal`, `ai-draft-review`, `ai-engine`, `ai-reliability`, `archive-windows`, `backup-restore`, `budget-analytics`, `budget-pacing`, `checklist-tab`, `collaboration-review`, `collaboration-review-ui`, `commit-guards-modal-close`, `companion-modals`, `companion-refresh`, `contrast`, `create-trip`, `demo-onboarding`, `device-theme`, `document-store`, `domestic-trip`, `draft-recovery`, `draft-studio`, `entry-safety`, `expense-editor`, `expense-form`, `expense-list-paging`, `expense-photo-quota`, `expense-photo-repository`, `expense-split`, `expenses-tab`, `feature-placement`, `field-records`, `field-tools`, `header-hub`, `hub-journal`, `hub-view`, `journal-actions`, `journal-identity`, `journal-tab`, `korea-map-lazy`, `lifetime-analytics`, `line-icons`, `live-itinerary`, `live-itinerary-ui`, `mobile-navigation`, `mobile-navigation-ui`, `mobile-ui`, `modal-focus`, `modal-rules`, `moment-journal`, `money-and-touch`, `photo-compression`, `photo-optimization`, `photo-optimization-ui`, `plan-blocks`, `plan-guides`, `plan-map`, `plan-overview`, `plan-timeline`, `quick-capsule`, `quick-plan`, `readability`, `receipt-scan`, `record-media`, `record-persistence`, `records-consistency`, `record-search`, `reliability`, `report-gist-chat`, `route-map`, `schedule-change`, `schedule-change-ui`, `schedule-tuning`, `service-worker`, `service-worker-upgrade`, `settings-ui`, `share-update`, `shell-zero-inline`, `small-text`, `spot-cards`, `spot-realignment-ui`, `structural-reliability`, `today-view`, `travel-backup-ui`, `travel-essays`, `travel-level`, `travel-spirit`, `travel-story`, `trip-actions`, `trip-calendar`, `trip-cities`, `trip-dates`, `trip-essays`, `trip-journal`, `trip-share`, `trip-store-idb`, `trip-text`, `undo-delete`, `ux-worst-case`, `version-history`, `visit-map`, `voucher-import`, `weak-network`, `workspace-header` (각각 `node tests/<이름>.browser.cjs`).
 
 브라우저 검사에는 Playwright와 Chromium이 필요하며 실제 Gemini 키를 호출하지 않고 합성 여행 데이터로 실행합니다. 실기기 카메라·키보드·메신저 링크 인식은 별도로 확인해야 합니다.
 
