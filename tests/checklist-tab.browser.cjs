@@ -50,6 +50,9 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.click('#btn-chk-mode-dday');
       const dday=await page.evaluate(()=>({mode:State.checklistViewMode,groups:[...document.querySelectorAll('#checklist-container h4 > span:first-child')].map(e=>e.textContent.trim()),pressed:document.getElementById('btn-chk-mode-dday').getAttribute('aria-pressed'),active:document.getElementById('btn-chk-mode-dday').classList.contains('subtab-active')}));
       assert.deepEqual(dday,{mode:'dday',groups:['D-30 이전','D-1','현지 휴대'],pressed:'true',active:true});
+      // 시점 이름은 갈라지지 않고, 설명에 특정 여행의 준비물이 없다. 준비물 이름은 두 줄까지 보인다(v2.9.8).
+      const heads=await page.evaluate(()=>({text:SulsulTravel.ChecklistTab.DDAY_BUCKETS.map(bucket=>bucket.desc).join(' '),lines:[...document.querySelectorAll('#checklist-container h4 > span:first-child')].map(e=>Math.round(e.getBoundingClientRect().height/parseFloat(getComputedStyle(e).lineHeight))),clamp:getComputedStyle(document.querySelector('.checklist-detail > span')).webkitLineClamp,over:document.documentElement.scrollWidth-innerWidth}));
+      assert.doesNotMatch(heads.text,/고산병|등산화|고어텍스|eTA/);assert.ok(heads.lines.every(n=>n===1),JSON.stringify(heads));assert.equal(heads.clamp,'2');assert.ok(heads.over<=0);
       await page.click('#btn-chk-mode-cat');
       assert.equal(await page.evaluate(()=>State.checklistViewMode),'category');assert.equal(await page.getAttribute('#btn-chk-mode-cat','aria-pressed'),'true');
       return dday.groups;

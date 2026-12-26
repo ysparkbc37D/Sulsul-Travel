@@ -1441,6 +1441,7 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
 .sos-dial-card.is-police { border-color:#38bdf840; }
 .sos-dial-card.is-ambulance { border-color:#f43f5e40; }
 .sos-dial-card.is-embassy { border-color:#fbbf2440; }
+.sos-dial-card.is-wide { grid-column:1/-1; flex-flow:row wrap; justify-content:space-between; gap:4px 12px; min-height:44px; padding:8px 12px; text-align:left; }
 .sos-dial-num { font-size:16px; font-weight:900; font-family:monospace; margin-top:2px; }
 .sos-dial-name { font-size:11px; font-weight:700; color:#94a3b8; }
 .sos-phrase-list { display:grid; gap:10px; max-height:55vh; overflow-y:auto; padding-right:4px; }

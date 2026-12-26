@@ -50,7 +50,7 @@
     { id: 'cuz_saqsay', name: '삭사이와만 거대 석조 요새', city: '쿠스코', country: '페루', flag: '🇵🇪', cat: 'tour', lat: -13.5080, lng: -71.9817, tip: '수백 톤짜리 지그재그 거석들로 축조된 잉카 군사 요새와 쿠스코 시내 조망' },
     { id: 'cuz_maras', name: '살리네라스 데 마라스 계단식 암염 소금밭', city: '쿠스코', country: '페루', flag: '🇵🇪', cat: 'tour', lat: -13.3014, lng: -72.1558, tip: '해발 3,000m 안데스 산비탈에 펼쳐진 3,000여 개의 찬란한 분홍빛 소금 계단' },
     { id: 'cuz_moray', name: '모라이 잉카 원형 농경 테라스', city: '쿠스코', country: '페루', flag: '🇵🇪', cat: 'tour', lat: -13.3298, lng: -72.1969, tip: '고도와 깊이에 따라 기온차가 15도나 나는 잉카의 농업 시험 연구 테라스' },
-    { id: 'cuz_humantay', name: '우만타이 에메랄드 빙하 호수 (Laguna Humantay 4,200m)', city: '쿠스코', country: '페루', flag: '🇵🇪', cat: 'tour', lat: -13.4150, lng: -72.5714, tip: '눈 덮인 설산 아래 옥빛 영롱한 보석 같은 호수 (아레키파 고산 순응으로 쾌적 등반)' },
+    { id: 'cuz_humantay', name: '우만타이 에메랄드 빙하 호수 (Laguna Humantay 4,200m)', city: '쿠스코', country: '페루', flag: '🇵🇪', cat: 'tour', lat: -13.4150, lng: -72.5714, tip: '눈 덮인 설산 아래 옥빛 영롱한 보석 같은 호수 (해발 4,200m라 고산에 적응한 뒤 오르기)' },
     { id: 'cuz_cicciolina', name: 'Cicciolina 지중해풍 퓨전 안데스 퀴진', city: '쿠스코', country: '페루', flag: '🇵🇪', cat: 'food', lat: -13.5165, lng: -71.9760, tip: '쿠스코 최고의 파인다이닝, 오리 카르파초와 송어 타파스, 와인' },
 
     // 마추픽추
@@ -66,8 +66,8 @@
     { id: 'lim_puntoazul', name: 'Cevicheria Punto Azul 정통 세비체', city: '리마', country: '페루', flag: '🇵🇪', cat: 'food', lat: -12.1225, lng: -77.0300, tip: '태평양 흰살 생선에 라임즙과 고수를 듬뿍 넣은 페루 국민 미식' },
 
     // 밴쿠버
-    { id: 'yvr_gastown', name: '개스타운 증기시계 (Gastown Steam Clock)', city: '밴쿠버', country: '캐나다', flag: '🇨🇦', cat: 'tour', lat: 49.2845, lng: -123.1089, tip: '15분마다 하얀 증기를 뿜으며 휘슬 멜로디를 울리는 밴쿠버의 상징 (다운타운 1박 야경)' },
-    { id: 'yvr_canada_place', name: '캐나다 플레이스 & 콜 하버 아침 산책', city: '밴쿠버', country: '캐나다', flag: '🇨🇦', cat: 'tour', lat: 49.2888, lng: -123.1111, tip: '워터프런트 흰 돛 형상 건물과 설산 바다 뷰, 귀국 비행기 탑승 전 산책' },
+    { id: 'yvr_gastown', name: '개스타운 증기시계 (Gastown Steam Clock)', city: '밴쿠버', country: '캐나다', flag: '🇨🇦', cat: 'tour', lat: 49.2845, lng: -123.1089, tip: '15분마다 하얀 증기를 뿜으며 휘슬 멜로디를 울리는 밴쿠버의 상징' },
+    { id: 'yvr_canada_place', name: '캐나다 플레이스 & 콜 하버 아침 산책', city: '밴쿠버', country: '캐나다', flag: '🇨🇦', cat: 'tour', lat: 49.2888, lng: -123.1111, tip: '워터프런트 흰 돛 형상 건물과 설산 바다 뷰, 아침 산책하기 좋은 곳' },
     { id: 'yvr_timhortons', name: '팀홀튼(Tim Hortons) 캐나다 국민 커피 & 도넛', city: '밴쿠버', country: '캐나다', flag: '🇨🇦', cat: 'food', lat: 49.2850, lng: -123.1130, tip: '프렌치 바닐라와 달콤한 팀빗 도넛 모닝 세트' }
   ];
 
@@ -84,8 +84,6 @@
       zoom: 13,
       currency: 'ARS',
       altitude: '25m (평지)',
-      emergency: '911',
-      embassy: '+54-11-4805-8291',
       highlights: ['5월 광장 & 카사 로사다', '돈 훌리오 꽃등심 아사도', '엘 아테네오 서점', '라 벤타나 탱고쇼'],
       foods: ['꽃등심 아사도(Ojo de Bife)', '엠파나다', '추로스 & 초콜릿 Submarino', '말벡 와인'],
       tips: '외국 카드로 내면 카드용 환율(MEP)로 청구됩니다. 공식 환율과의 차이는 때마다 달라 떠나기 전에 확인하세요.'
@@ -102,8 +100,6 @@
       zoom: 12,
       currency: 'ARS',
       altitude: '200m (평지)',
-      emergency: '101',
-      embassy: '+54-11-4805-8291',
       highlights: ['페리토 모레노 거대 빙하', '사파리 나우티코 보트 투어', 'La Tablita 양고기 통구이'],
       foods: ['파타고니아 어린 양고기(Cordero)', '칼라파테 베리 잼', '알파호르'],
       tips: '국립공원 입장권은 사전 온라인 결제 필수. 빙하 트레킹 시 장갑/방풍의 필수.'
@@ -120,11 +116,9 @@
       zoom: 13,
       currency: 'ARS',
       altitude: '400m',
-      emergency: '101',
-      embassy: '+54-11-4805-8291',
       highlights: ['피츠로이 카프리 호수(Laguna Capri)', '로스 콘도레스 일출 전망대', '초리요 폭포', '수제 맥주 브루어리'],
       foods: ['파타고니아 수제 생맥주', '트레커 버거', '핫스튜(Guiso)'],
-      tips: '엘 칼라파테 숙소에 큰 캐리어를 무료 보관하고 1박 배낭만 챙겨 가볍게 이동! 불타는 고구마 일출 도전.'
+      tips: '큰 짐은 엘 칼라파테 숙소에 맡길 수 있는지 물어보고 배낭만 챙기면 이동이 가볍습니다. 맑은 날 새벽에는 붉게 물드는 피츠로이를 볼 수 있습니다.'
     },
     {
       id: 'pnt',
@@ -138,8 +132,6 @@
       zoom: 10,
       currency: 'CLP',
       altitude: '100m ~ 1,000m',
-      emergency: '133',
-      embassy: '+56-2-2228-4214',
       highlights: ['미라도르 라스 토레스 20km 완주', '살토 그란데 폭포', '그레이 호수 유빙', 'Santolla 킹크랩'],
       foods: ['마가야네스 킹크랩(Centolla)', '연어 스테이크', '칼라파테 사워'],
       tips: '칠레 입국 시 과일/육류/견과류 농축산물 엄격 검역! 미신고 적발 시 막대한 벌금.'
@@ -156,8 +148,6 @@
       zoom: 12,
       currency: 'CLP',
       altitude: '570m',
-      emergency: '133',
-      embassy: '+56-2-2228-4214',
       highlights: ['산 크리스토발 케이블카', '스카이 코스타네라 300m 전망대', '아르마스 광장', '발파라이소 당일치기'],
       foods: ['파일라 마리나(해산물 탕)', '바베큐 로모(Lomo)', '파스텔 데 초클로'],
       tips: '대중교통 이용 시 Bip! 교통카드 이용. 지하철망이 매우 쾌적하고 편리함.'
@@ -174,8 +164,6 @@
       zoom: 13,
       currency: 'PEN',
       altitude: '2,325m (고산 적응 최적 거점)',
-      emergency: '105',
-      embassy: '+51-1-632-5000',
       highlights: ['산타 카탈리나 수녀원', '아르마스 광장 & 백색 대성당', '야나우아라 미스티 화산 전망대', '전통 피칸테리아'],
       foods: ['로코토 레예노(매콤 고추 고기찜)', '추페 데 카마로네스(새우 수프)', '아레키파 전통 맥주'],
       tips: '해발 2,325m의 백색 화산암(Sillar) 도시! 쿠스코(3,400m) 입성 전 고산 순응 완벽 거점.'
@@ -192,11 +180,9 @@
       zoom: 13,
       currency: 'PEN',
       altitude: '3,400m (고산 지대)',
-      emergency: '105',
-      embassy: '+51-1-632-5000',
       highlights: ['아르마스 광장 & 12각의 돌', '코리칸차', '살리네라스 마라스 염전', '모라이 테라스', '우만타이 호수(4,200m)'],
-      foods: ['로모 살타도(소고기 감자볶음)', '안데스 송어(Trucha)', '코카차(고산차)', '치차 모라다'],
-      tips: '아레키파를 거쳐와 고산 적응이 수월함! 코카차 수시 음용 및 BCP 무료 ATM 솔 인출.'
+      foods: ['로모 살타도(소고기 감자볶음)', '안데스 송어(Trucha)', '치차 모라다'],
+      tips: '해발 3,400m라 도착한 날은 쉬면서 몸을 적응시키세요. 현금 인출기 수수료는 은행마다 달라 화면에서 확인한 뒤 뽑으세요.'
     },
     {
       id: 'mp',
@@ -210,8 +196,6 @@
       zoom: 14,
       currency: 'PEN',
       altitude: '2,430m (쿠스코보다 낮음)',
-      emergency: '105',
-      embassy: '+51-1-632-5000',
       highlights: ['서킷 2 클래식 망지기의 집 엽서 뷰', '태양의 신전', '아구아스 칼리엔테스 천연 온천'],
       foods: ['안데스 송어 버터구이', '퀴노아 수프', '피스코 사워'],
       tips: '서킷 2 입장권 및 페루레일 열차는 3~4개월 전 타임어택 예약 필수!'
@@ -228,8 +212,6 @@
       zoom: 12,
       currency: 'PEN',
       altitude: '100m (평지 해안)',
-      emergency: '105',
-      embassy: '+51-1-632-5000',
       highlights: ['미라플로레스 사랑의 공원', '라르코마르 절벽 쇼핑몰', '바랑코 예술가 거리 & 탄식의 다리', '정통 세비체'],
       foods: ['세비체(Ceviche)', '안티쿠초(소심장 꼬치)', '피스코 사워', '잉카 콜라'],
       tips: '미라플로레스와 바랑코는 안전하나 구도심 센트로는 해 진 뒤 소매치기 각별 주의.'
@@ -246,11 +228,9 @@
       zoom: 13,
       currency: 'CAD',
       altitude: '0m (평지)',
-      emergency: '911',
-      embassy: '+1-604-681-9581',
-      highlights: ['개스타운 증기시계', '캐나다 플레이스 & 콜 하버', '다운타운 워터프런트 1박'],
+      highlights: ['개스타운 증기시계', '캐나다 플레이스 & 콜 하버', '다운타운 워터프런트 산책'],
       foods: ['밴쿠버 연어 요리', '푸틴(Poutine)', '팀호튼 커피 & 도넛'],
-      tips: '귀국 경유 시 캐나다 eTA 필수. 다운타운 1박으로 공항 노숙 완전 방지 및 쾌적 휴식.'
+      tips: '한국 여권으로 비행기를 타고 들어가거나 갈아탈 때 eTA(전자여행허가)가 필요합니다. 출발 전에 캐나다 정부 누리집에서 신청하세요.'
     }
   ];
 
@@ -336,6 +316,25 @@
       headerTitle: '남미 도시 가이드',
       headerDesc: '여행하는 나라의 주요 도시에서 가 볼 만한 곳과 먹거리, 고산병·안전 수칙, 긴급 연락처를 안내합니다.',
       items: SA_DESTINATIONS
+    },
+
+    // 새 여행을 만들 때 넣는 준비물. 그 나라, 그 도시에 갈 때만 필요한 것은 갈 때만 넣는다(v2.9.8).
+    // 예전에는 칠레만 가는 여행에도 마추픽추 입장권과 고산병 처방약이 '필수'로 들어갔다.
+    starterChecklist(trip) {
+      const where = [trip?.title, ...(trip?.countries || []), ...(trip?.cities || [])].join(' '), known = /아르헨티나|칠레|페루/.test(where);
+      const cities = (trip?.cities || []).join(' '), anywhere = !cities.trim();
+      const machu = /쿠스코|마추픽추|오얀타이|아과스|아구아스/.test(cities) || (anywhere && (/페루/.test(where) || !known));
+      const high = machu || /우만타이|푸노|아레키파|아타카마|엘 타티오|우유니|라파스|코파카바나|우아라스/.test(cities);
+      return [
+        { text: '여권 유효기간 6개월 이상 확인', urgent: true },
+        machu && { text: '마추픽추 입장권과 열차표 공식 누리집에서 예매', urgent: true },
+        (!known || /아르헨티나|페루|볼리비아|브라질/.test(where)) && { text: '황열병 예방접종이 필요한 지역인지 확인 (필요하면 출발 10일 전까지)', urgent: true },
+        { text: '현지 통화 환전 또는 해외 결제 카드 준비', urgent: true },
+        high && { text: '고산병약이 필요한지 병원에서 상담', urgent: true },
+        { text: '해외 여행자 보험 가입', urgent: true },
+        { text: '상비약 (소화제, 진통제, 지사제, 밴드)', urgent: false },
+        { text: '스마트폰 유심 / eSIM 구매', urgent: false }
+      ].filter(Boolean);
     },
 
     spots: SA_KNOWN_SPOTS

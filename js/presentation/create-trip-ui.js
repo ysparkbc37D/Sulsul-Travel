@@ -7,7 +7,7 @@
  * handleTripFormCountryInput·selectQuickFormCountry·detectDestinationTimezone·updateCreateTripTzBanner·
  * allocateTripHubs·generateAutoSpotsForTrip·submitCreateTrip(약 1,230줄)을 옮겼다.
  * 셸 함수(getActiveTrip·cleanCityName·resolveCountryInfo·resolveCanonicalCountry·resolveTripPack·
- * isYunnanTrip·isSouthAmericaTrip·cleanApiKey·splitTravelList·timeToMinutes·minutesToTime·
+ * cleanApiKey·splitTravelList·timeToMinutes·minutesToTime·
  * commitTripsCommand·generateAiItinerary·dismissDemoOffer·openModal·closeModal·switchView·showToast·escapeHtml)와
  * 전역 State·COUNTRY_DATABASE·CURRENCY_INFO·TRAVEL_CONCEPTS는 부를 때 찾는다.
  * 모든 동작은 data-on-click/data-on-input/data-on-change="createTrip.*"로 잇고,
@@ -1097,8 +1097,6 @@
       let shouldGenerateAi = false;
       const tempTrip = { title, countries, cities: Array.from(normalizedCitiesSet) };
       const pack = resolveTripPack(tempTrip);
-      const isYN = isYunnanTrip(tempTrip);
-      const isSA = isSouthAmericaTrip(tempTrip);
 
       const inferredCities = countries.flatMap(item => {
         const match = item.match(/\(([^)]+)\)/);
@@ -1182,38 +1180,17 @@
         else tripEmoji = '✈️';
       }
 
-      let initialChecklist = [];
-      if (isYN) {
-        initialChecklist = [
-          { text: '여권 유효기간 6개월 이상 확인', urgent: true, checked: false },
-          { text: '알리페이 / 위챗페이 트래블로그 카드 사전 등록', urgent: true, checked: false },
-          { text: '옥룡설산 케이블카 사전 예매', urgent: true, checked: false },
-          { text: '중국 고속철 (쿤밍-따리-리장) 예매', urgent: true, checked: false },
-          { text: '중국 데이터 eSIM 또는 유심 구매', urgent: false, checked: false },
-          { text: '상비약 (고산병약, 소화제, 지사제, 타이레놀)', urgent: true, checked: false }
-        ];
-      } else if (isSA) {
-        initialChecklist = [
-          { text: '여권 유효기간 6개월 이상 확인', urgent: true, checked: false },
-          { text: '마추픽추 입장권 & 페루레일 기차표 공식 사전 예매', urgent: true, checked: false },
-          { text: '황열병 예방접종 증명서(옐로우카드) 준비', urgent: true, checked: false },
-          { text: '현지 통화 환전 또는 트래블로그/월렛 카드 발급', urgent: true, checked: false },
-          { text: '고산병 처방약(다이아목스) 및 비상 상비약 준비', urgent: true, checked: false },
-          { text: '해외 여행자 보험 가입', urgent: true, checked: false },
-          { text: '스마트폰 유심 / eSIM 구매', urgent: false, checked: false }
-        ];
-      } else {
-        initialChecklist = [
-          { text: '여권 유효기간 6개월 이상 확인 (최소 6개월)', urgent: true, checked: false },
-          { text: '항공권 E-티켓 및 모바일 탑승권 보관', urgent: true, checked: false },
-          { text: '숙소 예약 바우처 및 주소 오프라인 저장', urgent: true, checked: false },
-          { text: '현지 통화 환전 또는 트래블로그/트래블월렛 카드 발급', urgent: true, checked: false },
-          { text: '해외 여행자 보험 가입', urgent: true, checked: false },
-          { text: '스마트폰 해외 로밍 또는 eSIM/유심 구매', urgent: false, checked: false },
-          { text: '여행용 상비약 (소화제, 진통제, 지사제, 밴드)', urgent: false, checked: false },
-          { text: '멀티 어댑터 및 보조배터리 준비', urgent: false, checked: false }
-        ];
-      }
+      // 여행지 안내에 맞춤 준비물이 있으면 그것을, 없으면 어디로 가든 쓰는 것을 넣는다.
+      const initialChecklist = (pack?.starterChecklist?.({ ...tempTrip, cities: tripCities }) || [
+        { text: '여권 유효기간 6개월 이상 확인', urgent: true },
+        { text: '항공권 E-티켓 및 모바일 탑승권 보관', urgent: true },
+        { text: '숙소 예약 바우처 및 주소 오프라인 저장', urgent: true },
+        { text: '현지 통화 환전 또는 해외 결제 카드 준비', urgent: true },
+        { text: '해외 여행자 보험 가입', urgent: true },
+        { text: '스마트폰 해외 로밍 또는 eSIM/유심 구매', urgent: false },
+        { text: '여행용 상비약 (소화제, 진통제, 지사제, 밴드)', urgent: false },
+        { text: '멀티 어댑터 및 보조배터리 준비', urgent: false }
+      ]).map(item => ({ ...item, checked: false }));
 
       const baseCurr = curr || (pack ? pack.currency : 'KRW');
       const initBalances = { [baseCurr]: budget || 0 };

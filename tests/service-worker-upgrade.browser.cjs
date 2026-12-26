@@ -157,4 +157,4 @@ const fixture={id:'upgrade-synthetic',title:'가상 도시 여행',startDate:'20
   console.log(JSON.stringify({passed:true,checks:49,runtimeErrors,firstInstallation:{claims:firstClaim.claims.length,claimedAfterStartup:firstClaim.claims[0].started,updateNotice:false,reloaded:false,runtimeErrors:firstRuntimeErrors},scope:'신규 설치 첫 워커 claim 안내 없음 / 실제 v1.9.2 ignoreSearch 캐시→현재 버전 / 혼합 모듈 차단 / 원문 무변경 / 정상 업데이트 / 일정 기록 저장·AI 승인 / 작성 중 워커 교체·재시작 보존 / 현재 캐시 손상·오프라인 보존·명시 재시도 복구'}));
   await context.close();
  } finally {await browser.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());
+})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{server.close();fs.rmSync(publicRoot,{recursive:true,force:true});});

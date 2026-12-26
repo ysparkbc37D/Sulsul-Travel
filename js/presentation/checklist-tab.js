@@ -10,17 +10,17 @@
 
   const CATEGORIES = Object.freeze(['전체', '🚨 필수', '📄 서류', '💳 금융', '🧥 의류/방한', '🥾 트레킹', '💊 의약품', '🔌 전자기기', '위생', '보안', '잡화']);
   const DDAY_BUCKETS = Object.freeze([
-    { id: 'd30', name: 'D-30 이전', desc: '여권 · eTA · 핵심 바우처 · 등산화 길들이기', icon: 'fa-solid fa-calendar-check' },
-    { id: 'd7', name: 'D-7', desc: '달러 신권 · 트래블카드 · eSIM · 고산병약', icon: 'fa-solid fa-clock-rotate-left' },
-    { id: 'd1', name: 'D-1', desc: '방한복 · 고어텍스 · 배터리 · 보안용품 패킹', icon: 'fa-solid fa-box-archive' },
-    { id: 'local', name: '현지 휴대', desc: '1박용 서브 배낭 · 행동식 · 수시 소지품', icon: 'fa-solid fa-person-hiking' }
+    { id: 'd30', name: 'D-30 이전', desc: '여권 · 입국 허가 · 항공·숙소 예약 · 보험', icon: 'fa-solid fa-calendar-check' },
+    { id: 'd7', name: 'D-7', desc: '환전 · 결제 카드 · 유심/eSIM · 상비약', icon: 'fa-solid fa-clock-rotate-left' },
+    { id: 'd1', name: 'D-1', desc: '옷 · 배터리 · 충전기 · 보안용품 싸기', icon: 'fa-solid fa-box-archive' },
+    { id: 'local', name: '현지 휴대', desc: '매일 들고 다닐 것', icon: 'fa-solid fa-person-hiking' }
   ]);
   const VIEW_MODES = Object.freeze({ category: 'btn-chk-mode-cat', dday: 'btn-chk-mode-dday' });
 
   function ddayBucket(item) {
     const t = (item.text || '').toLowerCase();
-    if (t.includes('여권') || t.includes('eta') || t.includes('황열병') || t.includes('입장권') || t.includes('바우처') || t.includes('보험') || t.includes('중등산화')) return 'd30';
-    if (t.includes('달러') || t.includes('신권') || t.includes('트래블') || t.includes('esim') || t.includes('다이아목스') || t.includes('상비약') || t.includes('어댑터') || t.includes('플러그')) return 'd7';
+    if (t.includes('여권') || t.includes('eta') || t.includes('황열병') || t.includes('입장권') || t.includes('바우처') || t.includes('보험') || t.includes('중등산화') || t.includes('항공권') || t.includes('예매') || t.includes('예방접종') || t.includes('고산병약')) return 'd30';
+    if (t.includes('달러') || t.includes('신권') || t.includes('트래블') || t.includes('esim') || t.includes('다이아목스') || t.includes('상비약') || t.includes('어댑터') || t.includes('플러그') || t.includes('환전') || t.includes('유심') || t.includes('결제 카드')) return 'd7';
     if (t.includes('방한') || t.includes('고어텍스') || t.includes('패딩') || t.includes('보조배터리') || t.includes('핫팩') || t.includes('복대') || t.includes('와이어') || t.includes('스트랩') || t.includes('샤워기') || t.includes('비타민')) return 'd1';
     return 'local';
   }
@@ -90,12 +90,12 @@
             </span>
             <div>
               <h4 class="text-xs sm:text-sm font-black text-white flex items-center gap-2">
-                <span>${escapeHtml(bucket.name)}</span>
+                <span class="whitespace-nowrap shrink-0">${escapeHtml(bucket.name)}</span>
                 <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(bucket.desc)}</span>
               </h4>
             </div>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${bucketPct === 100 ? 'sulsul-badge-emerald' : 'sulsul-badge-amber'}">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap shrink-0 ${bucketPct === 100 ? 'sulsul-badge-emerald' : 'sulsul-badge-amber'}">
             ${Number(doneCount)}/${bucketItems.length} (${bucketPct}%)
           </span>
         </div>

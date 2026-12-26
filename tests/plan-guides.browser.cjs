@@ -95,6 +95,16 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.deepEqual(sa.map(name=>name.split(' ')[0]).sort(),['리마','마추픽추','아레키파','쿠스코'],'여행하는 나라의 도시만 안내한다');
       assert.doesNotMatch(await page.textContent('#cityguide-cards-container'),/골든룰|10\/1\d~|10\/2\d/,'개인 일정 날짜가 박힌 배너가 없다');
       assert.equal(await page.textContent('#cityguide-header-title'),await page.evaluate(()=>resolveTripPack(getActiveTrip()).cities.headerTitle));
+      // 도시 카드의 '긴급 연락처'는 그 나라의 SOS 카드를 연다. 번호는 긴급번호 표 한 곳에서 온다(v2.9.8).
+      const sos=page.locator('#cityguide-cards-container .city-guide-card',{hasText:'쿠스코'}).locator('[data-on-click="companionModals.openSos"]').first();
+      assert.match(await sos.textContent(),/경찰 105 · 구급·응급 106/);assert.ok((await sos.boundingBox()).height>=44);
+      // 오늘은 칠레에 있어도 페루 도시 카드에서는 페루의 번호가 나온다.
+      await page.evaluate(()=>{const trip=getActiveTrip();window.pgKept=[trip.countries,trip.days[0].city];trip.countries=['페루','칠레'];trip.days.forEach(day=>{day.city='산티아고';});});
+      await sos.click();
+      const dial=await page.evaluate(()=>({open:!document.getElementById('modal-sos-emergency').classList.contains('sheet-closed'),tels:[...document.querySelectorAll('#sos-emergency-content a[href^="tel:"]')].map(a=>a.getAttribute('href')),clipped:[...document.querySelectorAll('.sos-dial-card')].filter(e=>e.scrollWidth>e.clientWidth+1).length,name:document.querySelector('#sos-emergency-content .truncate').textContent,text:document.getElementById('sos-emergency-content').textContent}));
+      assert.equal(dial.open,true);assert.deepEqual(dial.tels.slice(-3),['tel:+82232100404','tel:+5116325000','tel:+51998787454']);
+      assert.equal(dial.clipped,0,'번호가 잘리지 않는다');assert.equal(dial.name,'페루');assert.match(dial.text,/주페루 대사관/);assert.match(dial.text,/외교부 공관 누리집/);
+      await page.waitForTimeout(400);await page.evaluate(()=>{closeModal('modal-sos-emergency',true);const trip=getActiveTrip();trip.countries=window.pgKept[0];trip.days.forEach(day=>{day.city=window.pgKept[1];});});
       await show('guides-yn','cityguide');
       const yn=await page.locator('#cityguide-cards-container .city-guide-card').count();
       assert.ok(yn>=3,'운남 거점 도시');

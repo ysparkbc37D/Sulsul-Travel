@@ -330,6 +330,21 @@
       items: YUNNAN_DESTINATIONS
     },
 
+    // 새 여행을 만들 때 넣는 준비물. 케이블카와 고속철은 그 도시에 갈 때만 넣는다(v2.9.8).
+    starterChecklist(trip) {
+      const list = trip?.cities || [], cities = list.join(' '), anywhere = !cities.trim();
+      return [
+        { text: '여권 유효기간 6개월 이상 확인', urgent: true },
+        { text: '알리페이 / 위챗페이에 카드 등록', urgent: true },
+        (anywhere || /리장|옥룡/.test(cities)) && { text: '옥룡설산 케이블카 예매', urgent: true },
+        (anywhere || list.length > 1) && { text: '도시 간 중국 고속철 예매', urgent: true },
+        (anywhere || /리장|옥룡|샹그릴라|호도협/.test(cities)) && { text: '고산병약이 필요한지 병원에서 상담', urgent: true },
+        { text: '해외 여행자 보험 가입', urgent: true },
+        { text: '상비약 (소화제, 진통제, 지사제, 밴드)', urgent: false },
+        { text: '중국 데이터 eSIM 또는 유심 구매', urgent: false }
+      ].filter(Boolean);
+    },
+
     hasGoldenCourse: true,
     goldenItinerary: YUNNAN_13D_SCHEDULE,
 

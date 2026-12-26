@@ -194,8 +194,8 @@
   }
 
   function southAmericaCardHtml(dest) {
-    const kbDest = root.KB_TRAVEL?.destinations?.[dest.id] || {};
-    const emergency = dest.emergency || kbDest.emergency, embassy = dest.embassy || kbDest.embassy;
+    // 번호는 긴급번호 표 한 곳에서 읽는다(v2.9.8). 도시 안내에 따로 적힌 대사관 번호가 틀려 있었다.
+    const contact = T.EmergencyContacts.contacts(T.CountryCatalog.resolveCanonicalCountry(dest.country)?.country?.code);
     const altitude = dest.altitude || '해발 정보';
     const high = /2,[4-9]\d\d|3,\d\d\d|4,\d\d\d|[2-4]\d{3}\s*m/.test(altitude);
     const name = String(dest.name || '');
@@ -222,10 +222,7 @@
               <div class="text-[11px] text-slate-300 pl-2 leading-relaxed">${escapeHtml((dest.foods || []).join(', '))}</div>
             </div>
             ${dest.tips ? `<div class="${TIP_CLASS_HTML} p-2.5">${T.TravelSpirit.iconHtml('bulb')} ${escapeHtml(dest.tips)}</div>` : ''}
-            ${(emergency || embassy) ? `<div class="flex items-center justify-between text-[10px] text-slate-400 px-2 py-1 rounded bg-[#101626] border border-[#1b243b]">
-              ${emergency ? `<span class="text-rose-400 font-bold"><i class="fa-solid fa-phone-volume text-[9px]" aria-hidden="true"></i> 긴급 ${escapeHtml(emergency)}</span>` : ''}
-              ${embassy ? `<span class="text-sky-300 font-bold"><i class="fa-solid fa-building-columns text-[9px]" aria-hidden="true"></i> 대사관 ${escapeHtml(embassy)}</span>` : ''}
-            </div>` : ''}
+            ${contact ? `<button type="button" class="companion-button w-full" data-on-click="companionModals.openSos" data-code="${escapeHtml(contact.code)}">긴급 연락처 (${escapeHtml(contact.lines.filter(line => ['police', 'ambulance'].includes(line.kind)).map(line => `${line.label} ${line.tel}`).join(' · '))})</button>` : ''}
           </div>
         </div>
         ${mapsButtonHtml(dest.googleMapsQuery || `${name} ${dest.country || ''}`, `구글 지도에서 ${name.split(' ')[0]} 보기`)}

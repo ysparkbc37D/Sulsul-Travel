@@ -126,7 +126,8 @@
 .checklist-row { display:flex; align-items:center; gap:8px; padding:10px; border-radius:12px; min-width:0; }
 .checklist-check { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; cursor:pointer; }
 .checklist-detail { display:flex; align-items:center; gap:6px; text-align:left; min-width:0; flex:1; min-height:44px; color:var(--ink); }
-.checklist-detail > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1; }
+/* 이름은 두 줄까지 보인다. 한 줄로 자르면 작은 화면에서 무엇을 챙길지 눌러 보아야 안다(v2.9.8). */
+.checklist-detail > span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; min-width:0; flex:1; }
 .checklist-detail > i { font-size:11px; color:var(--ink3); }
 .checklist-badges { display:flex; gap:4px; flex-shrink:0; }
 .checklist-badges > span { padding:4px; border-radius:6px; background:var(--surface2); color:var(--ink); font-size:11px; }

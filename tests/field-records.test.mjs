@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {readFileSync} from 'node:fs';
+import {readdirSync,readFileSync} from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const contacts = require('../js/destinations/emergency-contacts.js');
@@ -30,6 +30,20 @@ test('emergency numbers come from the sourced table and keep known corrections',
   assert.deepEqual([contacts.DATA.CL.police, contacts.DATA.CL.ambulance, contacts.DATA.CL.fire], ['133', '131', '132']);
   assert.deepEqual([contacts.DATA.PE.police, contacts.DATA.PE.ambulance], ['105', '106']);
   assert.equal(contacts.CONSULAR.tel, '+82232100404');
+});
+
+test('공관 번호는 외교부 누리집에서 확인한 것만 한 곳에 둔다(v2.9.8)', () => {
+  assert.match(contacts.MISSIONS_SOURCE.label, /외교부/);assert.match(contacts.MISSIONS_SOURCE.checkedAt, /^\d{4}-\d{2}-\d{2}$/);
+  const prefix = {AR:'+54-',CL:'+56-',PE:'+51-',CA:'+1-'};
+  assert.deepEqual(Object.keys(contacts.MISSIONS).sort(), Object.keys(prefix).sort());
+  for (const [code, missions] of Object.entries(contacts.MISSIONS)) for (const mission of missions) {
+    for (const tel of [mission.tel, mission.night].filter(Boolean)) {assert.match(tel, /^\+\d{1,3}(-\d+)+$/, code);assert.ok(tel.startsWith(prefix[code]), code);}
+    assert.match(mission.name, /대사관|총영사관/);
+  }
+  assert.equal(contacts.MISSIONS.AR[0].tel, '+54-11-4802-8865');assert.equal(contacts.MISSIONS.CL[0].tel, '+56-2-2729-3999');
+  assert.deepEqual(contacts.contacts('JP').missions, []);
+  const files = readdirSync(new URL('../js/destinations/', import.meta.url)).filter(name => /^pack-/.test(name));
+  for (const name of files) assert.doesNotMatch(readFileSync(new URL('../js/destinations/' + name, import.meta.url), 'utf8'), /\b(?:embassy|emergency)\s*:|\+\d{2}-\d/, name + '에 전화번호를 따로 적지 않는다');
 });
 
 test('country is chosen from the day city and never guessed across countries', () => {

@@ -413,7 +413,16 @@
       </a>`;
     }).join('');
 
-    const countryLabel = info.entry ? `${info.entry.name}${info.day?.city ? ` · ${info.day.city}` : ''}` : '국가를 확인하지 못했어요';
+    // 공관마다 대표전화와 근무시간 밖 긴급전화를 한 줄씩 보인다. 번호가 길어 세 칸 격자에 넣으면 잘린다.
+    const missionsHtml = (info.entry?.missions || []).flatMap(mission => [[mission.name, mission.tel], [`${mission.name} 긴급 (근무시간 외)`, mission.night]])
+      .filter(([, tel]) => tel).map(([label, tel]) => `
+      <a href="tel:${safeHtml(tel.replace(/-/g, ''))}" class="sos-dial-card is-embassy is-wide" aria-label="${safeHtml(`${label} ${tel}에 전화`)}">
+        <span class="sos-dial-name">${safeHtml(label)}</span>
+        <span class="sos-dial-num text-amber-400 text-xs">${safeHtml(tel)}</span>
+      </a>`).join('');
+
+    // 나라를 직접 골랐으면 오늘 일정의 도시를 붙이지 않는다(v2.9.7까지는 '아르헨티나 · 산티아고'가 나왔다).
+    const countryLabel = info.entry ? `${info.entry.name}${info.basis === 'day' && info.day?.city ? ` · ${info.day.city}` : ''}` : '국가를 확인하지 못했어요';
     const basisLabel = info.basis === 'day' ? '오늘 일정의 도시 기준' : info.basis === 'trip' ? '여행 국가 기준' : info.basis === 'manual' ? '직접 고른 국가' : '';
     const choices = (info.candidates?.length > 1 || info.basis === 'manual') ? (info.candidates || []) : [];
 
@@ -460,7 +469,7 @@
     }).join('');
 
     const sourceText = info.entry
-      ? [info.entry.note, `출처: ${contacts.SOURCE.label} · ${contacts.SOURCE.checkedAt} 확인.`, contacts.SOURCE.advice].filter(Boolean).join(' ')
+      ? [info.entry.note, `출처: ${contacts.SOURCE.label} · ${contacts.SOURCE.checkedAt} 확인.`, contacts.SOURCE.advice, info.entry.missions.length ? `공관 번호 출처: ${contacts.MISSIONS_SOURCE.label} · ${contacts.MISSIONS_SOURCE.checkedAt} 확인.` : ''].filter(Boolean).join(' ')
       : '이 여행지의 현지 긴급 번호는 앱에 확인된 자료가 없습니다. 영사콜센터(해외 사건·사고 24시간 한국어 지원)로 연락하거나 외교부 해외안전여행(0404.go.kr)에서 번호를 확인하세요.';
 
     container.innerHTML = [
@@ -476,7 +485,8 @@
       '<div class="text-[11px] font-bold text-slate-400 mb-1.5">현지 긴급 전화 (누르면 전화 앱이 열립니다)</div>',
       '<div class="sos-dial-grid">',
       dialCardsHtml,
-      `<a href="tel:${safeHtml(contacts.CONSULAR.tel)}" class="sos-dial-card is-embassy" aria-label="외교부 영사콜센터 ${safeHtml(contacts.CONSULAR.display)}에 전화"><i class="fa-solid fa-phone-volume text-amber-400 text-sm mb-0.5" aria-hidden="true"></i><span class="sos-dial-name">영사콜센터 24시간</span><span class="sos-dial-num text-amber-400 text-xs">${safeHtml(contacts.CONSULAR.display)}</span></a>`,
+      `<a href="tel:${safeHtml(contacts.CONSULAR.tel)}" class="sos-dial-card is-embassy is-wide" aria-label="외교부 영사콜센터 ${safeHtml(contacts.CONSULAR.display)}에 전화"><span class="sos-dial-name">영사콜센터 (한국어 · 24시간)</span><span class="sos-dial-num text-amber-400 text-xs">${safeHtml(contacts.CONSULAR.display)}</span></a>`,
+      missionsHtml,
       '</div>',
       `<p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">${safeHtml(sourceText)}</p>`,
       '</div>',
@@ -542,13 +552,15 @@
     }
   }
 
-  function openSosEmergencyModal() {
+  // code를 주면 그 나라의 번호로 연다(도시 안내의 '긴급 연락처').
+  function openSosEmergencyModal(code) {
     const state = sosState();
     const trip = typeof root.getActiveTrip === 'function' ? root.getActiveTrip() : null;
     if (state.tripId !== trip?.id) {
       state.tripId = trip?.id || null;
       state.countryOverride = null;
     }
+    if (typeof code === 'string' && T.EmergencyContacts.DATA[code]) state.countryOverride = code;
     renderSosEmergencyContent('auto', 'all', null);
     if (typeof root.openModal === 'function') root.openModal('modal-sos-emergency');
   }
@@ -674,7 +686,7 @@
     openSos: el => {
       const details = el?.closest?.('details');
       if (details) details.open = false;
-      openSosEmergencyModal();
+      openSosEmergencyModal(el?.dataset?.code);
     },
     selectSosCountry: el => selectSosCountry(el.dataset.code || ''),
     sosCategory: el => renderSosEmergencyContent(null, el.dataset.category || 'all', undefined),

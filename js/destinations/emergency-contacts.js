@@ -10,6 +10,17 @@
     advice: '출발 전 외교부 해외안전여행(0404.go.kr)의 국가별 안내로 다시 확인하세요.'
   });
   const CONSULAR = Object.freeze({ name: '외교부 영사콜센터 (24시간)', tel: '+82232100404', display: '+82-2-3210-0404' });
+  // 우리나라 공관. 외교부 공관 누리집(mofa.go.kr/ar-ko 등)의 첫 화면에 적힌 번호를 그대로 옮긴다(v2.9.8).
+  // 예전에는 남미 도시 안내에 출처 없이 적혀 있었고, 아르헨티나와 칠레 대사관 번호가 틀렸다. 누리집에서 확인하지 못한 나라는 넣지 않는다.
+  // tel은 근무시간의 대표전화, night는 근무시간 밖의 사건·사고 긴급전화다.
+  const MISSIONS_SOURCE = Object.freeze({ label: '외교부 공관 누리집', checkedAt: '2026-12-26' });
+  const MISSIONS = Object.freeze({
+    AR: Object.freeze([{ name: '주아르헨티나 대사관', tel: '+54-11-4802-8865', night: '+54-911-4141-1450' }]),
+    CL: Object.freeze([{ name: '주칠레 대사관', tel: '+56-2-2729-3999', night: '+56-9-7430-4546' }]),
+    PE: Object.freeze([{ name: '주페루 대사관', tel: '+51-1-632-5000', night: '+51-998-787-454' }]),
+    CA: Object.freeze([{ name: '주밴쿠버 총영사관', tel: '+1-604-681-9581' }])
+  });
+
   // police·ambulance는 바로 거는 카드, fire·general·extra는 보조 번호다. 한 번호로 모두 받는 나라는 같은 번호를 둔다.
   const DATA = Object.freeze({
     KR: { name: '대한민국', lang: 'ko', police: '112', ambulance: '119', fire: '119', note: '국내 공통: 경찰 112, 소방·구급 119.' },
@@ -79,10 +90,10 @@
     if (entry.fire && entry.fire !== entry.police && entry.fire !== entry.ambulance) lines.push({ kind: 'fire', label: '소방', tel: entry.fire });
     if (entry.general && ![entry.police, entry.ambulance, entry.fire].includes(entry.general)) lines.push({ kind: 'general', label: '공통 긴급', tel: entry.general });
     (entry.extra || []).forEach(item => lines.push({ kind: 'extra', label: item.label, tel: item.tel }));
-    return { code, ...entry, lines };
+    return { code, ...entry, lines, missions: MISSIONS[code] || [] };
   }
 
-  const api = { DATA, SOURCE, CONSULAR, resolve, contacts, codeOf };
+  const api = { DATA, SOURCE, CONSULAR, MISSIONS, MISSIONS_SOURCE, resolve, contacts, codeOf };
   root.SulsulTravel = root.SulsulTravel || {};
   root.SulsulTravel.EmergencyContacts = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

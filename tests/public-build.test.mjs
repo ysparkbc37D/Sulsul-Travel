@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync,existsSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const require=createRequire(import.meta.url),{buildPublic}=require('../tools/build-public.cjs');
 const {updateIntegrity}=require('../tools/update-asset-integrity.cjs');
 const root=fileURLToPath(new URL('..',import.meta.url));
-test('공개 배포 결과는 앱만 포함하고 개인 계획·개발 문서·첨부·검사 파일을 제외한다',()=>{
+test('공개 배포 결과는 앱만 포함하고 개인 계획·개발 문서·첨부·검사 파일을 제외한다',t=>{
   const output=path.join(root,'.local-review',`public-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  t.after(()=>rmSync(output,{recursive:true,force:true}));
   buildPublic(output);
   assert.ok(updateIntegrity({rootDir:output,check:true})>20,'실제 배포 바이트의 JS·CSS 무결성 해시');
   for(const file of ['index.html','kb-travel.js','sw.js','guide.html','privacy.html','sync.html','js/destinations/pack-south-america.js'])assert.equal(existsSync(path.join(output,file)),true,file);

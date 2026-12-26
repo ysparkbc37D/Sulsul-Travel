@@ -365,7 +365,7 @@
   });
   const SURVIVAL_PHRASES = Object.freeze({
     es: Object.freeze([
-      { cat: '약국 / 건강', phrase: '¿Tiene pastillas para el soroche?', read: '띠에네 빠스띠야스 빠라 엘 소로체?', meaning: '고산병약(소로체) 있나요?', tip: '현지 약국 구매 시 활용' },
+      { cat: '약국 / 건강', phrase: '¿Tiene pastillas para el soroche?', read: '띠에네 빠스띠야스 빠라 엘 소로체?', meaning: '고산병약(소로체) 있나요?', tip: '알레르기와 지금 먹는 약을 함께 알리기' },
       { cat: '결제 / 카드', phrase: '¿Aceptan tarjeta de crédito?', read: '아셉딴 따르헤따 데 끄레디또?', meaning: '신용카드 결제 되나요?', tip: '결제 전 확인' },
       { cat: '식당 / 계산', phrase: 'La cuenta, por favor.', read: '라 꾸엔따, 뽀르 파보르.', meaning: '계산서 부탁드립니다.', tip: '자리에서 직원 호출' },
       { cat: '식당 / 요청', phrase: 'Sin cilantro / sin picante, por favor.', read: '신 실란뜨로 / 신 삐깐떼, 뽀르 파보르.', meaning: '고수 빼주세요 / 맵지 않게 해주세요.', tip: '주문 시 요청' },

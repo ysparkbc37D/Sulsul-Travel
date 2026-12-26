@@ -151,10 +151,10 @@
   }
 
   const CARE_TIPS = [
-    ['text-amber-400', 'cup', '코카차(Mate de Coca)', ' 수시 음용 (호텔 로비 상시 구비)'],
-    ['text-rose-400', 'pill', '다이아목스', ' 아침/저녁 반알(125mg) 복용 & 타이레놀 지참'],
+    ['text-amber-400', 'cup', '따뜻한 차', ' 자주 마시기 (코카잎·코카차는 한국에서 마약류라 가져오면 안 됩니다)'],
+    ['text-rose-400', 'pill', '고산병약', ' 의사에게 처방받아 알려 준 대로만 복용'],
     ['text-sky-400', 'drop', '수분 2L+ 섭취', ' & 무리한 보행/점프 금지 (첫날 금주 필수)'],
-    ['text-emerald-400', 'wind', '산소(Oxígeno)', ' 심한 두통/호흡 곤란 시 호텔 프론트에 즉시 요청']
+    ['text-emerald-400', 'wind', '산소(Oxígeno)', ' 두통·숨참이 심하면 바로 요청하고, 낮은 곳으로 내려가 진료받기']
   ];
 
   function dayHtml(day, dayIdx, expanded) {
