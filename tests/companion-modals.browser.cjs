@@ -133,21 +133,12 @@ function makeSeedTrip() {
         window.saveTrips = origSave;
         const planBlockIds = (trip.days || []).map(d => d.planBlockId || null);
 
-        const reorderInitial = window.SulsulTravel.SpotRealignmentUI.isReorderMode();
-        window.toggleSpotReorderMode();
-        const reorderAfterOn = window.SulsulTravel.SpotRealignmentUI.isReorderMode();
-        window.toggleSpotReorderMode();
-        const reorderAfterOff = window.SulsulTravel.SpotRealignmentUI.isReorderMode();
-
         return {
           missing,
           hasSpotReorderGlobal: '__spotReorderModeActive' in window,
           hasHudTimerGlobal: '__companionHudTimer' in window,
           planBlockIds,
-          saveCalls,
-          reorderInitial,
-          reorderAfterOn,
-          reorderAfterOff
+          saveCalls
         };
       });
       assert.deepEqual(bootCheck.missing, [], '동행 모달 UI Action이 모두 등록되어야 한다');
@@ -155,9 +146,6 @@ function makeSeedTrip() {
       assert.equal(bootCheck.hasHudTimerGlobal, false, 'window.__companionHudTimer 전역이 남아있지 않아야 한다');
       assert.deepEqual(bootCheck.planBlockIds, ['pb_cm-trip-tokyo_0', 'pb_cm-trip-tokyo_0'], '결정적 planBlockId가 렌더 시 저장 없이 채워져야 한다');
       assert.equal(bootCheck.saveCalls, 0, '큰 계획 화면(PlanBlocks.render)은 렌더링 중 saveTrips를 호출하지 않아야 한다');
-      assert.equal(bootCheck.reorderInitial, false);
-      assert.equal(bootCheck.reorderAfterOn, true);
-      assert.equal(bootCheck.reorderAfterOff, false);
       results.push({ name: 'boot_normalization_and_no_render_save', passed: true });
     }
 

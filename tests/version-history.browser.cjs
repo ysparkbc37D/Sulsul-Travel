@@ -5,6 +5,7 @@
  * 4) 설정·여행 도구에서 열면 앞 창과 메뉴가 닫힌다.
  * 5) 한 번도 열지 않은 설치본도 오프라인에서 열린다. */
 const {chromium}=require('./helpers/playwright.cjs');
+const {until}=require('./helpers/until.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.woff2':'font/woff2','.ico':'image/x-icon','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
@@ -74,7 +75,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     });
     await check('한 번도 열지 않은 설치본도 오프라인에서 열린다',async()=>{
       const o=await open({serviceWorkers:'allow'});await o.page.evaluate(()=>navigator.serviceWorker.ready);
-      await o.page.waitForFunction(async()=>{for(const key of await caches.keys())if((await (await caches.open(key)).keys()).some(r=>r.url.includes('version-history.js')))return true;return false;},null,{timeout:20000});
+      await until(o.page,async()=>{for(const key of await caches.keys())if((await (await caches.open(key)).keys()).some(r=>r.url.includes('version-history.js')))return true;return false;},null,{timeout:20000});
       await o.page.reload();await o.page.waitForFunction(()=>window.SulsulShell?.started&&navigator.serviceWorker.controller);await o.context.setOffline(true);
       await o.page.locator('#app-ver-badge').click();await o.entries.first().waitFor();await o.context.close();
     });

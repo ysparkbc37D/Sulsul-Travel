@@ -180,8 +180,9 @@
     const contacts = T.EmergencyContacts;
     const state = sosState();
     const dayIndex = trip?.days?.length ? T.TripAdapter.resolveTodayDayIndex(trip) : 0;
-    const lookup = typeof root.resolveCanonicalCountry === 'function' ? root.resolveCanonicalCountry : null;
-    const resolved = contacts.resolve(trip, dayIndex, lookup);
+    const resolved = contacts.resolve(trip, dayIndex, T.CountryCatalog?.resolvePlace);
+    // 나라는 알지만 번호를 싣지 않은 곳(모로코·이란)이면 그 나라의 이름을 보인다.
+    const unlisted = resolved.country ? T.CountryCatalog?.COUNTRY_DATABASE.find(country => country.code === resolved.country)?.name || resolved.country : '';
     const override = state.tripId === trip?.id && state.countryOverride && contacts.DATA[state.countryOverride] ? state.countryOverride : null;
     const code = override || resolved.code;
     const entry = code ? contacts.contacts(code) : null;
@@ -189,6 +190,7 @@
       code,
       entry,
       basis: override ? 'manual' : resolved.basis,
+      unlisted: override ? '' : unlisted,
       candidates: resolved.candidates,
       day: trip?.days?.[dayIndex],
       langCode: entry?.lang || 'en',
@@ -358,9 +360,9 @@
       .filter(([, tel]) => tel).map(([label, tel]) => callRowHtml(label, tel, tel.replace(/-/g, ''))).join('');
 
     // 나라를 직접 골랐으면 오늘 일정의 도시를 붙이지 않는다(v2.9.7까지는 '아르헨티나 · 산티아고'가 나왔다).
-    const countryLabel = info.entry ? `${info.entry.name}${info.basis === 'day' && info.day?.city ? ` · ${info.day.city}` : ''}` : '국가를 확인하지 못했어요';
+    const countryLabel = info.entry ? `${info.entry.name}${info.basis === 'day' && info.day?.city ? ` · ${info.day.city}` : ''}` : info.unlisted || '국가를 확인하지 못했어요';
     const basisLabel = info.basis === 'day' ? '오늘 일정의 도시 기준' : info.basis === 'trip' ? '여행 국가 기준' : info.basis === 'manual' ? '직접 고른 국가' : '';
-    const choices = (info.candidates?.length > 1 || info.basis === 'manual') ? (info.candidates || []) : [];
+    const choices = (info.candidates?.length > 1 || info.basis === 'manual' || !info.code) ? (info.candidates || []) : [];
 
     const choicesHtml = choices.length ? `
       <div class="ui-part"><h4>지금 있는 나라</h4><div class="ui-line" role="group" aria-label="지금 있는 나라 고르기">${choices.map(code => `<button type="button" class="spirit-chip" data-on-click="companionModals.selectSosCountry" data-code="${safeHtml(code)}" aria-pressed="${info.code === code ? 'true' : 'false'}">${safeHtml(contacts.DATA[code].name)}</button>`).join('')}</div></div>` : '';
@@ -394,7 +396,7 @@
     if (heading) heading.textContent = home ? '긴급 SOS' : '긴급 SOS와 약국·병원 카드';
     const sourceText = home ? '아프거나 다쳤으면 119에 전화해 지금 있는 곳과 상태를 말하세요. 범죄 신고는 112입니다.' : info.entry
       ? [info.entry.note, `출처: ${contacts.SOURCE.label} · ${contacts.SOURCE.checkedAt} 확인.`, contacts.SOURCE.advice, info.entry.missions.length ? `공관 번호 출처: ${contacts.MISSIONS_SOURCE.label} · ${contacts.MISSIONS_SOURCE.checkedAt} 확인.` : ''].filter(Boolean).join(' ')
-      : '이 여행지의 현지 긴급 번호는 앱에 확인된 자료가 없습니다. 영사콜센터(해외 사건·사고 24시간 한국어 지원)로 연락하거나 외교부 해외안전여행(0404.go.kr)에서 번호를 확인하세요.';
+      : `${info.basis === 'ambiguous' ? '지금 있는 나라를 누르면 그 나라의 긴급 번호가 나옵니다. 보기에 없는 나라라면' : info.unlisted ? `${info.unlisted}의 현지 긴급 번호는 앱에 확인된 자료가 없습니다.` : '이 여행의 나라를 알지 못해 현지 긴급 번호를 보이지 못합니다.'} 영사콜센터(해외 사건·사고 24시간 한국어 지원)로 연락하거나 외교부 해외안전여행(0404.go.kr)에서 번호를 확인하세요.`;
 
     container.innerHTML = [
       `<div class="sos-place">${iconHtml('pin')}<div><strong>${safeHtml(countryLabel)}</strong><small>${safeHtml(basisLabel || '긴급 번호 대신 영사콜센터를 먼저 안내합니다')}</small></div></div>`,

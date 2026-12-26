@@ -1,6 +1,6 @@
 /* 앱이 꺼져도 쓰던 글 되살리기(v2.8.2). 합성 여행만 쓰고, 저장하지 않은 채 창을 강제로 닫은 뒤 새로 연다.
- * 1) 일곱 화면의 글이 돌아오고 여행에는 저장되지 않는다. 2) 저장하거나 창을 닫으면 남지 않는다. 3) 고치지 않은 기록은 묻지 않는다.
- * 네 묶음을 따로 된 브라우저 저장소에서 함께 돌린다. 한 묶음의 실패가 다른 묶음의 보관분에 남지 않는다.
+ * 1) 열한 화면의 글이 돌아오고 여행에는 저장되지 않는다. 2) 저장하거나 창을 닫으면 남지 않는다. 3) 고치지 않은 기록은 묻지 않는다.
+ * 여러 묶음을 따로 된 브라우저 저장소에서 함께 돌린다. 한 묶음의 실패가 다른 묶음의 보관분에 남지 않는다.
  * 4) 버리기는 되돌릴 수 있고 나중에는 다음에 다시 묻는다. 5) 다른 창에서 쓰는 글은 가져오지 않는다. 6) 여행이 없으면 글을 잃지 않는다. */
 const {chromium}=require('./helpers/playwright.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
@@ -22,7 +22,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
   let page;
   const start=async()=>{
     const next=await context.newPage();next.setDefaultTimeout(8000);next.on('pageerror',error=>errors.push(error.message));next.on('dialog',dialog=>dialog.accept());
-    await next.goto(origin+'/',{waitUntil:'networkidle'});await next.waitForFunction(()=>window.SulsulShell?.started);
+    await next.goto(origin+'/',{waitUntil:'networkidle',timeout:30000});await next.waitForFunction(()=>window.SulsulShell?.started,null,{timeout:30000});
     await next.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}'});await next.waitForTimeout(150);return next;
   };
   // 저장·종료 처리 없이 창을 없애고 새로 연다(휴대폰이 앱을 끈 것과 같다).
@@ -56,19 +56,32 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       {kind:'essay',label:'여행 에세이',open:()=>SulsulTravel.EssayEditorUI.open(),field:'essay-body-input'},
       {kind:'visit',label:'방문 기록',open:()=>SulsulTravel.QuickVisitUI.open(),field:'qv-one-line'},
       {kind:'capsule',label:'퀵 캡슐',open:()=>{openTripWorkspace('b');SulsulTravel.QuickCapsule.open();},field:'capsule-text-input'}];
+  // v3.0.2에 더한 네 창. set은 글 말고 함께 채우는 칸이고, seen은 되살린 뒤 확인할 값이다.
+  const forms=[
+      {kind:'spot',label:'일정',open:()=>{openTripWorkspace('b');switchTab('plan');SulsulTravel.LiveItineraryUI.openInsert(1,0,'before');},field:'spot-form-title',set:{'spot-form-time':'18:30','spot-form-cat':'food','spot-form-cost':'1200'},
+        seen:()=>({trip:State.activeTripId,day:document.getElementById('spot-form-day').value,position:document.getElementById('spot-form-position').value,anchor:document.getElementById('spot-form-anchor').value,edit:document.getElementById('modal-spot').dataset.editSpotId}),want:{trip:'b',day:'1',position:'before',anchor:'b-s2',edit:''}},
+      {kind:'trip',label:'새 여행',open:()=>{SulsulTravel.CreateTrip.openFor({country:'JP',city:'오사카'});document.getElementById('create-trip-search-input').value='이란';SulsulTravel.CreateTrip.addCustomCountry('이란');SulsulTravel.CreateTrip.toggleConceptChip('맛집');document.getElementById('trip-form-plan-sample').checked=true;},field:'trip-form-title',set:{'trip-form-start':'2031-03-01','trip-form-end':'2031-03-04','trip-form-budget':'500000'},
+        seen:()=>({countries:document.getElementById('trip-form-countries').value,cities:document.getElementById('trip-form-cities').value,curr:document.getElementById('trip-form-curr').value,concept:document.querySelector('[data-concept="맛집"]').getAttribute('aria-pressed'),plan:document.querySelector('input[name="trip-form-plan"]:checked').value,board:document.querySelectorAll('#create-trip-selected-destinations-board .ui-card').length}),want:{countries:'일본, 이란',cities:'오사카, 이란',curr:'JPY',concept:'true',plan:'sample',board:2}},
+      {kind:'stay',label:'거점 계획',open:()=>{openTripWorkspace('b');switchTab('plan');SulsulTravel.PlanBlocks.openBlock(0);SulsulTravel.PlanBlocks.openEdit(SulsulTravel.PlanBlocks.buildBlocks(getActiveTrip())[0]);},field:'plan-block-edit-notes',set:{'plan-block-edit-lodging':'가상 여관'},
+        seen:()=>({trip:State.activeTripId,detail:!document.getElementById('plan-block-detail-page').classList.contains('hidden')}),want:{trip:'b',detail:true}},
+      {kind:'exchange',label:'환전',preview:'100000 KRW → 10526 JPY',open:()=>{openTripWorkspace('b');switchTab('expenses');SulsulTravel.ExchangeUI.open();},field:'exch-form-memo',set:{'exch-form-from-amount':'100000','exch-form-rate':'9.5','exch-form-to-amount':'10526'},
+        seen:()=>({trip:State.activeTripId,to:document.getElementById('exch-form-to-curr').value,summary:/10,526/.test(document.getElementById('exch-form-summary-text').textContent)}),want:{trip:'b',to:'JPY',summary:true}}];
   const recover=items=>async({kill,bar,asked,slots,trips,value,getPage})=>{
     let page=getPage();
     for(const item of items)await check(`${item.label}: 꺼진 뒤 이어 쓴다`,async()=>{
       const before=await trips(),text=`파란고래 ${item.kind} <b>&"`;
       await page.evaluate(item.open);await page.locator('#'+item.field).fill(text);
       if(item.kind==='expense')await page.locator('#exp-form-amount').fill('1234');
-      page=await kill();const question=await asked();assert.ok(question.includes(item.label)&&question.includes(text),'물음: '+question);assert.equal(await trips(),before);
+      for(const [id,entered] of Object.entries(item.set||{}))await page.evaluate(([id,entered])=>{const field=document.getElementById(id);field.value=entered;field.dispatchEvent(new Event('change',{bubbles:true}));},[id,entered]);
+      page=await kill();const question=await asked();assert.ok(question.includes(item.label)&&question.includes(item.preview||text),'물음: '+question);assert.equal(await trips(),before);
       await page.click('#draft-bar-resume');await page.waitForTimeout(100);assert.equal(await value(item.field),text);assert.equal(await bar(),'');
+      for(const [id,entered] of Object.entries(item.set||{}))assert.equal(await value(id),entered,id);
+      if(item.seen)assert.deepEqual(await page.evaluate(item.seen),item.want);
       if(item.kind==='expense')assert.deepEqual(await page.evaluate(()=>[document.getElementById('exp-form-amount').value,SulsulTravel.ExpenseEditor.state.payMethod,State.activeTripId]),['1234','cash','b']);
       if(item.kind==='journal')assert.deepEqual(await page.evaluate(()=>[State.activeTripId,State.activeJournalDay]),['b',1]);
       assert.equal(await trips(),before,'묻지 않고 저장하지 않는다');assert.deepEqual(await slots(),[item.kind]);
       // 이어 쓰다가 또 꺼져도 남는다.
-      page=await kill();assert.ok((await asked()).includes(text));await page.click('#draft-bar-discard');assert.deepEqual(await slots(),[]);
+      page=await kill();assert.ok((await asked()).includes(item.preview||text));await page.click('#draft-bar-discard');assert.deepEqual(await slots(),[]);
       await page.click('#undo-bar-close').catch(()=>{});return question;});
   };
   const saving=async({kill,bar,slots,getPage})=>{
@@ -96,6 +109,30 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.click('#draft-bar-resume');assert.equal(await page.evaluate(()=>SulsulTravel.ExpenseEditor.state.edit.id),'b-e0');assert.equal(await page.locator('#exp-form-submit-btn').innerText(),'수정 저장');
       await page.click('#exp-form-submit-btn');await page.waitForFunction(()=>document.getElementById('modal-expense').classList.contains('sheet-closed'));
       assert.deepEqual(await page.evaluate(()=>{const e=State.trips.find(trip=>trip.id==='b').expenses;return [e.length,e[0].memo,e[0].paymentSource];}),[1,'고친 메모','wallet_curr']);assert.deepEqual(await slots(),[]);});
+  };
+  // 일정 창(v3.0.2): 새로 넣기·고치기·대체가 한 창이다. 무엇을 하던 중이었는지까지 되살려야 엉뚱한 일정을 덮지 않는다.
+  const schedule=async({kill,asked,slots,getPage})=>{
+    let page=getPage();
+    const spots=()=>page.evaluate(()=>State.trips.find(trip=>trip.id==='a').days[0].spots.map(spot=>[spot.title,spot.desc||'',Boolean(spot.cancelled)]));
+    const save=async()=>{await page.click('#spot-form-submit-btn');await page.waitForFunction(()=>document.getElementById('modal-spot').classList.contains('sheet-closed'));assert.deepEqual(await slots(),[]);};
+    await check('고치던 일정은 그 일정으로, 대체하던 일정은 대체로 연다',async()=>{
+      await page.evaluate(()=>{openTripWorkspace('a');switchTab('plan');SulsulTravel.ScheduleTuning.openEditSpotModal(0,0);});await page.locator('#spot-form-memo').fill('고치던 메모');page=await kill();
+      assert.ok((await asked()).includes('고치던 메모'));await page.click('#draft-bar-resume');assert.equal(await page.locator('#spot-form-modal-title').innerText(),'일정 고치기');await save();
+      assert.deepEqual(await spots(),[['가상 장소 1','고치던 메모',false]]);
+      await page.evaluate(()=>{SulsulTravel.ScheduleTuning.openEditSpotModal(0,0);SulsulTravel.ScheduleTuning.turnIntoReplacement();});await page.locator('#spot-form-title').fill('대신 갈 곳');page=await kill();
+      await asked();await page.click('#draft-bar-resume');assert.equal(await page.locator('#spot-form-modal-title').innerText(),'대체 일정 만들기');await save();
+      assert.deepEqual(await spots(),[['가상 장소 1','고치던 메모',true],['대신 갈 곳','',false]]);});
+    await check('고치지 않은 일정은 묻지 않고 닫히고, 저장하고 계속 추가한 일정은 남지 않는다',async()=>{
+      const dialogs=[];page.on('dialog',dialog=>dialogs.push(dialog.message()));
+      await page.evaluate(()=>SulsulTravel.ScheduleTuning.openEditSpotModal(0,1));await page.waitForTimeout(600);assert.deepEqual(await slots(),[]);
+      await page.click('#modal-spot .sheet-x');await page.waitForFunction(()=>document.getElementById('modal-spot').classList.contains('sheet-closed'));assert.deepEqual(dialogs,[],'열어 보기만 했다');
+      await page.evaluate(()=>SulsulTravel.ScheduleTuning.openAddSpotToDay(0));await page.locator('#spot-form-title').fill('이어서 넣기');await page.waitForTimeout(600);assert.deepEqual(await slots(),['spot']);
+      await page.click('#spot-form-next-btn');await page.waitForFunction(()=>State.trips.find(trip=>trip.id==='a').days[0].spots.length===3);await page.waitForTimeout(100);assert.deepEqual(await slots(),[],'넣은 일정은 쓰던 글이 아니다');
+      await page.evaluate(()=>closeModal('modal-spot',true));});
+    await check('일정이나 거점이 사라졌으면 글 파일로 내려받는다',async()=>{
+      await page.evaluate(()=>SulsulTravel.ScheduleTuning.openEditSpotModal(0,1));await page.locator('#spot-form-memo').fill('갈 곳 잃은 메모');await page.waitForTimeout(600);
+      await page.evaluate(key=>{const slots=JSON.parse(localStorage.getItem(key));Object.values(slots)[0].data.editId='없는 일정';localStorage.setItem(key,JSON.stringify(slots));},KEY);page=await kill();
+      const [file]=await Promise.all([page.waitForEvent('download'),page.click('#draft-bar-resume')]);assert.match(fs.readFileSync(await file.path(),'utf8'),/갈 곳 잃은 메모/);assert.deepEqual(await slots(),['spot']);});
   };
   const asking=async({kill,restart,start,bar,asked,slots,shut,value,getPage})=>{
     let page=getPage();
@@ -132,7 +169,8 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.click('#draft-bar-resume');await page.waitForTimeout(100);assert.equal(await value('moment-record-text'),'모양이 다른 글');await shut();await page.waitForTimeout(100);
       const [file]=await Promise.all([page.waitForEvent('download'),page.click('#draft-bar-resume')]);assert.equal(fs.readFileSync(await file.path(),'utf8'),'날짜 없는 글');});
   };
-  try{await Promise.all([group('기록',recover(cases.slice(0,4))),group('에세이·방문·캡슐',recover(cases.slice(4))),group('저장',saving),group('묻기',asking)]);}
+  // 한꺼번에 네 묶음까지만 연다. 더 열면 다른 검사와 함께 돌 때 앱이 뜨는 시간만으로 실패한다.
+  try{await Promise.all([group('기록',recover(cases.slice(0,4))),group('에세이·방문·캡슐',recover(cases.slice(4))),group('저장',saving)]);await Promise.all([group('일정·새 여행',recover(forms.slice(0,2))),group('거점·환전',recover(forms.slice(2))),group('일정 창',schedule),group('묻기',asking)]);}
   finally{await browser.close();server.close();}
   const passed=results.every(result=>result.passed);console.log(JSON.stringify({passed,results},null,2));process.exitCode=passed?0:1;
 })();

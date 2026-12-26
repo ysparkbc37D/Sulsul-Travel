@@ -83,12 +83,11 @@
     if (tripZone && codes.length < 2) return tripZone;
     const names = [spot?.city, day?.city, day?.subCity, day?.hub, day?.loc].map(line).filter(Boolean);
     for (const name of names) {
-      // 이과수처럼 두 나라에 있는 도시는 이 여행의 나라를 먼저 본다.
-      const country = own.find(item => (item.popularCities || []).includes(name)) || countryOf(name);
+      const country = T.CountryCatalog.resolvePlace(name, own)?.country;
       if (!country) continue;
       if (!codes.length || codes.includes(country.code)) { const zone = zoneOfPlace(country.code, names); if (zone) return zone; }
       // 여행지 나라에 없는 도시다(스페인 여행의 리스본). 한 나라로 묶어 짐작하지 않고 모르는 것으로 둔다.
-      else if ((country.popularCities || []).includes(name)) return '';
+      else if (T.CountryCatalog.hasPlace(country, name)) return '';
     }
     return tripZone || (codes.length === 1 ? zoneOfPlace(codes[0], names) : '');
   }
@@ -103,7 +102,7 @@
     const goal = line(parts.at(-1)).replace(/\s*(?:국제)?공항.*$/, '');
     if (KOREAN_PLACE.test(goal)) return SEOUL;
     const own = (Array.isArray(trip.countries) ? trip.countries : []).map(countryOf).filter(Boolean);
-    const country = own.find(item => (item.popularCities || []).includes(goal)) || countryOf(goal);
+    const country = T.CountryCatalog.resolvePlace(goal, own)?.country;
     const there = country ? zoneOfPlace(country.code, [goal]) : '';
     // 도착지를 모르면 그날 머무는 도시로 본다. 한국에서 떠나는 날의 도시는 보통 도착한 곳이다.
     return there || (start === SEOUL ? zoneFor(trip, day, null) || start : start);

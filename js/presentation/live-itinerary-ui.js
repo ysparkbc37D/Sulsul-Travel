@@ -10,8 +10,8 @@
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const ns = () => root.SulsulTravel;
   const $ = id => document.getElementById(id);
-  // state는 검사와 진단용으로 읽는다(고정하지 않는다). move는 이동 창을 연 일정, saving은 이 화면이 저장 중인지다.
-  const state = { move: null, saving: false };
+  // state는 검사와 진단용으로 읽는다(고정하지 않는다). move는 이동 창을 연 일정, saving은 이 화면이 저장 중인지, offered는 아래 막대로 되돌릴 수 있는 변경이다.
+  const state = { move: null, saving: false, offered: '' };
 
   // 이 화면의 저장(이동·순서·보류·제거·복구·되돌리기)은 한 번에 하나만 한다.
   // v2.4.2는 두 번 누르면 두 번째 저장이 같은 revision으로 나가 거절되고, 첫 저장은 성공했는데도
@@ -34,6 +34,13 @@
     if (feedback) feedback.textContent = message;
     else showToast(message);
     return false;
+  }
+
+  // 방금 저장한 변경을 알리면서 바로 되돌리게 한다(v3.0.2). 막대가 사라진 뒤에는 도구 줄의 '변경 되돌리기'가 같은 일을 한다.
+  function offerUndo(message) {
+    const { eventId } = State.lastLiveScheduleChange, tripId = getActiveTrip().id;
+    state.offered = eventId;
+    T.UndoDelete.offer({ message, restore: () => commitLiveSchedule({ type: 'undo', tripId, eventId }, undefined, '') });
   }
 
   function openInsert(dayIndex, spotIndex, position = 'after') {
@@ -139,22 +146,27 @@
       const button = $('live-move-save');
       if (button) button.disabled = true;
       try {
-        if (!await commitLiveSchedule(command, session.revision, '일정 날짜·위치 이동')) return scheduleError('이동을 저장하지 못했습니다. 계획이 바뀌었다면 창을 다시 열고, 저장 공간 문제라면 다시 시도해 주세요.', 'live-move-feedback');
+        if (!await commitLiveSchedule(command, session.revision, '')) return scheduleError('이동을 저장하지 못했습니다. 계획이 바뀌었다면 창을 다시 열고, 저장 공간 문제라면 다시 시도해 주세요.', 'live-move-feedback');
       } finally { if (button) button.disabled = false; }
       closeModal('modal-live-move', true);
       state.move = null;
+      offerUndo('일정을 고른 자리로 옮겼습니다.');
       return true;
     });
   }
 
+  // 카드의 '위로·아래로'. 완료했거나 뺀 일정은 건너뛰고 앞뒤 일정과 자리를 바꾼다. 시각은 그대로다.
   function moveItem(dayIndex, spotIndex, offset) {
     return exclusive(async () => {
       if (!requireSharedPlanEdit()) return false;
       const found = target(dayIndex, spotIndex);
       if (!found?.item || ![-1, 1].includes(offset)) return false;
       const items = (found.day.spots || []).filter(item => active(item) && !item.completed), index = items.findIndex(item => item.id === found.item.id), anchor = items[index + offset];
-      if (index < 0 || !anchor) return scheduleError(offset < 0 ? '이미 첫 일정입니다.' : '이미 마지막 일정입니다.');
-      return commitLiveSchedule({ type: 'move', tripId: found.trip.id, dayId: found.day.id, itemId: found.item.id, targetDayId: found.day.id, anchorId: anchor.id, position: offset < 0 ? 'before' : 'after' }, found.trip.revision, '일정 순서 변경');
+      if (index < 0) return scheduleError('완료했거나 뺀 일정은 순서를 옮길 수 없습니다.');
+      if (!anchor) return scheduleError(offset < 0 ? '이미 첫 일정입니다.' : '이미 마지막 일정입니다.');
+      if (!await commitLiveSchedule({ type: 'move', tripId: found.trip.id, dayId: found.day.id, itemId: found.item.id, targetDayId: found.day.id, anchorId: anchor.id, position: offset < 0 ? 'before' : 'after' }, found.trip.revision, '')) return false;
+      offerUndo(`일정을 ${offset < 0 ? '위로' : '아래로'} 옮겼습니다.`);
+      return true;
     });
   }
 
@@ -164,14 +176,14 @@
       const found = target(dayIndex, spotIndex);
       if (!found?.item) return false;
       const command = { type, tripId: found.trip.id, dayId: found.day.id, itemId: found.item.id }, revision = found.trip.revision;
-      const label = { remove: '일정 제거', defer: '일정 보류', restore: '일정 복구' }[type];
       if (found.item.fixed && type !== 'restore') {
         if (!confirm(`[${found.item.title || '고정 일정'}] 고정 일정을 ${type === 'remove' ? '제거' : '보류'}할까요?\n진행할 일정에서 빠지며 글과 사진은 보존됩니다. 변경 되돌리기 또는 복구로 다시 가져올 수 있습니다.`)) return false;
       }
       if (!requireSharedPlanEdit()) return false;
-      const saved = await commitLiveSchedule(command, revision, label);
-      if (saved) closeModal('modal-schedule-change', true);
-      return saved;
+      if (!await commitLiveSchedule(command, revision, type === 'restore' ? '일정을 되살렸습니다.' : '')) return false;
+      closeModal('modal-schedule-change', true);
+      if (type !== 'restore') offerUndo(type === 'remove' ? '일정을 뺐습니다. 글과 사진은 그대로 있습니다.' : '나중에 갈 곳으로 옮겼습니다.');
+      return true;
     });
   }
 
@@ -201,6 +213,7 @@
       if (metadataError(trip)) return scheduleError(metadataError(trip));
       if (!entry) return scheduleError('되돌릴 일정 변경이 없습니다.');
       const result = await commitLiveSchedule({ type: 'undo', tripId: trip.id, eventId: entry.id }, trip.revision, '마지막 일정 변경을 되돌렸습니다.');
+      if (result && state.offered === entry.id) T.UndoDelete.dismiss(); // 이미 되돌린 변경을 막대가 다시 권하지 않는다.
       if (result && $('modal-live-history') && !$('modal-live-history').classList.contains('sheet-closed')) renderHistory();
       return result;
     });
@@ -360,7 +373,7 @@
     saveMove: () => saveMove()
   });
 
-  T.LiveItineraryUI = Object.freeze({ state, openInsert, openMove, closeMove, updateMovePositions, saveMove, moveItem, changeStatus, remove, defer, restore, undo, latestChange, metadataError, toggleEditing, renderToolbar, renderHistory, openHistory });
+  T.LiveItineraryUI = Object.freeze({ state, offerUndo, openInsert, openMove, closeMove, updateMovePositions, saveMove, moveItem, changeStatus, remove, defer, restore, undo, latestChange, metadataError, toggleEditing, renderToolbar, renderHistory, openHistory });
   // 예전 전역 이름. 거점 상세(plan-blocks)·오늘 화면(today-view)의 툴바와 일정 카드(spot-cards)의 동작이 부른다(경계 검사 UI02가 이 대입을 읽는다).
   root.renderLiveToolbar = renderToolbar;
   root.openLiveInsert = openInsert;

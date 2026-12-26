@@ -1,8 +1,8 @@
-/* 일정 순서 편집과 일정 시간 조정 미리보기(SulsulTravel.SpotRealignmentUI, v2.4.4)를 거점 상세의 실제 버튼으로 검사한다.
+/* 일정 시간 조정 미리보기(SulsulTravel.SpotRealignmentUI, v2.4.4)와 더보기의 '위로 이동'을 거점 상세의 실제 버튼으로 검사한다.
  * 가상 주소(travel.test)에서 앱 파일만 내려주고 다른 외부 요청은 막는다. 합성 여행만 쓰고 사용자 데이터를 쓰지 않는다.
  * - 미리보기 창에는 인라인 처리기가 없고(spotRealign.* 동작), 미리보기 대기값은 전역 대신 state.pending에 있다.
  * - '취소'를 누르면 창을 닫고 대기값을 비운다.
- * - 순서 편집의 위로 화살표와 '변경 적용'을 두 번 눌러도 한 번만 저장하고 충돌 안내를 띄우지 않는다.
+ * - 더보기의 '위로 이동'과 '변경 적용'을 두 번 눌러도 한 번만 저장하고 충돌 안내를 띄우지 않는다.
  *   v2.4.3은 두 번째 저장이 같은 revision으로 나가 거절되며, 첫 저장이 성공했는데도 '편집을 시작한 뒤 여행이 변경됐습니다'를 띄웠다.
  *   '변경 적용'은 닫힌 창에 '저장하지 못했습니다'도 남겼다. */
 const {chromium}=require('./helpers/playwright.cjs');
@@ -29,16 +29,15 @@ try{
   await page.waitForTimeout(300);
   const detail=sel=>page.locator(`#plan-block-detail-container ${sel}`);
   const stored=()=>page.evaluate(()=>({ids:getActiveTrip().days[0].spots.map(s=>s.id).join(''),times:getActiveTrip().days[0].spots.map(s=>s.time).join(' '),revision:getActiveTrip().revision,toasts:window.__toasts}));
-  const settle=()=>page.waitForFunction(()=>!SulsulTravel.SpotRealignmentUI.state.saving).then(()=>page.evaluate(()=>TripRepository.idle())).then(()=>page.waitForTimeout(300));
+  const settle=()=>page.waitForFunction(()=>!SulsulTravel.SpotRealignmentUI.state.saving&&!SulsulTravel.LiveItineraryUI.state.saving).then(()=>page.evaluate(()=>TripRepository.idle())).then(()=>page.waitForTimeout(300));
 
-  // 1) 순서 편집: 셋째를 위로 두 번 눌러도 한 칸만 옮긴다. 순서 도구는 '순서·위치 편집'을 켜야 보인다(v3.0.1).
+  // 1) 더보기 '위로 이동': 셋째를 위로 두 번 눌러도 한 칸만 옮긴다. 시간 맞추기는 '순서·위치 편집'을 켜야 보인다(v3.0.1).
   await detail('[data-live-action="order-mode"]').click();
-  await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
   await page.evaluate(()=>{window.__toasts=[];});
-  await detail('.companion-spot:has(h4:text-is("가상 c")) .companion-spot-reorder-ctrls [data-dir="-1"]').first().dblclick();await settle();
+  await detail('.companion-spot:has(h4:text-is("가상 c")) .companion-spot-more > summary').first().click();
+  await detail('.companion-spot:has(h4:text-is("가상 c")) .companion-spot-edit-actions [data-offset="-1"]').first().dblclick();await settle();
   result.move=await stored();
   assert.deepEqual({ids:result.move.ids,revision:result.move.revision,conflict:result.move.toasts.some(t=>CONFLICT.test(t))},{ids:'acb',revision:1,conflict:false});
-  await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
 
   // 2) 미리보기 모양과 취소
   await detail('.spot-reorder-toolbar [data-minutes="30"]').click();
@@ -46,7 +45,7 @@ try{
   result.shape=await page.evaluate(()=>({frozen:Object.isFrozen(SulsulTravel.SpotRealignmentUI),inline:document.querySelectorAll('#modal-spot-realignment [onclick]').length,
     actions:document.querySelectorAll('#modal-spot-realignment [data-on-click^="spotRealign."]').length,pending:!!SulsulTravel.SpotRealignmentUI.state.pending,
     oldGlobals:['__spotRealignmentPending','cancelSpotRealignment','applySpotRealignment'].filter(n=>n in window),
-    globals:['moveCompanionSpotOrder','realignSpotSchedule','toggleSpotReorderMode'].every(n=>typeof window[n]==='function')}));
+    globals:typeof realignSpotSchedule==='function'}));
   assert.deepEqual(result.shape,{frozen:true,inline:0,actions:4,pending:true,oldGlobals:[],globals:true});
   await page.waitForTimeout(400);
   await page.locator('#modal-spot-realignment').getByRole('button',{name:'취소'}).click();
@@ -64,6 +63,6 @@ try{
     {times:'09:00 09:30 10:00',revision:2,conflict:false,failed:false,closed:true});
 
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({passed:true,checks:'위로 화살표 두 번 누름 1회, 미리보기 모양·취소, 변경 적용 두 번 누름 1회와 충돌 안내 없음',...result}));
+  console.log(JSON.stringify({passed:true,checks:'위로 이동 두 번 누름 1회, 미리보기 모양·취소, 변경 적용 두 번 누름 1회와 충돌 안내 없음',...result}));
 }catch(error){console.error(error);console.log(JSON.stringify({passed:false,error:String(error.message||error).slice(0,600)}));process.exitCode=1;}
 finally{await browser.close();}})();

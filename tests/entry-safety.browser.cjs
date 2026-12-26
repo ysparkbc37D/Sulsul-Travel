@@ -68,6 +68,15 @@ const server=http.createServer((req,res)=>{
       for(const id of ['spot-form-title','spot-form-cost'])assert.doesNotMatch(await page.getAttribute('#'+id,'placeholder'),/PEN|세비체/);
       await page.evaluate(()=>closeModal('modal-spot',true));
     });
+    // 예시 일정은 종류보다 자세한 표시(성·정원)를 단다. v3.0.1까지는 메모만 고쳐도 종류의 표시로 바뀌었다.
+    await check('편집 창: 종류를 바꾸지 않으면 일정의 표시를 그대로 두고, 바꾸면 그 종류의 표시로 바꾼다',async()=>{
+      await page.evaluate(async()=>{const trip=State.trips.find(item=>item.id==='mine');await commitTripCommand({tripId:'mine',expectedRevision:trip.revision,change:copy=>{for(const [id,mark] of [['s1','🏯'],['s3','🌿']])copy.days[0].spots.find(spot=>spot.id===id).typeIcon=mark;}});});
+      const edit=async(id,change)=>{await page.evaluate(id=>SulsulTravel.ScheduleTuning.openEditSpotModal(0,State.trips.find(trip=>trip.id==='mine').days[0].spots.findIndex(spot=>spot.id===id)),id);await page.waitForTimeout(400);
+        await change();await page.evaluate(()=>submitLiveSpot());await page.waitForTimeout(150);return page.evaluate(id=>State.trips.find(trip=>trip.id==='mine').days[0].spots.find(spot=>spot.id===id).typeIcon,id);};
+      const memo=()=>page.fill('#spot-form-memo','메모만 고침');
+      assert.deepEqual([await edit('s1',memo),await edit('s3',memo)],['🏯','🌿']);
+      assert.equal(await edit('s3',()=>page.selectOption('#spot-form-cat','food')),await page.evaluate(()=>SulsulTravel.SavedMarks.forCategory('food')));
+    });
     await check('되돌리면 한 일을 말해 준다',async()=>{await page.evaluate(()=>press('liveEdit.undo'));await page.waitForTimeout(400);assert.equal(await page.evaluate(()=>toastText()),'마지막 일정 변경을 되돌렸습니다.');});
 
     await check('붙여넣기: 끝을 뺀 까닭을 알리고, 손으로 고친 역순도 막는다',async()=>{

@@ -42,9 +42,8 @@
     const own = (Array.isArray(trip?.countries) ? trip.countries : []).map(countryOf).filter(Boolean);
     const codes = new Set(own.map(country => country.code));
     for (const name of [day?.city, day?.subCity, day?.hub].map(line).filter(Boolean)) {
-      const knows = country => (country?.popularCities || []).includes(name);
-      const country = own.find(knows) || countryOf(name);
-      if (knows(country) || (!codes.size && country)) return new Set([country.code]);
+      const country = T.CountryCatalog.resolvePlace(name, own)?.country;
+      if (country && (!codes.size || T.CountryCatalog.hasPlace(country, name))) return new Set([country.code]);
     }
     return codes;
   }

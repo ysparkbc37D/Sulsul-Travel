@@ -1,5 +1,6 @@
 /* 격리된 합성 여행과 모의 GitHub 응답으로 실제 저장·복원 경계를 확인한다. */
 const {chromium}=require('./helpers/playwright.cjs');
+const {until}=require('./helpers/until.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),output=path.join(root,'.local-review','structural-reliability');
 const server=http.createServer((req,res)=>{
@@ -30,7 +31,7 @@ const fixture=()=>({id:'structural-trip',title:'구조 검증 가상 여행',sta
           // 그러면 저장 자체가 일어나지 않아 뒤 검사가 엉뚱한 이유로 실패하므로 click()으로 누르고 실제 기록을 확인한다.
           async saveJournal(text){
             await page.locator('#journal-text-input').fill(text);await page.locator('[data-on-click="journal.saveText"]').click();
-            await page.waitForFunction(async text=>((await TripRepository.readRaw())||'').includes(JSON.stringify(text).slice(1,-1)),text,{timeout:3000})
+            await until(page,async text=>((await TripRepository.readRaw())||'').includes(JSON.stringify(text).slice(1,-1)),text,{timeout:3000})
               .catch(()=>{throw new Error('일기 저장 버튼을 눌렀지만 저장소에 기록되지 않았다: '+text);});
           },
           async assertDialogOpen(){assert.equal(await page.locator('#modal-confirm-delete').evaluate(element=>element.classList.contains('sheet-closed')),false);}

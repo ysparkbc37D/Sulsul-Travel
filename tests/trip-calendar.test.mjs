@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-for (const name of ['live-itinerary', 'trip-dates', 'country-catalog', 'trip-text', 'schedule-overlap', 'trip-adapter']) require(`../js/domain/${name}.js`);
+for (const name of ['live-itinerary', 'trip-dates', 'country-catalog', 'place-coords', 'trip-text', 'schedule-overlap', 'trip-adapter']) require(`../js/domain/${name}.js`);
 const Zone = require('../js/domain/trip-zone.js'), Calendar = require('../js/domain/trip-calendar.js');
 const { COUNTRY_DATABASE } = globalThis.SulsulTravel.CountryCatalog;
 const day = (date, city, ...spots) => ({ id: `d${date}`, date, city, spots: spots.map((spot, index) => ({ id: `${date}-${index}`, title: '성당', ...spot })) });
@@ -34,6 +34,8 @@ test('도시와 공항으로 시간대를 고른다', () => {
   assert.equal(zone(['인도네시아'], '우붓'), 'Asia/Makassar'); assert.equal(zone(['스페인'], '테네리페'), 'Atlantic/Canary');
   assert.equal(zone(['브라질'], '이과수'), 'America/Sao_Paulo'); assert.equal(zone(['아르헨티나'], '이과수'), 'America/Buenos_Aires');
   assert.equal(zone(['스페인'], '리스본'), '', '여행지 나라에 없는 도시는 짐작하지 않는다');
+  // 다른 나라에도 있는 이름 때문에 시간대를 모른다고 하지 않는다(v3.0.2)
+  assert.equal(zone(['일본'], '디즈니랜드'), 'Asia/Tokyo'); assert.equal(zone(['모로코'], '사하라'), 'Africa/Casablanca'); assert.equal(zone(['대한민국'], '청도'), 'Asia/Seoul');
   assert.equal(zone(['스페인'], '바르셀로나', '인천 → 바르셀로나'), 'Asia/Seoul'); assert.equal(zone(['스페인'], '바르셀로나', '인천공항 출발'), 'Asia/Seoul');
   assert.equal(zone(['스페인'], '바르셀로나', '바르셀로나 → 인천'), 'Europe/Madrid'); assert.equal(zone(['스페인'], '바르셀로나', '공항 출발 (인천행)'), 'Europe/Madrid');
   assert.equal(Zone.zoneFor({ countries: ['스페인'] }, { city: '바르셀로나' }, { title: 'x', timeZone: 'Asia/Dubai' }), 'Asia/Dubai');

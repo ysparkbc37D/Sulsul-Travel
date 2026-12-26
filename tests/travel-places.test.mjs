@@ -17,6 +17,7 @@ function loadDomains() {
   const files = [
     '../js/domain/trip-adapter.js',
     '../js/domain/country-catalog.js',
+    '../js/domain/place-coords.js',
     '../js/domain/korea-map-data.js',
     '../js/domain/korea-map-paths.js',
     '../js/domain/travel-places.js',
@@ -164,6 +165,20 @@ test('기존 완료 여행 읽기 전용 도출: 원본 무수정, 국내 시군
   assert.ok([...ids].some(id => id.startsWith('intl:JP:')), '해외 일본 도쿄 도출');
   assert.ok(!derived.some(x => x.tripId === 'planned-future'), '예정 여행은 도출 제외');
   assert.ok(!derived.some(x => x.tripId === 'sample-demo'), '예시 여행은 도출 제외');
+});
+
+test('가지 않은 나라를 다녀온 곳으로 찍지 않는다 (v3.0.2)', () => {
+  const { TravelPlaces } = loadDomains();
+  const visits = (country, city) => TravelPlaces.deriveVisitsFromTrips([{ id: 'done', title: '가상 여행', status: 'completed', startDate: '2024-05-01', endDate: '2024-05-02', countries: [country], cities: [city], days: [{ id: 'd1', date: '2024-05-01', city, spots: [] }] }])
+    .map(visit => `${visit.regionId.split(':').slice(0, 2).join(':')} ${visit.regionName}`).join();
+  // v3.0.1까지는 모로코 사하라가 튀니지, 스페인 산티아고가 칠레, 다카마츠가 방글라데시에 다녀온 것으로 남았다.
+  assert.equal(visits('모로코', '사하라'), 'intl:MA 사하라');
+  assert.equal(visits('일본', '디즈니랜드'), 'intl:JP 디즈니랜드');
+  assert.equal(visits('일본', '다카마츠'), 'intl:JP 다카마쓰');
+  assert.equal(visits('스페인', '산티아고'), 'intl:ES 산티아고데콤포스텔라');
+  assert.equal(visits('브라질', '이과수'), 'intl:BR 이과수');
+  assert.equal(visits('뉴질랜드', '마운트쿡'), 'intl:NZ 마운트쿡');
+  assert.equal(visits('대한민국', '천진해변'), 'country:KR 대한민국');
 });
 
 test('중복 집계 방지 및 예시 데이터 100% 제외와 기준 표기', () => {

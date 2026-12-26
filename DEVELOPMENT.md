@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.0.1`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.0.2`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -26,7 +26,7 @@
 | `css/home.css` · `css/trip-day.css` · `css/trip-plan.css` · `css/trip-tabs.css` | 화면별 스타일(v3.0.1). 앱 머리와 홈 · 여행 바, 다섯 탭, 오늘 탭, 일정 카드 · 일정 탭의 시간표와 지도, 거점 상세 · 지출, 기록, 준비, 동행 탭 순이다. 아래에 뜨는 막대의 자리는 `--bar-lift`만 바꾼다(`companion-refresh.css`) |
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
 | `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 100여 개 통화 표(`CURRENCY_INFO`, 바뀐 옛 통화도 남긴다), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
-| `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`). 자료가 없는 나라(`UNLISTED`)는 null을 돌려주고 두 글자 도시 이름은 낱말의 첫머리에서만 맞춘다(v3.0.1). 나라를 더하면 `UNLISTED`에서 뺀다 |
+| `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`). 자료가 없는 나라(`UNLISTED`)는 null을 돌려준다. 이름은 자리 표(`place-coords.js`)와 함께 낱말로 온전히 맞을 때만 읽고, 여행의 나라가 있으면 `resolvePlace(이름, 나라들)`로 그 안에서 먼저 찾는다(v3.0.2). 나라를 더하면 `UNLISTED`에서 뺀다 |
 | `js/presentation/travel-spirit.js` · `css/travel-spirit.css` · `icons/spirit/` | 여행정령(v2.9.1, `SulsulTravel.TravelSpirit`, 고정). 정령 포즈(`poseHtml`), 선 아이콘(`iconHtml`), 첫 화면의 작은 움직임. 저장된 표시를 아이콘 이름으로 바꾸는 표는 `js/domain/saved-marks.js`에 있다(v3.0.1). 일정은 `spotIconHtml`, 지출 분류는 `catIconHtml`, 표시가 붙은 이름표는 `labelHtml`, 국기·표지는 `emblemHtml`, 마크업은 `data-spirit-icon`. 저장하는 값은 이모지 그대로 둔다. 새 화면에 이모지를 적지 말고 여기 이름을 더해 쓴다(lint ICON01). 새 그림은 `sw.js` 목록에도 적는다. |
 | `js/domain/saved-marks.js` | 저장된 표시(`typeIcon`·`coverEmoji`·여행지 안내의 이름표)와 선 아이콘의 대응표(v3.0.1, `SulsulTravel.SavedMarks`, 고정): `nameOf`·`split`·`forCategory`. 저장 값은 예전 버전과 공유 사본이 읽으므로 바꾸지 않고 그릴 때만 옮긴다 |
 | `js/domain/trip-cities.js` · `js/presentation/trip-cities-ui.js` | 어느 날 어느 도시인가(v2.9.0, `SulsulTravel.TripCities`·`TripCitiesUI`, 고정). 거점을 도시마다 나누고(`legs`), 정하지 않은 날을 찾고(`needsPlan`), 정한 것을 하루·거점·도시 목록에 함께 적는다(`assign`). `day.city`를 새로 정하는 코드는 이 파일을 쓴다. 저장된 여행은 사람이 저장할 때만 바꾼다. '지금 쓸 나라'가 필요하면 `stay(trip, 오늘)`에 묻는다(v2.9.9). 국내 여행인지는 `isHome(trip)`에 묻는다(v3.0.0). |
@@ -73,9 +73,9 @@
 | `js/domain/travel-story.js` | 날짜별 일정/실제 기록/원문·승인문과 출처 모델, 공통 비용 집계 |
 | `js/domain/live-itinerary.js` | 안정 ID 수동 명령·기준안·최근 이력·Undo·공통 시간 해석 |
 | `js/domain/spot-realignment.js` | 보호 일정·소요시간을 고려한 재정렬 미리보기 계산 |
-| `js/presentation/spot-realignment-ui.js` | 순서 편집·일정 시간 조정 미리보기(`SulsulTravel.SpotRealignmentUI`): 변경 미리보기, 충돌 확인, 단일 저장 명령. 저장은 한 번에 하나만 한다. 창 버튼은 v2.4.4부터 `spotRealign.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
+| `js/presentation/spot-realignment-ui.js` | 일정 시간 조정 미리보기(`SulsulTravel.SpotRealignmentUI`): 30분·1시간으로 시간 맞추기의 변경 미리보기와 충돌 확인. 저장은 `commitLiveSchedule`로 한 번에 하나만 하고 되돌리기를 건넨다(v3.0.2). 창 버튼은 v2.4.4부터 `spotRealign.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
 | `js/presentation/live-itinerary-bridge.js` | 기존 폼과 저장 경계 연결·영향 범위 적용 |
-| `js/presentation/live-itinerary-ui.js` | 현장 일정 편집(v2.4.3, `SulsulTravel.LiveItineraryUI`): 삽입·순서·날짜 이동·보류·복구·변경 이력. 저장은 한 번에 하나만 한다. 버튼은 `liveEdit.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
+| `js/presentation/live-itinerary-ui.js` | 현장 일정 편집(v2.4.3, `SulsulTravel.LiveItineraryUI`): 삽입·순서·날짜 이동·보류·복구·변경 이력. 저장은 한 번에 하나만 한다. 바꾼 뒤의 되돌리기 막대는 `offerUndo(글)` 한 곳이다(v3.0.2). 버튼은 `liveEdit.*` 동작이라 `ui-actions.js` 뒤에 불러온다 |
 | `js/domain/schedule-change.js` | 취소·보호 일정 판정, 시간 범위와 자정 지연 미리보기 |
 | `js/presentation/schedule-change-ui.js` | 현장 일정 변경 창(v2.4.0, `SulsulTravel.ScheduleChangeUI`): 수동 변경·취소·복구·대체·지연 검토와 긴 글 전문 보기. 버튼은 `scheduleChange.*` 동작이라 `ui-actions.js` 뒤에 불러온다. 저장하는 동안 취소·지연 적용 버튼을 막고, 지연 칸 Enter는 변경안 보기다. 전역 이름은 `openScheduleChange`·`openReadableText`·`refreshScheduleViews`만 남긴다 |
 | `js/domain/replan.mjs` | 보호 일정과 날짜/범위 RePlan 규칙 |
@@ -143,7 +143,7 @@
 | `js/presentation/journal-tab.js` | 기록 탭(v2.1.0): 날짜 고르기, 하루 회고 글·사진 저장, 사진 크게 보기·안전 삭제, 저장 대기 사진 재시도, 글·사진 초안 파일. 순간 기록 목록은 `moment-journal.js`(v2.3.4 `momentJournal.*` 위임·저장 잠금), 일정 기록은 `activity-journal.js`(v2.3.4 `activityJournal.*` 위임·저장 잠금)가 맡는다 |
 | `js/presentation/checklist-tab.js` | 준비물 화면(v2.0.9, 4단계 첫 분리): 분류·D-Day 보기, 체크·전체 완료, 추가·상세·안전 삭제, 예약 가이드의 준비물 체크 |
 | `js/presentation/companion-ui.js` | 동행 화면 공용 동작만 남았다: 모바일 키보드가 열릴 때 시트 높이(`--visual-height`), 헤더 높이(`--app-header-height`), 일정 카드 더보기의 바깥 클릭 닫기. 그리기는 모두 옮겼다: 큰 계획·거점 상세는 `plan-blocks.js`(v2.3.3), 일정 카드는 `spot-cards.js`(v2.3.2), 오늘 화면은 `today-view.js`(v2.3.0), 예산 소진 속도는 `budget-pacing.js`(v2.3.1), 퀵 캡슐은 `quick-capsule-ui.js`(v2.2.9), 기사님 카드·긴급 SOS·스토리 매거진은 `companion-modals-ui.js`(v2.2.8) |
-| `js/presentation/spot-cards.js` | 일정 카드·하루 일정 줄·날짜 고르기 줄(v2.3.2, `SulsulTravel.SpotCards`): `spotHtml`·`timelineHtml`·`dayPickerHtml`·`date`·`kind`·`bridgeHtml`·`mapQuery`·`openDirections`. 거점 상세와 오늘 화면이 함께 쓴다. 버튼은 `spotCard.*` 동작이며, 순서 편집·이동·정렬 뒤 화면은 `spot-realignment-ui.js`가 `refreshScheduleViews()`로 다시 그린다. `ui-actions.js` 뒤에 불러온다 |
+| `js/presentation/spot-cards.js` | 일정 카드·하루 일정 줄·날짜 고르기 줄(v2.3.2, `SulsulTravel.SpotCards`): `spotHtml`·`timelineHtml`·`dayPickerHtml`·`date`·`kind`·`bridgeHtml`·`mapQuery`·`openDirections`. 거점 상세와 오늘 화면이 함께 쓴다. 버튼은 `spotCard.*` 동작이다. 순서는 더보기의 위로·아래로(`spotCard.move`)로만 바꾸고 저장은 `live-itinerary-ui.js`에 맡긴다(v3.0.2). `ui-actions.js` 뒤에 불러온다 |
 | `js/presentation/budget-pacing.js` | 일일 예산 소진 속도(v2.3.1, `SulsulTravel.BudgetPacing`): `calculate(trip, now)`·`expenseKrw(expense)`·가계부 HUD `renderHud(trip)`·오늘 화면 미니 배지 `miniHtml(trip)`. 예산은 `trip.budget`(기준 통화)을 `LifetimeAnalytics.tripBudgetKrw`로 원화로 바꾸고, 지출은 저장된 `krw`(없으면 `curr` 환율)로 세며 수입은 뺀다. 며칠째인지는 여행지 현지 날짜로 센다 |
 | `js/presentation/today-view.js` | 오늘 화면과 현장 HUD(v2.3.0, `SulsulTravel.TodayView`): 다음 일정·남은 시간 배지, 빠른 액션, 현지 시각·시차(분 단위)·그날 지출·완주율, 상황별 일정 조정, 하루의 흐름. 분이 바뀌면 `tick()`이 시각·시차·배지만 바꾸고(화면 전체를 다시 그리지 않음), 여행지 날짜가 바뀌면 다시 그린다. 일정 카드는 `companion-ui.js`의 `companionTimeline`·`companionSpot`을 부른다 |
 | `js/presentation/quick-capsule-ui.js` | 현장 퀵 캡슐(v2.2.9·v2.6.0, `SulsulTravel.QuickCapsule`): 순간 기록의 빠른 입력(날짜·무드·관련 일정·동행자 화자 `speaker`·연속 다문장 음성·사진 1장), 보관·삭제, AI/오프라인 로컬 일기 초안과 승인 반영. 창 상태는 `State.capsuleEditor`. 셸 `closeModal`이 닫힐 때 `stopVoice({ discard: true })`로 음성 인식을 끊는다 |
@@ -163,7 +163,7 @@
 
 ## 운영 배포
 
-운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전 `v3.0.1`의 원격 반영과 운영 배포 여부는 별도로 확인합니다.
+운영 사이트는 [sulsul-travel.vercel.app](https://sulsul-travel.vercel.app/)이며, GitHub 저장소의 `main` 브랜치와 연결된 Vercel 배포를 사용합니다. GitHub Pages는 현재 설정되어 있지 않습니다. 현재 작업 버전은 `README.md` 맨 위에 있고, 그 버전의 원격 반영과 운영 배포 여부는 별도로 확인합니다.
 
 ## 검증
 
@@ -175,7 +175,7 @@ node --test $testFiles
 node .\tools\lint-boundaries.cjs
 node .\tools\check-release.cjs
 
-# 브라우저 검사 전체(104종) 순차 실행
+# 브라우저 검사 전체 순차 실행
 Get-ChildItem .\tests -Filter '*.browser.cjs' | Sort-Object Name | ForEach-Object {
   node $_.FullName
   if ($LASTEXITCODE -ne 0) { throw "FAIL: $($_.Name)" }
@@ -185,7 +185,7 @@ Get-ChildItem .\tests -Filter '*.browser.cjs' | Sort-Object Name | ForEach-Objec
 .\tools-verify.ps1
 ```
 
-브라우저 검사 목록(104종, `tests/<이름>.browser.cjs`):
+브라우저 검사 목록(`tests/<이름>.browser.cjs`):
 `activity-journal`, `ai-draft-review`, `ai-engine`, `ai-reliability`, `archive-windows`, `backup-restore`, `budget-analytics`, `budget-pacing`, `checklist-tab`, `collaboration-review`, `collaboration-review-ui`, `commit-guards-modal-close`, `companion-modals`, `companion-refresh`, `contrast`, `create-trip`, `demo-onboarding`, `device-theme`, `document-store`, `domestic-trip`, `draft-recovery`, `draft-studio`, `entry-safety`, `expense-editor`, `expense-form`, `expense-list-paging`, `expense-photo-quota`, `expense-photo-repository`, `expense-split`, `expenses-tab`, `feature-placement`, `field-records`, `field-tools`, `header-hub`, `hub-journal`, `hub-view`, `journal-actions`, `journal-identity`, `journal-tab`, `korea-map-lazy`, `lifetime-analytics`, `line-icons`, `live-itinerary`, `live-itinerary-ui`, `mobile-navigation`, `mobile-navigation-ui`, `mobile-ui`, `modal-focus`, `modal-rules`, `moment-journal`, `money-and-touch`, `photo-compression`, `photo-optimization`, `photo-optimization-ui`, `plan-blocks`, `plan-guides`, `plan-map`, `plan-overview`, `plan-timeline`, `quick-capsule`, `quick-plan`, `readability`, `receipt-scan`, `record-media`, `record-persistence`, `records-consistency`, `record-search`, `reliability`, `report-gist-chat`, `route-map`, `schedule-change`, `schedule-change-ui`, `schedule-tuning`, `service-worker`, `service-worker-upgrade`, `settings-ui`, `share-update`, `shell-zero-inline`, `small-text`, `spot-cards`, `spot-realignment-ui`, `structural-reliability`, `today-view`, `travel-backup-ui`, `travel-essays`, `travel-level`, `travel-spirit`, `travel-story`, `trip-actions`, `trip-calendar`, `trip-cities`, `trip-dates`, `trip-essays`, `trip-journal`, `trip-share`, `trip-store-idb`, `trip-text`, `undo-delete`, `ux-worst-case`, `version-history`, `visit-map`, `voucher-import`, `weak-network`, `workspace-header`.
 
 Playwright 브라우저를 내려받지 않은 환경에서는 `PLAYWRIGHT_MODULE`(playwright 모듈 경로)과 `CHROME_PATH`(설치된 Chrome 실행 파일)를 지정하면 같은 검사를 실행할 수 있습니다. 브라우저 테스트는 독립 합성 여행을 사용합니다. 사용자 여행, 실제 Gemini API 호출, GitHub 쓰기를 사용하지 않습니다. 테스트 요약은 각 스크립트의 출력에서 확인합니다. 헤드리스 Edge CDP를 사용할 수 없는 환경에서는 `tools-verify.ps1`의 브라우저 게이트가 실패할 수 있으므로 변경 기능 브라우저 검사를 별도로 실행하고 제한을 기록합니다.

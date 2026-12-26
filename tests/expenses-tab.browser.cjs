@@ -104,7 +104,8 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.selectOption('#exch-form-from-curr','KRW');
       await page.selectOption('#exch-form-to-curr','USD');
       await page.fill('#exch-form-rate','1400');await page.fill('#exch-form-from-amount','140000');await page.fill('#exch-form-memo','가상 두 번째 환전');
-      await page.click('[data-on-click="exchange.submit"]');
+      // 빠르게 두 번 눌러도 한 건만 들어간다(v3.0.2).
+      await page.dblclick('[data-on-click="exchange.submit"]');await page.waitForFunction(()=>document.getElementById('modal-exchange').classList.contains('sheet-closed'));await page.waitForTimeout(150);
       const saved=await stored();
       assert.equal(saved.exchanges.length,2);assert.deepEqual([saved.exchanges[0].fromCurr,saved.exchanges[0].toCurr,saved.exchanges[0].toAmount,saved.exchanges[0].memo],['KRW','USD',100,'가상 두 번째 환전']);
       assert.equal(await isOpen('modal-exchange'),false);assert.match(await toast(),/환전 완료/);

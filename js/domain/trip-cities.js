@@ -213,8 +213,7 @@
   function countryOfDay(trip, index) {
     const day = list(trip?.days)[index], own = ownCountries(trip), codes = new Set(own.map(country => country.code));
     for (const name of [day?.countryCode, day?.country, day?.city, day?.subCity, day?.hub, day?.loc].map(text)) {
-      // 이과수처럼 두 나라에 있는 도시는 이 여행의 나라를 먼저 본다.
-      const country = own.find(item => list(item.popularCities).includes(name)) || catalog(name);
+      const country = name ? T.CountryCatalog.resolvePlace(name, own)?.country || null : null;
       if (country && (!codes.size || codes.has(country.code) || country.code === 'KR')) return country;
       if (KOREAN_GATE.test(name)) return catalog('대한민국');
     }

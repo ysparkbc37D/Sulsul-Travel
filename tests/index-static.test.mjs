@@ -172,7 +172,7 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.match(sw, new RegExp(`js/presentation/budget-pacing\\.js\\?v=${appVersion}`));
   assert.doesNotMatch(companion + todayView, /calculateBudgetPacing|updateBudgetPacingHud|pacingMiniHtml/);
   // v2.3.2: 일정 카드·하루 일정 줄은 js/presentation/spot-cards.js(SulsulTravel.SpotCards)로 옮겼고 인라인 처리기가 없다.
-  // 순서 편집·이동·정렬 뒤에는 있는 함수(refreshScheduleViews)로 다시 그린다(없는 renderPlanDetail을 찾지 않는다).
+  // 정렬은 commitLiveSchedule로 저장한다. 그래서 화면을 다시 그리고 변경 이력에 남는다(v3.0.2).
   assert.match(spotCards, /function spotHtml\(/);
   assert.match(spotCards, /function timelineHtml\(/);
   assert.doesNotMatch(spotCards, /onclick=/);
@@ -181,7 +181,7 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.ok(html.indexOf('js/presentation/ui-actions.js') < html.indexOf('js/presentation/spot-cards.js'), 'spot-cards.js는 ui-actions.js 뒤에 불러온다');
   assert.doesNotMatch(companion + todayView, /function companionSpot\(|function companionTimeline\(|companionDayPicker\(|openCompanionDirections\(/);
   assert.doesNotMatch(spotRealignmentUi, /renderPlanDetail\(/);
-  assert.match(spotRealignmentUi, /refreshScheduleViews\(\)/);
+  assert.match(spotRealignmentUi, /root\.commitLiveSchedule\(\{/);
   // 5탭은 여행 바 아래에 있고 내리면 헤더 밑에 붙는다(v3.0.1). 화면 아래의 독은 홈에만 있다.
   assert.match(tripDayCss, /#companion-main-nav \{[^}]*position: sticky/);
   assert.doesNotMatch(companionCss, /#companion-main-nav[^}]*position:fixed/);
@@ -642,6 +642,14 @@ test('창 제어는 창 이름을 모르고, 등록부는 틀린 규칙을 거�
   assert.throws(() => ModalRules.define('modal-b', { bussy: () => true }), /MODAL_RULE_NAME/);
   assert.throws(() => ModalRules.define('modal-b', { busy: true }), /MODAL_RULE_NAME/);
   assert.throws(() => ModalRules.define('spot', {}), /MODAL_RULE_ID/);
+});
+
+// Playwright의 waitForFunction은 Promise를 기다리지 않고 참으로 본다. 네 검사가 저장소를 확인하는 척하며 그냥 지나가고 있었다.
+test('저장소·캐시를 묻는 조건은 until로 기다린다 (v3.0.2)', () => {
+  const folder = new URL('../tests/', import.meta.url);
+  const wrong = readdirSync(folder).filter(name => name.endsWith('.browser.cjs'))
+    .filter(name => /waitForFunction\(\s*async\b/.test(readFileSync(new URL(name, folder), 'utf8')));
+  assert.deepEqual(wrong, [], '비동기 조건은 tests/helpers/until.cjs의 until을 쓴다');
 });
 
 test('공개 개인정보 문서는 앱 안의 안내와 같은 저장 키와 외부 통신을 적는다(v2.9.9)', () => {

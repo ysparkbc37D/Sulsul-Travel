@@ -78,6 +78,8 @@ body:has(.sheet-container:not(.sheet-closed)) #undo-bar { bottom:auto; top:calc(
  * 높이만 변수로 바꾼다. 띠의 bottom을 여기서 다시 정하면 창을 열어 위로 올린 띠가 위아래로 늘어나 창을 통째로 덮는다. */
 @media (max-width: 1023px) { body:is(:has(#hub-bottom-nav:not([hidden])),:has(#view-workspace:not(.hidden) #tab-content-today:not(.hidden))) { --bar-lift:84px; } }
 @media (min-width: 768px) { body:has(#hub-bottom-nav:not([hidden])) { --bar-lift:104px; } }
+/* 거점 상세는 아래에 버튼 두 개가 늘 있다. 그 위로 올려 가리지 않게 한다(v3.0.2). */
+body:has(#plan-block-detail-page:not(.hidden)) { --bar-lift:80px; }
 /* 자주 쓰는 것 먼저(v2.6.8): 홈 목록 머리, 카드 관리 창, 준비 분류 한 줄, 오늘 카드 간소화 */
 .companion-intro-actions { display:flex; flex-wrap:wrap; gap:8px; width:100%; }
 .companion-intro-actions .companion-button { flex:1 1 auto; min-width:0; padding:10px 12px; font-size:13px; white-space:nowrap; }

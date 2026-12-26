@@ -14,7 +14,7 @@ const aiEngine = readFileSync(new URL('../js/application/ai-engine.js', import.m
 const capsule = readFileSync(new URL('../js/presentation/quick-capsule-ui.js', import.meta.url), 'utf8');
 
 // 국가 판별에 쓰는 앱의 이름·도시 조회를 대신하는 최소 사전.
-const names = {중국:'CN',쿤밍:'CN',대만:'TW',타이베이:'TW',칠레:'CL',산티아고:'CL',페루:'PE',리마:'PE',스페인:'ES',바르셀로나:'ES'};
+const names = {중국:'CN',쿤밍:'CN',대만:'TW',타이베이:'TW',칠레:'CL',산티아고:'CL',페루:'PE',리마:'PE',스페인:'ES',바르셀로나:'ES',그라나다:'ES',모로코:'MA',마라케시:'MA',니카라과:'NI'};
 const lookup = value => names[value] ? {country:{code:names[value]}} : null;
 
 test('emergency numbers come from the sourced table and keep known corrections', () => {
@@ -55,6 +55,16 @@ test('country is chosen from the day city and never guessed across countries', (
   // 도시가 여행 국가 목록 밖이면 그 도시를 믿지 않는다.
   assert.equal(contacts.resolve({countries:['칠레'], days:[day('2030-04-01','바르셀로나')]}, 0, lookup).code, 'CL');
   assert.equal(contacts.resolve({countries:['아이슬란드'], days:[day('2030-04-01','레이캬비크')]}, 0, lookup).code, null);
+  // 번호를 싣지 않은 나라도 여행의 나라로 센다(v3.0.2). v3.0.1까지는 마라케시와 니카라과의 그라나다에 스페인 번호가 나왔다.
+  const both = {countries:['스페인','모로코'], days:[day('2030-04-01','바르셀로나'), day('2030-04-02','마라케시'), day('2030-04-03','')]};
+  assert.equal(contacts.resolve(both, 0, lookup).code, 'ES');
+  assert.deepEqual(contacts.resolve(both, 1, lookup), {code:null, basis:'unlisted', country:'MA', candidates:['ES']});
+  assert.deepEqual(contacts.resolve(both, 2, lookup), {code:null, basis:'ambiguous', candidates:['ES']});
+  assert.deepEqual(contacts.resolve({countries:['니카라과'], days:[day('2030-04-01','그라나다')]}, 0, lookup), {code:null, basis:'unlisted', country:'NI', candidates:[]});
+  assert.deepEqual(contacts.resolve({countries:['이란'], days:[day('2030-04-01','테헤란')]}, 0, lookup), {code:null, basis:'unlisted', country:'이란', candidates:[]});
+  // 여행의 두 나라에 걸친 곳이면 한쪽 번호를 보이지 않고 고르게 한다. v3.0.1까지는 아르헨티나 번호가 나왔다.
+  const border = {countries:['페루','칠레'], days:[day('2030-04-01','국경 마을')]}, shared = (value, own) => value === '국경 마을' ? {country:{code:'CL'}, shared:own.length > 1} : lookup(value);
+  assert.deepEqual(contacts.resolve(border, 0, shared), {code:null, basis:'ambiguous', candidates:['PE','CL']});
   const spain = contacts.contacts('ES');
   assert.deepEqual(spain.lines.map(line => line.tel), ['112', '091']);
 });

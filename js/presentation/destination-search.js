@@ -55,10 +55,13 @@
       const cities = words ? T.CountryCatalog.searchCities(typed).filter(hit => inRegion(hit.country)) : [];
       if (badge) badge.textContent = words ? `도시 ${cities.length}곳 · 나라 ${countries.length}곳` : `${countries.length}개국`;
       if (asking) { redraw(box, askHtml(asking)); return; }
-      // 딱 맞는 도시나 나라가 있으면 '직접 추가'를 권하지 않는다.
+      // 딱 맞는 도시나 나라가 있으면 '직접 추가'를 권하지 않는다. 러시아·이란처럼 목록에 없는 나라면 어느 나라인지 묻지 않고 나라로 넣는다(v3.0.2).
+      const unlisted = T.CountryCatalog.isUnlisted(typed);
       const known = words && (cities.some(hit => hit.exact) || countries.some(country => [country.name, ...(country.aliases || [])].some(value => value.toLowerCase() === words)));
-      const addHtml = words && !known ? `<button type="button" class="ui-btn" data-picker="${nsHtml}" data-on-click="destinations.askCountry" data-query="${escapeHtml(typed)}">${T.TravelSpirit.iconHtml('plus')} ‘${escapeHtml(typed)}’ 직접 추가</button>` : '';
-      redraw(box, `${cities.map(cityChipHtml).join('')}${countries.map(countryChipHtml).join('')}${words && !cities.length && !countries.length ? '<p class="ui-note">목록에 없는 곳이에요. 직접 추가할 수 있어요.</p>' : ''}${addHtml}`);
+      const nationHtml = unlisted ? `<button type="button" class="ui-btn" data-picker="${nsHtml}" data-on-click="destinations.addCustomCountry" data-query="${escapeHtml(typed)}">${T.TravelSpirit.iconHtml('plus')} ‘${escapeHtml(typed)}’ 나라로 넣기</button>` : '';
+      const addHtml = words && !known && !unlisted ? `<button type="button" class="ui-btn" data-picker="${nsHtml}" data-on-click="destinations.askCountry" data-query="${escapeHtml(typed)}">${T.TravelSpirit.iconHtml('plus')} ‘${escapeHtml(typed)}’ 직접 추가</button>` : '';
+      const noteHtml = unlisted ? '<p class="ui-note">통화와 긴급번호를 아직 싣지 않은 나라예요.</p>' : words && !cities.length && !countries.length ? '<p class="ui-note">목록에 없는 곳이에요. 직접 추가할 수 있어요.</p>' : '';
+      redraw(box, `${nationHtml}${cities.map(cityChipHtml).join('')}${countries.map(countryChipHtml).join('')}${noteHtml}${addHtml}`);
     }
 
     // ── 고른 나라의 도시판 ──
@@ -147,6 +150,19 @@
       showToast(known ? `‘${known.name}’ 여행지가 선택되었습니다.` : `‘${name}’ 여행지를 추가했습니다. 통화는 아래에서 골라 주세요.`);
     }
 
+    // ── 고른 것을 통째로 읽고 되살리기(쓰던 글, v3.0.2) ──
+    const chosen = () => host.selected().map(code => ({ code, name: find(code)?.name || '', cities: [...(host.cities()[code] || [])] }));
+    // 목록에 없던 나라는 앱을 다시 켜면 사라지므로 이름으로 다시 만든다. 알림을 띄우거나 통화를 바꾸지 않는다.
+    function choose(places) {
+      for (const { code, name, cities } of places) {
+        const country = find(code) || T.CountryCatalog.customCountry(name), listed = country.popularCities || [];
+        host.selected().push(country.code);
+        host.cities()[country.code] = [...cities];
+        host.customCities()[country.code] = cities.filter(city => !listed.includes(city));
+      }
+      refresh();
+    }
+
     // ── 찾는 칸과 권역 ──
     // 글을 고치면 묻던 것을 거둔다.
     function typed() { asking = ''; $(ids.clear)?.classList.toggle('hidden', !typedText()); render(); }
@@ -166,7 +182,7 @@
       addOwnCity(event.target.dataset.ownCity);
     });
 
-    const picker = Object.freeze({ reset, render, renderBoard, setRegion, typed, clear, toggleCountry, toggleCity, addOwnCity, ask, cancelAsk, placeIn, addCustomCountry });
+    const picker = Object.freeze({ reset, render, renderBoard, setRegion, typed, clear, toggleCountry, toggleCity, addOwnCity, ask, cancelAsk, placeIn, addCustomCountry, chosen, choose });
     pickers.set(host.ns, picker);
     return picker;
   }

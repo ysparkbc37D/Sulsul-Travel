@@ -5,8 +5,7 @@
  *   renderCityTransitionBridge → bridgeHtml, companionSpot → spotHtml, companionTimeline → timelineHtml,
  *   companionMapQuery → mapQuery, openCompanionDirections → openDirections. window 전역 2개(detectSpotCategoryKind·
  *   renderCityTransitionBridge)는 지웠다.
- * 카드와 일정 줄의 인라인 처리기 20곳을 spotCard.* 동작으로 바꿨다. 동작은 다른 파일의 함수(moveCompanionSpotOrder·
- * openScheduleChange·openActivityJournal·openLiveInsert·moveLiveItem·openLiveMove·deferLiveItem·removeLiveItem·
+ * 카드와 일정 줄의 인라인 처리기 20곳을 spotCard.* 동작으로 바꿨다. 동작은 다른 파일의 함수(openScheduleChange·openActivityJournal·openLiveInsert·moveLiveItem·openLiveMove·deferLiveItem·removeLiveItem·
  * restoreLiveItem·SulsulTravel.SpotRealignmentUI)를 부를 때 찾는다.
  * 셸 함수(getActiveTrip·escapeHtml·activityCardHtml)와 SulsulTravel.ScheduleChange·LiveItinerary도 부를 때 찾는다.
  * 불러올 때는 등록만 하고 문서를 건드리지 않는다.
@@ -118,7 +117,7 @@
     if (spot.completed) return '';
     return `<div class="live-item-actions" role="group" aria-label="일정 위치와 순서 편집">
       <button type="button" data-live-action="before" data-on-click="spotCard.insert" data-position="before" ${posHtml}>앞에 추가</button><button type="button" data-live-action="after" data-on-click="spotCard.insert" data-position="after" ${posHtml}>뒤에 추가</button>
-      <button type="button" data-live-action="up" data-on-click="spotCard.liveMove" data-offset="-1" ${posHtml} aria-label="위로 이동">↑ 위로</button><button type="button" data-live-action="down" data-on-click="spotCard.liveMove" data-offset="1" ${posHtml} aria-label="아래로 이동">↓ 아래로</button>
+      <button type="button" data-live-action="up" data-on-click="spotCard.move" data-offset="-1" ${posHtml} aria-label="위로 이동">↑ 위로</button><button type="button" data-live-action="down" data-on-click="spotCard.move" data-offset="1" ${posHtml} aria-label="아래로 이동">↓ 아래로</button>
       <button type="button" data-live-action="move" data-on-click="spotCard.moveTo" ${posHtml}>날짜·위치 이동</button><button type="button" data-live-action="defer" data-on-click="spotCard.defer" ${posHtml}>나중에 갈 곳</button><button type="button" data-live-action="remove" data-on-click="spotCard.remove" ${posHtml}>일정에서 제거</button></div>`;
   }
 
@@ -149,19 +148,11 @@
       ? `<div class="companion-lodging-banner">${iconHtml('bed')} <b>숙소 안내</b> <span>${escapeHtml(lodgingText)}</span></div>`
       : '';
 
-    const totalDaySpots = day?.spots?.length || 1;
-    const isFirstSpot = spotIndex === 0;
-    const isLastSpot = spotIndex >= (totalDaySpots - 1);
+    // '위로·아래로'는 완료했거나 뺀 일정을 건너뛴다(live-itinerary-ui.js moveItem). 옮길 수 없는 일정에는 두 단추를 두지 않는다.
+    const movable = (day?.spots || []).filter(item => !item.completed && T.LiveItinerary.active(item)), place = movable.indexOf(spot);
     const nextSpotIndex = (day?.spots || []).findIndex(item => !item.completed && !isRetired(item));
     const isCurrentNextSpot = today && !spot.completed && (nextSpotIndex === spotIndex);
     const posHtml = posAttrHtml(dayIndex, spotIndex);
-    const reorderCtrlsHtml = T.SpotRealignmentUI.isReorderMode() ? `
-    <span class="companion-spot-reorder-ctrls no-print">
-      <button type="button" class="reorder-btn" data-on-click="spotCard.move" data-dir="-1" ${posHtml} ${isFirstSpot ? 'disabled' : ''} aria-label="일정 위로 이동" title="위로">${iconHtml('up')}</button>
-      <button type="button" class="reorder-btn is-down" data-on-click="spotCard.move" data-dir="1" ${posHtml} ${isLastSpot ? 'disabled' : ''} aria-label="일정 아래로 이동" title="아래로">${iconHtml('up')}</button>
-    </span>
-  ` : '';
-
     const doneText = spot.completed ? '완료 취소' : '완료';
     const completeHtml = `<button type="button" data-action="complete" ${isRetired(spot) ? 'disabled' : ''} data-on-click="scheduleTuning.toggleCompleted" ${posHtml} data-today="${today ? '1' : '0'}" aria-pressed="${spot.completed ? 'true' : 'false'}" title="${escapeHtml(doneText)}">${iconHtml('done')} <span>${escapeHtml(doneText)}</span></button>`;
     const recordHtml = `<button type="button" data-action="record" data-on-click="spotCard.record" ${posHtml} title="기록">${iconHtml('pencil')} <span>기록</span></button>`;
@@ -171,15 +162,16 @@
     const menuActionsHtml = !today ? '' : spot.completed ? moveHtml : recordHtml + moveHtml;
     const rangeHtml = escapeHtml(spot.time || '시간 미정').split('~').join('~<wbr>');
     const timeHtml = `<time>${rangeHtml}</time>`;
-    const metaHtml = `<div class="companion-spot-time">${timeHtml}${kindBadgeHtml}${status ? `<span class="companion-status">${escapeHtml(status)}</span>` : ''}${reorderCtrlsHtml}</div>`;
+    const metaHtml = `<div class="companion-spot-time">${timeHtml}${kindBadgeHtml}${status ? `<span class="companion-status">${escapeHtml(status)}</span>` : ''}</div>`;
     const titleHtml = `<h4>${escapeHtml(spot.title || '새 일정')}</h4>`;
+    const moveButtonsHtml = place < 0 ? '' : `<button type="button" data-on-click="spotCard.move" data-offset="-1" ${posHtml} ${place === 0 ? 'disabled' : ''}>${iconHtml('up')} <span>위로 이동</span></button>
+          <button type="button" class="is-down" data-on-click="spotCard.move" data-offset="1" ${posHtml} ${place === movable.length - 1 ? 'disabled' : ''}>${iconHtml('up')} <span>아래로 이동</span></button>`;
     const moreHtml = `<details class="companion-spot-more">
         <summary class="companion-spot-more-trigger" aria-label="일정 관리 더보기" title="수정·관리 더보기">${iconHtml('more')}</summary>
         <div class="companion-spot-edit-actions">
           ${menuActionsHtml}
           <button type="button" data-on-click="scheduleTuning.openEditSpot" ${posHtml}>${iconHtml('sliders')} <span>시간·내용 수정</span></button>
-          <button type="button" data-on-click="spotCard.move" data-dir="-1" ${posHtml} ${isFirstSpot ? 'disabled' : ''}>${iconHtml('up')} <span>위로 이동</span></button>
-          <button type="button" class="is-down" data-on-click="spotCard.move" data-dir="1" ${posHtml} ${isLastSpot ? 'disabled' : ''}>${iconHtml('up')} <span>아래로 이동</span></button>
+          ${moveButtonsHtml}
           <button type="button" data-action="change" data-on-click="spotCard.change" ${posHtml}>${iconHtml('repeat')} <span>${isRetired(spot) ? '복구·관리' : '취소·대체·지연'}</span></button>
         </div>
       </details>`;
@@ -225,12 +217,10 @@
 
   // 하루 일정 줄: 도시 이동 안내 → 순서 도구 → (사이 추가 · 이동 경로 · 카드) 반복.
   function timelineHtml(items, dayIndex, options = {}) {
-    const reorderMode = T.SpotRealignmentUI.isReorderMode();
     const minuteHtml = (minutes, label) => `<button type="button" class="spirit-chip" data-on-click="spotCard.realign" data-day="${Number(dayIndex)}" data-minutes="${Number(minutes)}" title="등록된 소요시간과 완료·고정 일정을 반영한 ${escapeHtml(label)} 기준 변경 미리보기">${escapeHtml(label)} 정렬</button>`;
     const toolbarHtml = (items && items.length > 1) ? `
     <div class="spot-reorder-toolbar no-print">
-      <span>일정 순서</span>
-      <button type="button" class="spirit-chip" data-on-click="spotCard.toggleReorder" aria-pressed="${reorderMode ? 'true' : 'false'}">${reorderMode ? '순서 편집 완료' : '순서 편집'}</button>
+      <span>시간 맞추기</span>
       ${minuteHtml(30, '30분')}${minuteHtml(60, '1시간')}
     </div>
   ` : '';
@@ -247,17 +237,15 @@
   const day = element => Number(element.dataset.day);
   const spot = element => Number(element.dataset.spot);
   T.UiActions.define('spotCard', {
-    move: (element, event) => moveCompanionSpotOrder(day(element), spot(element), Number(element.dataset.dir), event),
     change: (element, event) => openScheduleChange(day(element), spot(element), event),
     record: (element, event) => openActivityJournal(day(element), spot(element), event),
     directions: element => openDirections(day(element), spot(element), element.dataset.origin == null ? undefined : Number(element.dataset.origin)),
     insert: element => openLiveInsert(day(element), spot(element), element.dataset.position),
-    liveMove: element => moveLiveItem(day(element), spot(element), Number(element.dataset.offset)),
+    move: element => moveLiveItem(day(element), spot(element), Number(element.dataset.offset)),
     moveTo: element => openLiveMove(day(element), spot(element)),
     defer: element => deferLiveItem(day(element), spot(element)),
     remove: element => removeLiveItem(day(element), spot(element)),
     restore: element => restoreLiveItem(day(element), spot(element)),
-    toggleReorder: () => T.SpotRealignmentUI.toggleReorderMode(),
     realign: element => realignSpotSchedule(day(element), Number(element.dataset.minutes))
   });
 

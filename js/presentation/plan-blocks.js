@@ -426,10 +426,23 @@
     }
   }
 
-  function editFormSnapshot() {
-    return JSON.stringify(['title', 'place', 'start-date', 'end-date', 'lodging', 'priorities', 'notes', 'status']
-      .map(key => $(`plan-block-edit-${key}`)?.value || ''));
-  }
+  // 앱이 꺼졌을 때 되살릴 입력(v3.0.2)
+  const DRAFT_FIELDS = ['title', 'place', 'start-date', 'end-date', 'lodging', 'priorities', 'notes', 'status'];
+  T.DraftRecovery.define('stay', { modal: 'modal-plan-block-edit', label: '거점 계획',
+    read: () => {
+      const fields = Object.fromEntries(DRAFT_FIELDS.map(key => [key, $(`plan-block-edit-${key}`).value]));
+      return { tripId: getActiveTrip()?.id || '', blockId: $('plan-block-edit-id').value, fields, text: [fields.title, fields.lodging, fields.priorities, fields.notes].filter(Boolean).join(' · ') };
+    },
+    restore: data => {
+      const trip = State.trips.find(item => item.id === data.tripId), block = trip && buildBlocks(trip).find(item => item.id === data.blockId);
+      if (!block) return false;
+      root.openTripWorkspace(trip.id); switchTab('plan');
+      showDetail(block.id); openEdit(block);
+      if ($('modal-plan-block-edit').classList.contains('sheet-closed')) return false; // 보기 전용 공동 계획
+      for (const key of DRAFT_FIELDS) $(`plan-block-edit-${key}`).value = data.fields[key];
+      setStatus(data.fields.status);
+      return true;
+    } });
 
   function openEdit(block) {
     if (!requireSharedPlanEdit()) return;
@@ -446,7 +459,6 @@
     $('plan-block-edit-priorities').value = block.priorities.join('\n');
     $('plan-block-edit-notes').value = block.notes || '';
     setStatus(block.status || 'draft');
-    $('modal-plan-block-edit').dataset.snapshot = editFormSnapshot();
     openModal('modal-plan-block-edit');
   }
 
@@ -581,9 +593,7 @@
     T.JournalTab.selectDay(dayIndex);
   }
 
-  T.ModalRules.define('modal-plan-block-edit', {
-    dirty: () => { const saved = $('modal-plan-block-edit')?.dataset.snapshot; return Boolean(saved && saved !== editFormSnapshot()); }
-  });
+  T.ModalRules.define('modal-plan-block-edit', { dirty: () => T.DraftRecovery.changed('stay') });
 
   T.UiActions.define('planBlocks', {
     presentation: element => openPresentation(element.dataset.planPresentation),
@@ -626,7 +636,6 @@
     openActiveEdit,
     setStatus,
     openEdit,
-    editFormSnapshot,
     syncDayDates,
     submitEdit,
     openActiveReplan,

@@ -60,26 +60,36 @@
     NZ: { name: '뉴질랜드', lang: 'en', police: '111', ambulance: '111', fire: '111', note: '휴대전화 112·911은 111로 연결됩니다.' }
   });
 
-  function codeOf(value, lookup) {
-    if (typeof value !== 'string' || !value.trim()) return null;
+  // 이름이 가리키는 나라의 코드. 번호를 싣지 않은 나라도 답한다. own은 그 여행의 나라 코드들이다. 그중 둘에 걸친 곳(이과수)이면 답하지 않고 고르게 한다.
+  function countryCode(value, lookup, own = []) {
+    if (typeof value !== 'string' || !value.trim()) return '';
     const direct = value.trim().toUpperCase();
     if (DATA[direct]) return direct;
-    let found = null;
-    try { found = typeof lookup === 'function' ? lookup(value) : null; } catch (_) { found = null; }
-    const code = found?.country?.code || found?.code || null;
-    return code && DATA[code] ? code : null;
+    try {
+      const found = typeof lookup === 'function' ? lookup(value, own.map(code => ({ code }))) : null;
+      return found?.shared ? '' : found?.country?.code || found?.code || '';
+    } catch (_) { return ''; }
   }
 
-  // 그날 도시로 국가를 정한다. 여행 국가 목록과 어긋나거나 여러 나라 중 정할 수 없으면 추정하지 않는다.
+  function codeOf(value, lookup) {
+    const code = countryCode(value, lookup);
+    return DATA[code] ? code : null;
+  }
+
+  /* 그날 도시로 국가를 정한다. 여행 국가 목록과 어긋나거나 여러 나라 중 정할 수 없으면 추정하지 않는다.
+   * 번호를 싣지 않은 나라도 여행의 나라로 센다. v3.0.1까지는 빼고 세어, 스페인·모로코 여행의 마라케시와 니카라과의 그라나다에 스페인 번호가 나왔다.
+   * 나라는 알지만 번호가 없으면 basis가 'unlisted'이고 country에 그 나라(코드나 적힌 이름)를 담는다. */
   function resolve(trip, dayIndex, lookup) {
     const day = Array.isArray(trip?.days) ? trip.days[dayIndex] : null;
-    const tripCodes = [...new Set((Array.isArray(trip?.countries) ? trip.countries : []).map(value => codeOf(value, lookup)).filter(Boolean))];
+    const own = [...new Set((Array.isArray(trip?.countries) ? trip.countries : []).filter(value => typeof value === 'string' && value.trim()).map(value => countryCode(value, lookup) || value.trim()))];
+    const candidates = own.filter(code => DATA[code]);
+    const answer = (code, basis) => DATA[code] ? { code, basis, candidates } : { code: null, basis: 'unlisted', country: code, candidates };
     for (const value of [day?.countryCode, day?.country, day?.city]) {
-      const code = codeOf(value, lookup);
-      if (code && (!tripCodes.length || tripCodes.includes(code))) return { code, basis: 'day', candidates: tripCodes };
+      const code = countryCode(value, lookup, own);
+      if (code && (!own.length || own.includes(code))) return answer(code, 'day');
     }
-    if (tripCodes.length === 1) return { code: tripCodes[0], basis: 'trip', candidates: tripCodes };
-    return { code: null, basis: tripCodes.length > 1 ? 'ambiguous' : 'unknown', candidates: tripCodes };
+    if (own.length === 1) return answer(own[0], 'trip');
+    return { code: null, basis: candidates.length ? 'ambiguous' : 'unknown', candidates };
   }
 
   function contacts(code) {

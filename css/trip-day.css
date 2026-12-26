@@ -164,9 +164,6 @@ body:has(#draft-bar:not([hidden])) #view-workspace { padding-bottom: calc(148px 
 .spot-reorder-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding: 2px 12px; border: 1px dashed var(--line2); border-radius: 14px; }
 .spot-reorder-toolbar > span { margin-right: auto; font-size: 13px; font-weight: 700; color: var(--ink2); }
 body:not(.live-order-editing) :is(#today-overview-container, #plan-block-detail-container) :is(.spot-reorder-toolbar, .live-between-insert) { display: none; }
-.companion-spot-reorder-ctrls { display: inline-flex; gap: 4px; margin-left: auto; }
-.reorder-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 12px; background: var(--surface2); color: var(--ink); font-size: 16px; cursor: pointer; }
-.reorder-btn:disabled { opacity: .4; cursor: default; }
 
 /* 완료·보관한 일정, 상황 단추, 순간 기록 */
 .companion-completed { margin-top: 10px; border: 1px solid var(--line2); border-radius: 16px; }

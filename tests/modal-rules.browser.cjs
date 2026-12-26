@@ -85,7 +85,7 @@ const ASK='작성 중인 내용이 있습니다. 저장하지 않고 창을 닫�
         ['modal-schedule-change',()=>SulsulTravel.ScheduleChangeUI.open(0,0),'schedule-change-reason'],
         ['modal-quick-visit',()=>SulsulTravel.QuickVisitUI.open({regionId:'kr-32-01'}),'qv-one-line'],
         ['modal-essay-editor',()=>SulsulTravel.EssayEditorUI.open({}),'essay-oneline-input'],
-        ['modal-plan-block-edit',()=>{const modal=document.getElementById('modal-plan-block-edit');modal.dataset.snapshot=SulsulTravel.PlanBlocks.editFormSnapshot();openModal('modal-plan-block-edit');},'plan-block-edit-notes']
+        ['modal-plan-block-edit',()=>openModal('modal-plan-block-edit'),'plan-block-edit-notes']
       ];
       for(const [id,open,field,value='적던 글'] of forms){
         await page.evaluate(open);assert.equal(await isOpen(id),true,id+' 열기');

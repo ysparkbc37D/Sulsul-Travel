@@ -169,7 +169,6 @@
     }
 
     updateCreateTripTzBanner();
-    openedWith = createFormSnapshot();
     openModal('modal-create-trip');
   }
 
@@ -181,9 +180,26 @@
     $(ready ? 'trip-form-plan-ai' : 'trip-form-plan-empty').checked = true;
     $('trip-form-plan-ai-help').textContent = ready ? '입력한 도시와 기간으로 초안을 만듭니다. 확인한 뒤에 넣습니다.' : '설정에서 Gemini API 키를 넣으면 고를 수 있습니다.';
   }
-  // 창을 열 때 채워 둔 값은 사용자가 쓴 글이 아니다. 그대로 닫으면 묻지 않는다.
-  let openedWith = '';
-  const createFormSnapshot = () => ['trip-form-title', 'trip-form-countries', 'trip-form-cities', 'trip-form-style'].map(id => $(id)?.value.trim() || '').join('\u0001');
+
+  // 앱이 꺼졌을 때 되살릴 입력(v3.0.2). 창을 열 때 채워 둔 값(오늘 날짜, 방문 지도에서 고른 곳)만 있으면 쓰던 글로 보지 않는다.
+  const DRAFT_FIELDS = ['title', 'start', 'end', 'arrival-time', 'departure-time', 'curr', 'budget', 'wishlist', 'style'];
+  const planChoice = value => document.querySelector(`input[name="trip-form-plan"]${value ? `[value="${value}"]` : ':checked'}`);
+  T.DraftRecovery.define('trip', { modal: 'modal-create-trip', label: '새 여행',
+    read: () => {
+      const fields = Object.fromEntries(DRAFT_FIELDS.map(key => [key, $('trip-form-' + key).value])), places = destinations().chosen();
+      if (!places.length && !['title', 'budget', 'wishlist', 'style'].some(key => fields[key].trim())) return null;
+      return { fields, places, concepts: [...State.createTripSelectedConcepts], plan: planChoice()?.value || '', text: [fields.title || places.map(place => place.name).join('·'), fields.wishlist, fields.style].filter(Boolean).join(' · ') };
+    },
+    restore: data => {
+      openCreateTripModal();
+      destinations().choose(data.places);
+      for (const key of DRAFT_FIELDS) $('trip-form-' + key).value = data.fields[key];
+      State.createTripSelectedConcepts = [...data.concepts]; renderConceptChips();
+      const plan = data.plan && planChoice(data.plan);
+      if (plan && !plan.disabled) plan.checked = true;
+      updateCreateTripTzBanner();
+      return true;
+    } });
 
   // 방문 지도에서 고른 곳으로 연다. country는 나라 코드, city는 도시 이름(나라 전체면 빈 글)이다.
   function openFor({ country, city = '', note = '' }) {
@@ -192,7 +208,6 @@
     destinations().toggleCountry(country);
     if (city) destinations().toggleCity(country, city);
     $('trip-form-style').value = note;
-    openedWith = createFormSnapshot();
   }
 
   function handleTripFormCountryInput() {
@@ -386,6 +401,11 @@
           normalizedCountriesSet.add(rc.trim());
         }
       });
+      // 나라도 도시도 고르지 않았으면 여행 이름에서 읽는다('오사카 교토 여행'). 앱을 다시 켤 때 채우던 것을 만들 때 채운다(v3.0.2). 읽지 못하면 비워 둔다.
+      if (!normalizedCountriesSet.size && !normalizedCitiesSet.size) (resolveCanonicalCountry(title)?.all || []).forEach(({ country, cities }) => {
+        normalizedCountriesSet.add(country.name);
+        cities.forEach(city => normalizedCitiesSet.add(city));
+      });
       const countries = Array.from(normalizedCountriesSet);
       let durationDays = 5;
       if (start && end) {
@@ -527,7 +547,7 @@
     }
   }
 
-  T.ModalRules.define('modal-create-trip', { dirty: () => T.ModalRules.filled('trip-form-title', 'trip-form-countries', 'trip-form-style') && createFormSnapshot() !== openedWith });
+  T.ModalRules.define('modal-create-trip', { dirty: () => T.DraftRecovery.changed('trip') });
 
   T.UiActions.define('createTrip', {
     open: () => openCreateTripModal(),

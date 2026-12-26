@@ -170,6 +170,12 @@ const planStart = page => page.evaluate(() => ({
         await page.click('.destination-ask [data-on-click="destinations.addCustomCountry"]');
         assert.deepEqual(await board(), { countries: '대만, 일본, 없는섬나라', cities: '가상온천마을, 없는섬나라', curr: 'JPY' });
         assert.match(await page.locator('#create-trip-selected-destinations-board').innerText(), /없는섬나라[\s\S]*통화 미정/);
+        // 목록에 없는 나라로 아는 이름은 어느 나라에 있는지 묻지 않고 나라로 넣는다. '이란'은 대만의 도시로도 권한다(v3.0.2)
+        await page.fill('#create-trip-search-input', '이란');
+        assert.deepEqual((await chips()).map(text => text.trim().replace(/\s+/g, ' ')), ['‘이란’ 나라로 넣기', '🇹🇼 이란 · 대만']);
+        await page.click('#create-trip-country-chips [data-on-click="destinations.addCustomCountry"]');
+        assert.deepEqual(await board(), { countries: '대만, 일본, 없는섬나라, 이란', cities: '가상온천마을, 없는섬나라, 이란', curr: 'JPY' });
+        await page.evaluate(() => [...document.querySelectorAll('#create-trip-selected-destinations-board [data-on-click="destinations.toggleCountry"]')].at(-1).click());
         await page.fill('#create-trip-search-input', '구마모토'); await page.fill('#create-trip-search-input', '');
 
         // 앱이 권한 이름만 새로 고친다. 적은 이름은 '여행'이 들어 있어도 그대로 둔다(v3.0.1)
@@ -379,8 +385,34 @@ const planStart = page => page.evaluate(() => ({
         assert.deepEqual(empty.buttons, ['scheduleTuning.openAddSpot', 'itineraryPaste.open', 'draftStudio.open']);
         assert.equal(empty.primary, 'scheduleTuning.openAddSpot');
         assert.equal(dialogs.length, 1);
+
+        // 3-C. 여행지를 고르지 않으면 이름에 적힌 곳으로 만든다. 앱을 다시 켜도 여행지가 바뀌지 않는다(v3.0.2)
+        const make = async title => {
+          await page.evaluate(() => window.SulsulTravel.CreateTrip.openFor({}));
+          await page.fill('#trip-form-title', title); await page.fill('#trip-form-start', '2030-10-01'); await page.fill('#trip-form-end', '2030-10-02');
+          await page.click('#btn-submit-create-trip');
+          await page.waitForFunction(() => document.getElementById('modal-create-trip').classList.contains('sheet-closed'));
+        };
+        await make('오사카 교토 가을'); await make('스페인 포르투갈 일주'); await make('우리 나라 한바퀴');
+        // 나라가 '이란'인 여행은 v3.0.1까지 다시 켤 때 '대만'이 되고 SOS에 대만 번호가 나왔다.
+        await page.evaluate(() => window.SulsulTravel.CreateTrip.openFor({}));
+        await page.fill('#create-trip-search-input', '이란'); await page.click('#create-trip-country-chips [data-on-click="destinations.addCustomCountry"]');
+        await page.fill('#trip-form-title', '페르시아 여행'); await page.fill('#trip-form-start', '2030-11-01'); await page.fill('#trip-form-end', '2030-11-02');
+        await page.click('#btn-submit-create-trip');
+        await page.waitForFunction(() => document.getElementById('modal-create-trip').classList.contains('sheet-closed'));
+        const places = () => page.evaluate(() => Object.fromEntries(window.SulsulTravel.State.trips.map(trip => [trip.title, trip.countries.join() + ' | ' + trip.days.map(day => day.city).join()])));
+        const made = await places();
+        assert.equal(made['오사카 교토 가을'], '일본 | 오사카,교토'); assert.match(made['스페인 포르투갈 일주'], /^스페인,포르투갈 \| /);
+        assert.match(made['우리 나라 한바퀴'], /^ \| /, '일본 나라로 읽지 않는다'); assert.match(made['페르시아 여행'], /^이란 \| /);
+        await page.waitForTimeout(600); await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.SulsulTravel?.State?.trips?.length >= 5);
+        assert.deepEqual(await places(), made, '다시 켜도 그대로다');
+        const sos = await page.evaluate(() => {
+          const trip = window.SulsulTravel.State.trips.find(item => item.title === '페르시아 여행'); openTripWorkspace(trip.id); openSosEmergencyModal();
+          return { place: document.querySelector('#sos-emergency-content .sos-place strong').textContent, tels: [...document.querySelectorAll('#modal-sos-emergency a[href^="tel:"]')].map(link => link.getAttribute('href')) };
+        });
+        assert.deepEqual(sos, { place: '이란', tels: ['tel:+82232100404', 'tel:+82232100404'] }, '번호를 모르는 나라에는 영사콜센터만 보인다');
         assert.deepEqual(errors, [], 'no pageerror in empty start checks');
-        results.push({ name: 'empty start, visit map destination', passed: true });
+        results.push({ name: 'empty start, visit map destination, destinations read from the title', passed: true });
       } finally {
         await context.close();
       }

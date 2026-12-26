@@ -45,6 +45,8 @@ const server=http.createServer((req,res)=>{
       state=legacy.saveAll(await photoRepo.prepare(draft),{bumpTripId:state[0].id});return {id:state[0].expenses[0].expensePhotoArchive.id,raw:localStorage.getItem('st_trips_v2')};
     });
     assert.notEqual(updated.id,created.id);
+    // 다른 탭이 쓴 저장소 값은 몇 밀리초 늦게 보인다. 앱은 IndexedDB 버전으로도 막지만, 이 검사는 저장소 값만 견준다.
+    await first.waitForFunction(raw=>localStorage.getItem('st_trips_v2')===raw,updated.raw,{polling:20});
     const stale=await first.evaluate(async()=>{
       const draft=JSON.parse(JSON.stringify(state));draft[0].title='오래된 탭의 수정';
       try{legacy.saveAll(await photoRepo.prepare(draft),{bumpTripId:draft[0].id});return {rejected:false};}catch(error){return {rejected:error.code==='STORAGE_CONFLICT',raw:localStorage.getItem('st_trips_v2'),oldPhotoCount:state[0].expenses[0].photos.length};}

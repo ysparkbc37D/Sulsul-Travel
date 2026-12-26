@@ -168,13 +168,9 @@
       saving = false;
       if ($('paste-save')) $('paste-save').disabled = false;
     }
-    const eventId = State.lastLiveScheduleChange.eventId, savedId = tripId;
     const overlaps = getActiveTrip().days.reduce((sum, day) => sum + [...T.ScheduleOverlap.find(day).keys()].filter(id => ids.has(id)).length, 0);
     closeModal(MODAL_ID, true);
-    T.UndoDelete.offer({
-      message: `일정 ${count}개를 넣었습니다.${overlaps ? ` 시간이 겹치는 일정이 ${overlaps}개 있습니다.` : ''}`,
-      restore: () => commitLiveSchedule({ type: 'undo', tripId: savedId, eventId }, undefined, '')
-    });
+    T.LiveItineraryUI.offerUndo(`일정 ${count}개를 넣었습니다.${overlaps ? ` 시간이 겹치는 일정이 ${overlaps}개 있습니다.` : ''}`);
     return true;
   }
 

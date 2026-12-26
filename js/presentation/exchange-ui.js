@@ -100,7 +100,14 @@
       ${iconHtml('next')}<strong>${T.TravelSpirit.emblemHtml(to.flag, 'globe')} +${escapeHtml(to.symbol || toCurr)}${escapeHtml(toAmt.toLocaleString())} ${escapeHtml(toCurr)}</strong>`;
   }
 
+  // 저장하는 사이의 두 번째 누름은 버린다. 예전에는 빠르게 두 번 누르면 같은 환전이 두 건 들어갔다(v3.0.2).
+  let saving = false;
   async function submit() {
+    if (saving) return false;
+    saving = true;
+    try { return await save(); } finally { saving = false; }
+  }
+  async function save() {
     const fromCurr = value('exch-form-from-curr'), toCurr = value('exch-form-to-curr');
     const fromAmt = number('exch-form-from-amount'), toAmt = number('exch-form-to-amount'), rate = number('exch-form-rate');
     const memo = value('exch-form-memo')?.trim();
@@ -338,7 +345,25 @@
     return true;
   }
 
-  T.ModalRules.define('modal-exchange', { dirty: () => T.ModalRules.filled('exch-form-from-amount', 'exch-form-to-amount') });
+  // 앱이 꺼졌을 때 되살릴 입력(v3.0.2)
+  const DRAFT_FIELDS = ['from-curr', 'to-curr', 'from-amount', 'to-amount', 'rate', 'date', 'memo'];
+  T.DraftRecovery.define('exchange', { modal: 'modal-exchange', label: '환전',
+    read: () => {
+      const fields = Object.fromEntries(DRAFT_FIELDS.map(key => [key, value('exch-form-' + key) || '']));
+      if (!fields['from-amount'] && !fields['to-amount'] && !fields.memo.trim()) return null;
+      return { tripId: getActiveTrip()?.id || '', fields, text: [`${fields['from-amount']} ${fields['from-curr']} → ${fields['to-amount']} ${fields['to-curr']}`, fields.memo].filter(Boolean).join(' · ') };
+    },
+    restore: data => {
+      const trip = State.trips.find(item => item.id === data.tripId);
+      if (!trip) return false;
+      root.openTripWorkspace(trip.id); root.switchTab('expenses');
+      open();
+      const fill = keys => { for (const key of keys) document.getElementById('exch-form-' + key).value = data.fields[key]; };
+      // 통화를 먼저 고르면 환율 칸의 이름과 권하는 환율이 채워진다. 적어 둔 환율과 금액은 그 위에 되돌려 놓는다.
+      fill(['from-curr', 'to-curr']); updateRate(); fill(DRAFT_FIELDS); updateSummary();
+      return true;
+    } });
+  T.ModalRules.define('modal-exchange', { busy: () => saving && '환전 저장을 마친 뒤 닫아 주세요.', dirty: () => T.DraftRecovery.changed('exchange') });
 
   T.UiActions.define('exchange', {
     fromCurr: () => currencyChanged('exch-form-from-curr', 'exch-form-to-curr'),

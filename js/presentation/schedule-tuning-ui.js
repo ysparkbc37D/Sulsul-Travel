@@ -119,6 +119,7 @@
     clearSpotFields();
     syncLiveSpotPosition();
     if (anchorId) $('spot-form-anchor').value = anchorId;
+    T.DraftRecovery.sync('spot'); // 방금 넣은 일정을 '쓰던 글'로 남기지 않는다.
     $('spot-form-title').focus();
   }
 
@@ -197,6 +198,41 @@
     syncLiveSpotPosition();
     openModal('modal-spot');
   }
+
+  // 고치기 창을 대체 일정 쓰는 창으로 바꾼다. 날짜·시각·종류는 원래 일정의 것을 이어받는다.
+  function turnIntoReplacement() {
+    $('modal-spot').dataset.replacement = 'true';
+    $('spot-form-modal-title').textContent = '대체 일정 만들기';
+    $('spot-form-notice').textContent = '저장하면 원래 일정은 취소로 보관하고 새 일정을 추가합니다. 원래 글·사진은 유지됩니다.';
+    for (const id of ['title', 'address', 'memo', 'tip', 'cost']) $('spot-form-' + id).value = '';
+    $('spot-form-fixed').checked = false;
+  }
+
+  // 앱이 꺼졌을 때 되살릴 입력(v3.0.2)
+  const DRAFT_FIELDS = ['title', 'time', 'cat', 'address', 'memo', 'tip', 'cost'];
+  T.DraftRecovery.define('spot', { modal: 'modal-spot', label: '일정',
+    read: () => {
+      const session = $('modal-spot').dataset, fields = Object.fromEntries(DRAFT_FIELDS.map(key => [key, $('spot-form-' + key).value]));
+      if (!['title', 'address', 'memo', 'tip', 'cost'].some(key => fields[key].trim())) return null;
+      const day = State.trips.find(trip => trip.id === session.tripId)?.days[Number($('spot-form-day').value)];
+      return { tripId: session.tripId, dayId: day?.id || '', editId: session.editSpotId || '', replacing: session.replacement === 'true', fields, fixed: $('spot-form-fixed').checked,
+        position: $('spot-form-position').value, anchorId: $('spot-form-anchor').value, text: [fields.time, fields.title, fields.memo].filter(Boolean).join(' · ') };
+    },
+    restore: data => {
+      const trip = State.trips.find(item => item.id === data.tripId), days = trip?.days || [];
+      const dayIndex = days.findIndex(day => day.id === data.dayId), home = days.findIndex(day => (day.spots || []).some(spot => spot.id === data.editId));
+      if (dayIndex < 0 || (data.editId && home < 0)) return false;
+      root.openTripWorkspace(trip.id); root.switchTab('plan');
+      if (data.editId) openEditSpotModal(home, days[home].spots.findIndex(spot => spot.id === data.editId)); else openAddSpotToDay(dayIndex);
+      if ($('modal-spot').classList.contains('sheet-closed')) return false; // 보기 전용 공동 계획
+      if (data.replacing) turnIntoReplacement();
+      for (const key of DRAFT_FIELDS) $('spot-form-' + key).value = data.fields[key];
+      $('spot-form-fixed').checked = data.fixed; $('spot-form-more').open = Boolean(data.fields.tip || data.fields.cost);
+      $('spot-form-day').value = String(dayIndex); $('spot-form-position').value = data.position;
+      syncLiveSpotPosition();
+      if (data.anchorId) $('spot-form-anchor').value = data.anchorId;
+      return true;
+    } });
 
   function sortDaySpotsByTime(dayIdx) {
     const trip = getActiveTrip();
@@ -606,7 +642,7 @@ ${JSON.stringify(snapshotDays)}`;
 
   T.ModalRules.define('modal-spot', {
     busy: () => $('spot-form-submit-btn')?.disabled && '일정 저장을 마친 뒤 닫아 주세요.',
-    dirty: () => T.ModalRules.filled('spot-form-title', 'spot-form-address', 'spot-form-memo', 'spot-form-cost')
+    dirty: () => T.DraftRecovery.changed('spot')
   });
   T.ModalRules.define('modal-replan-review', {
     busy: () => applyingReplan && '일정 조정 적용을 마친 뒤 닫아 주세요.',
@@ -638,6 +674,7 @@ ${JSON.stringify(snapshotDays)}`;
   });
 
   T.ScheduleTuning = Object.freeze({
+    turnIntoReplacement,
     openAddSpotModal,
     openAddSpotToDay,
     openEditSpotModal,

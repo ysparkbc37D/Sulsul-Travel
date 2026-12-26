@@ -1,5 +1,6 @@
 /* 격리된 브라우저에서 실제 저장/사진 비율/AI 승인/새로고침·JSON 복원을 검사한다. */
 const {chromium}=require('./helpers/playwright.cjs');
+const {until}=require('./helpers/until.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),output=path.join(root,'.local-review','moment-journal');
 const server=http.createServer((req,res)=>{
@@ -111,7 +112,7 @@ const server=http.createServer((req,res)=>{
   });assert.deepEqual(deleteStorageFailure,{memory:true,persisted:true,pruneCalls:0,blobs:true});
   // 사진 보관본은 되돌리기 시간이 끝난 뒤(v2.7.8)에 정리한다. 닫기를 눌러 확정한다.
   await page.waitForTimeout(400);await page.locator('#confirm-delete-btn').click();await page.locator('#undo-bar-close').click();
-  await page.waitForFunction(async()=>!(await SulsulTravel.mediaRepository.get(cleanupMedia.orphan)));
+  await until(page,async()=>!(await SulsulTravel.mediaRepository.get(cleanupMedia.orphan)));
   const scopedCleanup=await page.evaluate(async()=>({removed:!State.trips.some(trip=>trip.id==='media-cleanup-owner'),copy:!!(await SulsulTravel.mediaRepository.get(cleanupMedia.shared)),other:!!(await SulsulTravel.mediaRepository.get(cleanupMedia.other)),calls:cleanupCalls}));
   assert.deepEqual(scopedCleanup,{removed:true,copy:true,other:true,calls:['media-cleanup-owner']});
   const invalidCleanup=await page.evaluate(async()=>{
@@ -127,7 +128,7 @@ const server=http.createServer((req,res)=>{
    Storage.prototype.setItem=cleanupOldSetItem;return {memory:JSON.stringify(State.trips)===cleanupRestoreBefore,persisted:(await TripRepository.readRaw())===cleanupRestoreRaw,calls:cleanupCalls.slice(),blobs:(await Promise.all([cleanupMedia.shared,cleanupMedia.other].map(id=>SulsulTravel.mediaRepository.get(id)))).every(Boolean)};
   });assert.deepEqual(restoreStorageFailure,{memory:true,persisted:true,calls:['media-cleanup-owner'],blobs:true});
   await page.evaluate(async()=>{cleanupRestoreInput={files:[new File([cleanupRestoreJson],'restore.json',{type:'application/json'})],value:'restore.json'};await importDataFromJson({target:cleanupRestoreInput});await SulsulTravel.TravelBackupUI.apply();});
-  await page.waitForFunction(()=>cleanupRestoreInput.value==='');await page.waitForFunction(async()=>!(await SulsulTravel.mediaRepository.get(cleanupMedia.shared))&&!(await SulsulTravel.mediaRepository.get(cleanupMedia.other)));
+  await page.waitForFunction(()=>cleanupRestoreInput.value==='');await until(page,async()=>!(await SulsulTravel.mediaRepository.get(cleanupMedia.shared))&&!(await SulsulTravel.mediaRepository.get(cleanupMedia.other)));
   const fullCleanup=await page.evaluate(async()=>{
    const record=State.trips[0].journals[0],photo=await SulsulTravel.mediaRepository.resolve({...record,mediaIds:[cleanupMedia.shared]}),image=new Image();image.src=photo;await image.decode();return {trips:State.trips.map(trip=>trip.id),calls:cleanupCalls,source:photo===record.photos[0],size:[image.naturalWidth,image.naturalHeight],text:record.text,photoCount:record.photos.length};
   });assert.deepEqual(fullCleanup,{trips:['media-cleanup-copy'],calls:['media-cleanup-owner','*'],source:true,size:[1200,600],text:'사본의 사진 원문',photoCount:1});

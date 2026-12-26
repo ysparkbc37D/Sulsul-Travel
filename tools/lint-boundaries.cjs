@@ -275,7 +275,7 @@ function definedNames(texts) {
 function registeredActions(files) {
   const context = vm.createContext({ console, setTimeout, clearTimeout });
   context.window = context; context.globalThis = context;
-  const cores = ['ui-actions', 'modal-rules', 'lazy-script'].map(name => files.find(f => f.file === `js/presentation/${name}.js`)).filter(Boolean);
+  const cores = ['ui-actions', 'modal-rules', 'lazy-script', 'draft-recovery'].map(name => files.find(f => f.file === `js/presentation/${name}.js`)).filter(Boolean);
   const definers = files.filter(f => f.file !== 'index.html' && !cores.includes(f) && /\b(?:UiActions|ModalRules)\s*(?:\?\s*)?\.\s*define\s*\(/.test(f.text));
   const errors = [];
   for (const { file, text } of [...cores, ...definers]) {

@@ -52,7 +52,10 @@ async function submitLiveSpot({keepOpen=false}={}){
   // 목록에 없는 종류(식사·교통 등)로 저장된 일정은 종류를 바꾸지 않았으면 원래 값을 그대로 둔다(v2.9.4).
   const picked=document.getElementById('spot-form-cat').value,savedCat=session.editSpotId?session.savedCat:undefined;
   const cat=savedCat&&savedCat!==picked&&SulsulTravel.TripAdapter.normalizeSpotCategory(savedCat)===picked?savedCat:picked;
-  const changes={title,time,cat,typeIcon:SulsulTravel.SavedMarks.forCategory(cat),desc:document.getElementById('spot-form-memo').value.trim(),tip:document.getElementById('spot-form-tip').value.trim(),cost:document.getElementById('spot-form-cost').value.trim(),fixed:document.getElementById('spot-form-fixed').checked};
+  // 종류를 바꾸지 않았으면 예시 일정이 달아 둔 표시(성·정원)를 그대로 둔다(v3.0.2). v3.0.1까지는 메모만 고쳐도 종류의 표시로 바뀌었다.
+  const sameKind=previous?.typeIcon&&session.replacement!=='true'&&SulsulTravel.TripAdapter.normalizeSpotCategory(previous.cat||'tour')===picked;
+  const typeIcon=sameKind?previous.typeIcon:SulsulTravel.SavedMarks.forCategory(cat);
+  const changes={title,time,cat,typeIcon,desc:document.getElementById('spot-form-memo').value.trim(),tip:document.getElementById('spot-form-tip').value.trim(),cost:document.getElementById('spot-form-cost').value.trim(),fixed:document.getElementById('spot-form-fixed').checked};
   // 주소를 적지 않은 일정에 빈 칸을 만들지 않는다. 지운 것은 빈 글로 남긴다.
   const address=document.getElementById('spot-form-address').value.trim(),before=session.editSpotId&&trip.days.flatMap(item=>item.spots||[]).find(item=>item.id===session.editSpotId)?.address;
   if(address||before)changes.address=address;

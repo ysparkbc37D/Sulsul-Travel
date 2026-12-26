@@ -1,6 +1,6 @@
 # 술술트래블 (Sulsul Travel)
 
-> 현재 작업 버전: **v3.0.1** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리 & 취향 아카이브.
+> 현재 작업 버전: **v3.0.2** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리 & 취향 아카이브.
 
 술술트래블은 개인 브라우저에 여행 데이터를 저장하는 정적 웹 앱입니다. Gemini AI는 사용자가 요청할 때 계획·기록 초안을 돕고, 최종 일정과 기록은 사용자가 검토하고 저장합니다.
 
@@ -77,7 +77,7 @@ tests/                             계약·브라우저 통합 검사
 
 PowerShell에서 저장소 루트의 `.\tools-serve.ps1`을 실행하고 `http://localhost:8080/`을 엽니다. PWA와 서비스워커 검증에는 `file://` 대신 localhost를 사용합니다.
 
-Node.js 18 이상이 있는 환경에서는 아래 명령으로 전체 단위 검사(59개 파일)·경계/릴리스 검사·브라우저 검사(104종)·종합 게이트를 실행합니다.
+Node.js 18 이상이 있는 환경에서는 아래 명령으로 전체 단위 검사·경계/릴리스 검사·브라우저 검사·종합 게이트를 실행합니다.
 
 ```powershell
 $unitTests = Get-ChildItem .\tests -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName }
@@ -85,7 +85,7 @@ node --test $unitTests
 node .\tools\lint-boundaries.cjs
 node .\tools\check-release.cjs
 
-# 브라우저 검사 전체(104종) 일괄 실행
+# 브라우저 검사 전체 일괄 실행
 Get-ChildItem .\tests -Filter '*.browser.cjs' | Sort-Object Name | ForEach-Object {
   node $_.FullName
   if ($LASTEXITCODE -ne 0) { throw "FAIL: $($_.Name)" }
@@ -95,7 +95,7 @@ Get-ChildItem .\tests -Filter '*.browser.cjs' | Sort-Object Name | ForEach-Objec
 .\tools-verify.ps1
 ```
 
-개별 브라우저 검사 목록(104종, 알파벳 순):
+개별 브라우저 검사 목록(알파벳 순):
 `activity-journal`, `ai-draft-review`, `ai-engine`, `ai-reliability`, `archive-windows`, `backup-restore`, `budget-analytics`, `budget-pacing`, `checklist-tab`, `collaboration-review`, `collaboration-review-ui`, `commit-guards-modal-close`, `companion-modals`, `companion-refresh`, `contrast`, `create-trip`, `demo-onboarding`, `device-theme`, `document-store`, `domestic-trip`, `draft-recovery`, `draft-studio`, `entry-safety`, `expense-editor`, `expense-form`, `expense-list-paging`, `expense-photo-quota`, `expense-photo-repository`, `expense-split`, `expenses-tab`, `feature-placement`, `field-records`, `field-tools`, `header-hub`, `hub-journal`, `hub-view`, `journal-actions`, `journal-identity`, `journal-tab`, `korea-map-lazy`, `lifetime-analytics`, `line-icons`, `live-itinerary`, `live-itinerary-ui`, `mobile-navigation`, `mobile-navigation-ui`, `mobile-ui`, `modal-focus`, `modal-rules`, `moment-journal`, `money-and-touch`, `photo-compression`, `photo-optimization`, `photo-optimization-ui`, `plan-blocks`, `plan-guides`, `plan-map`, `plan-overview`, `plan-timeline`, `quick-capsule`, `quick-plan`, `readability`, `receipt-scan`, `record-media`, `record-persistence`, `records-consistency`, `record-search`, `reliability`, `report-gist-chat`, `route-map`, `schedule-change`, `schedule-change-ui`, `schedule-tuning`, `service-worker`, `service-worker-upgrade`, `settings-ui`, `share-update`, `shell-zero-inline`, `small-text`, `spot-cards`, `spot-realignment-ui`, `structural-reliability`, `today-view`, `travel-backup-ui`, `travel-essays`, `travel-level`, `travel-spirit`, `travel-story`, `trip-actions`, `trip-calendar`, `trip-cities`, `trip-dates`, `trip-essays`, `trip-journal`, `trip-share`, `trip-store-idb`, `trip-text`, `undo-delete`, `ux-worst-case`, `version-history`, `visit-map`, `voucher-import`, `weak-network`, `workspace-header` (각각 `node tests/<이름>.browser.cjs`).
 
 브라우저 검사에는 Playwright와 Chromium이 필요하며 실제 Gemini 키를 호출하지 않고 합성 여행 데이터로 실행합니다. 실기기 카메라·키보드·메신저 링크 인식은 별도로 확인해야 합니다.

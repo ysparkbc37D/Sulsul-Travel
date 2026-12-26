@@ -1,5 +1,5 @@
 /* 일정 카드·하루 일정 줄 회귀 (v2.3.2, 계획 4단계 23차). 합성 여행만 쓰고 외부 호출은 막는다. 조작은 실제 클릭으로 한다.
- * 1) 거점 상세에서 '순서 편집'을 누르면 화살표가 보이고, 더보기의 '아래로 이동'과 '30분 정렬' 적용이 저장과 함께 화면에 바로 반영된다
+ * 1) 거점 상세에서 카드의 '위로', 더보기의 '아래로 이동', '30분 정렬' 적용이 변경 이력에 남고 막대로 되돌릴 수 있으며 저장과 함께 화면에 바로 반영된다
  *    (v2.3.1까지는 없는 함수 renderPlanDetail을 찾아 저장만 되고 화면은 그대로였다).
  * 2) 카드의 모든 버튼이 spotCard.* 동작으로 이어진다: 앞·뒤·사이 추가, 순서·위치 편집의 위로·날짜 이동·나중에·제거·복구,
  *    취소·대체·지연, 기록, 길찾기(이동 경로는 앞 일정에서 출발), 기사님.
@@ -57,23 +57,29 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     // 순서 도구와 사이 추가는 '순서·위치 편집'을 켠 동안에만 보인다(v3.0.1).
     const editing=async on=>{if(await page.evaluate(()=>document.body.classList.contains('live-order-editing'))!==on)await detail('[data-live-action="order-mode"]').click();};
 
-    await check('거점 상세: 순서 편집·아래로 이동·30분 정렬이 저장과 함께 화면에 바로 반영된다',async()=>{
+    const history=()=>page.evaluate(()=>(getActiveTrip().planHistory||[]).map(event=>event.type).join());
+    const bar=()=>page.evaluate(()=>document.getElementById('undo-bar')?.hidden===false?document.getElementById('undo-bar-text').textContent:'');
+    const takeBack=async()=>{await page.click('#undo-bar-action');await settle();await page.waitForFunction(()=>document.getElementById('undo-bar').hidden);};
+    await check('거점 상세: 위로·아래로 이동·30분 정렬이 저장과 함께 화면에 바로 반영되고 되돌릴 수 있다',async()=>{
       assert.deepEqual(await order(),['첫째','둘째','셋째']);
       assert.deepEqual([await detail('.spot-reorder-toolbar').isVisible(),await detail('.live-between-insert').first().isVisible()],[false,false],'평소에는 순서 도구가 없다');
       await editing(true);
-      await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
-      const mode=await page.evaluate(()=>({arrows:document.querySelectorAll('#plan-block-detail-container .companion-spot-reorder-ctrls').length,label:document.querySelector('#plan-block-detail-container [data-on-click="spotCard.toggleReorder"]').textContent.trim(),pressed:document.querySelector('#plan-block-detail-container [data-on-click="spotCard.toggleReorder"]').getAttribute('aria-pressed')}));
-      assert.deepEqual(mode,{arrows:3,label:'순서 편집 완료',pressed:'true'});
-      // 순서 편집 화살표로 둘째를 위로 올린다.
-      await card('둘째').locator('.companion-spot-reorder-ctrls [data-dir="-1"]').click();await settle();
-      assert.deepEqual(await order(),['둘째','첫째','셋째'],'화살표 이동이 화면에 반영');
-      await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
-      assert.equal(await page.evaluate(()=>document.querySelectorAll('#plan-block-detail-container .companion-spot-reorder-ctrls').length),0);
-      // 더보기 → 아래로 이동(둘째를 다시 아래로).
+      assert.equal((await detail('.spot-reorder-toolbar').innerText()).replace(/\s+/g,' ').trim(),'시간 맞추기 30분 정렬 1시간 정렬','카드마다 위로·아래로가 있으니 화살표를 켜는 단추는 따로 두지 않는다');
+      await card('둘째').locator('[data-live-action="up"]').click();await settle();
+      assert.deepEqual(await order(),['둘째','첫째','셋째'],'위로 이동이 화면에 반영');
+      // 더보기 → 아래로 이동(둘째를 다시 아래로). 카드에서 옮긴 것도 이력에 남는다(v3.0.2). v3.0.1까지는 남지 않아 되돌릴 수 없었다.
       await card('둘째').locator('details.companion-spot-more > summary').click();
-      await card('둘째').locator('.companion-spot-edit-actions [data-dir="1"]').click();await settle();
+      await card('둘째').locator('.companion-spot-edit-actions [data-offset="1"]').click();await settle();
       assert.deepEqual(await order(),['첫째','둘째','셋째'],'더보기 이동이 화면에 반영');
-      assert.deepEqual((await stored(0)).map(s=>s.title),['첫째','둘째','셋째']);
+      assert.deepEqual([(await stored(0)).map(s=>s.title),await history(),await bar()],[['첫째','둘째','셋째'],'move,move','일정을 아래로 옮겼습니다.']);
+      await takeBack();assert.deepEqual([await order(),await history()],[['둘째','첫째','셋째'],'move,move,undo'],'막대로 되돌린다');
+      // 도구 줄에서 되돌리면 같은 변경을 권하던 막대도 사라진다.
+      await card('첫째').locator('[data-live-action="up"]').click();await settle();assert.notEqual(await bar(),'');
+      await detail('[data-live-toolbar="undo"]').click();await settle();
+      assert.deepEqual([await order(),await bar()],[['둘째','첫째','셋째'],'']);
+      await card('첫째').locator('[data-live-action="up"]').click();await settle();assert.deepEqual(await order(),['첫째','둘째','셋째']);
+      const disabled=title=>card(title).locator('.companion-spot-edit-actions [data-on-click="spotCard.move"]').evaluateAll(list=>list.map(button=>button.disabled));
+      assert.deepEqual([await disabled('첫째'),await disabled('둘째'),await disabled('셋째')],[[true,false],[false,false],[false,true]]);
       // 30분 정렬 → 미리보기 → 적용.
       await detail('.spot-reorder-toolbar [data-minutes="30"]').click();
       await page.waitForFunction(()=>!document.getElementById('modal-spot-realignment')?.classList.contains('sheet-closed'));
@@ -81,7 +87,9 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       const times=await page.evaluate(()=>[...document.querySelectorAll('#plan-block-detail-container .companion-timeline > .companion-spot time')].map(e=>e.textContent));
       const savedTimes=(await stored(0)).map(s=>s.time);
       assert.deepEqual(times,savedTimes,'정렬한 시각이 화면에 반영');
-      assert.notDeepEqual(savedTimes,['09:10','10:40','13:05']);await editing(false);
+      assert.notDeepEqual(savedTimes,['09:10','10:40','13:05']);
+      assert.match(await bar(),/^일정 시간을 맞췄습니다/);await takeBack();
+      assert.deepEqual((await stored(0)).map(s=>s.time),['09:10','10:40','13:05'],'시간 정렬도 되돌린다');await editing(false);
       return {times};
     });
 
@@ -109,7 +117,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     await check('순서·위치 편집: 위로·날짜 이동·나중에·제거·복구가 저장되고 화면에 반영된다',async()=>{
       await openDay(1);
       await detail('[data-live-action="order-mode"]').click();
-      await card('공항 가는 길').locator('[data-on-click="spotCard.liveMove"][data-offset="-1"]').click();await settle();
+      await card('공항 가는 길').locator('.live-item-actions [data-on-click="spotCard.move"][data-offset="-1"]').click();await settle();
       assert.deepEqual((await stored(1)).slice(0,2).map(s=>s.title),['공항 가는 길','가상 호텔 체크인']);
       await card('공항 가는 길').locator('[data-on-click="spotCard.moveTo"]').click();
       assert.equal(await isOpen('modal-live-move'),true,'날짜·위치 이동 창');await closeAll();
@@ -147,15 +155,13 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.setViewportSize({width:320,height:740});
       await openDay(0);
       await detail('[data-live-action="order-mode"]').click();
-      await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
       const inline=await page.evaluate(()=>[...document.querySelectorAll('#plan-block-detail-container .companion-timeline [onclick]')].filter(e=>!e.closest('.activity-record-card')&&!e.classList.contains('activity-record-card')).length);
       assert.equal(inline,0);
       const names=await page.evaluate(()=>[...new Set([...document.querySelectorAll('#plan-block-detail-container [data-on-click]')].map(e=>e.dataset.onClick))]);
       assert.deepEqual(await page.evaluate(list=>list.filter(name=>!SulsulTravel.UiActions.has(name)),names),[]);
       const spotNames=names.filter(n=>n.startsWith('spotCard.')).sort();
-      assert.deepEqual(spotNames,['spotCard.change','spotCard.defer','spotCard.directions','spotCard.insert','spotCard.liveMove','spotCard.move','spotCard.moveTo','spotCard.realign','spotCard.record','spotCard.remove','spotCard.toggleReorder']);
+      assert.deepEqual(spotNames,['spotCard.change','spotCard.defer','spotCard.directions','spotCard.insert','spotCard.move','spotCard.moveTo','spotCard.realign','spotCard.record','spotCard.remove']);
       assert.equal(await page.evaluate(()=>document.getElementById('plan-block-detail-scroll').scrollWidth>document.getElementById('plan-block-detail-scroll').clientWidth+1),false);
-      await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
       await detail('[data-live-action="order-mode"]').click();
       return spotNames;
     });

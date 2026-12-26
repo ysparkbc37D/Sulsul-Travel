@@ -1,14 +1,12 @@
-/* 일정 순서 편집(위아래 이동)과 일정 시간 조정 미리보기 (SulsulTravel.SpotRealignmentUI).
- * v2.4.4(4단계 35차): 미리보기 창의 버튼 4곳을 data-on-click="spotRealign.*" 동작으로 옮겼다. 그래서 ui-actions.js 뒤에 불러온다.
- * 미리보기 대기값은 전역(window.__spotRealignmentPending) 대신 state.pending에 둔다.
- * 저장(위아래 이동·변경 적용)은 한 번에 하나만 한다. v2.4.3은 두 번 누르면 두 번째 저장이 같은 revision으로 나가 거절되어,
+/* 일정 시간 조정 미리보기 (SulsulTravel.SpotRealignmentUI).
+ * '30분 정렬·1시간 정렬'을 누르면 바뀔 시각을 먼저 보이고, '변경 적용'을 눌러야 저장한다.
+ * 저장은 한 번에 하나만 한다. v2.4.3은 두 번 누르면 두 번째 저장이 같은 revision으로 나가 거절되어,
  * 첫 저장이 성공했는데도 '편집을 시작한 뒤 여행이 변경됐습니다'를 띄웠다(실록 148호와 같은 자기 충돌).
- * 일정 카드(spot-cards)·검사가 부르는 moveCompanionSpotOrder·realignSpotSchedule·toggleSpotReorderMode는 전역으로 그대로 내보낸다. */
+ * v3.0.2: 변경 이력에 남겨 되돌릴 수 있다. 카드를 위아래로 옮기는 일은 live-itinerary-ui.js의 moveItem 하나가 맡는다. */
 (function (root) {
   'use strict';
 
   const modalId = 'modal-spot-realignment';
-  let spotReorderModeActive = false;
   // state는 검사와 진단용으로 읽는다(고정하지 않는다). pending은 미리보기 대기값, saving은 저장 중인지다.
   const state = { pending: null, saving: false };
 
@@ -35,66 +33,6 @@
     return root.SulsulTravel?.SpotRealignment?.isProtected(spot) ||
       Boolean(spot?.completed || spot?.fixed || spot?.recordId || spot?.isDateLine ||
         spot?.timeConstraint || root.SulsulTravel?.ScheduleChange?.retired?.(spot));
-  }
-
-  // 저장한 뒤 일정 화면(큰 계획·거점 상세·오늘·타임라인)을 다시 그린다. v2.3.1까지는 없는 함수 renderPlanDetail을 찾아
-  // 거점 상세에서 순서 편집·위아래 이동·시간 정렬이 저장만 되고 화면에 반영되지 않았다.
-  function renderPlanAfterChange() {
-    root.refreshScheduleViews();
-  }
-
-  function toggleSpotReorderMode() {
-    spotReorderModeActive = !spotReorderModeActive;
-    renderPlanAfterChange();
-    notify(spotReorderModeActive ? '스팟 순서 편집 모드가 켜졌습니다.' : '스팟 순서 편집 모드가 종료되었습니다.');
-  }
-
-  function moveCompanionSpotOrder(dayIndex, spotIndex, direction, event) {
-    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-    return exclusive(() => moveSpot(dayIndex, spotIndex, direction));
-  }
-
-  async function moveSpot(dayIndex, spotIndex, direction) {
-    const trip = activeTrip();
-    const day = trip?.days?.[dayIndex];
-    const targetIndex = Number(spotIndex) + Number(direction);
-    if (!trip || !day?.spots || ![-1, 1].includes(Number(direction)) || targetIndex < 0 || targetIndex >= day.spots.length) return false;
-    const currentSpot = day.spots[spotIndex];
-    const targetSpot = day.spots[targetIndex];
-    if (isProtected(currentSpot) || isProtected(targetSpot)) {
-      notify('완료·고정·기록 연결 일정은 이 버튼으로 이동할 수 없습니다. 먼저 일정 상태를 확인해 주세요.');
-      return false;
-    }
-
-    const dayId = String(day.id || day.dayId || '');
-    const currentId = String(currentSpot?.id || '');
-    const targetId = String(targetSpot?.id || '');
-    const saved = typeof root.commitTripCommand === 'function' && await root.commitTripCommand({
-      tripId: trip.id,
-      expectedRevision: Number.isInteger(trip.revision) ? trip.revision : 0,
-      change: copy => {
-        const nextDay = dayId
-          ? (copy.days || []).find(item => String(item.id || item.dayId || '') === dayId)
-          : copy.days?.[dayIndex];
-        if (!nextDay?.spots || !nextDay.spots[spotIndex] || !nextDay.spots[targetIndex]) {
-          throw new Error('일정이 바뀌었습니다. 최신 일정을 열고 다시 시도해 주세요.');
-        }
-        const fromIndex = currentId ? nextDay.spots.findIndex(item => String(item.id || '') === currentId) : spotIndex;
-        const toIndex = targetId ? nextDay.spots.findIndex(item => String(item.id || '') === targetId) : targetIndex;
-        if (fromIndex < 0 || toIndex < 0 || Math.abs(fromIndex - toIndex) !== 1 ||
-            isProtected(nextDay.spots[fromIndex]) || isProtected(nextDay.spots[toIndex])) {
-          throw new Error('일정 상태가 바뀌었습니다. 최신 일정을 다시 확인해 주세요.');
-        }
-        const temp = nextDay.spots[fromIndex];
-        nextDay.spots[fromIndex] = nextDay.spots[toIndex];
-        nextDay.spots[toIndex] = temp;
-      }
-    });
-    if (!saved) return false;
-
-    notify('일정 순서가 ' + (direction < 0 ? '위' : '아래') + '로 변경되었습니다.');
-    renderPlanAfterChange(dayIndex);
-    return true;
   }
 
   function ensurePreviewModal() {
@@ -228,34 +166,19 @@
 
     const applyButton = root.document.getElementById('spot-realignment-apply');
     if (applyButton) applyButton.disabled = true;
-    const saved = typeof root.commitTripCommand === 'function' && await root.commitTripCommand({
-      tripId: pending.tripId,
-      expectedRevision: pending.baseRevision,
-      change: copy => {
-        const targetDay = findPendingDay(copy, pending);
-        if (!targetDay) throw new Error('일정 날짜가 바뀌었습니다. 최신 일정을 다시 열어 주세요.');
-        pending.changes.forEach(change => {
-          const spot = change.spotId
-            ? targetDay.spots?.find(item => String(item.id || '') === change.spotId)
-            : targetDay.spots?.[change.spotIndex];
-          if (!spot || isProtected(spot) || String(spot.time || '') !== change.beforeTime) {
-            throw new Error('일정이 미리보기 이후 바뀌었습니다. 다시 미리보기를 열어 주세요.');
-          }
-          spot.time = change.afterTime;
-        });
-      }
-    });
+    const saved = await root.commitLiveSchedule({
+      type: 'batch', tripId: pending.tripId,
+      commands: pending.changes.map(change => ({ type: 'update', dayId: day.id, itemId: change.spotId, changes: { time: change.afterTime } }))
+    }, pending.baseRevision, '');
     if (!saved) {
       if (applyButton) applyButton.disabled = false;
       setText('spot-realignment-guidance', '저장하지 못했습니다. 일정 초안은 유지했습니다. 최신 상태를 확인한 뒤 다시 시도해 주세요.');
       return false;
     }
 
-    const dayIndex = pending.dayIndex;
     state.pending = null;
     root.closeModal?.(modalId, true);
-    renderPlanAfterChange(dayIndex);
-    notify('일정 시간이 조정됐습니다. 완료·고정·기록 연결 일정은 보존했습니다.');
+    T.LiveItineraryUI.offerUndo('일정 시간을 맞췄습니다. 완료·고정·기록 연결 일정은 그대로입니다.');
     return true;
   }
 
@@ -266,15 +189,10 @@
   });
   T.SpotRealignmentUI = Object.freeze({
     state,
-    isReorderMode: () => spotReorderModeActive,
-    toggleReorderMode: toggleSpotReorderMode,
-    move: moveCompanionSpotOrder,
     preview: realignSpotSchedule,
     cancel: cancelSpotRealignment,
     apply: applySpotRealignment
   });
   // 예전 전역 이름. 일정 카드(spot-cards)의 동작과 검사·도구 스크립트가 부른다(경계 검사 UI02가 이 대입을 읽는다).
-  root.toggleSpotReorderMode = toggleSpotReorderMode;
-  root.moveCompanionSpotOrder = moveCompanionSpotOrder;
   root.realignSpotSchedule = realignSpotSchedule;
 })(typeof window !== 'undefined' ? window : globalThis);

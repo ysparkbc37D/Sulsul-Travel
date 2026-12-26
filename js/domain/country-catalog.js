@@ -61,7 +61,7 @@
     { name: '아제르바이잔', code: 'AZ', flag: '🇦🇿', currency: 'AZN', currName: '마나트', symbol: '₼', region: 'south_central_asia', popularCities: ['바쿠', '셰키', '고부스탄', '가발라'], aliases: ['azerbaijan', 'baku'] },
 
     // 4. 유럽 (europe)
-    { name: '스페인', code: 'ES', flag: '🇪🇸', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['바르셀로나', '마드리드', '세비야', '그라나다', '론다', '톨레도', '톨레토', '발렌시아', '말라가', '산세바스티안', '이비자', '마요르카', '세고비아', '코르도바'], aliases: ['spain', 'barcelona', 'madrid', 'toledo'] },
+    { name: '스페인', code: 'ES', flag: '🇪🇸', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['바르셀로나', '마드리드', '세비야', '그라나다', '론다', '톨레도', '톨레토', '발렌시아', '말라가', '산세바스티안', '이비자', '마요르카', '세고비아', '코르도바', '산티아고데콤포스텔라'], aliases: ['spain', 'barcelona', 'madrid', 'toledo'] },
     { name: '포르투갈', code: 'PT', flag: '🇵🇹', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['리스본', '포르투', '신트라', '라고스', '카스카이스', '코임브라'], aliases: ['portugal', 'lisbon', 'porto'] },
     { name: '프랑스', code: 'FR', flag: '🇫🇷', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['파리', '니스', '리옹', '마르세유', '스트라스부르', '보르도', '몽생미셸', '아비뇽', '칸', '에즈'], aliases: ['france', 'paris'] },
     { name: '이탈리아', code: 'IT', flag: '🇮🇹', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['로마', '피렌체', '베네치아', '밀라노', '나폴리', '아말피', '포지타노', '베로나', '친퀘테레', '베니스', '피사', '시칠리아'], aliases: ['italy', 'rome', '이태리', 'italia'] },
@@ -178,74 +178,140 @@
   ];
 
   // 같은 도시의 다른 표기. 찾을 때와 옛 자료를 읽을 때 대표 이름으로 바꾼다(v2.8.8).
-  const CITY_ALIASES = Object.freeze({ 타이페이: '타이베이', 타이뻬이: '타이베이', 냐짱: '나트랑', 나짱: '나트랑', 사이공: '호치민', 호찌민: '호치민', 푸껫: '푸켓', 엘에이: '로스앤젤레스', LA: '로스앤젤레스', 샌프란: '샌프란시스코', 동경: '도쿄', 삿뽀로: '삿포로', 쓰시마: '대마도', 쿠마모토: '구마모토', 오키나와현: '오키나와', 제주도: '제주', 장백산: '백두산', 바르샐로나: '바르셀로나', 피렌체시: '피렌체' });
+  const CITY_ALIASES = Object.freeze({ 타이페이: '타이베이', 타이뻬이: '타이베이', 냐짱: '나트랑', 나짱: '나트랑', 사이공: '호치민', 호찌민: '호치민', 푸껫: '푸켓', 엘에이: '로스앤젤레스', LA: '로스앤젤레스', 샌프란: '샌프란시스코', 동경: '도쿄', 삿뽀로: '삿포로', 쓰시마: '대마도', '산티아고 순례길': '산티아고데콤포스텔라', 산티아고순례길: '산티아고데콤포스텔라', '산티아고 데 콤포스텔라': '산티아고데콤포스텔라', 쿠마모토: '구마모토', 오키나와현: '오키나와', 제주도: '제주', 장백산: '백두산', 바르샐로나: '바르셀로나', 피렌체시: '피렌체' });
 
   const escapeRegex = text => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   // 목록에 없는 나라. 이름 안에 다른 나라의 도시가 들어 있어도(아프가니스탄 속 '니스') 그 나라로 읽지 않는다. 긴급번호·통화·지도가 모두 이 답을 쓴다(v3.0.1).
-  // '이란'은 대만의 도시 이름이기도 해서 넣지 않는다.
+  // '이란'은 대만의 도시 이름이기도 하지만 나라로 읽는다. 대만 여행 안에서는 resolvePlace가 도시로 읽는다(v3.0.2).
   const UNLISTED = new Set(('가봉 가이아나 감비아 그레나다 기니 기니비사우 나우루 나이지리아 남수단 니제르 도미니카연방 라이베리아 러시아 레소토 리비아 마셜제도 말라위 말리 모리타니 '
     + '모잠비크 몰도바 미크로네시아 바베이도스 베냉 베네수엘라 벨라루스 보스니아헤르체고비나 부룬디 부르키나파소 북한 상투메프린시페 세인트루시아 세인트빈센트그레나딘 세인트키츠네비스 '
-    + '소말리아 솔로몬제도 수단 수리남 시리아 시에라리온 아이티 아프가니스탄 앙골라 앤티가바부다 에리트레아 에스와티니 예멘 우크라이나 이라크 적도기니 중앙아프리카공화국 지부티 차드 카메룬 '
+    + '소말리아 솔로몬제도 수단 수리남 시리아 시에라리온 아이티 아프가니스탄 앙골라 앤티가바부다 에리트레아 에스와티니 예멘 우크라이나 이라크 이란 적도기니 중앙아프리카공화국 지부티 차드 카메룬 '
     + '카보베르데 코모로 코트디부아르 콩고공화국 콩고민주공화국 키리바시 토고 통가 투르크메니스탄 투발루 트리니다드토바고 팔레스타인 코소보 서사하라').split(' '));
+  const isUnlisted = name => UNLISTED.has(String(name || '').replace(/\s+/g, ''));
 
-  // 글에 도시 이름이 들어 있는지. 두 글자 이하의 이름은 다른 낱말 속에 우연히 들기 쉬워 낱말의 앞에서만 찾는다('파리 근교', '전주한옥마을', '강릉시').
-  const DISTRICT = new Set(['시', '도', '군', '구', '역', '항', '섬', '성']);
-  function mentions(text, city) {
-    const name = city.toLowerCase();
-    if (name.length > 2) return text.includes(name);
-    return text.split(/[^\p{L}\p{N}]+/u).some(word => word === name || (name.length === 2 && word.startsWith(name) && (word.length > 3 || DISTRICT.has(word.slice(2)))));
+  /* ── 글에서 나라와 도시 찾기(v3.0.2) ──
+   * 이 답으로 긴급번호·통화·방문 지도가 정해지므로 확실하지 않은 이름은 찾은 것으로 치지 않는다.
+   * v3.0.1까지는 '리마인드 웨딩'이 페루로, '우리 나라 한바퀴'가 일본으로, '다카마츠'가 방글라데시로 읽혔다.
+   *   - 나라 이름과 세 글자 이상의 도시는 글 어디에 있어도 찾는다('가족오사카여행').
+   *   - 두 글자 이름과 좌표 표(place-coords)에만 있는 이름은 낱말의 처음에서만 찾는다. 뒤에 조사나 여행을 뜻하는 말이 붙는 것까지만 맞다고 본다.
+   *     JOINED는 다른 말과 자주 붙여 쓰는 이름이라 무엇이 붙어도 찾는다('전주한옥마을').
+   *   - EVERYDAY는 보통말이기도 한 이름이다. 첫 낱말이고 바로 뒤에 여행을 뜻하는 말이 올 때만 찾는다('나라 여행'). 표에만 있는 두 글자 이름도 그렇다.
+   *     국내 이름은 첫 낱말이 아니어도 된다('부모님과 안동 여행').
+   *   - SHARED는 여러 나라에 있는 이름이다. 이것만으로는 나라를 정하지 않는다. 표에서 두 나라에 있는 이름도 그렇다.
+   *   - EXACT는 그 이름만 적었을 때만 찾는다. */
+  const JOINED = new Set(('서울 제주 부산 강릉 경주 여수 전주 속초 대구 춘천 양양 통영 거제 남해 포항 목포 순천 군산 도쿄 교토 고베 벳푸 화롄 예류 쿤밍 리장 방콕 푸켓 푸껫 다낭 달랏 '
+    + '발리 롬복 우붓 세부 보홀 페낭 파리 니스 리옹 로마 런던 뮌헨 쾰른 뉴욕 퀘벡 밴프 칸쿤 규슈 큐슈').split(' '));
+  const SHARED = new Set('천진 사하라 디즈니랜드 센트럴 차이나타운 블루홀 팜비치 메디나 산호세 산페드로 산안토니오 트리폴리 플로레스 산타크루스 메리다'.split(' '));
+  const EXACT = new Set('다리 마당 삼아 지난 본 기자 대리 성도 소주 코치 리즈 바리 자이 신주 오시 릴 툰 짱구'.split(' '));
+  const TRAVEL = '여행|투어|일주|관광|자유|배낭|신혼|허니문|가족|효도|우정|출장|휴가|방학|한\\s?달|당일|주말|근교|시내|공항|트레킹|서핑|골프|\\d';
+  const follows = (extra = '') => new RegExp(`^\\s*(?:${TRAVEL}${extra && `|${extra}`})`), TRAVEL_NEXT = follows();
+  const EVERYDAY = new Map([['나라', follows('공원|사슴')], ['칸', follows('국제|영화')], ...'가나 오만 피지 아일랜드 파이 캔디 고아 레 파탄 피란 고조 키토 제다 메카 암만 동경 스피츠 블루마운틴 브레멘 이발로'.split(' ').map(name => [name, TRAVEL_NEXT])]);
+  const TAIL = /^(?:[시도군구역항섬성현]|의|에|로|와|과|랑|는|은|을|를)$/;
+  const CALLED = new Set('한국 타이완 싱가폴 그루지야 이태리 터키 보스니아 마케도니아'.split(' ')); // 글에서도 나라로 읽는 다른 이름
+  // 지명이 들어 있지만 지명이 아닌 말. 찾기 전에 지운다. '동양의 나폴리 통영'의 나폴리도 그렇다.
+  const NOT_PLACE = new RegExp([
+    `(?:${COUNTRY_DATABASE.map(country => escapeRegex(country.name)).sort((a, b) => b.length - a.length).join('|')})(?:(?:어(?!디)|식|풍|집|인|제|군|산)(?!\\p{L})|어(?:회화|연수|공부|수업|학원|캠프)|식당|인(?:가옥|마을|거리)|마을|쌀국수|마사지|텐트)`,
+    '(?:한국|동양|아시아|동유럽|북유럽|남미|중동|아프리카)의\\s?\\p{L}+',
+    '대만족|호주머니|그리스도|부탄\\s?가스|페루(?:자|지노)|영국사|독일\\s마을|쁘띠\\s?프랑스|조지아\\s?(?:주|애틀랜타)|인도어|터키(?:석|블루|행진곡|\\s?아이스크림)|홍콩(?:반점|야자|할매)',
+    `발리(?:우드|볼|슛)|파리(?:바게|크라상|채|지옥|\\s?(?:잡|날리))|로마(?:네|자|숫자)|세부(?!\\s*(?:$|[^\\p{L}\\s]|(?:에|에서|로|까지|와|랑|의)(?!\\p{L})|${TRAVEL}|막탄|보홀|오슬롭|모알보알|시티|호핑|리조트|다이빙|필리핀))|런던\\s?베이글|하와이안\\s?(?:피자|셔츠|버거)`,
+    '(?:아야|하기아)\\s?소피아|베니스\\s?비치|나폴리\\s?(?:피자|맛피아)|카이로프랙틱|하이파이브|엘에이\\s?갈비'
+  ].join('|'), 'gu');
+  const LEAVING = /^(?:[시역항]?\s*(?:출발|에서|[→➔➜~>–-])|발(?!\p{L}))/u; // '부산 출발 오사카'의 부산은 떠나는 곳이다
+
+  const plain = text => String(text || '').trim().toLowerCase();
+
+  /* 지명 사전. 나라 목록의 도시에 다른 표기와 좌표 표의 지명을 더한다. 나라가 더해지거나 좌표 표가 실리면 다시 만든다.
+   *   places: 지명 → 그 지명이 있는 나라와 대표 이름, rows: 글에서 찾을 이름과 찾는 법 */
+  let book = null;
+  function gazetteer() {
+    const table = root.SulsulTravel?.PlaceCoords, key = `${COUNTRY_DATABASE.length} ${COUNTRY_DATABASE[COUNTRY_DATABASE.length - 1].code} ${!!table}`;
+    if (book?.key === key) return book;
+    const places = new Map(), rows = [];
+    // listed: 나라 목록에 있는 이름, wide: 낱말 가운데서도 찾는 이름. 다른 표기는 '간사이공항' 속의 '사이공' 때문에 뺀다.
+    const add = (country, name, city, listed, wide = false) => {
+      const word = plain(name), same = places.get(word) || [];
+      if (word !== plain(country.name) && !same.some(row => row.country === country)) places.set(word, [...same, { country, word, city, listed, wide }]);
+    };
+    for (const country of COUNTRY_DATABASE) {
+      const cities = country.popularCities || [], aliases = country.aliases || [];
+      cities.forEach(city => add(country, city, city, true, city.length > 2));
+      Object.keys(CITY_ALIASES).forEach(name => { if (cities.includes(CITY_ALIASES[name])) add(country, name, CITY_ALIASES[name], true, name.includes(' ')); });
+      (table?.spellings(country.code) || []).forEach(names => names.forEach(name => add(country, name, names[0], false)));
+      [country.name, ...aliases.filter(name => CALLED.has(name))].map(plain).forEach(word => {
+        const sure = !EVERYDAY.has(word);
+        rows.push({ country, word, city: '', sure, anywhere: sure && word !== '인도' });
+      });
+    }
+    places.forEach((same, word) => {
+      if (EXACT.has(word)) return;
+      const shared = SHARED.has(word) || same.length > 1 || isUnlisted(word);
+      same.forEach(row => {
+        const everyday = EVERYDAY.has(word) || (!row.listed && word.length < 3 && !JOINED.has(word));
+        rows.push({ ...row, shared, sure: !everyday && !shared, anywhere: row.wide && !everyday });
+      });
+    });
+    return book = { key, places, rows };
+  }
+  const placesNamed = name => gazetteer().places.get(plain(name)) || [];
+  const hasPlace = (country, name) => !!country && placesNamed(name).some(row => row.country === country);
+
+  // 글에 적힌 나라와 도시. { country, named: 글에 적힌 나라 이름, all: 글에 적힌 나라마다 { country, cities } } 모르면 null이다.
+  function readText(query) {
+    const text = query.toLowerCase().replace(NOT_PLACE, word => ' '.repeat(word.length)), words = [...text.matchAll(/\p{L}+/gu)];
+    const fits = (word, rest) => !rest || TAIL.test(rest) || (EVERYDAY.get(word) || TRAVEL_NEXT).test(rest) || (JOINED.has(word) && rest.length > 1);
+    const found = gazetteer().rows.flatMap(row => {
+      const at = row.anywhere ? text.indexOf(row.word) : words.find(({ 0: word }) => word.startsWith(row.word) && fits(row.word, word.slice(row.word.length)))?.index ?? -1;
+      return at < 0 ? [] : [{ ...row, at, end: at + row.word.length }];
+    });
+    // 긴 이름 속의 짧은 이름은 버린다. '가나자와'는 가나가 아니다.
+    const hits = found.filter(hit => !found.some(other => other.word.length > hit.word.length && other.at <= hit.at && other.end >= hit.end)).sort((a, b) => a.at - b.at);
+    const goes = hit => (EVERYDAY.get(hit.word) || TRAVEL_NEXT).test(text.slice(hit.end)), abroad = hit => hit.country.code !== 'KR';
+    const alone = hit => !hit.shared && goes(hit) && (!abroad(hit) || !/\p{L}/u.test(text.slice(0, hit.at)));
+    const sure = hits.filter(hit => hit.sure), names = sure.filter(hit => !hit.city), cities = sure.filter(hit => hit.city);
+    const leaving = hit => !abroad(hit) && LEAVING.test(text.slice(hit.end)) && sure.some(abroad);
+    const first = names.find(abroad) || cities.find(hit => !leaving(hit)) || cities[0] || names[0] || hits.find(alone);
+    if (!first) return null;
+    // 목록에 없는 나라가 함께 적혀 있으면 도시만 보고 나라를 정하지 않는다('리비아 트리폴리', '이란 이스파한').
+    if (first.city && abroad(first) && words.some(({ 0: word }) => UNLISTED.has(word) && !hasPlace(first.country, word))) return null;
+    const beside = hit => hits.some(other => other !== hit && other.country === hit.country && !/[\p{L}\d]/u.test(text.slice(Math.min(hit.end, other.end), Math.max(hit.at, other.at))));
+    const citiesOf = country => [...new Set(hits.filter(hit => hit.country === country && hit.city && (hit.sure || hit.shared || goes(hit) || beside(hit))).map(hit => hit.city))];
+    const countries = [...new Set([first, ...(abroad(first) ? sure.filter(abroad) : [])].map(hit => hit.country))];
+    return { country: first.country, named: first.city ? '' : first.word, all: countries.map(country => ({ country, cities: citiesOf(country) })) };
   }
 
   // 표준 국가 변환 엔진 (도시/별칭/복합지명 -> 표준 국가 + 소속 도시 분리)
+  // extractedCity는 '스페인 남부'의 '남부'처럼 나라 이름을 뺀 나머지 글일 수 있다. all은 글에 적힌 나라마다 { country, cities }이고, cities에는 아는 도시만 담는다.
+  const answer = (country, city = null, all = [{ country, cities: city ? [city] : [] }]) => ({ country, canonicalName: country.name, extractedCity: city, all });
   function resolveCanonicalCountry(query) {
     if (!query || typeof query !== 'string') return null;
-    const q = query.trim().toLowerCase();
-    if (!q || UNLISTED.has(q.replace(/\s+/g, ''))) return null;
+    const q = plain(query), is = value => plain(value) === q;
+    if (!q || isUnlisted(q)) return null;
 
-    // 1. 정확한 국가명 일치 (예: '중국', '미국')
-    let match = COUNTRY_DATABASE.find(c => c.name.toLowerCase() === q);
-    if (match) return { country: match, canonicalName: match.name, extractedCity: null };
+    // 1. 나라 이름, 별칭, 통화·나라 코드 (예: '중국', '한국', 'korea', 'CNY', 'CN')
+    const country = COUNTRY_DATABASE.find(c => is(c.name));
+    if (country) return answer(country);
+    const called = COUNTRY_DATABASE.find(c => (c.aliases || []).some(is));
+    if (called) return answer(called, /운남|윈난|하와이|시칠리아/.test(q) ? query.trim() : null);
+    const coded = COUNTRY_DATABASE.find(c => is(c.currency) || is(c.code));
+    if (coded) return answer(coded);
 
-    // 2. 국가 별칭 일치 (예: '운남', '윈난', '한국', 'korea')
-    match = COUNTRY_DATABASE.find(c => (c.aliases || []).some(a => a.toLowerCase() === q));
-    if (match) {
-      const isRegionAlias = /운남|윈난|하와이|시칠리아/.test(q);
-      return { country: match, canonicalName: match.name, extractedCity: isRegionAlias ? query.trim() : null };
-    }
+    // 2. 지명 하나만 적은 글. 여러 나라에 있는 이름이면 모른다고 답한다.
+    const same = placesNamed(q);
+    if (same.length) return same.length > 1 || SHARED.has(q) ? null : answer(same[0].country, same[0].city);
 
-    // 3. 통화 코드 또는 국가 코드 일치 (예: 'CNY', 'CN', 'USD')
-    match = COUNTRY_DATABASE.find(c => (c.currency || '').toLowerCase() === q || (c.code || '').toLowerCase() === q);
-    if (match) return { country: match, canonicalName: match.name, extractedCity: null };
+    // 3. 글 속의 이름 (예: '스페인 바르셀로나', '파리 근교', '인천 → 방콕')
+    const found = readText(query);
+    if (!found) return null;
+    const rest = found.named ? query.replace(new RegExp(escapeRegex(found.named), 'gi'), '').replace(/[()[\]·,\/]/g, ' ').trim() : found.all[0].cities[0];
+    return answer(found.country, rest || null, found.all);
+  }
 
-    // 4-0. 도시의 다른 표기 (예: '타이페이', '대마도')
-    const alias = Object.keys(CITY_ALIASES).find(name => name.toLowerCase() === q);
-    if (alias) return resolveCanonicalCountry(CITY_ALIASES[alias]);
-
-    // 4. 대표 도시명 일치 (예: '리장', '다리', '따리', '칭다오', '오사카')
-    match = COUNTRY_DATABASE.find(c => (c.popularCities || []).some(city => city.toLowerCase() === q));
-    if (match) {
-      const foundCity = (match.popularCities || []).find(city => city.toLowerCase() === q);
-      return { country: match, canonicalName: match.name, extractedCity: foundCity || query.trim() };
-    }
-
-    // 5. '국가명 + 도시명' 또는 복합 형태 (예: '중국 연태', '중국 리장', '스페인 바르셀로나')
-    for (const c of COUNTRY_DATABASE) {
-      const cNameLow = (c.name || '').toLowerCase();
-      if (cNameLow && (q.startsWith(cNameLow) || q.includes(cNameLow))) {
-        const cityPart = query.replace(new RegExp(escapeRegex(c.name), 'gi'), '').replace(/[()[\]·,\/]/g, ' ').trim();
-        return { country: c, canonicalName: c.name, extractedCity: cityPart || null };
-      }
-    }
-
-    // 6. 부분 일치 검색 (문자열 내에 대표 도시명이 포함된 경우)
-    match = COUNTRY_DATABASE.find(c => (c.popularCities || []).some(city => mentions(q, city)));
-    if (match) {
-      const foundCity = (match.popularCities || []).find(city => mentions(q, city));
-      return { country: match, canonicalName: match.name, extractedCity: foundCity || query.trim() };
-    }
-
-    return null;
+  /* 여행 안에서 지명을 읽는다. own은 그 여행의 나라들이다. 이과수·이란처럼 다른 나라에도 있는 이름은 여행의 나라를 적힌 순서로 먼저 본다.
+   * 여행의 나라 둘 이상에 있는 이름(브라질·아르헨티나 여행의 이과수)이면 shared가 참이다. 긴급번호처럼 틀리면 안 되는 답은 이것을 보고 묻는다. */
+  function resolvePlace(name, own = []) {
+    const rows = placesNamed(name), mine = own.map(item => rows.find(({ country }) => country.code === item?.code)).filter(Boolean);
+    return mine.length ? { ...answer(mine[0].country, mine[0].city), shared: mine.length > 1 } : resolveCanonicalCountry(name);
   }
 
   function resolveCountryInfo(query) {
@@ -267,19 +333,16 @@
 
   // 도시 이름으로 찾는다. [{city, country, exact}] 딱 맞는 것, 앞이 같은 것, 가운데 든 것 순이다. 다른 표기로 찾아도 대표 이름을 돌려준다.
   function searchCities(query, limit = 8) {
-    const plain = value => String(value || '').toLowerCase().replace(/\s+/g, ''), words = plain(query);
+    const tight = value => String(value || '').toLowerCase().replace(/\s+/g, ''), words = tight(query);
     if (!words) return [];
-    const hits = [], add = (city, country, name) => {
-      const at = plain(name).indexOf(words);
+    const hits = [], add = ({ city, country, listed }, name) => {
+      const at = tight(name).indexOf(words);
       if (at < 0) return;
-      const rank = plain(name) === words ? 0 : at === 0 ? 1 : 2, same = hits.find(hit => hit.city === city && hit.country === country);
-      if (same) same.rank = Math.min(same.rank, rank); else hits.push({ city, country, rank });
+      const rank = tight(name) === words ? 0 : at === 0 ? 1 : 2, same = hits.find(hit => hit.city === city && hit.country === country);
+      if (same) same.rank = Math.min(same.rank, rank); else hits.push({ city, country, listed, rank });
     };
-    COUNTRY_DATABASE.forEach(country => (country.popularCities || []).forEach(city => {
-      add(city, country, city);
-      Object.keys(CITY_ALIASES).forEach(alias => { if (CITY_ALIASES[alias] === city) add(city, country, alias); });
-    }));
-    return hits.sort((a, b) => a.rank - b.rank).slice(0, limit).map(({ city, country, rank }) => ({ city, country, exact: rank === 0 }));
+    gazetteer().places.forEach((same, name) => same.forEach(row => add(row, name)));
+    return hits.sort((a, b) => a.rank - b.rank || b.listed - a.listed).slice(0, limit).map(({ city, country, rank }) => ({ city, country, exact: rank === 0 }));
   }
 
   // 목록에 없는 나라를 이번에 여는 동안만 더한다. 통화는 모르므로 비워 둔다. v2.8.7까지는 달러로 정했다.
@@ -367,20 +430,14 @@
     // 만약 여전히 countries가 비어있다면 title에서 국가/도시 감지
     if (countriesSet.size === 0 && trip.title) {
       const res = resolveCanonicalCountry(trip.title);
-      if (res && res.canonicalName) {
-        countriesSet.add(res.canonicalName);
-        if (res.extractedCity) {
-          const cleanedTitleCity = clean(res.extractedCity);
-          if (cleanedTitleCity) citiesSet.add(cleanedTitleCity);
-        }
-      }
+      // 적힌 나라를 모두 담고, 도시는 그 나라에 있는 이름만 담는다. v3.0.1까지는 나라 이름을 뺀 나머지 글을 담아 '일본 여행'에 '여행'이라는 도시가 생겼다.
+      (res?.all || []).forEach(({ country, cities }) => { countriesSet.add(country.name); cities.map(clean).filter(Boolean).forEach(city => citiesSet.add(city)); });
     }
 
-    // 국가 목록에 도시명이 중복 포함되어 있으면 제거
+    // 국가 목록에 도시명이 중복 포함되어 있으면 제거. '이란'처럼 나라이기도 한 이름은 그 도시가 있는 나라가 함께 있을 때만 도시로 본다(v3.0.2).
     const finalCountries = [];
     countriesSet.forEach(c => {
-      const isActuallyCity = Array.from(citiesSet).includes(c) ||
-        COUNTRY_DATABASE.some(cd => (cd.popularCities || []).includes(c));
+      const isActuallyCity = isUnlisted(c) ? placesNamed(c).some(row => countriesSet.has(row.country.name)) : citiesSet.has(c) || placesNamed(c).length > 0;
       if (isActuallyCity && countriesSet.size > 1) {
         citiesSet.add(c);
       } else {
@@ -404,6 +461,9 @@
     searchCities,
     customCountry,
     resolveCanonicalCountry,
+    resolvePlace,
+    hasPlace,
+    isUnlisted,
     resolveCountryInfo,
     getCountryFlag,
     getCountryCurrency,

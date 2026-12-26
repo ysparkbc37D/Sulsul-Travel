@@ -778,6 +778,7 @@
       }
 
       const resolvedCountryCodesWithCities = new Set();
+      const ownCountries = rawCountries.map(name => countryCat?.resolveCanonicalCountry?.(name)?.country).filter(Boolean);
 
       // 1) 도시명 우선 매칭 (국내 시군구/시도 또는 해외 도시)
       for (const rawCity of rawCities) {
@@ -787,7 +788,8 @@
           resolvedCountryCodesWithCities.add('KR');
           continue;
         }
-        const canonical = countryCat?.resolveCanonicalCountry?.(rawCity);
+        // 사하라·이과수처럼 여러 나라에 있는 이름은 이 여행의 나라로 읽는다. v3.0.1까지는 모로코 사하라가 튀니지에 다녀온 것으로 남았다.
+        const canonical = countryCat?.resolvePlace?.(rawCity, ownCountries);
         if (canonical && canonical.country?.code) {
           const code = String(canonical.country.code).toUpperCase();
           if (code === 'KR') {
@@ -818,9 +820,7 @@
         }
 
         // 여행의 대표 국가가 비한국 단일 국가면 그 국가의 도시로 도출
-        const firstNonKr = rawCountries
-          .map(rc => countryCat?.resolveCanonicalCountry?.(rc)?.country)
-          .find(ci => ci && ci.code && ci.code !== 'KR');
+        const firstNonKr = ownCountries.find(ci => ci.code && ci.code !== 'KR');
         if (firstNonKr) {
           const code = String(firstNonKr.code).toUpperCase();
           const intlId = `intl:${code}:${toAsciiSlug(rawCity)}`;

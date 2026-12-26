@@ -8,6 +8,7 @@
  * 입력이 멈추고 0.4초 뒤와 화면이 가려질 때 이 기기(localStorage)에 적는다. 저장하거나 창을 닫으면 바로 지운다.
  * 다음에 앱을 열면 화면 아래에서 묻는다. 묻지 않고 여행에 저장하지는 않는다. 공유·백업에도 들어가지 않는다.
  * 창을 연 직후의 내용(baseline)과 같으면 적지 않는다. 고치지 않은 기록을 '쓰던 글'로 묻지 않기 위해서다.
+ *   changed(kind) 창을 연 뒤 고친 것이 있는지. 닫기 전에 묻는 규칙(ModalRules의 dirty)이 같은 기준을 쓴다(v3.0.2).
  * 다른 창에서 쓰고 있는 글을 가져오지 않도록, 쓰는 동안 Web Locks로 표시를 걸어 둔다. 앱이 꺼지면 브라우저가 풀어 준다(실록 187호). */
 (function (root) {
   'use strict';
@@ -50,6 +51,12 @@
   function readJson(kind) {
     const definition = kinds.get(kind), data = isActive(definition) ? definition.read() : null;
     return data ? JSON.stringify(data) : '';
+  }
+
+  function changed(kind) {
+    let json = '';
+    try { json = readJson(kind); } catch (_) { return true; }
+    return Boolean(json) && json !== baselines.get(kind);
   }
 
   function sync(kind) {
@@ -187,5 +194,5 @@
     root.addEventListener('pagehide', flush);
   }
   T.UiActions?.define('draftRecovery', { resume: () => resume(), discard: () => discard(), later: () => later() });
-  T.DraftRecovery = Object.freeze({ define, sync, flush, touch, opened, closed, offerSaved, resume, discard, later });
+  T.DraftRecovery = Object.freeze({ define, changed, sync, flush, touch, opened, closed, offerSaved, resume, discard, later });
 })(typeof window !== 'undefined' ? window : globalThis);
