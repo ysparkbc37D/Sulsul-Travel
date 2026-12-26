@@ -14,39 +14,19 @@
   const AMBER = 'sulsul-badge-amber bg-amber-500/20 text-amber-300 border border-amber-500/40';
   const EMERALD = 'sulsul-badge-emerald bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
   const STONE = 'bg-stone-800 text-stone-300 border border-stone-700';
-  // [장소 이름들, 해발 표시, 배지 색, 고산 관리 필요] — 앞에서부터 처음 맞는 것을 쓴다.
-  const ALTITUDES = [
-    [['엘 타티오', 'el tatio'], '해발 4,320m (초고산)', ROSE, true],
-    [['우만타이', 'humantay'], '해발 4,200m (초고산)', ROSE, true],
-    [['쿠스코', 'cusco', 'cuzco'], '해발 3,400m (고산)', ROSE, true],
-    [['마라스', '모라이', '성스러운 계곡', '친체로'], '해발 3,000m (고산)', AMBER, true],
-    [['마추픽추', 'machu picchu', '아과스칼리엔테스'], '해발 2,430m (주의)', AMBER, false],
-    [['아타카마', 'atacama', '달의 계곡'], '해발 2,400m (주의)', AMBER, false],
-    [['토레스', '피츠로이', '찰텐', '칼라파테'], '해발 200~1,000m', EMERALD, false],
-    [['산티아고', 'santiago'], '해발 570m', STONE, false]
-  ];
-  // [장소 이름들, 날씨 배지, 날씨 설명, 복장 요약, 복장 설명]
-  const CLIMATES = [
-    [['엘 타티오', '간헐천'], '새벽 -5°C 급랭', '새벽 영하 5°C ~ 낮 18°C 극한 일교차', '극한 방한 무장 (롱패딩+비니+핫팩)', '헤비 다운 패딩 + 방한 비니 + 방풍 장갑 + 핫팩 2개 + 넥워머 (낮에는 겉옷 탈착)'],
-    [['빙하', '모레노', '피츠로이', '찰텐', '토레스', '파타고니아'], '체감 0~8°C 돌풍', '시속 60km 돌풍 및 변덕스러운 소나기 가능성', '3단 레이어드 (하드쉘+경량패딩+흡한속건)', '고어텍스 방풍/방수 하드쉘 + 보온용 경량패딩/플리스 + 기능성 흡한속건 내의 + 방풍 장갑'],
-    [['아타카마', '달의 계곡', '발티나체'], '일교차 20°C 건조', '낮 25°C 강한 자외선 ➔ 밤 5°C 쌀쌀', '낮 자외선차단 ➔ 밤 패딩', '낮: 선글라스+선크림+통풍 긴소매 / 밤(별빛투어): 경량패딩+바람막이'],
-    [['쿠스코', '우만타이', '성스러운 계곡', '마추픽추'], '아침 5°C / 낮 20°C', '아침저녁 쌀쌀 + 낮 온화 + 산악지대 급작스러운 스콜 대비', '탈착식 윈드브레이커 + 방수 판초', '방풍 자켓 + 가벼운 니트/플리스 + 배낭 속 휴대용 판초우의/우산'],
-    [['밴쿠버', 'vancouver'], '가을 10~15°C', '선선한 가을 날씨, 약한 비 가능성', '트렌치/자켓 + 접이식 우산', '가을 자켓/가디건 + 편안한 도심 워킹화 + 접이식 우산']
-  ];
+  const ALTITUDE_BADGES = { extreme: ROSE, high: AMBER, safe: EMERALD, low: STONE };
 
-  // 일차의 제목·도시·경로·장소 이름으로 아는 장소를 찾아 고도·날씨·복장을 돌려준다. 모르면 각 값이 null이다.
-  function dayConditions(day) {
-    const text = `${day?.title || ''} ${day?.city || ''} ${day?.route || ''} ${(day?.spots || []).map(s => s?.title || '').join(' ')}`.toLowerCase();
-    const altitude = ALTITUDES.find(([words]) => has(text, words));
-    const climate = CLIMATES.find(([words]) => has(text, words));
+  // 그날의 고도·날씨·복장. 장소·나라·달이 모두 맞는 안내만 있고(SulsulTravel.DayConditions), 모르면 각 값이 null이다.
+  function dayConditions(day, trip = getActiveTrip()) {
+    const { altitude, climate } = T.DayConditions.find(trip, day);
     return {
-      altitude: altitude ? altitude[1] : null,
-      altBadgeClass: altitude ? altitude[2] : null,
-      isCareNeeded: altitude ? altitude[3] : false,
-      weatherBadge: climate ? climate[1] : null,
-      weatherDetail: climate ? climate[2] : null,
-      outfitSummary: climate ? climate[3] : null,
-      outfitDetail: climate ? climate[4] : null
+      altitude: altitude?.text ?? null,
+      altBadgeClass: altitude ? ALTITUDE_BADGES[altitude.level] : null,
+      isCareNeeded: !!altitude?.care,
+      weatherBadge: climate?.badge ?? null,
+      weatherDetail: climate?.detail ?? null,
+      outfitSummary: climate?.outfit ?? null,
+      outfitDetail: climate?.outfitDetail ?? null
     };
   }
 

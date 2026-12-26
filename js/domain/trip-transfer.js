@@ -43,9 +43,12 @@
       if (!day || typeof day !== 'object' || !Array.isArray(day.spots) || day.spots.length > 500) throw new Error('일별 일정 형식이 올바르지 않습니다.');
       if (day.spots.some(s => !s || typeof s !== 'object' || Array.isArray(s) || (typeof s.title !== 'string' && typeof s.name !== 'string'))) throw new Error('장소 이름을 확인해 주세요.');
     }
+    // 글이어야 할 칸에 묶음이 들어 있으면 화면에 '[object Object]'로 나온다(v2.9.6).
+    if (['startDate','endDate'].some(key => trip[key] != null && typeof trip[key] !== 'string')) throw new Error('여행 날짜 형식이 올바르지 않습니다.');
     for (const key of ['countries','cities','concepts','checklist','expenses','exchanges','activeCurrencies','momentEntries','splitPeople']) {
       if (trip[key] != null && !Array.isArray(trip[key])) throw new Error(`${key} 형식이 올바르지 않습니다.`);
     }
+    if ((trip.checklist || []).some(item => item && typeof item === 'object' && item.text != null && typeof item.text === 'object')) throw new Error('준비물 형식이 올바르지 않습니다.');
     for (const key of ['journals','activityRecords','planBlockMeta','initialBalances']) {
       if (trip[key] != null && (typeof trip[key] !== 'object' || Array.isArray(trip[key]))) throw new Error(`${key} 형식이 올바르지 않습니다.`);
     }

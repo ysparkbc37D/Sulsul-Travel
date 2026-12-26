@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.9.5`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.9.6`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -42,6 +42,7 @@
 | `js/domain/itinerary-lines.js` | 붙여넣은 글을 날짜별 일정으로 나누기(v2.8.6, `SulsulTravel.ItineraryLines`, 고정): `parse`는 날짜 줄·시각·메모를 읽고 짐작한 시각은 `guessed`, 여행에 없는 날은 `dayIndex: null`로 돌려준다. `toCommand`는 한 번에 넣는 `batch` 명령을 만든다. |
 | `js/domain/schedule-overlap.js` | 하루 안에서 시간이 겹치는 일정 찾기(v2.8.6, `SulsulTravel.ScheduleOverlap`, 고정). 다녀온 일정과 취소한 일정은 보지 않는다. 알리기만 하고 저장을 막지 않는다. |
 | `js/domain/trip-zone.js` | 여행지의 시간대(v2.8.8, `SulsulTravel.TripZone`, 고정). 오늘 탭·일정 글·달력·여행 만들기가 모두 여기에 묻는다. 다른 파일에 시차 표를 두지 않는다. 나라나 도시를 더하면 `tests/trip-calendar.test.mjs`가 빠진 시간대를 알린다. |
+| `js/domain/day-conditions.js` | 하루의 고도·날씨·옷차림 안내(v2.9.6, `SulsulTravel.DayConditions`, 고정). 줄마다 나라와, 철을 타면 달을 적는다. 모르면 아무것도 보이지 않는다. |
 | `js/domain/share-base.js` | 받은 사본의 기준(v2.8.8, `SulsulTravel.ShareBase`, 고정). 보낸 사람마다 기준을 따로 두고, 돌려보내는 사본에 고친 칸과 고치기 전 값의 표시를 적는다. 견주기는 `trip-update.js`가 한다. |
 | `js/domain/trip-calendar.js` | 달력 파일(.ics) 만들기(v2.8.6, `SulsulTravel.TripCalendar`, 고정). 시간대는 `trip-zone.js`에 묻는다. |
 | `js/domain/trip-update.js` | 받은 계획의 새 판 견주기(v2.8.7, `SulsulTravel.TripUpdate`, 고정): `find`는 같은 여행을 찾고, `compare`는 기준(`shareSource.base`)·내 여행·새 판을 견줘 보낸 쪽이 바꾼 곳만 돌려주며, `apply`는 고른 것만 반영한 새 여행을 만든다. 받은 여행을 고치지 않는다. 규칙은 `docs/companion-plan-design-v2.8.7-2026-12-25.md`. |

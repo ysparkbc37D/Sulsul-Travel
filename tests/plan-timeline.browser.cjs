@@ -27,6 +27,7 @@ const andes={id:'tl-andes',title:'가상 고산 여행',startDate:'2031-05-01',d
       {id:'tl-a1s1',title:'리마 ➔ 쿠스코 항공 이동',time:'08:00'},
       {id:'tl-a1s2',title:'쿠스코 ➔ 아과스칼리엔테스 기차',time:'15:00'}]},
     {id:'tl-a2',dayNum:2,date:'2031-05-02',title:'휴식',city:'',spots:[]}]};
+const winter={...andes,id:'tl-winter',title:'겨울 가상 여행',startDate:'2031-01-10',durationDays:1,countries:['캐나다'],cities:['밴쿠버'],days:[{id:'tl-w1',dayNum:1,date:'2031-01-10',title:'밴쿠버 산책',city:'밴쿠버',spots:[{id:'tl-w1s1',title:'토레스 바와 빙하 전시',time:'10:00'}]}]};
 const empty={id:'tl-empty',title:'일정 없는 가상 여행',startDate:'2031-06-01',durationDays:1,countries:['일본'],cities:[],revision:0,currency:'KRW',activeCurrencies:['KRW'],budget:0,journals:{},activityRecords:{},momentEntries:[],checklist:[],expenses:[],exchanges:[],days:[]};
 
 const results=[];
@@ -37,7 +38,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
   const origin=`http://127.0.0.1:${server.address().port}`;
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH || undefined});
   const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Seoul',serviceWorkers:'block'});
-  await context.addInitScript(seed=>{if(!sessionStorage.getItem('tl-seeded')){sessionStorage.setItem('tl-seeded','1');localStorage.setItem('st_demo_choice_v1','started');localStorage.setItem('st_trips_v2',JSON.stringify(seed));}},[plain,andes,empty]);
+  await context.addInitScript(seed=>{if(!sessionStorage.getItem('tl-seeded')){sessionStorage.setItem('tl-seeded','1');localStorage.setItem('st_demo_choice_v1','started');localStorage.setItem('st_trips_v2',JSON.stringify(seed));}},[plain,andes,empty,winter]);
   const page=await context.newPage(),errors=[];
   page.setDefaultTimeout(10000);
   page.on('pageerror',error=>errors.push(error.message));
@@ -68,6 +69,10 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.equal(await page.isVisible('#day-body-0 .timeline-outfit'),true,'복장 막대');
       const andesChip=await page.evaluate(()=>SulsulTravel.TodayView.weatherInfo(getActiveTrip().days[0]));
       assert.match(andesChip.altitude,/3,400m/);
+      await show('tl-winter');
+      assert.equal(await page.locator('.timeline-altitude,.timeline-weather,.timeline-outfit').count(),0,'다른 철과 다른 나라의 안내를 보이지 않는다(v2.9.6)');
+      await page.evaluate(()=>switchTab('today'));
+      assert.doesNotMatch(await page.evaluate(()=>document.querySelector('.tab-content:not(.hidden)')?.innerText||document.body.innerText),/가을 10|돌풍|레이어드/,'오늘 탭');
       return plainCounts;
     });
 

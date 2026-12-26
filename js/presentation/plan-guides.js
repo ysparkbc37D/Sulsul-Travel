@@ -20,29 +20,9 @@
   }
 
   // ---- 예약 가이드 ----
-  // 고정 주소가 없는 예약처는 이름으로 공식 포털을 추정한다. 모르면 빈 값이다("선택한 예약처" 같은 일반 항목을 검색으로 보내지 않는다).
-  function bookingUrl(guide) {
-    // 팩의 일반 항목은 url이 '#' 자리표시자다. 예전에는 그대로 링크해 '공식 포털 바로가기'가 앱 자신을 새 탭으로 열었다.
-    if (typeof guide.url === 'string' && /^https:\/\//i.test(guide.url)) return guide.url;
-    if (guide.url) return '';
-    const t = (guide.target || guide.title || '').toLowerCase();
-    const known = [
-      [['aircanada', '에어캐나다'], 'https://www.aircanada.com'],
-      [['tuboleto', 'cultura.pe', '마추픽추'], 'https://tuboleto.cultura.pe'],
-      [['incarail', '잉카레일'], 'https://incarail.com'],
-      [['aerolineas', '아르헨티나 항공'], 'https://www.aerolineas.com.ar'],
-      [['latam', '라탐'], 'https://www.latamairlines.com'],
-      [['chalten', 'plataforma10'], 'https://www.plataforma10.com.ar'],
-      [['bus-sur', 'bussur'], 'https://www.bussur.com'],
-      [['parquesnacionales', '국립공원'], 'https://www.argentina.gob.ar/parquesnacionales/glaciares'],
-      [['별빛', 'stargazing'], 'https://www.sanpedroatacama.com'],
-      [['ventana', '탱고'], 'https://www.laventanaweb.com'],
-      [['eta', '캐나다'], 'https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta.html'],
-      [['esim', 'airalo'], 'https://www.airalo.com']
-    ];
-    const hit = known.find(([words]) => words.some(word => t.includes(word)));
-    return hit ? hit[1] : '';
-  }
+  // 팩에 적힌 https 주소만 연결한다. 일반 항목의 url은 '#' 자리표시자라 단추를 보이지 않는다.
+  // 예약처 이름의 일부로 주소를 짐작하던 표는 지웠다(v2.9.6). 모든 항목에 url 칸이 생긴 뒤로 쓰인 적이 없고, 쓰였다면 틀린 곳으로 보냈다.
+  const bookingUrl = guide => typeof guide.url === 'string' && /^https:\/\//i.test(guide.url) ? guide.url : '';
 
   function setBookingFilter(filter) {
     State.bookingGuideFilter = FILTERS.includes(filter) ? filter : 'all';

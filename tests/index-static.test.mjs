@@ -450,8 +450,10 @@ test('v1.8.4 6 key UI/UX convenience features remain available', () => {
 
   // 3. Weather & 3-tier layered outfit guide badge — 아는 장소일 때만 보이고 기본 날씨를 지어내지 않는다.
   assert.match(planTimeline, /추천 복장/);
-  assert.match(planTimeline, /3단 레이어드/);
-  assert.doesNotMatch(planTimeline + companion + todayView, /쾌청 18~24°C|쾌청 온화|해발 0~50m/);
+  // v2.9.6: 안내 자료는 js/domain/day-conditions.js로 옮겼다.
+  const dayConditions = readFileSync(new URL('../js/domain/day-conditions.js', import.meta.url), 'utf8');
+  assert.match(dayConditions, /3단 레이어드/);
+  assert.doesNotMatch(dayConditions + planTimeline + companion + todayView, /쾌청 18~24°C|쾌청 온화|해발 0~50m/);
 
   // 4. Quick currency calculator remains available from the workspace action
   assert.match(html, /data-on-click="fieldTools\.openCurrency"[\s\S]{0,500}<i class="fa-solid fa-calculator/);
