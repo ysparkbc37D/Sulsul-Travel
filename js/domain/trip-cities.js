@@ -14,6 +14,7 @@
  *   abroad(trip)                이 여행에서 가는 다른 나라들. 고른 나라와 날마다의 도시에서 모은다
  *   stay(trip, i)               회화·환율처럼 '지금 쓸 나라' {country, city, basis}. 인천에서 떠나는 날이면 다음에 가는 나라다
  *                               basis: day 그날 · next 다음에 가는 날 · past 앞서 간 날 · trip 여행지 나라 · home 국내 여행 · unknown 모름
+ *   isHome(trip)                국내 여행인가. 화면이 출국·환전·현지어처럼 해외에서만 쓰는 말을 고를 때 묻는다 (v3.0.0)
  *   capture·restore             되돌리기에 쓸 사본 */
 (function (root) {
   'use strict';
@@ -236,6 +237,8 @@
     return { country: home, city: '', basis: home ? 'home' : 'unknown' };
   }
 
+  const isHome = trip => stay(trip).basis === 'home';
+
   const DAY_KEYS = Object.freeze(['city', 'subCity', 'blockPlace', 'hub', 'title', 'planBlockId']), TRIP_KEYS = Object.freeze(['cities', 'hubAllocations', 'planBlockMeta']);
   const pick = (item, keys) => Object.fromEntries(keys.map(key => [key, clone(item?.[key])]));
   const put = (item, saved) => { for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete item[key]; else item[key] = clone(value); } };
@@ -247,7 +250,7 @@
     return target;
   }
 
-  const api = Object.freeze({ share, legs, draftLegs, undecided, unplaced, cityList, needsPlan, proposal, changeFrom, placeDay, assign, renamePlace, isVague, countryOfDay, abroad, stay, capture, restore });
+  const api = Object.freeze({ share, legs, draftLegs, undecided, unplaced, cityList, needsPlan, proposal, changeFrom, placeDay, assign, renamePlace, isVague, countryOfDay, abroad, stay, isHome, capture, restore });
   T.TripCities = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

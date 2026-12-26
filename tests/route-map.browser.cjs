@@ -1,6 +1,6 @@
-/* 노선도 모달(관광 일러스트 노선도 & 위성 궤적) 회귀 (v2.1.7, 4단계 9차). 합성 여행만 쓰고 외부 호출은 막는다. 조작은 실제 클릭으로 한다.
+/* 노선도 모달(노선도 & 지도) 회귀 (v2.1.7, 4단계 9차). 합성 여행만 쓰고 외부 호출은 막는다. 조작은 실제 클릭으로 한다.
  * 1) 단일 노선도 열기·탭 전환(aria-pressed)·'일정보기' 클릭 시 해당 일차 아코디언(#day-body-1)이 실제로 펼쳐진다.
- * 2) 통계 국가 포커스: 스페인 상단 정렬, 여행 간 커넥터([스페인] ➔ [일본]), '전체 보기' 후 탭 왕복 시 포커스 유지 안 됨, 위성 줌인, '이 여정 열기', '통계로 돌아가기'.
+ * 2) 통계 국가 포커스: 스페인 상단 정렬, 여행 사이에 지어낸 비행로가 없음, '전체 보기' 후 탭 왕복 시 포커스 유지 안 됨, 위성 줌인, '이 여정 열기', '통계로 돌아가기'.
  * 3) 공유 사본 HTML(국가·도시·장소·제목·커버 이모지)은 단일/전체 메트로·위성 팝업·하단 링크에서 글자로만 보인다.
  * 4) 화면의 모든 data-on-* 이름이 등록되어 있고 페이지 오류가 없으며, 320px에서 가로로 넘치지 않는다. */
 const { chromium } = require('./helpers/playwright.cjs');
@@ -83,7 +83,7 @@ async function check(name, run) {
       await page.evaluate(() => { State.allTimelinesExpanded = false; openTripWorkspace('rm-jp'); SulsulTravel.RouteMap.open(); });
       assert.equal(await isOpen('modal-route-map'), true);
       assert.equal(await page.getAttribute('#btn-routemap-tab-metro', 'aria-pressed'), 'true');
-      assert.match(await page.textContent('#modal-route-map-subtitle'), /2일간의 여정/);
+      assert.match(await page.textContent('#modal-route-map-subtitle'), /^2일 · 일본$/);
 
       await page.click('#btn-routemap-tab-satellite');
       await page.waitForTimeout(150);
@@ -101,18 +101,17 @@ async function check(name, run) {
       return { day2Open: true };
     });
 
-    await check('통계 국가 포커스·커넥터 순서·전체 보기 초기화·위성 줌·여정 열기·통계 복귀가 동작한다', async () => {
+    await check('통계 국가 포커스·여행 순서·전체 보기 초기화·위성 줌·여정 열기·통계 복귀가 동작한다', async () => {
       await page.evaluate(() => SulsulTravel.LifetimeAnalytics.open('lifetime'));
       await page.locator('#stat-lt-countries-grid [data-on-click="routeMap.focusCountry"]', { hasText: '스페인' }).click();
       await page.waitForTimeout(150);
       assert.equal(await isOpen('modal-route-map'), true);
       assert.equal(await page.isVisible('#btn-routemap-back-caller'), true);
 
-      const connectors = await page.evaluate(() => {
-        const text = document.getElementById('routemap-view-metro')?.textContent || '';
-        return [...text.matchAll(/\[[^\]]+\]\s*➔\s*\[[^\]]+\]/g)].map(m => m[0]);
-      });
-      assert.deepEqual(connectors, ['[스페인] ➔ [공유]', '[공유] ➔ [일본]'], '정렬된 displayTrips 기준으로 다음 여행이 연결된다');
+      // 서로 다른 여행 사이에 비행로를 지어내지 않는다(v3.0.0).
+      const order = await page.evaluate(() => [...document.querySelectorAll('#routemap-view-metro [data-on-click="routeMap.openTrip"]')].map(button => button.dataset.trip));
+      assert.deepEqual(order, ['rm-es', 'rm-xss', 'rm-jp'], '고른 나라의 여행이 맨 앞이다');
+      assert.doesNotMatch(await page.textContent('#routemap-view-metro'), /비행로|➔/);
 
       // '전체 보기' 클릭 후 탭 왕복해도 이전 국가 하이라이트가 되살아나지 않는다
       await page.click('#routemap-view-metro [data-on-click="routeMap.resetFocus"]');
@@ -141,7 +140,7 @@ async function check(name, run) {
       await page.waitForTimeout(150);
       assert.equal(await isOpen('modal-route-map'), false);
       assert.equal(await page.evaluate(() => State.activeTripId), 'rm-es');
-      return { connectors };
+      return { order };
     });
 
     await check('공유 사본 HTML은 단일·전체 노선도와 위성 팝업·하단 링크에서 글자로만 보인다', async () => {

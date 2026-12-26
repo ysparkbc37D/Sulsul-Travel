@@ -4,7 +4,8 @@
  * 확인 버튼은 예전처럼 #confirm-delete-btn의 onclick 속성에 붙인다. 검사들이 이 속성을 직접 불러 저장 실패와 재시도를 확인한다.
  * 동작이 false를 돌려주면 창을 남겨 다시 누를 수 있게 하고, 누르는 동안은 한 번만 실행한다.
  * 여행 전체 복제(cloneTrip·duplicateTrip)는 v2.8.3에서 지웠다. v1.6.8에 버튼이 빠진 뒤로 부르는 화면이 없었고, 지난 지출·기록까지 복사했다.
- * 셸 함수(State·getActiveTrip·openModal·closeModal·showToast·isDemoTrip·persistDemoChoice·TripRepository·JournalOverflowRepository·
+ * 여행지 안내의 추천 코스 채우기(applyCourse)도 여기에 있다. 적어 둔 일정이 바뀌는 일이라 확인과 되돌리기를 함께 쓴다(v3.0.0).
+ * 셸 함수(State·getActiveTrip·resolveTripPack·openModal·closeModal·showToast·isDemoTrip·persistDemoChoice·TripRepository·JournalOverflowRepository·
  * commitTripsCommand·commitTripCommand·commitLiveSchedule·requireSharedPlanEdit·renderActiveTripWorkspace)는 부를 때 찾는다. */
 (function (root) {
   'use strict';
@@ -144,6 +145,47 @@
     } });
   }
 
+  /* 여행지 안내의 추천 코스로 일정을 채운다(운남). 이 여행의 날 수와 날짜를 지키고, 다녀왔거나 고정한 일정은 남긴다(v3.0.0).
+   * v2.9.9까지는 날짜와 상관없이 13일로 통째로 바꾸면서 적어 둔 일정이 사라진다는 말도, 되돌릴 길도 없었다. */
+  async function applyCourse() {
+    const trip = getActiveTrip(), pack = trip && resolveTripPack(trip);
+    if (!pack?.hasGoldenCourse || !trip.days?.length || !requireSharedPlanEdit()) return false;
+    const tripId = trip.id, count = trip.days.length, stamp = Date.now();
+    // 다녀왔거나 고정했거나 글·사진이 달린 일정, 보관 목록에 있는 일정은 남긴다.
+    const keeper = target => { const recorded = T.TripUpdate.recordedSpots(target); return spot => recorded.has(spot.id) || !!spot.fixed || !T.LiveItinerary.active(spot); };
+    const keepsNow = keeper(trip);
+    const course = T.TripAdapter.normalizeTrip({ id: `course-${stamp}`, title: pack.name, startDate: trip.startDate || '', days: pack.getGoldenItinerary(count) }).days;
+    const lost = trip.days.flatMap(day => day.spots || []).filter(spot => !keepsNow(spot)).length;
+    if (!root.confirm(`이 여행의 ${count}일을 운남 추천 코스로 채울까요?\n\n${lost ? `지금 적어 둔 일정 ${lost}곳이 추천 코스로 바뀝니다. 다녀왔거나 고정한 일정, 기록이 달린 일정은 남깁니다.` : '적어 둔 일정은 그대로 남습니다.'}\n날짜와 기록은 그대로이고, 바꾼 직후 10초 동안 되돌릴 수 있습니다.`)) return false;
+    const FIELDS = ['days', 'cities', 'hubAllocations', 'planBlockMeta'], copy = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+    const spotIds = target => target.days.map(day => (day.spots || []).map(spot => spot.id).join()).join('|');
+    let before = null, applied = '';
+    if (!await commitTrip(tripId, target => {
+      before = Object.fromEntries(FIELDS.map(key => [key, copy(target[key])]));
+      const keeps = keeper(target);
+      T.TripCities.assign(target, target.days.map((_, index) => course[index]?.city || ''));
+      target.days.forEach((day, index) => {
+        const next = course[index];
+        if (!next) return;
+        const kept = (day.spots || []).filter(keeps), names = new Set(kept.filter(T.LiveItinerary.active).map(spot => spot.title));
+        const added = (next.spots || []).filter(spot => !names.has(spot.title)).map((spot, order) => ({ ...spot, id: `course_${stamp}_${index}_${order}` }));
+        day.title = next.title;
+        day.spots = [...kept, ...added].sort((a, b) => (T.LiveItinerary.minutes(a.time) ?? 0) - (T.LiveItinerary.minutes(b.time) ?? 0));
+      });
+      applied = spotIds(target);
+    })) return false;
+    renderActiveTripWorkspace();
+    T.UndoDelete.offer({ message: `${count}일을 운남 추천 코스로 채웠습니다.`, restore: async () => {
+      if (!await commitTrip(tripId, target => {
+        if (spotIds(target) !== applied) throw new Error('그 사이 일정이 바뀌어 되돌리지 않았습니다.');
+        for (const key of FIELDS) if (before[key] === undefined) delete target[key]; else target[key] = copy(before[key]);
+      })) return false;
+      renderActiveTripWorkspace();
+      return true;
+    } });
+    return true;
+  }
+
   function deleteExpense(expIdx, event) {
     if (event) event.stopPropagation();
     const trip = getActiveTrip();
@@ -173,5 +215,5 @@
 
   T.ModalRules.define(REUSE_MODAL_ID, { busy: () => reusing && '새 여행을 저장한 뒤 닫아 주세요.' });
   T.UiActions.define('tripActions', { reuse: () => submitReuse() });
-  T.TripActions = Object.freeze({ confirmDelete, deleteTrip, openReuse, reuseTrip, deleteSpot, deleteExpense, offerListItem });
+  T.TripActions = Object.freeze({ confirmDelete, deleteTrip, openReuse, reuseTrip, deleteSpot, deleteExpense, offerListItem, applyCourse });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -451,7 +451,7 @@
   }
 
   const originOf = trip => baseline().originOf(trip), trail = (trip, options) => baseline().trail(trip, options);
-  const api = Object.freeze({ find, compare, apply, accept, trail, originOf });
+  const api = Object.freeze({ find, compare, apply, accept, trail, originOf, recordedSpots });
   T.TripUpdate = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

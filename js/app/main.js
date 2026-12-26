@@ -532,29 +532,6 @@ function isYunnanTrip(trip) {
   return pack ? pack.id === 'pack_china_yunnan_13d' : false;
 }
 
-async function applyYunnanGoldenCourse() {
-  const trip = getActiveTrip();
-  if (!trip) return;
-  const pack = resolveTripPack(trip);
-  if (!pack || !pack.hasGoldenCourse) return;
-
-  if (!confirm('중국 운남 13일 황금 일정 코스(쿤밍·석림·따리·리장·옥룡설산·호도협·샹그릴라)를 현재 여행에 즉시 적용하시겠습니까?')) {
-    return;
-  }
-  const itinerary = (typeof pack.getGoldenItinerary === 'function') 
-    ? pack.getGoldenItinerary(13) 
-    : (pack.goldenItinerary || []);
-  const applied = await commitTrip(trip.id, target => {
-    target.days = JSON.parse(JSON.stringify(itinerary));
-    target.durationDays = target.days.length;
-    target.countries = ['중국'];
-    target.cities = ['쿤밍', '따리', '리장', '옥룡설산', '호도협', '샹그릴라'];
-  });
-  if (!applied) return;
-  renderActiveTripWorkspace();
-  showToast('✨ 중국 운남 13일 황금 코스가 성공적으로 적용되었습니다!');
-}
-
 // ==========================================
 // 뷰 전환 (Hub <-> Workspace)
 // ==========================================
@@ -899,7 +876,7 @@ function minutesToTime(mins) {
   return isNextDay ? `+1일 ${formatted}` : formatted;
 }
 
-// 거시적 거점·일자 배분(allocateTripHubs)과 오프라인 30분 자동 일정 생성(generateAutoSpotsForTrip)은 js/presentation/create-trip-ui.js(SulsulTravel.CreateTrip)로 옮겼다(v2.2.4, 4단계).
+// 거점·일자 배분(allocateTripHubs)은 js/presentation/create-trip-ui.js(SulsulTravel.CreateTrip), 예시 일정은 js/domain/trip-starter.js(SulsulTravel.TripStarter)에 있다.
 
 function splitTravelList(value) {
   const result = [];
@@ -1040,7 +1017,6 @@ window.SulsulTravel = {
   deleteDemoTrips: deleteDemoTrips,
   addDemoTrip: addDemoTrip,
   dismissDemoOffer: dismissDemoOffer,
-  applyYunnanGoldenCourse: applyYunnanGoldenCourse,
   exportTripAsShareUrl: exportTripAsShareUrl,
   exportActiveTripShareLink: exportActiveTripShareLink,
   navigateToInteractiveMap: navigateToInteractiveMap,

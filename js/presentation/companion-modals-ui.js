@@ -141,13 +141,12 @@
     const hintHtml = hint
       ? `<details class="taxi-card-note"><summary>내 메모 보기 (기사님께는 보이지 않아요)</summary><p>${safeHtml(hint)}</p></details>`
       : '';
-    const missingHtml = written ? '' : `<div class="taxi-card-note"><p>기사님이 읽을 현지어 주소가 없어요. 예약 확인서나 지도에서 복사해 넣으면 크게 보여 드려요.</p><button type="button" class="companion-button" data-on-click="companionModals.taxiAddress" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 주소 넣기</button></div>`;
+    const home = phrases.lang === 'ko';
+    const missingHtml = written ? '' : `<div class="taxi-card-note"><p>기사님이 읽을 ${home ? '' : '현지어 '}주소가 없어요. 예약 확인서나 지도에서 복사해 넣으면 크게 보여 드려요.</p><button type="button" class="companion-button" data-on-click="companionModals.taxiAddress" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 주소 넣기</button></div>`;
 
     container.innerHTML = [
-      '<div class="flex items-center justify-between gap-1.5 p-1 bg-[#141c2e] border border-[#23304c] rounded-xl text-xs">',
-      langButtonsHtml,
-      '</div>',
-      `<div class="taxi-card-driver-banner"><div class="taxi-card-phrase">${safeHtml(activePhrase)}</div><div class="taxi-card-phrase-sub">기사님께 이 화면을 직접 보여주세요 (Show this screen to the driver)</div></div>`,
+      ...(home ? [] : ['<div class="flex items-center justify-between gap-1.5 p-1 bg-[#141c2e] border border-[#23304c] rounded-xl text-xs">', langButtonsHtml, '</div>']),
+      `<div class="taxi-card-driver-banner"><div class="taxi-card-phrase">${safeHtml(activePhrase)}</div><div class="taxi-card-phrase-sub">기사님께 이 화면을 직접 보여주세요${home ? '' : ' (Show this screen to the driver)'}</div></div>`,
       `<div class="taxi-card-display ${huge ? 'is-huge' : ''}">`,
       '<div class="flex items-center justify-between gap-2 mb-2">',
       `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${safeHtml(city || '목적지')}</span>`,
@@ -421,7 +420,9 @@
         </div>`;
     }).join('');
 
-    const sourceText = info.entry
+    const home = info.code === 'KR', heading = $('sos-title');
+    if (heading) heading.textContent = home ? '긴급 SOS' : '오프라인 긴급 SOS & 약국·병원 카드';
+    const sourceText = home ? '아프거나 다쳤으면 119에 전화해 지금 있는 곳과 상태를 말하세요. 범죄 신고는 112입니다.' : info.entry
       ? [info.entry.note, `출처: ${contacts.SOURCE.label} · ${contacts.SOURCE.checkedAt} 확인.`, contacts.SOURCE.advice, info.entry.missions.length ? `공관 번호 출처: ${contacts.MISSIONS_SOURCE.label} · ${contacts.MISSIONS_SOURCE.checkedAt} 확인.` : ''].filter(Boolean).join(' ')
       : '이 여행지의 현지 긴급 번호는 앱에 확인된 자료가 없습니다. 영사콜센터(해외 사건·사고 24시간 한국어 지원)로 연락하거나 외교부 해외안전여행(0404.go.kr)에서 번호를 확인하세요.';
 
@@ -435,22 +436,22 @@
       '</div>',
       choicesHtml,
       '<div>',
-      '<div class="text-[11px] font-bold text-slate-400 mb-1.5">현지 긴급 전화 (누르면 전화 앱이 열립니다)</div>',
+      `<div class="text-[11px] font-bold text-slate-400 mb-1.5">${home ? '' : '현지 '}긴급 전화 (누르면 전화 앱이 열립니다)</div>`,
       '<div class="sos-dial-grid">',
       dialCardsHtml,
-      `<a href="tel:${safeHtml(contacts.CONSULAR.tel)}" class="sos-dial-card is-embassy is-wide" aria-label="외교부 영사콜센터 ${safeHtml(contacts.CONSULAR.display)}에 전화"><span class="sos-dial-name">영사콜센터 (한국어 · 24시간)</span><span class="sos-dial-num text-amber-400 text-xs">${safeHtml(contacts.CONSULAR.display)}</span></a>`,
+      home ? '' : `<a href="tel:${safeHtml(contacts.CONSULAR.tel)}" class="sos-dial-card is-embassy is-wide" aria-label="외교부 영사콜센터 ${safeHtml(contacts.CONSULAR.display)}에 전화"><span class="sos-dial-name">영사콜센터 (한국어 · 24시간)</span><span class="sos-dial-num text-amber-400 text-xs">${safeHtml(contacts.CONSULAR.display)}</span></a>`,
       missionsHtml,
       '</div>',
       `<p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">${safeHtml(sourceText)}</p>`,
       '</div>',
-      '<div class="pt-1">',
+      ...(home ? [] : ['<div class="pt-1">',
       '<div class="flex items-center justify-between gap-2 mb-2 flex-wrap">',
       '<div class="text-xs font-black text-white flex items-center gap-1.5"><i class="fa-solid fa-notes-medical text-rose-400" aria-hidden="true"></i><span>약국·병원·응급 증상 소통 카드</span></div>',
       `<div class="flex items-center gap-1 text-[11px]">${categoryButtonsHtml}</div>`,
       '</div>',
       `<div class="flex items-center gap-1 overflow-x-auto pb-1.5 no-scrollbar mb-2 text-xs">${langButtonsHtml}</div>`,
       `<div class="sos-phrase-list custom-scrollbar">${phraseCardsHtml}</div>`,
-      '</div>'
+      '</div>'])
     ].join('');
   }
 

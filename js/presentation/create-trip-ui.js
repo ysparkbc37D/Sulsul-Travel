@@ -1,13 +1,13 @@
-/* 새 여행 만들기 모달·전 세계 국가/도시 스마트 선택기·시차 매트릭스·거점 일자 배분·자동 일정 생성 (v2.2.4, 계획 4단계 15차).
+/* 새 여행 만들기 모달·전 세계 국가/도시 스마트 선택기·시차 안내·거점 일자 배분 (v2.2.4, 계획 4단계 15차).
  * index.html의 #modal-create-trip 제어와
  * renderConceptChips·toggleConceptChip·initCreateTripDestinationPicker·setCreateTripRegionFilter·
  * handleCreateTripSearch·clearCreateTripSearch·renderCreateTripCountryChips·addCustomCreateTripCountry·
  * toggleCreateTripCountry·renderCreateTripSelectedBoard·toggleCreateTripCity·addCustomCreateTripCity·
  * syncCreateTripHiddenInputs·handleTripDatesChange·populateCreateTripCurrencyOptions·openCreateTripModal·
- * handleTripFormCountryInput·selectQuickFormCountry·detectDestinationTimezone·updateCreateTripTzBanner·
- * allocateTripHubs·generateAutoSpotsForTrip·submitCreateTrip(약 1,230줄)을 옮겼다.
+ * handleTripFormCountryInput·selectQuickFormCountry·updateCreateTripTzBanner·
+ * allocateTripHubs·submitCreateTrip을 옮겼다. 비행 시간·예시 일정·첫 준비물은 domain/trip-starter.js(SulsulTravel.TripStarter)가 정한다(v3.0.0).
  * 셸 함수(getActiveTrip·cleanCityName·resolveCountryInfo·resolveCanonicalCountry·resolveTripPack·
- * cleanApiKey·splitTravelList·timeToMinutes·minutesToTime·
+ * cleanApiKey·splitTravelList·
  * commitTripsCommand·generateAiItinerary·dismissDemoOffer·openModal·closeModal·switchView·showToast·escapeHtml)와
  * 전역 State·COUNTRY_DATABASE·CURRENCY_INFO·TRAVEL_CONCEPTS는 부를 때 찾는다.
  * 모든 동작은 data-on-click/data-on-input/data-on-change="createTrip.*"로 잇고,
@@ -445,50 +445,20 @@
   }
 
   // ── 3. 비행 시간과 시차 ──
-  // 비행 시간은 권역마다 어림한 값이다. 시차는 여기서 정하지 않고 domain/trip-zone.js에 묻는다(v2.8.8).
-  // 권역의 시간대는 나라나 도시를 못 알아봤을 때만 쓴다('미국'처럼 시간대가 여럿인 나라, 영어로 적은 도시).
-  const FLIGHT_REGIONS = [
-    [/제주|부산|강릉|속초|경주|여수|전주|서울|인천|대구|광주|남해|통영|국내/, '국내', 'Asia/Seoul', 1, 1, '국내 이동 ➔ 당일 도착'],
-    [/일본|도쿄|오사카|후쿠오카|삿포로|교토|오키나와|나고야|유후인|japan|tokyo|osaka|fukuoka|sapporo/, '일본', 'Asia/Tokyo', 2.5, 2.5, '인천 출발 ➔ 당일 낮 착륙'],
-    [/대만|타이베이|가오슝|홍콩|마카오|taiwan|taipei|hong kong|몽골|울란바토르|mongolia|중국|베이징|상하이|칭다오|시안|운남|윈난|리장|china|beijing|shanghai/, '동아시아/중화권', 'Asia/Shanghai', 3.5, 3.5, '인천 출발 ➔ 당일 착륙'],
-    [/베트남|다낭|나트랑|푸꾸옥|하노이|호치민|태국|방콕|푸켓|치앙마이|vietnam|danang|thailand|bangkok|singapore|싱가포르|발리|인도네시아|bali|필리핀|세부|보라카이|마닐라|말레이시아|쿠알라룸푸르|코타키나발루|philippines|cebu/, '동남아시아', 'Asia/Bangkok', 5, 5, '인천 출발 ➔ 당일 오후/저녁 착륙'],
-    [/괌|사이판|guam|saipan/, '대양주(괌/사이판)', 'Pacific/Guam', 4.5, 4.5, '인천 출발 ➔ 당일 착륙'],
-    [/하와이|호놀룰루|오아후|마우이|hawaii|honolulu/, '미국 하와이', 'Pacific/Honolulu', 8.5, 10.5, '날짜변경선: 현지 당일 오전 착륙 | 귀국: +1일 익일 도착', true],
-    [/로스앤젤레스|la\b|lax|샌프란시스코|시애틀|라스베이거스|캘리포니아|포틀랜드|san francisco|los angeles|seattle|las vegas|미국 서부|밴쿠버|vancouver/, '미국/캐나다 서부', 'America/Los_Angeles', 11.5, 13, '날짜변경선: 현지 당일 오전 착륙 | 귀국: +1일 익일 도착', true],
-    [/뉴욕|new york|nyc|워싱턴|보스턴|시카고|마이애미|토론토|몬트리올|미국 동부|미국|캐나다|usa|america/, '미국/캐나다 동부', 'America/New_York', 14.5, 15, '한국 출발 ➔ 현지 당일 착륙 | 귀국: +1일 익일 도착'],
-    [/유럽|프랑스|파리|스페인|바르셀로나|마드리드|이탈리아|로마|베네치아|피렌체|영국|런던|스위스|인터라켄|취리히|독일|뮌헨|베를린|오스트리아|비엔나|빈|체코|프라하|헝가리|부다페스트|포르투갈|리스본|포르투|크로아티아|네덜란드|암스테르담|벨기에|europe|france|paris|spain|italy|rome|london|germany|swiss|prague|lisbon/, '유럽', 'Europe/Paris', 14, 12, '한국 오전 출발 ➔ 현지 당일 저녁 도착 | 귀국: +1일 익일 도착'],
-    [/두바이|dubai|아랍에미리트|uae|카타르|도하|튀르키예|터키|이스탄불|turkey|istanbul/, '중동/튀르키예', 'Europe/Istanbul', 10, 9, '한국 출발 ➔ 현지 당일 도착 | 귀국: +1일 익일 도착'],
-    [/호주|오스트레일리아|시드니|멜버른|브리즈번|골드코스트|뉴질랜드|오클랜드|australia|sydney|melbourne|new zealand/, '대양주(호주/뉴질랜드)', 'Australia/Sydney', 10.5, 10.5, '야간 비행 ➔ 현지 아침/낮 착륙 | 귀국: 당일/익일 도착'],
-    [/남미|페루|리마|쿠스코|볼리비아|우유니|아르헨티나|부에노스아이레스|칠레|산티아고|브라질|리오|peru|lima|argentina|brazil/, '남아메리카', 'America/Lima', 24, 24, '환승 20~24h 소요 | 출국·귀국 모두 익일(+1일) 도착']
-  ];
-  /* 여행지 글('프랑스 파리')에서 비행 시간과 시차를 찾는다. date는 서머타임을 가릴 날짜다.
-   * tzLabel: 화면과 일정 메모에 적는 시차. 여행지를 못 알아보면 known이 false이고 시차를 0으로 두되 0이라고 말하지 않는다. */
-  function detectDestinationTimezone(destStr, date = '') {
-    const text = String(destStr || '').toLowerCase(), zones = T.TripZone;
-    const [, region = '', guess = '', out = 0, back = 0, calcDesc = '', isCrossDateLine = false] = FLIGHT_REGIONS.find(([pattern]) => pattern.test(text)) || [];
-    const found = zones.ofPlaces(String(destStr || '').split(/[\s,·/&()]+/), date), zone = found || guess;
-    const tzDiff = zone ? zones.gapOn(zone, date) / 60 : 0;
-    // 표에 없는 여행지는 시차로 비행 시간을 어림한다. 환승이 있는 먼 곳이 많아 '대략'이라고 밝힌다.
-    const rough = Math.min(24, Math.round(3 + Math.abs(tzDiff) * 1.4));
-    return {
-      region: region || '해외', known: !!zone, exact: !!found, tzDiff, flightHours: out || rough, returnFlightHours: back || rough,
-      tzLabel: zone ? zones.gapText(tzDiff * 60) || '한국과 시차 없음' : '시차는 항공권에서 확인하세요',
-      zoneLabel: !zone ? '' : found ? zones.zoneText(zone, date) : `${region} 기준 · ${zones.gapText(tzDiff * 60) || '한국과 같은 시각'}`,
-      flightLabel: `비행 ${out ? '약' : '대략'} ${out || rough}시간`, calcDesc: calcDesc.replaceAll('➔', '→'), isCrossDateLine
-    };
-  }
-
+  // 고른 나라와 도시만 본다. 제목까지 함께 보면 '부산 친구들과 오사카' 여행이 국내 여행이 됐다(v3.0.0). 제목은 여행지를 안 골랐을 때만 본다.
   function updateCreateTripTzBanner() {
     const textEl = $('trip-form-tz-text');
     const calcEl = $('trip-form-tz-calc');
     if (!textEl || !calcEl) return;
-    const countries = $('trip-form-countries')?.value || '', cities = $('trip-form-cities')?.value || '';
-    const destStr = [countries, cities, $('trip-form-title')?.value || ''].join(' ').trim();
-    if (!destStr) { textEl.textContent = '여행지를 고르면 시차와 비행 시간을 알려 드려요'; calcEl.textContent = ''; return; }
-    const info = detectDestinationTimezone(destStr, $('trip-form-start')?.value || '');
-    textEl.textContent = info.region === '국내' ? '국내 여행 · 시차 없음' : info.known ? `${info.zoneLabel} · ${info.flightLabel}` : '시차를 모르는 여행지예요. 항공권의 시각을 확인해 주세요';
-    calcEl.textContent = info.known ? info.calcDesc : '';
+    const countries = splitTravelList($('trip-form-countries')?.value || ''), cities = splitTravelList($('trip-form-cities')?.value || ''), title = ($('trip-form-title')?.value || '').trim();
+    const places = [...countries, ...cities], home = T.TripStarter.isHome({ countries, title: places.length ? '' : title, days: cities.map(city => ({ city })) });
+    const show = (text, calc = '') => { textEl.textContent = text; calcEl.textContent = calc; };
+    if (!places.length && !title) return show('여행지를 고르면 시차와 비행 시간을 알려 드려요');
+    if (home) return show('국내 여행 · 시차 없음');
+    const info = T.TripStarter.flight(places.length ? abroadOnly(places).join(' ') : title, $('trip-form-start')?.value || '');
+    return info.known ? show(`${info.zoneLabel} · ${info.flightLabel}`, info.calcDesc) : show('시차를 모르는 여행지예요. 항공권의 시각을 확인해 주세요');
   }
+  const abroadOnly = names => names.filter(name => resolveCountryInfo(name)?.code !== 'KR');
 
   // ── 4. 거시적 거점 & 일자 배분 엔진 (Macro Hub Allocation Engine) ──
   function allocateTripHubs(countries = [], cities = [], durationDays = 5, manualDaysMap = null) {
@@ -586,448 +556,13 @@
     }).filter(h => h.dayCount > 0);
   }
 
-  // ── 5. 오프라인 기본 30분 일정 초안 생성기 ──
+  // ── 5. 예시 일정 ──
+  // 무엇을 언제 넣을지는 domain/trip-starter.js가 정한다(v3.0.0). 여기서는 거점만 도시마다 나눠 건넨다.
   function generateAutoSpotsForTrip(destination, durationDays, concepts, wishlist, arrivalTime = '14:00', departureTime = '17:00', fullDestContext = '', customHubs = null, startDate = '') {
-    const conceptList = (concepts && concepts.length > 0) ? concepts : ['사용자 맞춤 여행'];
-    const conceptStr = conceptList.join(', ');
-    const wishlistItems = wishlist ? wishlist.split(/[,\n]/).map(s => s.trim()).filter(Boolean) : [];
-    let wishIndex = 0;
-
-    let hubs = customHubs;
-    if (!hubs || !Array.isArray(hubs) || hubs.length === 0) {
-      const detectedCountries = splitTravelList(fullDestContext || destination);
-      if (detectedCountries.length > 1) {
-        hubs = allocateTripHubs(detectedCountries, [], durationDays);
-      } else {
-        hubs = [{
-          name: destination || '여행지',
-          country: destination || '여행지',
-          cities: [],
-          dayCount: durationDays,
-          startDayNum: 1,
-          endDayNum: durationDays
-        }];
-      }
-    }
-
-    hubs = T.TripCities.legs({ hubs }); // 한 구간은 도시 하나다. 도시를 날마다 번갈아 넣지 않는다.
-
-    const days = [];
-    const stamp = Date.now();
-
-    for (let i = 1; i <= durationDays; i++) {
-      const daySpots = [];
-      const isFirstDay = (i === 1);
-      const isLastDay = (i === durationDays);
-
-      const hub = hubs.find(h => i >= h.startDayNum && i <= h.endDayNum) || hubs[0];
-      const hubIdx = hubs.indexOf(hub);
-      const hubDay = i - hub.startDayNum + 1;
-      // 도시마다 공항이 있는 것은 아니다. 비행기와 공항, 시차는 나라 이름으로 말한다.
-      const hubCity = hub.name, land = hub.country || hub.name;
-      const isTransitDay = (!isFirstDay && hubDay === 1 && hubIdx > 0);
-      const prevHub = isTransitDay ? hubs[hubIdx - 1] : null;
-
-      // 그날의 거점을 먼저 본다. 여러 나라를 도는 여행에서 앞에 적은 나라의 시차를 쓰지 않는다.
-      const hubDate = startDate ? T.TripAdapter.dateForDay(startDate, i - 1) : '', here = detectDestinationTimezone(`${land} ${hubCity}`, hubDate);
-      const tzInfo = here.known ? here : detectDestinationTimezone(`${land} ${hubCity} ${fullDestContext || ''}`, hubDate);
-      const arrMin = timeToMinutes(arrivalTime, 14 * 60);
-      const depMin = timeToMinutes(departureTime, 17 * 60);
-
-      if (isFirstDay && durationDays > 1) {
-        const arrKstTotalMin = arrMin - (tzInfo.tzDiff * 60);
-        const flightDepKstTotalMin = arrKstTotalMin - Math.round(tzInfo.flightHours * 60);
-        const flightDepKstMins = ((flightDepKstTotalMin % 1440) + 1440) % 1440;
-        const airportCheckinKstMins = ((flightDepKstMins - 180 + 1440) % 1440);
-        const homeDepKstMins = ((airportCheckinKstMins - 60 + 1440) % 1440);
-
-        const flightDepKstStr = minutesToTime(flightDepKstMins);
-        const airportCheckinKstStr = minutesToTime(airportCheckinKstMins);
-        const homeDepKstStr = minutesToTime(homeDepKstMins);
-        const arrLocalStr = minutesToTime(arrMin);
-
-        daySpots.push({
-          id: `spot_${stamp}_1_0`,
-          time: homeDepKstStr,
-          title: '집 출발 ➔ 공항 이동 (공항철도/리무진)',
-          memo: `[출국 준비: 한국 KST ${homeDepKstStr}] 여권, E-티켓, 해외 결제 카드 지참 및 공항 이동`,
-          cat: 'flight',
-          cost: 15000,
-          currency: 'KRW',
-          completed: false,
-          isDateLine: tzInfo.isCrossDateLine
-        });
-
-        daySpots.push({
-          id: `spot_${stamp}_1_1`,
-          time: airportCheckinKstStr,
-          title: '인천공항 수속 & 보안검색 및 면세구역 진입',
-          memo: `[공항 수속: 한국 KST ${airportCheckinKstStr}] 수하물 위탁, 자동출입국 심사, eSIM/환전 수령`,
-          cat: 'flight',
-          cost: 0,
-          currency: 'KRW',
-          completed: false,
-          isDateLine: tzInfo.isCrossDateLine
-        });
-
-        daySpots.push({
-          id: `spot_${stamp}_1_2`,
-          time: flightDepKstStr,
-          title: `비행기 탑승 & ${land}행 항공편 이륙`,
-          memo: `[비행 이동: 한국 KST ${flightDepKstStr}] ${tzInfo.flightLabel} (기내식, 기내 수면). ${tzInfo.tzLabel}`,
-          cat: 'flight',
-          cost: 0,
-          currency: 'KRW',
-          completed: false,
-          isDateLine: tzInfo.isCrossDateLine
-        });
-
-        const dateLineNote = tzInfo.isCrossDateLine ? ' (날짜변경선 통과 당일 오전 도착)' : '';
-        daySpots.push({
-          id: `spot_${stamp}_1_3`,
-          time: arrLocalStr,
-          title: `${land} 공항 착륙 & 입국 수속`,
-          memo: `[현지 도착: ${tzInfo.tzLabel}${dateLineNote}] 현지 시각 ${arrLocalStr} 착륙. 입국 심사, 수하물 수취, 현지 교통편 탑승`,
-          cat: 'flight',
-          cost: 10000,
-          currency: 'KRW',
-          completed: false,
-          isDateLine: tzInfo.isCrossDateLine
-        });
-
-        daySpots.push({
-          id: `spot_${stamp}_1_4`,
-          time: minutesToTime(arrMin + 60),
-          title: `공항 ➔ ${hub.name} 숙소/호텔 이동`,
-          memo: '[시내 이동: 현지시각] 공항철도/리무진버스/택시 탑승 및 시내 이동',
-          cat: 'tour',
-          cost: 20000,
-          currency: 'KRW',
-          completed: false
-        });
-
-        daySpots.push({
-          id: `spot_${stamp}_1_5`,
-          time: minutesToTime(arrMin + 120),
-          title: `${hub.name} 호텔 체크인 & 짐 정리 및 가벼운 휴식`,
-          memo: '[체크인: 현지시각] 예약 바우처 확인, 짐 풀기 및 외출 준비',
-          cat: 'lodging',
-          cost: 0,
-          currency: 'KRW',
-          completed: false
-        });
-
-        const dinnerMin = Math.max(arrMin + 180, 18 * 60 + 30);
-        if (dinnerMin < 22 * 60) {
-          let firstDinnerName = `${hub.name} ${hubCity !== hub.name ? hubCity + ' ' : ''}시그니처 로컬 디너`;
-          if (wishIndex < wishlistItems.length) {
-            firstDinnerName = wishlistItems[wishIndex++];
-          }
-          daySpots.push({
-            id: `spot_${stamp}_1_6`,
-            time: minutesToTime(dinnerMin),
-            title: firstDinnerName,
-            memo: `[첫날 미식: ${conceptStr}] ${hub.name} 숙소 근처 검증된 대표 맛집 탐방`,
-            cat: 'food',
-            cost: 40000,
-            currency: 'KRW',
-            completed: false
-          });
-
-          if (dinnerMin + 90 <= 22 * 60 + 30) {
-            daySpots.push({
-              id: `spot_${stamp}_1_7`,
-              time: minutesToTime(dinnerMin + 90),
-              title: `${hub.name} 숙소 주변 나이트 산책 & 마트 장보기`,
-              memo: '[야경/산책] 가벼운 거리 구경, 편의점/마트 생수 및 간식 구매',
-              cat: 'tour',
-              cost: 15000,
-              currency: 'KRW',
-              completed: false
-            });
-          }
-        }
-      } else if (isTransitDay) {
-        // 거점은 도시다. 홍콩·마카오처럼 나라로 가르는 안내는 나라 이름까지 본다.
-        const from = `${prevHub.country || ''} ${prevHub.name}`, to = `${hub.country || ''} ${hub.name}`, abroad = prevHub.country !== hub.country;
-        let transitTitle = `${prevHub.name} ➔ ${hub.name} 이동`;
-        let transitMemo = `[거점 이동] ${prevHub.name}에서 ${hub.name}으로 이동 및 새 거점 여정 시작`;
-        if (abroad && from.includes('홍콩') && to.includes('마카오')) {
-          transitTitle = '홍콩 ➔ 마카오 페리/강주아오 대교 탑승 & 이동 (약 1시간)';
-          transitMemo = '[해상/대교 이동] 홍콩 페리 터미널 또는 HZMB 버스 탑승, 마카오 입국 심사';
-        } else if (abroad && from.includes('마카오') && to.includes('중국')) {
-          transitTitle = '마카오 ➔ 중국 국경(공베이/주하이) 출입국 수속 & 시내 이동';
-          transitMemo = '[국경 통과] 공베이 코안 수속 및 중국 시내/고속철 탑승';
-        }
-
-        daySpots.push({
-          id: `spot_${stamp}_${i}_0`,
-          time: '09:00',
-          title: `${prevHub.name} 호텔 체크아웃 & 이동 준비`,
-          memo: '[체크아웃] 객실 정리, 체크아웃 수속 및 환승 터미널 이동',
-          cat: 'lodging',
-          cost: 0,
-          currency: 'KRW',
-          completed: false
-        });
-        daySpots.push({
-          id: `spot_${stamp}_${i}_1`,
-          time: '10:00',
-          title: transitTitle,
-          memo: transitMemo,
-          cat: 'flight',
-          cost: 30000,
-          currency: 'KRW',
-          completed: false
-        });
-        daySpots.push({
-          id: `spot_${stamp}_${i}_2`,
-          time: '12:00',
-          title: `${hub.name} 도착, 호텔 짐 보관 & 시그니처 웰컴 런치`,
-          memo: `[새 거점 도착] ${hub.name} 호텔 프론트 짐 보관 후 현지 대표 요리로 점심 식사`,
-          cat: 'food',
-          cost: 35000,
-          currency: 'KRW',
-          completed: false
-        });
-        daySpots.push({
-          id: `spot_${stamp}_${i}_3`,
-          time: '14:30',
-          title: `${hub.name} ${hubCity !== hub.name ? hubCity + ' ' : ''}대표 랜드마크 & 명소 집중 탐방`,
-          memo: `[랜드마크] ${hub.name}의 대표 볼거리 및 필수 코스 탐방 (${conceptStr})`,
-          cat: 'tour',
-          cost: 25000,
-          currency: 'KRW',
-          completed: false
-        });
-        daySpots.push({
-          id: `spot_${stamp}_${i}_4`,
-          time: '17:30',
-          title: `${hub.name} 감성 카페 & 로컬 마켓 투어`,
-          memo: '[로컬 문화] 골목길 산책, 전통 마켓 및 분위기 좋은 카페 휴식',
-          cat: 'shopping',
-          cost: 20000,
-          currency: 'KRW',
-          completed: false
-        });
-        daySpots.push({
-          id: `spot_${stamp}_${i}_5`,
-          time: '19:30',
-          title: `${hub.name} 시그니처 디너 & 로컬 미식`,
-          memo: `[미식 탐방] ${hub.name} 밤을 여는 현지 추천 디너 코스`,
-          cat: 'food',
-          cost: 45000,
-          currency: 'KRW',
-          completed: false
-        });
-        daySpots.push({
-          id: `spot_${stamp}_${i}_6`,
-          time: '21:30',
-          title: `${hub.name} 야경 명소 감상 & 체크인 룸 휴식`,
-          memo: '[야경 산책] 화려한 도시 야경 산책 후 객실 체크인 및 휴식',
-          cat: 'tour',
-          cost: 0,
-          currency: 'KRW',
-          completed: false
-        });
-      } else if (isLastDay && durationDays > 1) {
-        const flightDepKstTotal = depMin - (tzInfo.tzDiff * 60);
-        const landingKstTotal = flightDepKstTotal + Math.round(tzInfo.returnFlightHours * 60);
-        const isNextDayLanding = (landingKstTotal >= 1440);
-
-        const landingKstMins = landingKstTotal % 1440;
-        const homeKstMins = (landingKstTotal + 90) % 1440;
-        const landingTimeStr = isNextDayLanding ? `+1일 ${minutesToTime(landingKstMins)}` : minutesToTime(landingKstMins);
-        const homeTimeStr = isNextDayLanding ? `+1일 ${minutesToTime(homeKstMins)}` : minutesToTime(homeKstMins);
-
-        if (depMin >= 14 * 60) {
-          daySpots.push({
-            id: `spot_${stamp}_${i}_0`,
-            time: '09:30',
-            title: `${hub.name} 호텔 체크아웃 & 프론트 짐 보관`,
-            memo: '[체크아웃] 짐 보관 서비스 이용 후 가벼운 복장으로 마지막 날 일정 시작',
-            cat: 'lodging',
-            cost: 0,
-            currency: 'KRW',
-            completed: false
-          });
-          let lastSpotName = `${hub.name} 특산품·기념품 쇼핑 & 로컬 마켓`;
-          if (wishIndex < wishlistItems.length) {
-            lastSpotName = wishlistItems[wishIndex++];
-          }
-          daySpots.push({
-            id: `spot_${stamp}_${i}_1`,
-            time: '10:30',
-            title: lastSpotName,
-            memo: '[기념품 쇼핑] 특산품, 선물, 로컬 마켓 쇼핑 및 여유로운 산책',
-            cat: 'shopping',
-            cost: 50000,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_2`,
-            time: '12:30',
-            title: `${hub.name} 여행 마무리 시그니처 런치`,
-            memo: '[라스트 미식] 현지에서 가장 기억에 남는 대표 요리 즐기기',
-            cat: 'food',
-            cost: 35000,
-            currency: 'KRW',
-            completed: false
-          });
-          const airportMoveMin = Math.max(13 * 60 + 30, depMin - 210);
-          daySpots.push({
-            id: `spot_${stamp}_${i}_3`,
-            time: minutesToTime(airportMoveMin),
-            title: `숙소 짐 픽업 & 공항 이동`,
-            memo: '[공항 이동] 호텔에서 짐 찾기 후 공항철도/리무진/택시로 공항 이동',
-            cat: 'tour',
-            cost: 20000,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_4`,
-            time: minutesToTime(depMin - 150),
-            title: '공항 도착, 출국 수속 & 택스리펀 및 면세점',
-            memo: '[출국 수속] 탑승권 발권, 수하물 위탁, 택스리펀, 보안검색 및 면세점',
-            cat: 'flight',
-            cost: 0,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_5`,
-            time: minutesToTime(depMin),
-            title: `${land} 공항 출발 & 귀국 비행기 탑승`,
-            memo: `[귀국 비행: 현지 시각 ${minutesToTime(depMin)}] 항공기 탑승, 한국행 출발 (약 ${tzInfo.returnFlightHours}시간 비행)`,
-            cat: 'flight',
-            cost: 0,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_6`,
-            time: landingTimeStr,
-            title: isNextDayLanding ? '한국 인천공항 도착 & 입국 심사 (+1일 익일)' : '한국 공항 도착, 입국 심사 & 수하물 수령',
-            memo: `[입국 수속] 한국 시각 ${landingTimeStr} 도착 (약 ${tzInfo.returnFlightHours}시간 비행 + 시차 반영). 자동출입국 심사 및 수하물 수취`,
-            cat: 'tour',
-            cost: 0,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_7`,
-            time: homeTimeStr,
-            title: isNextDayLanding ? '집 도착! 여행 짐 정리 및 휴식 (+1일 익일)' : '집 도착! 여행 짐 정리 및 휴식',
-            memo: `[여정 마무리] 한국 시각 ${homeTimeStr} 무사 귀가. 짐 정리, 여행 사진 백업 및 시차 적응 휴식`,
-            cat: 'tour',
-            cost: 15000,
-            currency: 'KRW',
-            completed: false
-          });
-        } else {
-          const earlyCheckoutMin = Math.max(5 * 60, depMin - 210);
-          daySpots.push({
-            id: `spot_${stamp}_${i}_0`,
-            time: minutesToTime(earlyCheckoutMin),
-            title: `${hub.name} 호텔 얼리 체크아웃 & 공항 이동`,
-            memo: '[이른 출국] 체크아웃 및 공항 이동 (조식 테이크아웃)',
-            cat: 'lodging',
-            cost: 20000,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_1`,
-            time: minutesToTime(depMin - 150),
-            title: '공항 도착, 출국 수속 & 탑승구 이동',
-            memo: '[출국 수속] 항공권 발권, 보안검색 및 탑승구 대기',
-            cat: 'flight',
-            cost: 0,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_2`,
-            time: minutesToTime(depMin),
-            title: '귀국 비행기 탑승 & 한국 출발',
-            memo: `[비행: 현지 시각 ${minutesToTime(depMin)}] 탑승 후 기내 휴식 (약 ${tzInfo.returnFlightHours}시간 소요)`,
-            cat: 'flight',
-            cost: 0,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_3`,
-            time: landingTimeStr,
-            title: isNextDayLanding ? '한국 공항 도착 및 입국 수속 (+1일 익일)' : '한국 공항 도착 및 입국 수속',
-            memo: `[도착] 한국 시각 ${landingTimeStr} 도착. 수하물 수령 및 세관 검사`,
-            cat: 'tour',
-            cost: 0,
-            currency: 'KRW',
-            completed: false
-          });
-          daySpots.push({
-            id: `spot_${stamp}_${i}_4`,
-            time: homeTimeStr,
-            title: isNextDayLanding ? '집 도착! 여정 마무리 (+1일 익일)' : '집 도착! 여정 마무리',
-            memo: `[귀가] 한국 시각 ${homeTimeStr} 무사 귀가 및 휴식`,
-            cat: 'tour',
-            cost: 15000,
-            currency: 'KRW',
-            completed: false
-          });
-        }
-      } else {
-        const generalTemplates = [
-          { time: '09:00', prefix: '모닝 산책 & 로컬 브런치/조식', cat: 'food', estCost: 15000 },
-          { time: '10:30', prefix: `${hubCity !== hub.name ? hubCity + ' ' : ''}대표 랜드마크 & 명소 집중 탐방`, cat: 'tour', estCost: 25000 },
-          { time: '12:30', prefix: '현지인 추천 시그니처 미식 런치', cat: 'food', estCost: 30000 },
-          { time: '14:30', prefix: `${hubCity !== hub.name ? hubCity + ' ' : ''}테마 맞춤 익스피리언스 & 문화 체험`, cat: 'tour', estCost: 35000 },
-          { time: '17:00', prefix: '감성 카페 & 로컬 마켓 투어', cat: 'shopping', estCost: 20000 },
-          { time: '19:00', prefix: '선셋 전망 & 디너 코스', cat: 'food', estCost: 50000 },
-          { time: '21:00', prefix: '야경 감상 및 하루 다이어리 기록', cat: 'tour', estCost: 0 }
-        ];
-
-        generalTemplates.forEach((tpl, sIdx) => {
-          let spotName = `${hub.name} ${tpl.prefix}`;
-          let spotMemo = `[컨셉: ${conceptStr}] 30분~1시간 단위 최적화 동선`;
-
-          if ((sIdx === 1 || sIdx === 3) && wishIndex < wishlistItems.length) {
-            spotName = wishlistItems[wishIndex];
-            spotMemo = `[버킷리스트] 희망 방문 스팟 탐방 (${conceptStr})`;
-            wishIndex++;
-          } else if (sIdx === 3) {
-            spotName = `${hub.name} ${conceptList[(i - 1) % conceptList.length]} 맞춤 스팟`;
-          }
-
-          daySpots.push({
-            id: `spot_${stamp}_${i}_${sIdx}`,
-            time: tpl.time,
-            title: spotName,
-            memo: spotMemo,
-            cat: tpl.cat,
-            cost: tpl.estCost,
-            currency: 'KRW',
-            completed: false
-          });
-        });
-      }
-
-      days.push({
-        dayNum: i,
-        title: `Day ${i} ${hub.name} ${hubCity !== hub.name ? hubCity + ' ' : ''}${isFirstDay ? '도착 및 첫 여정' : isLastDay ? '마무리 및 귀국' : isTransitDay ? '이동 및 탐방' : (conceptList[(i - 1) % conceptList.length] || '여행')}`,
-        date: `Day ${i}`,
-        city: hub.name,
-        subCity: hubCity,
-        hub: hub.country || hub.name,
-        blockPlace: hub.name,
-        spots: daySpots
-      });
-    }
-
-    return days;
+    const named = splitTravelList(fullDestContext || destination);
+    const hubs = Array.isArray(customHubs) && customHubs.length ? customHubs
+      : allocateTripHubs(named.length > 1 ? named : [destination || '여행지'], [], durationDays);
+    return T.TripStarter.days({ hubs: T.TripCities.legs({ hubs }), durationDays, concepts: concepts || [], wishlist, arrivalTime, departureTime, context: fullDestContext, startDate });
   }
 
   // ── 6. 새 여행 등록 제출 ──
@@ -1180,17 +715,9 @@
         else tripEmoji = '✈️';
       }
 
-      // 여행지 안내에 맞춤 준비물이 있으면 그것을, 없으면 어디로 가든 쓰는 것을 넣는다.
-      const initialChecklist = (pack?.starterChecklist?.({ ...tempTrip, cities: tripCities }) || [
-        { text: '여권 유효기간 6개월 이상 확인', urgent: true },
-        { text: '항공권 E-티켓 및 모바일 탑승권 보관', urgent: true },
-        { text: '숙소 예약 바우처 및 주소 오프라인 저장', urgent: true },
-        { text: '현지 통화 환전 또는 해외 결제 카드 준비', urgent: true },
-        { text: '해외 여행자 보험 가입', urgent: true },
-        { text: '스마트폰 해외 로밍 또는 eSIM/유심 구매', urgent: false },
-        { text: '여행용 상비약 (소화제, 진통제, 지사제, 밴드)', urgent: false },
-        { text: '멀티 어댑터 및 보조배터리 준비', urgent: false }
-      ]).map(item => ({ ...item, checked: false }));
+      // 여행지 안내에 맞춤 준비물이 있으면 그것을, 없으면 국내와 해외에 맞는 것을 넣는다.
+      const packed = { ...tempTrip, cities: tripCities, days };
+      const initialChecklist = (pack?.starterChecklist?.(packed) || T.TripStarter.checklist(packed)).map(item => ({ ...item, checked: false }));
 
       const baseCurr = curr || (pack ? pack.currency : 'KRW');
       const initBalances = { [baseCurr]: budget || 0 };
@@ -1290,7 +817,7 @@
     openFor,
     handleCountryInput: handleTripFormCountryInput,
     selectQuickCountry: selectQuickFormCountry,
-    detectDestinationTimezone,
+    detectDestinationTimezone: (text, date) => T.TripStarter.flight(text, date),
     updateTzBanner: updateCreateTripTzBanner,
     allocateTripHubs,
     generateAutoSpotsForTrip,

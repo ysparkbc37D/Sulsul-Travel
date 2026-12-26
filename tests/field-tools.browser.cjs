@@ -184,13 +184,13 @@ async function openPage(browser, origin, trips = [makeSeedTrip()]) {
         id, title: id, startDate: kst(0), endDate: kst(cities.length - 1), durationDays: cities.length, countries, cities, currency, budget: 0, revision: 1,
         days: cities.map((city, index) => ({ id: `${id}-${index}`, dayNum: index + 1, date: kst(index), city, spots: [{ id: `${id}-s${index}`, time: '10:00', title: '첫 일정', cat: 'tour' }] })), expenses: [], journals: {}, checklist: []
       });
-      // [id, 나라, 도시, 회화의 말, 계산기 통화, 기사님 카드의 첫 단추]
+      // [id, 나라, 도시, 회화의 말, 계산기 통화, 기사님 카드의 첫 단추(우리나라면 고를 말이 없다)]
       const cases = [
-        ['jeju', ['대한민국'], ['제주'], 'en', 'USD', '한국어'],
+        ['jeju', ['대한민국'], ['제주'], 'en', 'USD', ''],
         ['egypt', ['이집트'], ['카이로'], 'en', 'EGP', '영어'],
         ['rome', ['이탈리아'], ['로마'], 'it', 'EUR', '이탈리아어'],
         ['saopaulo', ['브라질'], ['상파울루'], 'pt-BR', 'BRL', '포르투갈어(브라질)'],
-        ['leaving', ['일본'], ['인천', '도쿄'], 'ja', 'JPY', '한국어'],
+        ['leaving', ['일본'], ['인천', '도쿄'], 'ja', 'JPY', ''],
         ['lima', ['페루'], ['리마'], 'es', 'PEN', '스페인어'],
         ['sofia', ['불가리아'], ['소피아'], 'en', 'EUR', '영어']
       ];
@@ -207,7 +207,7 @@ async function openPage(browser, origin, trips = [makeSeedTrip()]) {
           const krw = Number($('#quick-calc-result-krw').textContent.replace(/[^\d]/g, '')), steps = [...document.querySelectorAll('#quick-calc-steps button')].map(button => Number(button.dataset.delta) * T.CurrencyWallets.getRate(money, State));
           closeModal('modal-quick-currency', true);
           T.CompanionModals.openTaxi(0, 0);
-          const taxi = $('[data-on-click="companionModals.taxiLang"]').innerText.trim(), taxiLangs = document.querySelectorAll('[data-on-click="companionModals.taxiLang"]').length;
+          const taxi = $('[data-on-click="companionModals.taxiLang"]')?.innerText.trim() || '', taxiLangs = document.querySelectorAll('[data-on-click="companionModals.taxiLang"]').length;
           closeModal('modal-taxi-card', true);
           return { id, talk, cards, codes, money, krw, steps, taxi, taxiLangs };
         }), cases.map(item => item[0]));
@@ -217,7 +217,7 @@ async function openPage(browser, origin, trips = [makeSeedTrip()]) {
           assert.ok(item.krw >= 5000 && item.krw <= 25000, `${item.id} 처음 금액은 1만 원 안팎: ${item.krw}`);
           assert.ok(item.steps.every(krw => krw >= 300 && krw <= 300000), `${item.id} 더하기 단추는 원화 1천~10만 원 안팎: ${item.steps}`);
           if (item.id !== 'lima') assert.ok(!item.codes.some(code => ['ARS', 'CLP', 'PEN', 'CAD'].includes(code)), `${item.id}: ${item.codes}`);
-          assert.equal(item.taxiLangs, ['한국어', '영어'].includes(item.taxi) ? 2 : 3, `${item.id} 같은 말의 단추를 둘 두지 않는다`);
+          assert.equal(item.taxiLangs, !item.taxi ? 0 : item.taxi === '영어' ? 2 : 3, `${item.id} 같은 말의 단추를 둘 두지 않는다`);
         }
 
         // 창 안에서: 크게 보기 · 다른 말 고르기 · 고른 말은 다시 열어도 남고, 다른 여행이면 그 나라 말로

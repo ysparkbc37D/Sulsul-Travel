@@ -221,8 +221,10 @@
     if (button?.disabled) return;
     if (button) button.disabled = true;
     loader.classList.remove('hidden');
-    const arrivalNote = trip.arrivalTime ? `\n첫날 현지 도착 예정 시간: ${trip.arrivalTime} (집 출발, 공항 이동/수속, 항공 이동, 호텔 체크인 고려)` : '';
-    const departureNote = trip.departureTime ? `\n마지막날 현지 종료/비행 예정 시간: ${trip.departureTime} (체크아웃, 공항 이동, 출국 수속, 귀국 비행기 고려)` : '';
+    const home = T.TripCities.isHome(trip);
+    const arrivalNote = trip.arrivalTime ? `\n첫날 ${home ? '' : '현지 '}도착 예정 시간: ${trip.arrivalTime} (${home ? '집에서 가는 시간과 숙소 체크인 고려' : '집 출발, 공항 이동/수속, 항공 이동, 호텔 체크인 고려'})` : '';
+    const departureNote = trip.departureTime ? `\n마지막날 ${home ? '여행지에서 떠나는' : '현지 종료/비행 예정'} 시간: ${trip.departureTime} (${home ? '체크아웃과 집까지 가는 시간 고려' : '체크아웃, 공항 이동, 출국 수속, 귀국 비행기 고려'})` : '';
+    const homeNote = home ? '\n한국 안에서 다니는 국내 여행입니다. 출국·입국 수속, 면세점, 환전, 시차 같은 해외 여행 일정은 넣지 마세요.' : '';
     const cityNote = Array.isArray(trip.cities) && trip.cities.length ? `\n우선 방문할 주요 도시/거점(입력 순서 존중): ${trip.cities.join(', ')}` : '';
     const destination = (trip.countries || []).join(', ') || (trip.cities || []).join(', ') || trip.title || '사용자 지정 여행지';
     const expectedDayCount = Number(trip.durationDays || trip.days?.length || 5);
@@ -247,12 +249,12 @@
 ${cityNote}
 기간: ${expectedDayCount}일
 여행 날짜: ${trip.startDate || '미정'} ~ ${trip.endDate || '미정'} (날짜는 이 범위를 바꾸지 마세요)
-테마: ${userPrompt || trip.style || trip.subtitle || '랜드마크 & 미식'}${arrivalNote}${departureNote}
+테마: ${userPrompt || trip.style || trip.subtitle || '랜드마크 & 미식'}${homeNote}${arrivalNote}${departureNote}
 ${hubAllocationDesc}${unplacedNote}
 아래 일정 밀도와 시간 규칙을 반드시 지키세요.
 - 정확히 ${expectedDayCount}개의 day를 만들고 dayNum은 1부터 순서대로 사용합니다.
 - 각 날짜의 city 필드는 해당 날짜가 속한 거점 명칭(${hubs.map(h => h.name).join(', ')})을 반드시 정확히 기재하세요.
-- 거점이 바뀌는 첫날에는 이전 거점에서 다음 거점으로의 이동/환승(페리, 대교, 고속철 등) 스팟을 포함하세요.
+- 거점이 바뀌는 첫날에는 이전 거점에서 다음 거점으로의 이동/환승(${home ? '기차, 버스, 자동차' : '페리, 대교, 고속철'} 등) 스팟을 포함하세요.
 ${spotDensityRule}
 - 모든 일정 시간은 :00 또는 :30으로 시작하며, 항공·장거리 열차 외에는 설명 없는 3시간 이상의 공백을 만들지 않습니다.
 JSON 배열만 출력하세요. 각 day는 dayNum, title, city, date, spots를 포함하고 각 spot은 time(HH:MM), cat, title, desc, tip, cost를 포함해야 합니다.`;

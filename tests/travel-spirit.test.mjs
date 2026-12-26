@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const context = vm.createContext({ escapeHtml: value => String(value ?? '').replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`) });
 context.globalThis = context;
-for (const file of ['js/domain/travel-places.js', 'js/domain/travel-essays.js', 'js/presentation/travel-spirit.js']) vm.runInContext(read(file), context);
+for (const file of ['js/domain/travel-places.js', 'js/domain/travel-essays.js', 'js/domain/transit-kind.js', 'js/presentation/travel-spirit.js']) vm.runInContext(read(file), context);
 const spirit = context.SulsulTravel.TravelSpirit;
 
 test('모르는 이름과 물려받은 속성 이름은 아무것도 그리지 않는다', () => {
@@ -97,7 +97,12 @@ test('일정 아이콘은 저장된 표시를 먼저 보고, 모르면 종류로
   same({ typeIcon: '🚄', cat: 'tour' }, 'train');
   same({ typeIcon: '🍲' }, 'food');
   same({ typeIcon: '💳', cat: 'lodging' }, 'bed');
-  same({ typeIcon: '🚕', cat: 'flight' }, 'plane');
+  // '이동/교통'은 비행기만이 아니다(v3.0.0). 적힌 글 → 저장된 탈것 → 공항 → 차 순서로 고른다.
+  same({ typeIcon: '🚕', cat: 'flight' }, 'car');
+  same({ typeIcon: '🚕', cat: 'flight', title: '강릉행 KTX' }, 'train');
+  same({ typeIcon: '🚕', cat: 'flight', title: '인천 → 파리' }, 'plane');
+  same({ typeIcon: '🚕', cat: 'flight', title: '공항 도착' }, 'plane');
+  same({ typeIcon: '🚌', cat: 'flight', title: '남쪽으로 이동' }, 'bus');
   same({ typeIcon: '🦖', cat: 'shopping' }, 'bag');
   same({}, 'pin');
   same(undefined, 'pin');

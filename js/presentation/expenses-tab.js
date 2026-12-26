@@ -63,8 +63,26 @@
     if (countBadge) countBadge.innerText = `${walletData.activeCurrencies.length}개 통화 지갑`;
     if (!container) return;
     container.innerHTML = walletData.activeCurrencies.map(curr => walletCardHtml(walletData, curr, isUnfunded(trip, walletData))).join('');
-    initQuickCalc(walletData);
+    const codes = foreignCodes(trip, walletData);
+    showForeignTools(codes.length > 0, (trip.exchanges || []).length);
+    if (codes.length) initQuickCalc(codes);
     T.BudgetPacing.renderHud(trip);
+  }
+
+  // 환율을 볼 통화. 지갑에 넣은 외화가 먼저고, 없으면 오늘 있는 나라의 통화다. 원화만 쓰는 국내 여행이면 빈 배열이다(v3.0.0).
+  // v2.9.9까지는 외화가 없으면 '1 KRW = ₩1'을 보였다.
+  function foreignCodes(trip, walletData) {
+    const held = (walletData?.activeCurrencies || []).filter(code => code !== 'KRW');
+    if (held.length) return held;
+    const local = T.TripCities.stay(trip, T.TripAdapter.resolveTodayDayIndex(trip)).country?.currency;
+    return local && local !== 'KRW' && CURRENCY_INFO[local] ? [local] : [];
+  }
+  function showForeignTools(show, exchangeCount) {
+    const hide = (id, hidden) => document.getElementById(id)?.classList.toggle('hidden', hidden);
+    hide('quick-currency-converter', !show);
+    hide('exp-btn-exchange', !show);
+    // 환전 기록을 보고 있을 때는 그 탭을 없애지 않는다. 마지막 기록을 지우면 돌아갈 자리가 사라진다.
+    hide('exp-view-tab-exchanges', !show && !exchangeCount && State.activeExpenseSubTab !== 'exchanges');
   }
 
   // ---- 빠른 환율 계산기(지갑 보드 아래) ----
@@ -92,12 +110,9 @@
     updateQuickCalc();
   }
 
-  function initQuickCalc(walletData) {
+  function initQuickCalc(targets) {
     const currSelect = document.getElementById('quick-calc-curr');
-    if (!currSelect || !walletData) return;
-    const active = walletData.activeCurrencies || ['KRW'];
-    const foreign = active.filter(c => c !== 'KRW');
-    const targets = foreign.length > 0 ? foreign : active;
+    if (!currSelect) return;
     const current = currSelect.value;
     currSelect.innerHTML = targets.map(c => `<option value="${escapeHtml(c)}" ${c === current ? 'selected' : ''}>${escapeHtml(info(c).flag || '')} ${escapeHtml(c)}</option>`).join('');
     if (!targets.includes(currSelect.value)) currSelect.value = targets[0];
@@ -402,7 +417,7 @@
           <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center text-2xl shadow-inner">${T.TravelSpirit.iconHtml('card')}</div>
           <div class="space-y-1">
             <h4 class="text-sm font-black text-white">등록된 지출 내역이 없습니다</h4>
-            <p class="text-xs text-slate-400">현지 영수증을 촬영(OCR)하거나 첫 지출을 등록해 스마트 가계부를 시작하세요.</p>
+            <p class="text-xs text-slate-400">영수증을 촬영(OCR)하거나 첫 지출을 등록해 스마트 가계부를 시작하세요.</p>
           </div>
           <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
             <button type="button" data-on-click="expenses.add" class="btn-gold px-4 py-2 rounded-xl text-xs font-black shadow-md cursor-pointer">+ 첫 지출 등록하기</button>

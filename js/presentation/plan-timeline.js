@@ -1,6 +1,6 @@
 /* 계획 탭의 일정표(타임라인) (v2.1.5, 계획 4단계 네 번째 화면 분리의 2차).
  * index.html 인라인 스크립트의 [1.1] 일차별 고도·날씨·복장 안내와 [1] 일정 타임라인(일자 아코디언, 장소·이동 카드)을 옮겼다.
- * 셸 함수(getActiveTrip·isYunnanTrip·escapeHtml·applyYunnanGoldenCourse·toggleSpotCompleted·toggleSpotFixed·openEditSpotModal·
+ * 셸 함수(getActiveTrip·isYunnanTrip·escapeHtml·toggleSpotCompleted·toggleSpotFixed·openEditSpotModal·
  * requestDeleteSpot·openScheduleTuningModal·openAddSpotModal·openAddSpotToDay·openModal)와 activity-journal.js의 activityCardHtml은 부를 때 찾는다.
  * 고도·날씨·복장은 아는 장소일 때만 알려 준다. 예전에는 모르는 장소에도 평지 고도와 맑은 날씨를 기본값으로 지어 모든 날에 보여 줬다.
  * 여행 자료 값(날짜·경로·도시·일차·장소)은 모두 escapeHtml로 넣는다. 옮기기 전에는 날짜·경로가 그대로 들어갔다.
@@ -30,16 +30,14 @@
     };
   }
 
-  // 제목에 화살표가 있는 이동 구간의 수단을 고른다. 항공은 항공·비행·flight·편명(AC 123 등)이 있을 때만이다.
-  // 예전에는 'ac'라는 글자만 있어도 항공으로 봐서 'Beach'가 든 이동이 항공 이동이 됐다.
-  function transitKind(text) {
-    const lower = text.toLowerCase();
-    if (has(lower, ['버스', 'bus', '셔틀'])) return ['bus', '고속/직행버스', AMBER];
-    if (has(lower, ['열차', '기차', '레일', 'rail'])) return ['train', '열차 이동', EMERALD];
-    if (has(lower, ['보트', '유람선', '페리', 'boat'])) return ['boat', '보트 투어', 'sulsul-badge-indigo bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'];
-    if (has(lower, ['항공', '비행', 'flight', 'latam', 'air canada']) || /\b[a-z]{2}\s?\d{2,4}\b/.test(lower)) return ['plane', '항공 이동', 'sulsul-badge-sky bg-sky-500/20 text-sky-300 border border-sky-500/40'];
-    return ['car', '이동 구간', STONE];
-  }
+  // 제목에 화살표가 있는 이동 구간의 표시. 무엇을 타는지는 domain/transit-kind.js가 적힌 글로 가린다(v3.0.0).
+  const RIDES = Object.freeze({
+    bus: ['bus', '버스 이동', AMBER], train: ['train', '열차 이동', EMERALD],
+    boat: ['boat', '배 이동', 'sulsul-badge-indigo bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'],
+    plane: ['plane', '항공 이동', 'sulsul-badge-sky bg-sky-500/20 text-sky-300 border border-sky-500/40'],
+    car: ['car', '차로 이동', STONE]
+  });
+  const transitKind = (title, note) => RIDES[T.TransitKind.of(title, note)] || ['car', '이동 구간', STONE];
 
   function isTransit(spot, title) {
     const arrow = title.includes('➔') || title.includes('→');
@@ -85,7 +83,7 @@
   function transitSpotHtml(spot, day, dayIdx, spotIdx, title, others) {
     const parts = title.split(/[➔→]/).map(part => part.trim());
     const origin = parts[0] || '출발지', destination = parts[parts.length - 1] || '도착지', waypoints = parts.slice(1, -1);
-    const [icon, name, badge] = transitKind(`${title} ${spot.desc || ''}`);
+    const [icon, name, badge] = transitKind(title, spot.desc);
     const city = day.city || '';
     const directions = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${origin} ${city}`)}&destination=${encodeURIComponent(`${destination} ${city}`)}`;
     const { checkHtml, fixHtml, editHtml, removeHtml } = actionButtonsHtml(spot, dayIdx, spotIdx, 'w-6 h-6');
@@ -236,12 +234,12 @@
         <div class="flex items-center gap-3">
           <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-lg shrink-0" aria-hidden="true">🇨🇳</span>
           <div>
-            <div class="font-black text-white text-xs sm:text-sm">중국 운남 13일 황금 명소 코스 자동 채우기</div>
-            <p class="text-[11px] text-slate-300 mt-0.5">쿤밍(석림) · 따리(얼하이) · 리장(옥룡설산) · 호도협 · 샹그릴라 실전 30분 단위 일정</p>
+            <div class="font-black text-white text-xs sm:text-sm">운남 추천 코스로 채우기</div>
+            <p class="text-[11px] text-slate-300 mt-0.5">쿤밍에서 샹그릴라까지 가는 길을 이 여행의 ${Number(trip.days.length)}일에 맞춰 앞에서부터 넣습니다.</p>
           </div>
         </div>
         <button type="button" data-on-click="timeline.yunnanCourse" class="px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-slate-950 font-black rounded-xl text-xs shrink-0 shadow transition flex items-center gap-1.5">
-          <i class="fa-solid fa-wand-magic-sparkles text-[10px]" aria-hidden="true"></i><span>운남 일정 즉시 적용</span>
+          <i class="fa-solid fa-wand-magic-sparkles text-[10px]" aria-hidden="true"></i><span>추천 코스 넣기</span>
         </button>
       </div>`;
   }
@@ -305,6 +303,6 @@
     tune: element => element.dataset.day === undefined ? T.ScheduleTuning.openScheduleTuningModal() : T.ScheduleTuning.openScheduleTuningModal(day(element)),
     addSpot: element => element.dataset.day === undefined ? T.ScheduleTuning.openAddSpotModal() : T.ScheduleTuning.openAddSpotToDay(day(element)),
     aiTrip: () => T.DraftStudio.open(),
-    yunnanCourse: () => applyYunnanGoldenCourse()
+    yunnanCourse: () => T.TripActions.applyCourse()
   });
 })(typeof window !== 'undefined' ? window : globalThis);

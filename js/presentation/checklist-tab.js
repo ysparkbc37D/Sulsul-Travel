@@ -13,15 +13,17 @@
     { id: 'd30', name: 'D-30 이전', desc: '여권 · 입국 허가 · 항공·숙소 예약 · 보험', icon: 'fa-solid fa-calendar-check' },
     { id: 'd7', name: 'D-7', desc: '환전 · 결제 카드 · 유심/eSIM · 상비약', icon: 'fa-solid fa-clock-rotate-left' },
     { id: 'd1', name: 'D-1', desc: '옷 · 배터리 · 충전기 · 보안용품 싸기', icon: 'fa-solid fa-box-archive' },
-    { id: 'local', name: '현지 휴대', desc: '매일 들고 다닐 것', icon: 'fa-solid fa-person-hiking' }
+    { id: 'local', name: '여행 중 휴대', desc: '매일 들고 다닐 것', icon: 'fa-solid fa-person-hiking' }
   ]);
+  // 국내 여행에는 여권도 환전도 없다. 묶음은 같고 설명만 다르다(v3.0.0).
+  const HOME_DESC = Object.freeze({ d30: '교통편 · 숙소 · 입장권 예약', d7: '상비약 · 예약 확인', d1: '옷 · 배터리 · 충전기 싸기' });
   const VIEW_MODES = Object.freeze({ category: 'btn-chk-mode-cat', dday: 'btn-chk-mode-dday' });
 
   function ddayBucket(item) {
     const t = (item.text || '').toLowerCase();
     if (t.includes('여권') || t.includes('eta') || t.includes('황열병') || t.includes('입장권') || t.includes('바우처') || t.includes('보험') || t.includes('중등산화') || t.includes('항공권') || t.includes('예매') || t.includes('예방접종') || t.includes('고산병약')) return 'd30';
     if (t.includes('달러') || t.includes('신권') || t.includes('트래블') || t.includes('esim') || t.includes('다이아목스') || t.includes('상비약') || t.includes('어댑터') || t.includes('플러그') || t.includes('환전') || t.includes('유심') || t.includes('결제 카드')) return 'd7';
-    if (t.includes('방한') || t.includes('고어텍스') || t.includes('패딩') || t.includes('보조배터리') || t.includes('핫팩') || t.includes('복대') || t.includes('와이어') || t.includes('스트랩') || t.includes('샤워기') || t.includes('비타민')) return 'd1';
+    if (t.includes('방한') || t.includes('고어텍스') || t.includes('패딩') || t.includes('보조배터리') || t.includes('핫팩') || t.includes('복대') || t.includes('와이어') || t.includes('스트랩') || t.includes('샤워기') || t.includes('비타민') || t.includes('날씨')) return 'd1';
     return 'local';
   }
 
@@ -78,7 +80,7 @@
       </div>`;
   }
 
-  function bucketHtml(bucket, bucketItems) {
+  function bucketHtml(bucket, bucketItems, home) {
     const doneCount = bucketItems.filter(item => item.checked).length;
     const bucketPct = Math.round((doneCount / bucketItems.length) * 100);
     return `
@@ -91,7 +93,7 @@
             <div>
               <h4 class="text-xs sm:text-sm font-black text-white flex items-center gap-2">
                 <span class="whitespace-nowrap shrink-0">${escapeHtml(bucket.name)}</span>
-                <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(bucket.desc)}</span>
+                <span class="text-[10px] text-slate-400 font-medium">${escapeHtml((home && HOME_DESC[bucket.id]) || bucket.desc)}</span>
               </h4>
             </div>
           </div>
@@ -142,9 +144,10 @@
       return;
     }
     if (State.checklistViewMode === 'dday') {
+      const home = T.TripCities.isHome(getActiveTrip());
       const groupsHtml = DDAY_BUCKETS.map(bucket => {
         const bucketItems = visible.filter(item => ddayBucket(item) === bucket.id);
-        return bucketItems.length ? bucketHtml(bucket, bucketItems) : '';
+        return bucketItems.length ? bucketHtml(bucket, bucketItems, home) : '';
       }).join('');
       container.innerHTML = groupsHtml || emptyHtml('표시할 준비물이 없습니다.', '');
     } else {

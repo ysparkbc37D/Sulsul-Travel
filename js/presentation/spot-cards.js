@@ -29,7 +29,15 @@
     return `<div class="companion-day-picker" aria-label="여행 날짜 선택">${days.map(buttonHtml).join('')}</div>`;
   }
 
-  // 일정 유형(숙소 체크인·아웃·짐 보관, 항공·열차·버스·배 이동, 일반).
+  const TRANSIT = Object.freeze({
+    plane: { subType: 'flight', label: '항공/공항', icon: 'fa-solid fa-plane-departure' },
+    train: { subType: 'train', label: '기차', icon: 'fa-solid fa-train' },
+    bus: { subType: 'bus', label: '버스', icon: 'fa-solid fa-bus' },
+    boat: { subType: 'ferry', label: '배', icon: 'fa-solid fa-ship' },
+    car: { subType: 'car', label: '차', icon: 'fa-solid fa-car' },
+    move: { subType: 'transit', label: '이동', icon: 'fa-solid fa-route' }
+  });
+  // 일정 유형(숙소 체크인·아웃·짐 보관, 항공·기차·버스·배 이동, 일반).
   function kind(spot) {
     if (!spot) return { kind: 'normal' };
     const cat = String(spot.cat || '').toLowerCase();
@@ -38,22 +46,18 @@
     const isCheckout = /(체크아웃|checkout|check out)/i.test(text);
     const isLuggage = /(짐\s*맡기|짐\s*보관|코인락커|수하물|luggage|baggage|locker)/i.test(text);
     const isCheckin = (cat === 'lodging' || /(체크인|check-in|check in)/i.test(text)) && !isCheckout;
-    const isLodgingGeneral = cat === 'lodging' || /(숙소|호텔|호스텔|리조트|에어비앤비|게스트하우스|hotel|hostel|resort|airbnb)/i.test(text);
+    const inTransit = T.TransitKind.moving(spot);
+    const isLodgingGeneral = cat === 'lodging' || (!inTransit && /(숙소|호텔|호스텔|리조트|에어비앤비|게스트하우스|hotel|hostel|resort|airbnb)/i.test(text));
     if (isCheckout) return { kind: 'lodging', subType: 'checkout', label: '체크아웃', icon: 'fa-solid fa-suitcase-rolling' };
     if (isCheckin) return { kind: 'lodging', subType: 'checkin', label: '체크인', icon: 'fa-solid fa-key' };
     if (isLuggage) return { kind: 'lodging', subType: 'luggage', label: '짐 보관', icon: 'fa-solid fa-boxes-packing' };
     if (isLodgingGeneral) return { kind: 'lodging', subType: 'stay', label: '숙소', icon: 'fa-solid fa-hotel' };
 
-    const isFlight = cat === 'flight' || /(비행기|항공|공항|탑승|출국|입국|터미널|flight|airport|airline)/i.test(text);
-    const isTrain = cat === 'train' || /(기차|열차|ktx|srt|고속철|신칸센|ave|renfe|유로스타|기차역|역사|station|train)/i.test(text);
-    const isBus = cat === 'bus' || /(고속버스|시외버스|터미널|리무진|bus terminal|express bus)/i.test(text);
-    const isFerry = cat === 'ferry' || /(페리|여객선|유람선|크루즈|항구|선착장|ferry|port|harbor)/i.test(text);
-    const isTransitGeneral = cat === 'transport' || /(도시\s*이동|장거리\s*이동|이동\s*구간)/i.test(text);
-    if (isFlight) return { kind: 'transit', subType: 'flight', label: '항공/공항', icon: 'fa-solid fa-plane-departure' };
-    if (isTrain) return { kind: 'transit', subType: 'train', label: '열차/기차', icon: 'fa-solid fa-train' };
-    if (isBus) return { kind: 'transit', subType: 'bus', label: '고속버스', icon: 'fa-solid fa-bus' };
-    if (isFerry) return { kind: 'transit', subType: 'ferry', label: '선박/페리', icon: 'fa-solid fa-ship' };
-    if (isTransitGeneral) return { kind: 'transit', subType: 'transit', label: '도시 간 이동', icon: 'fa-solid fa-route' };
+    // 무엇을 타는지는 적힌 글로만 가린다(domain/transit-kind.js). 글에 없으면 '이동'이라고만 한다.
+    if (inTransit) {
+      const title = spot.title || spot.name, ride = T.TransitKind.of(title, spot.desc || spot.memo) || (T.TransitKind.airport(title) ? 'plane' : 'move');
+      return { kind: 'transit', ...TRANSIT[ride] };
+    }
     return { kind: 'normal' };
   }
 
@@ -66,7 +70,7 @@
     if (!prevDay?.city || !currentDay?.city || prevDay.city === currentDay.city) return '';
     return `
     <div class="companion-city-bridge" role="region" aria-label="도시 간 이동 안내">
-      <div class="city-bridge-icon"><i class="fa-solid fa-plane-departure" aria-hidden="true"></i></div>
+      <div class="city-bridge-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></div>
       <div class="city-bridge-content">
         <div class="city-bridge-title">
           <span class="city-bridge-name">${escapeHtml(prevDay.city)}</span>

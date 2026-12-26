@@ -148,9 +148,12 @@
   const catIconHtml = (cat, fallback = 'card') => iconHtml(own(CATS, cat) || fallback);
 
   // 일정 한 곳의 아이콘. 저장된 표시가 더 자세하므로 먼저 보고, '💳'는 종류를 모를 때 적히던 값이라 종류로 다시 고른다.
+  // '이동/교통'(flight)은 비행기만이 아니다. 적힌 글로 가리고(domain/transit-kind.js), 저장된 '🚕'는 앱이 붙인 값이라 맨 뒤에 본다.
   function spotIconHtml(spot) {
     const name = markName(spot?.typeIcon);
-    return name && name !== 'card' && spot.cat !== 'flight' ? iconHtml(name) : catIconHtml(spot?.cat, 'pin');
+    if (spot?.cat !== 'flight') return name && name !== 'card' ? iconHtml(name) : catIconHtml(spot?.cat, 'pin');
+    const title = spot.title || spot.name, saved = ['plane', 'train', 'bus', 'boat'].includes(name) ? name : '';
+    return iconHtml(T.TransitKind.of(title) || saved || (T.TransitKind.airport(title) ? 'plane' : 'car'));
   }
 
   // 문구 맨 앞의 표시를 떼어 낸다. 모르는 이모지는 글로 남긴다.

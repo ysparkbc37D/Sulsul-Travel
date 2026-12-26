@@ -99,6 +99,12 @@
     const { time, gap } = T.TripZone.clock(timeZone, now), label = T.TripZone.gapText(gap);
     return { localTime: time, diffLabel: label ? `${label} (서울 ${T.TripAdapter.localTimeKey(now, T.TripZone.SEOUL)})` : '한국과 시차 없음' };
   }
+  // 국내 여행에서는 시차를 말할 일이 없다. 그 자리에 오늘 날짜를 보인다(v3.0.0).
+  function clockInfo(trip, day, now = new Date()) {
+    const info = tripTimeInfo(T.TripZone.zoneFor(trip, day, null), now);
+    if (!T.TripCities.isHome(trip)) return { ...info, label: '현지 시각' };
+    return { ...info, label: '지금 시각', diffLabel: new Intl.DateTimeFormat('ko-KR', { timeZone: T.TripZone.SEOUL, month: 'long', day: 'numeric', weekday: 'long' }).format(now) };
+  }
   // 다음 일정까지 얼마나 남았는지는 그 일정이 있는 곳의 시계로 센다. 인천에서 떠나는 비행은 한국 시각이다.
   function nextMoment(trip, day, next, now) {
     const range = parseTimeRange(next?.time);
@@ -141,8 +147,8 @@
 
   // preview: 오늘이 아닌 날을 보고 있으면 지출·완주 문구를 "이 날"로 부른다. 현지 시각은 늘 지금이다.
   function smartHudHtml(trip, day, { preview = false } = {}) {
-    const timeInfo = tripTimeInfo(T.TripZone.zoneFor(trip, day, null));
-    const city = day.city || day.loc || trip.cities?.[0] || '현지';
+    const timeInfo = clockInfo(trip, day);
+    const city = day.city || day.loc || trip.cities?.[0] || '여행지';
     const which = preview ? '이 날' : '오늘';
     const expense = dayExpenseSummary(trip, day);
     const activeSpots = (day.spots || []).filter(spot => T.LiveItinerary.active(spot));
@@ -159,7 +165,7 @@
       <div class="today-smart-hud-grid">
         <div class="smart-hud-card hud-card-time">
           <div class="hud-card-header">
-            <span class="hud-card-label"><i class="fa-regular fa-clock" aria-hidden="true"></i> 현지 시각</span>
+            <span class="hud-card-label"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${escapeHtml(timeInfo.label)}</span>
             <span class="hud-city-badge">${escapeHtml(city)}</span>
           </div>
           <div class="hud-card-val" data-today-clock>${escapeHtml(timeInfo.localTime)}</div>
@@ -327,7 +333,7 @@
     if (!trip.days?.length) return;
     const day = trip.days[State.activeTodayDayIndex];
     if (!day) return;
-    const info = tripTimeInfo(T.TripZone.zoneFor(trip, day, null), now);
+    const info = clockInfo(trip, day, now);
     const clock = target.querySelector('[data-today-clock]');
     if (clock) clock.textContent = info.localTime;
     const offset = target.querySelector('[data-today-offset]');
