@@ -647,6 +647,8 @@
       if (curr === 'ARS') mepBar.classList.remove('hidden');
       else mepBar.classList.add('hidden');
     }
+    const mepNote = $('quick-calc-mep-note'), cardRate = Number(State.customRates?.ARS_MEP);
+    if (mepNote) mepNote.textContent = cardRate > 0 ? `적어 둔 환율 1 ARS = ₩${cardRate.toLocaleString()}` : '적어 둔 환율이 없어 시장 환율로 계산합니다. 환율 관리에서 적을 수 있습니다.';
     if (inputLabel) {
       const found = currencies.find(c => c.code === curr);
       inputLabel.textContent = `${found ? found.name : curr} 금액 입력`;

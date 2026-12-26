@@ -136,22 +136,52 @@
     showToast('🔄 현재 적용 중인 최신 환율을 환전 입력창에 즉시 반영했습니다.');
   }
 
-  // 아르헨티나 페소 MEP 우대 환율 스위치(R-6). 저장하지 못하면 스위치를 되돌려 화면과 저장된 환산이 어긋나지 않게 한다.
-  async function toggleMep() {
-    const checkbox = document.getElementById('chk-mep-rate');
-    const enabled = checkbox.checked;
-    const trip = getActiveTrip();
-    if (trip && trip.expenses) {
-      const arsRate = T.CurrencyWallets.getRate('ARS', { ...State, isMepEnabled: enabled });
-      const saved = await commitTrip(trip.id, target => {
-        (target.expenses || []).forEach(e => { if (e.curr === 'ARS') e.krw = Math.round(e.amount * arsRate); });
-      });
-      if (!saved) { checkbox.checked = !enabled; return false; }
-      State.isMepEnabled = enabled;
-      renderActiveTripWorkspace();
-      return true;
-    }
-    State.isMepEnabled = enabled;
+  // ---- 아르헨티나 페소의 카드 환율(R-6) ----
+  // 스위치는 적어 둔 카드 환율을 쓸지만 정한다(v2.9.7). 예전에는 누를 때마다 저장된 페소 지출의 원화를 말없이 다시 계산했다.
+  function toggleMep() {
+    State.isMepEnabled = document.getElementById('chk-mep-rate').checked;
+    renderCardRate();
+    renderActiveTripWorkspace();
+    return true;
+  }
+
+  const pesoSpends = trip => (Array.isArray(trip?.expenses) ? trip.expenses : []).filter(item => item?.curr === 'ARS' && Number(item.amount) > 0);
+  // 저장된 페소 지출을 지금 환율로 셈하면 달라지는 정도. 5%가 안 되는 차이는 그날그날의 환율 차이로 본다.
+  function pesoGap(trip) {
+    const rate = getCurrencyRate('ARS'), spends = pesoSpends(trip).filter(item => item.type !== 'income');
+    const before = spends.reduce((sum, item) => sum + (Number(item.krw) || 0), 0), after = spends.reduce((sum, item) => sum + Math.round(Number(item.amount) * rate), 0);
+    return { count: spends.length, before, after, differs: Math.abs(after - before) > after * 0.05 };
+  }
+
+  function renderCardRate() {
+    const card = document.getElementById('rates-mep-card'), detail = document.getElementById('rates-mep-detail'), trip = getActiveTrip();
+    if (!card || !detail) return;
+    const used = pesoSpends(trip).length || (trip?.activeCurrencies || []).includes('ARS') || trip?.currency === 'ARS' || State.customRates?.ARS_MEP != null;
+    card.classList.toggle('hidden', !used);
+    if (!used) return;
+    const saved = State.customRates?.ARS_MEP, gap = pesoGap(trip);
+    document.getElementById('chk-mep-rate').checked = State.isMepEnabled !== false;
+    detail.innerHTML = `
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <label for="custom-rate-input-ARS_MEP" class="text-[11px] text-slate-300">카드 환율 · 1 ARS = ₩</label>
+        <input type="number" step="any" inputmode="decimal" id="custom-rate-input-ARS_MEP" value="${saved == null ? '' : Number(saved)}" placeholder="${Number(T.CurrencyWallets.getRate('ARS', { ...State, isMepEnabled: false }))}" class="w-24 px-2 py-1 bg-[#0f1422] border border-[#1e263c] rounded-lg text-xs text-white text-right focus:outline-none focus:border-amber-500 font-mono font-bold">
+        <button type="button" class="companion-button" data-on-click="exchange.saveRate" data-curr="ARS_MEP">적용</button>
+        ${saved == null ? '' : '<button type="button" class="companion-button" data-on-click="exchange.resetRate" data-curr="ARS_MEP">해제</button>'}
+      </div>
+      ${gap.differs ? `<p id="rates-peso-gap" class="text-[11px] text-slate-300">저장된 페소 지출 ${Number(gap.count)}건은 ₩${escapeHtml(gap.before.toLocaleString())}인데, 지금 환율로는 ₩${escapeHtml(gap.after.toLocaleString())}입니다.</p>
+      <button type="button" class="companion-button" data-on-click="exchange.recountPeso">지금 환율로 다시 계산</button>` : ''}`;
+  }
+
+  // 저장된 원화를 바꾸는 일이라 얼마에서 얼마로 바뀌는지 보이고 묻는다.
+  async function recountPeso() {
+    const trip = getActiveTrip(), gap = pesoGap(trip), rate = getCurrencyRate('ARS');
+    if (!trip || !gap.count) return false;
+    if (!confirm(`페소 지출 ${gap.count}건의 원화 금액을 지금 환율(1 ARS = ₩${rate.toLocaleString()})로 다시 계산할까요?\n₩${gap.before.toLocaleString()} → ₩${gap.after.toLocaleString()}\n페소 금액은 그대로입니다.`)) return false;
+    const saved = await commitTrip(trip.id, target => { for (const item of pesoSpends(target)) item.krw = Math.round(Number(item.amount) * rate); });
+    if (!saved) return false;
+    renderActiveTripWorkspace();
+    renderCardRate();
+    showToast(`페소 지출 ${gap.count}건을 다시 계산했습니다.`);
     return true;
   }
 
@@ -253,7 +283,8 @@
           </div>
         </div>`;
     }
-    const appliedRate = getCurrencyRate(c);
+    // 페소 줄은 시장 환율이다. 카드 환율은 위의 칸에서 따로 정한다.
+    const appliedRate = T.CurrencyWallets.getRate(c, { ...State, isMepEnabled: false });
     const custom = State.customRates && State.customRates[c] != null;
     const live = !custom && State.liveRates && State.liveRates[c] != null;
     const sourceHtml = custom
@@ -297,6 +328,7 @@
       return a.localeCompare(b);
     });
     container.innerHTML = all.map(rateRowHtml).join('');
+    renderCardRate();
   }
 
   function openRatesManager() {
@@ -306,17 +338,19 @@
 
   // 맞춤 환율은 이 기기 설정(st_custom_rates)이다. 여행 자료가 아니므로 여행 저장 명령을 거치지 않는다.
   function saveCustomRate(curr) {
-    if (!CURRENCY_INFO[curr]) return false;
+    const card = curr === 'ARS_MEP', name = card ? 'ARS 카드' : curr;
+    if (!CURRENCY_INFO[curr] && !card) return false;
     const input = document.getElementById(`custom-rate-input-${curr}`);
     if (!input) return false;
     const rate = parseFloat(input.value);
     if (isNaN(rate) || rate <= 0) { showToast('⚠️ 0보다 큰 올바른 환율 숫자를 입력하세요.'); return false; }
     if (!State.customRates) State.customRates = {};
     State.customRates[curr] = rate;
+    if (card) State.isMepEnabled = true;
     localStorage.setItem('st_custom_rates', JSON.stringify(State.customRates));
     renderRatesManager();
     renderActiveTripWorkspace();
-    showToast(`✅ [${curr}] 환율이 ₩${rate.toLocaleString()} (사용자 맞춤)으로 설정되었습니다.`);
+    showToast(`✅ [${name}] 환율이 ₩${rate.toLocaleString()} (사용자 맞춤)으로 설정되었습니다.`);
     return true;
   }
 
@@ -327,7 +361,8 @@
     }
     renderRatesManager();
     renderActiveTripWorkspace();
-    showToast(`↩️ [${curr}] 맞춤 설정을 해제하고 ${State.liveRates && State.liveRates[curr] ? '실시간' : '기본'} 환율로 복원했습니다.`);
+    const code = curr === 'ARS_MEP' ? 'ARS' : curr;
+    showToast(`↩️ [${curr === 'ARS_MEP' ? 'ARS 카드' : curr}] 맞춤 설정을 해제하고 ${State.liveRates && State.liveRates[code] ? '실시간' : '기본'} 환율로 복원했습니다.`);
   }
 
   function resetAllRates() {
@@ -351,6 +386,7 @@
     syncRate: () => syncRate(),
     submit: () => submit(),
     mep: () => toggleMep(),
+    recountPeso: () => recountPeso(),
     refreshRates: () => refreshLiveRates(true),
     saveRate: element => saveCustomRate(element.dataset.curr),
     resetRate: element => resetCustomRate(element.dataset.curr),

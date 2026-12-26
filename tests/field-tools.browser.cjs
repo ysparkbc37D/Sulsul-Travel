@@ -121,7 +121,7 @@ async function openPage(browser, origin) {
         }));
         assert.equal(arsState.aria, 'true');
         assert.equal(arsState.chkChecked, false, 'MEP checkbox must match State.isMepEnabled=false');
-        assert.ok(arsState.rateText.includes('공식 환율'));
+        assert.ok(arsState.rateText.includes('시장 환율'));
 
         // 맞춤 MEP 환율(0.80) 적용 시 모달 계산기와 가계부 지갑판 계산기가 동일한 원화 금액(8,000원)을 계산한다(v2.5.2)
         const parity = await page.evaluate(() => {
@@ -147,7 +147,7 @@ async function openPage(browser, origin) {
         });
         assert.equal(parity.modalKrw, '약 8,000 원');
         assert.equal(parity.tabKrw, '≈ ₩8,000');
-        assert.ok(parity.modalRate.includes('MEP 환율'));
+        assert.ok(parity.modalRate.includes('카드 환율 MEP'));
         assert.ok(parity.tabBadge.includes('(MEP)'));
 
         // 음수 입력 차단 (0원으로 클램프) + 빠른 금액 더하기 + C 초기화

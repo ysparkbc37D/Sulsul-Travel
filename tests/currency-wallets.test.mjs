@@ -24,10 +24,15 @@ test('getRate는 맞춤 환율 > 실시간 환율 > 기본 환율 순서를 따�
   assert.equal(getRate('NO_SUCH_CURR', {}), 1);
 });
 
-test('아르헨티나 페소(ARS) MEP 우대 환율 불변식(R-6)을 정확히 계산한다', () => {
+test('아르헨티나 페소는 적어 둔 카드 환율(MEP)만 쓰고, 없으면 할인을 짐작하지 않는다(R-6, v2.9.7)', () => {
   assert.equal(getRate('ARS', { isMepEnabled: true, customRates: { ARS_MEP: 0.88 }, liveRates: { ARS: 1.5 } }), 0.88);
-  assert.equal(getRate('ARS', { isMepEnabled: true, liveRates: { ARS: 1.5 } }), 1.05);
-  assert.equal(getRate('ARS', { isMepEnabled: true }), 0.95);
+  assert.equal(getRate('ARS', { isMepEnabled: true, liveRates: { ARS: 1.5 } }), 1.5);
+  assert.equal(getRate('ARS', { isMepEnabled: true }), CURRENCY_INFO.ARS.rate);
+  assert.equal(getRate('ARS', { isMepEnabled: false, customRates: { ARS_MEP: 0.88 }, liveRates: { ARS: 1.5 } }), 1.5, '스위치를 끄면 적어 둔 값도 쓰지 않는다');
+  assert.equal(getRate('ARS', { isMepEnabled: true, customRates: { ARS: 0.9 }, liveRates: { ARS: 1.5 } }), 0.9, '스위치가 켜져 있어도 직접 고친 페소 환율을 무시하지 않는다');
+  assert.equal(CurrencyWallets.convert(1000, 'ARS', { isMepEnabled: true, liveRates: { ARS: 1.5 } }).isMep, false);
+  assert.equal(CurrencyWallets.getRateSource('ARS', { isMepEnabled: true, customRates: { ARS_MEP: 0.88 } }), 'custom');
+  assert.equal(CurrencyWallets.getRateSource('ARS', { isMepEnabled: true, liveRates: { ARS: 1.5 } }), 'live');
   assert.equal(getRate('ARS', { isMepEnabled: false, liveRates: { ARS: 1.5 } }), 1.5);
 });
 
@@ -103,13 +108,13 @@ test('convert는 맞춤·실시간·MEP 환율을 단일 원천으로 계산하�
   const mepCustom = CurrencyWallets.convert(10000, 'ARS', { isMepEnabled: true, customRates: { ARS_MEP: 0.80 }, liveRates: { USD: 1400 } });
   assert.equal(mepCustom.krw, 8000);
   assert.equal(mepCustom.isMep, true);
-  assert.match(mepCustom.rateLabel, /MEP 환율/);
+  assert.match(mepCustom.rateLabel, /카드 환율 MEP/);
   assert.equal(Number(mepCustom.usd.toFixed(2)), Number((8000 / 1400).toFixed(2)));
 
   const official = CurrencyWallets.convert(10000, 'ARS', { isMepEnabled: false });
-  assert.equal(official.krw, 13800);
+  assert.equal(official.krw, Math.round(10000 * CURRENCY_INFO.ARS.rate));
   assert.equal(official.isMep, false);
-  assert.match(official.rateLabel, /공식 환율/);
+  assert.match(official.rateLabel, /시장 환율/);
 
   const clpCustom = CurrencyWallets.convert(10000, 'CLP', { customRates: { CLP: 1.6 } });
   assert.equal(clpCustom.krw, 16000);

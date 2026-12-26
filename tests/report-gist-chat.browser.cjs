@@ -88,7 +88,7 @@ function makeSeedTrip() {
           }
         }
         window.SulsulTravel.ReportUI.openModal('rgc-eur-trip');
-        const cards = [...document.querySelectorAll('#pdf-report-content .grid-cols-2 > div')].map(el => el.textContent.replace(/\s+/g, ' ').trim());
+        const cards = [...document.querySelectorAll('#pdf-report-content .report-money > div')].map(el => el.textContent.replace(/\s+/g, ' ').trim());
         const expectedBudgetKrw = window.SulsulTravel.ReportUI.resolveBudgetKrw(window.SulsulTravel.State.trips[0]);
         // 제목 누락 시에도 downloadHtml이 크래시 없이 실행
         const trip = window.SulsulTravel.State.trips[0];
@@ -103,6 +103,7 @@ function makeSeedTrip() {
       assert.ok(pdfCheck.expectedBudgetKrw >= 2000000, 'EUR 2,000 must convert to KRW (>= 2,000,000)');
       assert.ok(pdfCheck.cards[0].includes(pdfCheck.expectedBudgetKrw.toLocaleString()), 'budget card must show KRW converted budget');
       assert.ok(!pdfCheck.cards[2].includes('₩0'), 'remaining budget must NOT collapse to ₩0');
+      assert.equal(pdfCheck.cards.length, 3, '지어낸 절감액 칸은 없다(v2.9.7)');
       assert.equal(pdfCheck.downloadErr, null, 'missing trip.title must not throw on downloadHtml');
       results.push({ name: 'PDF report KRW budget conversion & missing-title download safety', passed: true });
     }

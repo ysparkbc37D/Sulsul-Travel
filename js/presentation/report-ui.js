@@ -50,19 +50,11 @@
 
     const expenseSummary = storyModel.expenses;
     const totalSpentKrw = Number(expenseSummary.totalSpentKrw) || 0;
-    let mepSavingsKrw = 0;
     const catTotals = {
       ...expenseSummary.categoryTotals,
       food: Number(expenseSummary.categoryTotals.meal) || 0,
       flight: Number(expenseSummary.categoryTotals.transport) || 0
     };
-
-    (trip.expenses || []).forEach(e => {
-      if (e.type === 'income') return;
-      if (e.curr === 'ARS') {
-        mepSavingsKrw += Math.round((Number(e.amount) || 0) * 0.43);
-      }
-    });
 
     const budgetKrw = resolveBudgetKrw(trip);
     const remainKrw = Math.max(0, budgetKrw - totalSpentKrw);
@@ -94,7 +86,7 @@
       '  <h2 class="text-sm font-black text-amber-400 flex items-center gap-2">',
       '    <i class="fa-solid fa-chart-pie"></i> 여행 종합 통계 및 예산 결산',
       '  </h2>',
-      '  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">',
+      '  <div class="report-money grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">',
       '    <div class="p-3 bg-[#080b12] rounded-xl border border-[#1e263c]">',
       '      <div class="text-[10px] text-slate-400 font-medium">총 목표 예산</div>',
       `      <div class="text-sm sm:text-base font-black text-white mt-0.5">${budgetKrw > 0 ? `₩${escapeHtml(budgetKrw.toLocaleString())}` : '정하지 않음'}</div>`,
@@ -106,10 +98,6 @@
       '    <div class="p-3 bg-[#080b12] rounded-xl border border-[#1e263c]">',
       '      <div class="text-[10px] text-slate-400 font-medium">예산 잔액</div>',
       `      <div class="text-sm sm:text-base font-black text-emerald-400 mt-0.5">${budgetKrw > 0 ? `₩${escapeHtml(remainKrw.toLocaleString())}` : '-'}</div>`,
-      '    </div>',
-      '    <div class="p-3 bg-[#080b12] rounded-xl border border-[#1e263c]">',
-      '      <div class="text-[10px] text-slate-400 font-medium">🇦🇷 MEP 환율 절감액</div>',
-      `      <div class="text-sm sm:text-base font-black text-amber-400 mt-0.5">₩${escapeHtml(mepSavingsKrw.toLocaleString())}</div>`,
       '    </div>',
       '  </div>',
       '  <div class="p-3.5 bg-[#080b12] rounded-xl border border-[#1e263c] text-xs">',

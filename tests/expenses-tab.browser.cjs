@@ -2,7 +2,7 @@
  * 1) 지갑 보드·지출/환전 보기 전환이 동작하고, 여행 자료 안의 HTML(공유 사본으로 들어올 수 있다)은 글자로만 보인다.
  * 2) 빠른 환율 계산기: 입력·금액 버튼·통화 변경·지출로 옮기기.
  * 3) 환전 창: 지갑 카드의 환전 버튼 → 금액·환율 계산 → 같은 통화 보정 → 저장 → 목록에서 안전 삭제.
- * 4) 환율 관리: 맞춤 환율 적용·해제·모두 초기화, 실시간 갱신(가짜 응답)과 실패 안내, MEP 스위치 저장.
+ * 4) 환율 관리: 맞춤 환율 적용·해제·모두 초기화, 실시간 갱신(가짜 응답)과 실패 안내, 페소의 카드 환율.
  * 5) 가계부 머리의 다른 창(초기 자산·통화 추가·통계·지출 기록·영수증 고르기)과 지출 편집·삭제 버튼이 각자의 창을 연다.
  * 6) 화면의 모든 data-on-* 이름이 등록되어 있고 페이지 오류가 없으며, 320px에서 가로로 넘치지 않는다. */
 const {chromium}=require('./helpers/playwright.cjs');
@@ -137,16 +137,26 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.click('[data-on-click="exchange.refreshRates"]');
       await page.waitForFunction(()=>(document.getElementById('sulsul-global-toast')?.textContent||'').includes('실시간 환율 서버 연결 실패'));
       rateServer='ok';
-      const before=(await stored()).expenses.find(e=>e.curr==='ARS').krw;
-      await page.locator('#chk-mep-rate').evaluate(element=>element.click());await page.evaluate(()=>TripRepository.idle());
-      const off=await page.evaluate(async id=>({enabled:State.isMepEnabled,checked:document.getElementById('chk-mep-rate').checked,krw:JSON.parse(await TripRepository.readRaw()).find(t=>t.id===id).expenses.find(e=>e.curr==='ARS').krw}),TRIP_ID);
-      await page.locator('#chk-mep-rate').evaluate(element=>element.click());await page.evaluate(()=>TripRepository.idle());
-      const on=await page.evaluate(async id=>({enabled:State.isMepEnabled,krw:JSON.parse(await TripRepository.readRaw()).find(t=>t.id===id).expenses.find(e=>e.curr==='ARS').krw}),TRIP_ID);
-      assert.deepEqual([off.checked,off.enabled,off.krw],[false,false,1400],'MEP 끄면 실시간 ARS 1.40 환산 저장');assert.deepEqual([on.enabled,on.krw],[true,980],'켜면 실시간 ARS MEP(0.98) 환산 저장');
+      // 카드 환율(R-6, v2.9.7): 짐작한 할인은 없고, 저장된 원화는 물어본 뒤에만 다시 계산한다.
+      const ars=()=>page.evaluate(async id=>{await TripRepository.idle();return JSON.parse(await TripRepository.readRaw()).find(t=>t.id===id).expenses.filter(e=>e.curr==='ARS').map(e=>[e.amount,e.krw]);},TRIP_ID);
+      const before=await ars(),amount=before[0][0];
+      assert.equal(await page.evaluate(()=>[State.isMepEnabled,getCurrencyRate('ARS')].join()),'true,1.4','스위치가 켜져 있어도 실시간 환율 그대로');
+      assert.equal(await page.isVisible('#rates-mep-card'),true);
+      const size=page.viewportSize();await page.setViewportSize({width:360,height:640});
+      const room=await page.evaluate(()=>{const box=document.getElementById('rates-manager-scroll'),row=document.querySelector('#rates-manager-list>div');row.scrollIntoView();const seen=row.getBoundingClientRect(),area=box.getBoundingClientRect();return {height:box.clientHeight,inside:seen.top>=area.top-1&&seen.bottom<=area.bottom+1,over:box.scrollWidth-box.clientWidth};});
+      assert.ok(room.height>200&&room.inside&&room.over<=0,'작은 화면에서도 통화 목록까지 넘어간다 '+JSON.stringify(room));await page.setViewportSize(size);
+      await page.locator('#chk-mep-rate').evaluate(element=>element.click());assert.deepEqual(await ars(),before,'스위치만으로 저장된 원화를 바꾸지 않는다');
+      await page.fill('#custom-rate-input-ARS_MEP','0.8');await page.click('#rates-mep-card [data-on-click="exchange.saveRate"]');
+      assert.equal(await page.evaluate(()=>[State.isMepEnabled,getCurrencyRate('ARS'),JSON.parse(localStorage.getItem('st_custom_rates')).ARS_MEP].join()),'true,0.8,0.8','적으면 스위치가 켜지고 그 값을 쓴다');
+      assert.match(await page.textContent('#rates-peso-gap'),/지금 환율로는/);
+      await page.click('[data-on-click="exchange.recountPeso"]');await page.waitForFunction(()=>!document.getElementById('rates-peso-gap'));
+      const after=await ars();assert.deepEqual(after[0],[amount,Math.round(amount*0.8)],'페소 금액은 그대로, 원화만 다시');
+      await page.click('#rates-mep-card [data-on-click="exchange.resetRate"]');assert.equal(await page.evaluate(()=>getCurrencyRate('ARS')),1.4,'해제하면 실시간 환율');
+      assert.equal(await page.evaluate(()=>{const kept=State.activeTripId,trip=getActiveTrip(),old=[trip.expenses,trip.activeCurrencies,trip.currency];trip.expenses=[];trip.activeCurrencies=['KRW','JPY'];trip.currency='JPY';SulsulTravel.ExchangeUI.renderRatesManager();const hidden=getComputedStyle(document.getElementById('rates-mep-card')).display==='none';[trip.expenses,trip.activeCurrencies,trip.currency]=old;SulsulTravel.ExchangeUI.renderRatesManager();return hidden;}),true,'페소를 쓰지 않는 여행에서는 보이지 않는다');
       await page.waitForTimeout(400);
       await page.click('#modal-rates-manager [data-on-click="shell.closeModal"][aria-label="환율 관리 닫기"]');
       assert.equal(await isOpen('modal-rates-manager'),false,'닫기');
-      return {before,off,on};
+      return {before,after};
     });
 
     await check('가계부 머리의 다른 창과 지출 편집·삭제 버튼이 각자의 창을 연다',async()=>{

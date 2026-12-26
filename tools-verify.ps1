@@ -163,7 +163,7 @@ Report-Gate "Archival Photo / Separate Thumbnail Pipeline (R-4)" $hasMediaPolicy
 
 # R-6: MEP Exchange Rate Switch
 $hasMepSwitch = $indexContent -match "chk-mep-rate"
-Report-Gate "Argentina MEP Exchange Rate Invariant (R-6)" $hasMepSwitch "MEP switch and factor logic present"
+Report-Gate "Argentina MEP Exchange Rate Invariant (R-6)" $hasMepSwitch "MEP switch present"
 
 # Namespace
 $hasNamespace = $indexContent -match "window\.SulsulTravel"

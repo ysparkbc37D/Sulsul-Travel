@@ -12,7 +12,7 @@
     { id: 'bue_ateneo', name: '엘 아테네오 그랜드 스플렌디드 서점', city: '부에노스아이레스', country: '아르헨티나', flag: '🇦🇷', cat: 'tour', lat: -34.5959, lng: -58.3942, tip: '오페라 극장을 개조한 세계에서 가장 아름다운 서점' },
     { id: 'bue_recoleta', name: '레콜레타 묘지 (에비타 묘역)', city: '부에노스아이레스', country: '아르헨티나', flag: '🇦🇷', cat: 'tour', lat: -34.5878, lng: -58.3927, tip: '야외 조각 박물관 같은 대리석 묘원' },
     { id: 'bue_mujer', name: '푸에르토 마데로 여인의 다리 (Puente de la Mujer)', city: '부에노스아이레스', country: '아르헨티나', flag: '🇦🇷', cat: 'tour', lat: -34.6079, lng: -58.3649, tip: '현대 부두가 석양 산책로, 부에노스에서 가장 안전한 치안 구역' },
-    { id: 'bue_donjulio', name: '돈 훌리오 (Don Julio) 꽃등심 아사도 스테이크', city: '부에노스아이레스', country: '아르헨티나', flag: '🇦🇷', cat: 'food', lat: -34.5878, lng: -58.4239, tip: '세계 50대 레스토랑, MEP 카드 환율 25% 자동 할인 적용 (만석 시 La Cabrera 대체)' },
+    { id: 'bue_donjulio', name: '돈 훌리오 (Don Julio) 꽃등심 아사도 스테이크', city: '부에노스아이레스', country: '아르헨티나', flag: '🇦🇷', cat: 'food', lat: -34.5878, lng: -58.4239, tip: '세계 50대 레스토랑 (만석 시 La Cabrera 대체)' },
     { id: 'bue_tango', name: '라 벤타나 (La Ventana) 정통 탱고 디너쇼', city: '부에노스아이레스', country: '아르헨티나', flag: '🇦🇷', cat: 'tour', lat: -34.6146, lng: -58.3712, tip: '산텔모 정통 탱고 하우스, 3코스 디너와 라이브 오케스트라' },
 
     // 엘 칼라파테
@@ -88,7 +88,7 @@
       embassy: '+54-11-4805-8291',
       highlights: ['5월 광장 & 카사 로사다', '돈 훌리오 꽃등심 아사도', '엘 아테네오 서점', '라 벤타나 탱고쇼'],
       foods: ['꽃등심 아사도(Ojo de Bife)', '엠파나다', '추로스 & 초콜릿 Submarino', '말벡 와인'],
-      tips: 'MEP 신용카드 결제로 공식 환율 대비 25% 이상 자동 할인 절감.'
+      tips: '외국 카드로 내면 카드용 환율(MEP)로 청구됩니다. 공식 환율과의 차이는 때마다 달라 떠나기 전에 확인하세요.'
     },
     {
       id: 'fte',

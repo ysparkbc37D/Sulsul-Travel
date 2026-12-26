@@ -3,7 +3,7 @@
  * 순수 도메인 모듈(SulsulTravel.CurrencyWallets)로 분리했다.
  * - calculate()는 읽기 전용 순수 함수로 동작하며 입력 trip·expenses를 절대 변형하지 않는다
  *   (기존 셸 구현은 렌더 중 trip.activeCurrencies·exp.paymentSource·exp.walletCurr를 직접 수정했다).
- * - 아르헨티나 페소(ARS) MEP 우대 환율 불변식(R-6)과 맞춤·실시간·기본 환율 우선순위를 단일 출처로 유지한다.
+ * - 아르헨티나 페소(ARS) 카드 환율 불변식(R-6)과 맞춤·실시간·기본 환율 우선순위를 단일 출처로 유지한다.
  * - 브라우저(classic script IIFE)와 Node 단위 테스트(CommonJS module.exports) 모두에서 동작한다. */
 (function (root) {
   'use strict';
@@ -21,7 +21,7 @@
     CHF: Object.freeze({ name: '스위스 프랑', symbol: 'CHF', flag: '🇨🇭', rate: 1550, step: 1, region: 'EUROPE', country: '스위스, 리히텐슈타인' }),
     AUD: Object.freeze({ name: '호주 달러', symbol: 'A$', flag: '🇦🇺', rate: 900, step: 10, region: 'OCEANIA', country: '호주' }),
     CAD: Object.freeze({ name: '캐나다 달러', symbol: 'C$', flag: '🇨🇦', rate: 990, step: 10, region: 'AMERICAS', country: '캐나다' }),
-    NZD: Object.freeze({ name: '뉴질랜드 달러', symbol: 'NZ$', flag: '🇳🇿', rate: 830, step: 10, region: 'OCEANIA', country: '뉴질랜드' }),
+    NZD: Object.freeze({ name: '뉴질랜드 달러', symbol: 'NZ$', flag: '🇳🇿', rate: 720, step: 10, region: 'OCEANIA', country: '뉴질랜드' }),
     SGD: Object.freeze({ name: '싱가포르 달러', symbol: 'S$', flag: '🇸🇬', rate: 1020, step: 10, region: 'ASIA', country: '싱가포르' }),
     HKD: Object.freeze({ name: '홍콩 달러', symbol: 'HK$', flag: '🇭🇰', rate: 172, step: 10, region: 'ASIA', country: '홍콩' }),
     TWD: Object.freeze({ name: '대만 달러', symbol: 'NT$', flag: '🇹🇼', rate: 42, step: 100, region: 'ASIA', country: '대만' }),
@@ -29,24 +29,24 @@
     // 3. 아시아 주요 여행지 통화
     THB: Object.freeze({ name: '태국 바트', symbol: '฿', flag: '🇹🇭', rate: 38, step: 100, region: 'ASIA', country: '태국 (방콕, 푸켓, 치앙마이)' }),
     VND: Object.freeze({ name: '베트남 동', symbol: '₫', flag: '🇻🇳', rate: 0.055, step: 10000, region: 'ASIA', country: '베트남 (다낭, 하노이, 나트랑, 호치민)' }),
-    PHP: Object.freeze({ name: '필리핀 페소', symbol: '₱', flag: '🇵🇭', rate: 23.5, step: 100, region: 'ASIA', country: '필리핀 (세부, 보라카이, 마닐라)' }),
+    PHP: Object.freeze({ name: '필리핀 페소', symbol: '₱', flag: '🇵🇭', rate: 21, step: 100, region: 'ASIA', country: '필리핀 (세부, 보라카이, 마닐라)' }),
     MYR: Object.freeze({ name: '말레이시아 링깃', symbol: 'RM', flag: '🇲🇾', rate: 290, step: 10, region: 'ASIA', country: '말레이시아 (쿠알라룸푸르, 코타키나발루)' }),
-    IDR: Object.freeze({ name: '인도네시아 루피아', symbol: 'Rp', flag: '🇮🇩', rate: 0.086, step: 10000, region: 'ASIA', country: '인도네시아 (발리, 자카르타)' }),
+    IDR: Object.freeze({ name: '인도네시아 루피아', symbol: 'Rp', flag: '🇮🇩', rate: 0.072, step: 10000, region: 'ASIA', country: '인도네시아 (발리, 자카르타)' }),
     MOP: Object.freeze({ name: '마카오 파타카', symbol: 'MOP$', flag: '🇲🇴', rate: 167, step: 10, region: 'ASIA', country: '마카오' }),
-    INR: Object.freeze({ name: '인도 루피', symbol: '₹', flag: '🇮🇳', rate: 16.2, step: 100, region: 'ASIA', country: '인도' }),
+    INR: Object.freeze({ name: '인도 루피', symbol: '₹', flag: '🇮🇳', rate: 14.5, step: 100, region: 'ASIA', country: '인도' }),
     MNT: Object.freeze({ name: '몽골 투그릭', symbol: '₮', flag: '🇲🇳', rate: 0.39, step: 1000, region: 'ASIA', country: '몽골 (울란바토르)' }),
     UZS: Object.freeze({ name: '우즈베키스탄 솜', symbol: "so'm", flag: '🇺🇿', rate: 0.11, step: 10000, region: 'ASIA', country: '우즈베키스탄' }),
     KZT: Object.freeze({ name: '카자흐스탄 텡게', symbol: '₸', flag: '🇰🇿', rate: 2.8, step: 1000, region: 'ASIA', country: '카자흐스탄' }),
-    NPR: Object.freeze({ name: '네팔 루피', symbol: 'Rs', flag: '🇳🇵', rate: 10.1, step: 100, region: 'ASIA', country: '네팔 (카트만두, 히말라야)' }),
-    LKR: Object.freeze({ name: '스리랑카 루피', symbol: 'Rs', flag: '🇱🇰', rate: 4.5, step: 100, region: 'ASIA', country: '스리랑카' }),
+    NPR: Object.freeze({ name: '네팔 루피', symbol: 'Rs', flag: '🇳🇵', rate: 9, step: 100, region: 'ASIA', country: '네팔 (카트만두, 히말라야)' }),
+    LKR: Object.freeze({ name: '스리랑카 루피', symbol: 'Rs', flag: '🇱🇰', rate: 4, step: 100, region: 'ASIA', country: '스리랑카' }),
     KHR: Object.freeze({ name: '캄보디아 리엘', symbol: '៛', flag: '🇰🇭', rate: 0.33, step: 1000, region: 'ASIA', country: '캄보디아 (앙코르와트)' }),
     LAK: Object.freeze({ name: '라오스 킵', symbol: '₭', flag: '🇱🇦', rate: 0.062, step: 10000, region: 'ASIA', country: '라오스' }),
     MMK: Object.freeze({ name: '미얀마 짯', symbol: 'K', flag: '🇲🇲', rate: 0.64, step: 1000, region: 'ASIA', country: '미얀마 (양곤, 바간)' }),
     BND: Object.freeze({ name: '브루나이 달러', symbol: 'B$', flag: '🇧🇳', rate: 1020, step: 10, region: 'ASIA', country: '브루나이' }),
     MVR: Object.freeze({ name: '몰디브 루피야', symbol: 'Rf', flag: '🇲🇻', rate: 87.5, step: 10, region: 'ASIA', country: '몰디브 (말레)' }),
-    BTN: Object.freeze({ name: '부탄 눌트럼', symbol: 'Nu', flag: '🇧🇹', rate: 16.2, step: 100, region: 'ASIA', country: '부탄 (팀부)' }),
+    BTN: Object.freeze({ name: '부탄 눌트럼', symbol: 'Nu', flag: '🇧🇹', rate: 14.5, step: 100, region: 'ASIA', country: '부탄 (팀부)' }),
     KGS: Object.freeze({ name: '키르기스스탄 솜', symbol: 'сом', flag: '🇰🇬', rate: 15.5, step: 100, region: 'ASIA', country: '키르기스스탄 (비슈케크)' }),
-    TJS: Object.freeze({ name: '타지키스탄 소모니', symbol: 'смн', flag: '🇹🇯', rate: 125, step: 10, region: 'ASIA', country: '타지키스탄' }),
+    TJS: Object.freeze({ name: '타지키스탄 소모니', symbol: 'смн', flag: '🇹🇯', rate: 145, step: 10, region: 'ASIA', country: '타지키스탄' }),
     BDT: Object.freeze({ name: '방글라데시 타카', symbol: 'Tk', flag: '🇧🇩', rate: 11.3, step: 100, region: 'ASIA', country: '방글라데시' }),
     PKR: Object.freeze({ name: '파키스탄 루피', symbol: 'Rs', flag: '🇵🇰', rate: 4.85, step: 100, region: 'ASIA', country: '파키스탄' }),
 
@@ -58,7 +58,7 @@
     NOK: Object.freeze({ name: '노르웨이 크로네', symbol: 'kr', flag: '🇳🇴', rate: 125, step: 10, region: 'EUROPE', country: '노르웨이' }),
     SEK: Object.freeze({ name: '스웨덴 크로나', symbol: 'kr', flag: '🇸🇪', rate: 128, step: 10, region: 'EUROPE', country: '스웨덴' }),
     DKK: Object.freeze({ name: '덴마크 크로네', symbol: 'kr', flag: '🇩🇰', rate: 198, step: 10, region: 'EUROPE', country: '덴마크' }),
-    TRY: Object.freeze({ name: '튀르키예 리라', symbol: '₺', flag: '🇹🇷', rate: 40, step: 10, region: 'EUROPE', country: '튀르키예 (이스탄불, 터키)' }),
+    TRY: Object.freeze({ name: '튀르키예 리라', symbol: '₺', flag: '🇹🇷', rate: 26, step: 10, region: 'EUROPE', country: '튀르키예 (이스탄불, 터키)' }),
     GEL: Object.freeze({ name: '조지아 라리', symbol: '₾', flag: '🇬🇪', rate: 495, step: 10, region: 'EUROPE', country: '조지아 (트빌리시)' }),
     RON: Object.freeze({ name: '루마니아 레우', symbol: 'lei', flag: '🇷🇴', rate: 295, step: 10, region: 'EUROPE', country: '루마니아' }),
     BGN: Object.freeze({ name: '불가리아 레프', symbol: 'лв', flag: '🇧🇬', rate: 755, step: 10, region: 'EUROPE', country: '불가리아' }),
@@ -71,15 +71,15 @@
 
     // 5. 아메리카 및 남미 주요 여행지 통화
     PEN: Object.freeze({ name: '페루 솔', symbol: 'S/.', flag: '🇵🇪', rate: 360, step: 10, region: 'AMERICAS', country: '페루 (리마, 쿠스코, 마추픽추)' }),
-    ARS: Object.freeze({ name: '아르헨티나 페소', symbol: '$', flag: '🇦🇷', rate: 1.38, mepRate: 0.95, step: 1000, region: 'AMERICAS', country: '아르헨티나 (부에노스아이레스)' }),
+    ARS: Object.freeze({ name: '아르헨티나 페소', symbol: '$', flag: '🇦🇷', rate: 0.82, step: 1000, region: 'AMERICAS', country: '아르헨티나 (부에노스아이레스)' }),
     BRL: Object.freeze({ name: '브라질 헤알', symbol: 'R$', flag: '🇧🇷', rate: 250, step: 10, region: 'AMERICAS', country: '브라질 (리우, 상파울루)' }),
     CLP: Object.freeze({ name: '칠레 페소', symbol: '$', flag: '🇨🇱', rate: 1.45, step: 1000, region: 'AMERICAS', country: '칠레 (산티아고, 파타고니아)' }),
-    BOB: Object.freeze({ name: '볼리비아 볼리비아노', symbol: 'Bs', flag: '🇧🇴', rate: 195, step: 10, region: 'AMERICAS', country: '볼리비아 (우유니)' }),
-    COP: Object.freeze({ name: '콜롬비아 페소', symbol: 'COL$', flag: '🇨🇴', rate: 0.34, step: 1000, region: 'AMERICAS', country: '콜롬비아 (보고타, 메데진)' }),
+    BOB: Object.freeze({ name: '볼리비아 볼리비아노', symbol: 'Bs', flag: '🇧🇴', rate: 115, step: 10, region: 'AMERICAS', country: '볼리비아 (우유니)' }),
+    COP: Object.freeze({ name: '콜롬비아 페소', symbol: 'COL$', flag: '🇨🇴', rate: 0.39, step: 1000, region: 'AMERICAS', country: '콜롬비아 (보고타, 메데진)' }),
     MXN: Object.freeze({ name: '멕시코 페소', symbol: 'Mex$', flag: '🇲🇽', rate: 70, step: 10, region: 'AMERICAS', country: '멕시코 (칸쿤, 멕시코시티)' }),
     UYU: Object.freeze({ name: '우루과이 페소', symbol: '$U', flag: '🇺🇾', rate: 33, step: 10, region: 'AMERICAS', country: '우루과이' }),
-    PYG: Object.freeze({ name: '파라과이 과라니', symbol: '₲', flag: '🇵🇾', rate: 0.18, step: 1000, region: 'AMERICAS', country: '파라과이' }),
-    CRC: Object.freeze({ name: '코스타리카 콜론', symbol: '₡', flag: '🇨🇷', rate: 2.6, step: 1000, region: 'AMERICAS', country: '코스타리카' }),
+    PYG: Object.freeze({ name: '파라과이 과라니', symbol: '₲', flag: '🇵🇾', rate: 0.22, step: 1000, region: 'AMERICAS', country: '파라과이' }),
+    CRC: Object.freeze({ name: '코스타리카 콜론', symbol: '₡', flag: '🇨🇷', rate: 3, step: 1000, region: 'AMERICAS', country: '코스타리카' }),
     DOP: Object.freeze({ name: '도미니카 페소', symbol: 'RD$', flag: '🇩🇴', rate: 23, step: 10, region: 'AMERICAS', country: '도미니카 공화국' }),
     GTQ: Object.freeze({ name: '과테말라 케찰', symbol: 'Q', flag: '🇬🇹', rate: 175, step: 10, region: 'AMERICAS', country: '과테말라' }),
     JMD: Object.freeze({ name: '자메이카 달러', symbol: 'J$', flag: '🇯🇲', rate: 8.7, step: 100, region: 'AMERICAS', country: '자메이카' }),
@@ -100,7 +100,7 @@
     JOD: Object.freeze({ name: '요르단 디나르', symbol: 'د.ا', flag: '🇯🇴', rate: 1905, step: 1, region: 'MEA', country: '요르단 (페트라)' }),
     KWD: Object.freeze({ name: '쿠웨이트 디나르', symbol: 'د.ك', flag: '🇰🇼', rate: 4400, step: 1, region: 'MEA', country: '쿠웨이트' }),
     BHD: Object.freeze({ name: '바레인 디나르', symbol: '.د.ب', flag: '🇧🇭', rate: 3580, step: 1, region: 'MEA', country: '바레인' }),
-    EGP: Object.freeze({ name: '이집트 파운드', symbol: 'E£', flag: '🇪🇬', rate: 28, step: 100, region: 'MEA', country: '이집트 (카이로, 피라미드)' }),
+    EGP: Object.freeze({ name: '이집트 파운드', symbol: 'E£', flag: '🇪🇬', rate: 25, step: 100, region: 'MEA', country: '이집트 (카이로, 피라미드)' }),
     ZAR: Object.freeze({ name: '남아공 랜드', symbol: 'R', flag: '🇿🇦', rate: 75, step: 10, region: 'MEA', country: '남아프리카 공화국 (케이프타운)' }),
     MAD: Object.freeze({ name: '모로코 디르함', symbol: 'DH', flag: '🇲🇦', rate: 135, step: 10, region: 'MEA', country: '모로코 (마라케시)' }),
     KES: Object.freeze({ name: '케냐 실링', symbol: 'KSh', flag: '🇰🇪', rate: 10.4, step: 100, region: 'MEA', country: '케냐 (사파리)' }),
@@ -111,20 +111,20 @@
     MGA: Object.freeze({ name: '마다가스카르 아리아리', symbol: 'Ar', flag: '🇲🇬', rate: 0.3, step: 1000, region: 'MEA', country: '마다가스카르' }),
     NAD: Object.freeze({ name: '나미비아 달러', symbol: 'N$', flag: '🇳🇦', rate: 75, step: 10, region: 'MEA', country: '나미비아' }),
     BWP: Object.freeze({ name: '보츠와나 풀라', symbol: 'P', flag: '🇧🇼', rate: 99, step: 10, region: 'MEA', country: '보츠와나' }),
-    ZMW: Object.freeze({ name: '잠비아 콰차', symbol: 'ZK', flag: '🇿🇲', rate: 50, step: 10, region: 'MEA', country: '잠비아' }),
-    ETB: Object.freeze({ name: '에티오피아 비르', symbol: 'Br', flag: '🇪🇹', rate: 11, step: 100, region: 'MEA', country: '에티오피아' }),
+    ZMW: Object.freeze({ name: '잠비아 콰차', symbol: 'ZK', flag: '🇿🇲', rate: 59, step: 10, region: 'MEA', country: '잠비아' }),
+    ETB: Object.freeze({ name: '에티오피아 비르', symbol: 'Br', flag: '🇪🇹', rate: 8.3, step: 100, region: 'MEA', country: '에티오피아' }),
     RWF: Object.freeze({ name: '르완다 프랑', symbol: 'FRw', flag: '🇷🇼', rate: 1.0, step: 1000, region: 'MEA', country: '르완다' }),
     DZD: Object.freeze({ name: '알제리 디나르', symbol: 'DA', flag: '🇩🇿', rate: 10.1, step: 100, region: 'MEA', country: '알제리' }),
-    GHS: Object.freeze({ name: '가나 세디', symbol: 'GH₵', flag: '🇬🇭', rate: 88, step: 10, region: 'MEA', country: '가나' }),
+    GHS: Object.freeze({ name: '가나 세디', symbol: 'GH₵', flag: '🇬🇭', rate: 110, step: 10, region: 'MEA', country: '가나' }),
     XOF: Object.freeze({ name: 'CFA 프랑 (서아프리카)', symbol: 'CFA', flag: '🇸🇳', rate: 2.25, step: 1000, region: 'MEA', country: '세네갈' }),
-    UGX: Object.freeze({ name: '우간다 실링', symbol: 'USh', flag: '🇺🇬', rate: 0.37, step: 1000, region: 'MEA', country: '우간다' }),
+    UGX: Object.freeze({ name: '우간다 실링', symbol: 'USh', flag: '🇺🇬', rate: 0.31, step: 1000, region: 'MEA', country: '우간다' }),
 
     // 7. 오세아니아 기타
     FJD: Object.freeze({ name: '피지 달러', symbol: 'FJ$', flag: '🇫🇯', rate: 600, step: 10, region: 'OCEANIA', country: '피지' }),
     XPF: Object.freeze({ name: 'CFP 프랑', symbol: 'CFP', flag: '🇵🇫', rate: 12.4, step: 100, region: 'OCEANIA', country: '타히티, 뉴칼레도니아' }),
     VUV: Object.freeze({ name: '바누아투 바투', symbol: 'VT', flag: '🇻🇺', rate: 11.2, step: 100, region: 'OCEANIA', country: '바누아투' }),
     WST: Object.freeze({ name: '사모아 탈라', symbol: 'WS$', flag: '🇼🇸', rate: 490, step: 10, region: 'OCEANIA', country: '사모아' }),
-    PGK: Object.freeze({ name: '파푸아뉴기니 키나', symbol: 'K', flag: '🇵🇬', rate: 345, step: 10, region: 'OCEANIA', country: '파푸아뉴기니' })
+    PGK: Object.freeze({ name: '파푸아뉴기니 키나', symbol: 'K', flag: '🇵🇬', rate: 295, step: 10, region: 'OCEANIA', country: '파푸아뉴기니' })
   });
 
   const ZERO_DECIMAL_CURRENCIES = new Set(['KRW', 'JPY', 'VND', 'CLP']);
@@ -139,19 +139,18 @@
     return Number.isFinite(n) && n > 0 ? n : null;
   };
 
+  const cardRate = (curr, rateState) => curr === 'ARS' && rateState?.isMepEnabled ? positiveRate(rateState.customRates?.ARS_MEP) : null;
+
   function getRate(curr, rateState = {}) {
     if (!curr || curr === 'KRW') return 1;
     const customRates = rateState?.customRates;
     const liveRates = rateState?.liveRates;
 
-    // 아르헨티나 페소(ARS) MEP 우대 환율 스위치 (R-6 불변식)
-    if (curr === 'ARS' && rateState?.isMepEnabled) {
-      const customMep = positiveRate(customRates?.['ARS_MEP']);
-      if (customMep !== null) return customMep;
-      const liveArs = positiveRate(liveRates?.['ARS']);
-      if (liveArs !== null) return Math.round(liveArs * 0.70 * 100) / 100;
-      return CURRENCY_INFO.ARS.mepRate || 0.95;
-    }
+    // 0. 아르헨티나 페소를 외국 카드로 낼 때의 환율(MEP). 스위치가 켜져 있고 사용자가 적은 값이 있을 때만 쓴다(R-6).
+    // v2.9.6까지는 적은 값이 없으면 시장 환율에서 30%를 깎았다. 2023년의 격차를 굳힌 값이라 지금은 지출이 그만큼 적게 나왔다.
+    // 격차는 때마다 다르므로 짐작하지 않고 시장 환율을 쓴다(v2.9.7).
+    const card = cardRate(curr, rateState);
+    if (card !== null) return card;
 
     // 1. 사용자 직접 맞춤 설정 환율 최우선
     const custom = positiveRate(customRates?.[curr]);
@@ -168,8 +167,7 @@
   // 적용 중인 환율이 어디서 왔는지: custom(직접 입력) · live(받아온 값) · default(내장 기본값). getRate와 같은 순서로 본다.
   function getRateSource(curr, rateState = {}) {
     if (!curr || curr === 'KRW') return 'base';
-    const mep = curr === 'ARS' && rateState?.isMepEnabled;
-    if (positiveRate(rateState?.customRates?.[mep ? 'ARS_MEP' : curr]) !== null) return 'custom';
+    if (cardRate(curr, rateState) !== null || positiveRate(rateState?.customRates?.[curr]) !== null) return 'custom';
     return positiveRate(rateState?.liveRates?.[curr]) !== null ? 'live' : 'default';
   }
 
@@ -201,10 +199,10 @@
     const krw = Math.round(amt * rate);
     const usd = code === 'USD' ? amt : (usdRate > 0 ? (amt * rate) / usdRate : 0);
     const formattedRate = formatRate(rate, code);
-    const isMep = code === 'ARS' && Boolean(rateState?.isMepEnabled);
+    const isMep = cardRate(code, rateState) !== null;
     const source = getRateSource(code, rateState);
     const rateLabel = (code === 'ARS'
-      ? `1 ARS = ₩${formattedRate} (${isMep ? 'MEP 환율' : '공식 환율'})`
+      ? `1 ARS = ₩${formattedRate} (${isMep ? '카드 환율 MEP' : '시장 환율'})`
       : `1 ${code} = ₩${formattedRate}`) + (source === 'default' ? ' · 기본 환율' : '');
     return { curr: code, amount: amt, rate, usdRate, krw, usd, isMep, source, formattedRate, rateLabel };
   }
