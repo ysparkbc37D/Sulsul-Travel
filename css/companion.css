@@ -1477,8 +1477,29 @@ button.smart-hud-card:hover .hud-link-arrow { color:var(--companion-warm); trans
 [data-on-click="planMap.focusCity"], [data-on-click="planMap.resetView"], #btn-toggle-all-trips-map, #cityguide-cards-container a[href^="https://www.google"],
 [data-on-click="expenses.ratesManager"] { min-height:44px; }
 .sheet-container button[data-on-click="shell.closeModal"], .sheet-container [data-on-click="scheduleTuning.rejectReplan"],
-[data-on-click="fieldTools.copyPhrase"], [data-on-click="fieldTools.setPhraseLang"], [data-on-click="checklist.category"] { min-width:44px; min-height:44px; }
+[data-on-click="fieldTools.clearCurrency"], [data-on-click="checklist.category"] { min-width:44px; min-height:44px; }
 .leaflet-touch .leaflet-control-zoom a { width:44px; height:44px; line-height:44px; }
+/* 현지 회화(v2.9.9): 상대에게 화면을 보여 주는 창이라 문장이 가장 크다. */
+.phrasebook-note { margin:0; padding:10px 12px; border-radius:12px; background:var(--surface2); color:var(--ink); font-size:13px; line-height:1.55; }
+.phrasebook-langs, .quick-calc-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.phrasebook-langs > *, .quick-calc-chips > * { min-height:44px; }
+.phrasebook-langs .sulsul-chip, .quick-calc-chips .sulsul-chip { min-width:52px; font-size:13px !important; font-weight:700; }
+.phrasebook-langs select { max-width:100%; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:700; }
+.phrasebook-cards { display:grid; gap:8px; align-content:start; min-height:0; }
+.phrase-card { display:flex; align-items:stretch; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); }
+.phrase-card-text { flex:1; min-width:0; display:grid; gap:3px; padding:12px; border:0; background:none; color:inherit; text-align:left; font:inherit; cursor:pointer; }
+.phrase-card-meaning { font-size:13px; font-weight:700; color:var(--ink2); }
+.phrase-card-text strong { font-size:17px; line-height:1.4; overflow-wrap:anywhere; }
+.phrase-card-read, .phrase-card-tip { font-size:13px; line-height:1.5; color:var(--ink2); }
+.phrase-card-actions { display:flex; align-items:center; padding-right:6px; }
+.phrase-card-actions button { width:44px; height:44px; border:0; border-radius:10px; background:none; color:var(--ink2); font-size:16px; cursor:pointer; }
+.phrase-card-actions button:active { background:var(--surface2); }
+.phrase-card.is-big { flex-direction:column; border-color:var(--accent); }
+.phrase-card.is-big strong { font-size:clamp(28px,9vw,40px); line-height:1.3; }
+.phrase-card.is-big .phrase-card-actions { justify-content:flex-end; padding:0 6px 6px; }
+.phrasebook-sos { min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:700; cursor:pointer; }
+.quick-calc-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding-top:4px; }
+.quick-calc-steps button { min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:700; cursor:pointer; }
 /* 한글 스팟 제목 뭉침 방지: 최소 13px · 자간 0(v2.6.3). */
 .timeline-spot-title { font-size:13px; letter-spacing:0; line-height:1.4; }
 /* 기록·오늘 탭 라이트/모던 테마 버튼 고대비(WCAG AA+) 및 동행·가계부 터치 타깃 보강(v2.6.2). */

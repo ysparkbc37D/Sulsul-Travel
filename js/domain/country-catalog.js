@@ -86,7 +86,7 @@
     { name: '슬로베니아', code: 'SI', flag: '🇸🇮', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['류블랴나', '블레드', '피란', '포스토이나', '보힌'], aliases: ['slovenia', 'ljubljana', 'bled'] },
     { name: '슬로바키아', code: 'SK', flag: '🇸🇰', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['브라티슬라바', '타트라', '코시체', '보이니체'], aliases: ['slovakia', 'bratislava', 'tatra'] },
     { name: '루마니아', code: 'RO', flag: '🇷🇴', currency: 'RON', currName: '레우', symbol: 'lei', region: 'europe', popularCities: ['부쿠레슈티', '브라쇼브', '시비우', '클루지나포카', '시기쇼아라', '브란성'], aliases: ['romania', 'bucharest', 'brasov'] },
-    { name: '불가리아', code: 'BG', flag: '🇧🇬', currency: 'BGN', currName: '레프', symbol: 'лв', region: 'europe', popularCities: ['소피아', '플로브디프', '바르나', '벨리코투르노보', '릴라'], aliases: ['bulgaria', 'sofia', 'plovdiv'] },
+    { name: '불가리아', code: 'BG', flag: '🇧🇬', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['소피아', '플로브디프', '바르나', '벨리코투르노보', '릴라'], aliases: ['bulgaria', 'sofia', 'plovdiv'] },
     { name: '세르비아', code: 'RS', flag: '🇷🇸', currency: 'RSD', currName: '디나르', symbol: 'din', region: 'europe', popularCities: ['베오그라드', '노비사드', '니시', '수보티차'], aliases: ['serbia', 'belgrade'] },
     { name: '보스니아 헤르체고비나', code: 'BA', flag: '🇧🇦', currency: 'BAM', currName: '마르카', symbol: 'KM', region: 'europe', popularCities: ['사라예보', '모스타르', '블라가이', '야이체'], aliases: ['bosnia', 'sarajevo', 'mostar', '보스니아'] },
     { name: '몬테네그로', code: 'ME', flag: '🇲🇪', currency: 'EUR', currName: '유로', symbol: '€', region: 'europe', popularCities: ['코토르', '부드바', '포드고리차', '페라스트', '두르미토르'], aliases: ['montenegro', 'kotor', 'budva'] },
@@ -130,7 +130,7 @@
     { name: '바하마', code: 'BS', flag: '🇧🇸', currency: 'BSD', currName: '바하마 달러', symbol: 'B$', region: 'americas', popularCities: ['나소', '파라다이스섬', '엑수마', '그랜드바하마'], aliases: ['bahamas', 'nassau'] },
     { name: '푸에르토리코', code: 'PR', flag: '🇵🇷', currency: 'USD', currName: '달러', symbol: '$', region: 'americas', popularCities: ['산후안', '폰세', '비에케스', '쿨레브라', '엘융케'], aliases: ['puerto rico', 'san juan'] },
     { name: '아루바', code: 'AW', flag: '🇦🇼', currency: 'AWG', currName: '플로린', symbol: 'Afl.', region: 'americas', popularCities: ['오라녜스타트', '이글비치', '팜비치'], aliases: ['aruba', 'oranjestad'] },
-    { name: '퀴라소', code: 'CW', flag: '🇨🇼', currency: 'ANG', currName: '길더', symbol: 'NAƒ', region: 'americas', popularCities: ['빌렘스타트', '웨스트푼트'], aliases: ['curacao', 'willemstad'] },
+    { name: '퀴라소', code: 'CW', flag: '🇨🇼', currency: 'XCG', currName: '카리브 길더', symbol: 'Cg', region: 'americas', popularCities: ['빌렘스타트', '웨스트푼트'], aliases: ['curacao', 'willemstad'] },
 
     // 6. 대양주 (oceania)
     { name: '호주', code: 'AU', flag: '🇦🇺', currency: 'AUD', currName: '호주 달러', symbol: 'A$', region: 'oceania', popularCities: ['시드니', '멜버른', '브리즈번', '골드코스트', '케언즈', '퍼스', '울루루'], aliases: ['australia', 'sydney'] },

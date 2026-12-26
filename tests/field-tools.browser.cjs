@@ -1,4 +1,4 @@
-/* 현장 도구 모음(빠른 환율 계산기·서바이벌 스페인어·GPS 스팟 레이더) 분리 검증 (v2.2.6, 계획 4단계 17차).
+/* 현장 도구 모음(빠른 환율 계산기·현지 회화·기사님 카드의 말) 검증 (v2.2.6, v2.9.9).
  * Run: PLAYWRIGHT_MODULE=<optional> CHROME_PATH=<optional> node tests/field-tools.browser.cjs */
 const { chromium } = require('./helpers/playwright.cjs');
 const assert = require('node:assert/strict');
@@ -34,13 +34,14 @@ function makeSeedTrip() {
     countries: ['일본'],
     cities: ['도쿄', '</option></select><img id="gpsoptxss" src=x>'], placePins: { ['</option></select><img id="gpsoptxss" src=x>']: [35.5, 139.5] },
     currency: 'JPY',
+    activeCurrencies: ['JPY', 'ARS'],
     budget: 150000,
     revision: 1,
     days: [
       {
         id: 'ft-d1', dayNum: 1, date: '2026-12-01', city: '도쿄',
         spots: [
-          { id: 'ft-s1', time: '10:00', title: "시부야', 'sim');window.__gpsPwn=1;//", lat: 35.6595, lng: 139.7004 },
+          { id: 'ft-s1', time: '10:00', title: "시부야', 'sim');window.__pwn=1;//", lat: 35.6595, lng: 139.7004 },
           { id: 'ft-s2', time: '13:00', title: '신주쿠', lat: 35.6938, lng: 139.7034 }
         ]
       }
@@ -51,7 +52,7 @@ function makeSeedTrip() {
   };
 }
 
-async function openPage(browser, origin) {
+async function openPage(browser, origin, trips = [makeSeedTrip()]) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Seoul', serviceWorkers: 'block' });
   const page = await context.newPage();
   const errors = [];
@@ -59,13 +60,12 @@ async function openPage(browser, origin) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('dialog', async d => { dialogs.push(d.message()); await d.accept(); });
   await page.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
-  const seed = makeSeedTrip();
-  await page.addInitScript(trip => {
+  await page.addInitScript(list => {
     localStorage.setItem('st_demo_choice_v1', 'dismissed');
-    localStorage.setItem('st_trips_v2', JSON.stringify([trip]));
-  }, seed);
+    localStorage.setItem('st_trips_v2', JSON.stringify(list));
+  }, trips);
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => Boolean(window.SulsulTravel?.FieldTools?.openQuickCurrencyCalc && window.SulsulTravel.State.trips.length === 1));
+  await page.waitForFunction(count => Boolean(window.SulsulTravel?.FieldTools?.openQuickCurrencyCalc && window.SulsulTravel.State.trips.length === count), trips.length);
   return { context, page, errors, dialogs };
 }
 
@@ -76,7 +76,7 @@ async function openPage(browser, origin) {
   const results = [];
 
   try {
-    // 1. 빠른 환율 계산기(활성 여행 통화 JPY 노출 · MEP 체크박스 동기화 · 음수 차단 · 320px) + 서바이벌 스페인어 토스트 XSS 차단
+    // 1. 빠른 환율 계산기(활성 여행 통화 JPY 노출 · MEP 체크박스 동기화 · 음수 차단 · 소수 · 320px)
     {
       const { context, page, errors, dialogs } = await openPage(browser, origin);
       try {
@@ -93,7 +93,7 @@ async function openPage(browser, origin) {
         const unregistered = await page.evaluate(() => {
           const known = new Set(window.SulsulTravel.UiActions.names());
           const missing = [];
-          for (const id of ['modal-quick-currency', 'modal-survival-spanish', 'gps-radar-card']) {
+          for (const id of ['modal-quick-currency', 'modal-phrasebook']) {
             const rootEl = document.getElementById(id);
             if (!rootEl) continue;
             for (const attr of ['data-on-click', 'data-on-change', 'data-on-input']) {
@@ -155,6 +155,10 @@ async function openPage(browser, origin) {
         assert.equal(await page.textContent('#quick-calc-result-krw'), '약 0 원');
         await page.click('[data-on-click="fieldTools.addCurrencyAmount"][data-delta="10000"]');
         assert.equal(await page.inputValue('#quick-calc-input-amount'), '10,000');
+        // 유로·달러는 소수로도 적는다. 적는 동안 칸을 고쳐 쓰지 않는다(v2.9.9).
+        await page.fill('#quick-calc-input-amount', '12.5');
+        assert.equal(await page.inputValue('#quick-calc-input-amount'), '12.5');
+        assert.equal(await page.getAttribute('#quick-calc-input-amount', 'inputmode'), 'decimal');
         await page.click('[data-on-click="fieldTools.clearCurrency"]');
         assert.equal(await page.inputValue('#quick-calc-input-amount'), '0');
 
@@ -165,101 +169,131 @@ async function openPage(browser, origin) {
         await page.click('#modal-quick-currency [data-on-click="shell.closeModal"] >> nth=1');
         await page.waitForFunction(() => document.getElementById('modal-quick-currency').classList.contains('sheet-closed'));
 
-        // 서바이벌 회화 모달 열기(도쿄 여행 -> 일본어 자동 선택 + 스페인어 전환) + 문장 복사 버튼 클릭 + 토스트 HTML XSS 차단
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.evaluate(() => window.SulsulTravel.FieldTools.openSurvivalSpanishModal());
-        await page.waitForSelector('#modal-survival-spanish:not(.sheet-closed)');
-        const phraseLangAuto = await page.evaluate(() => ({
-          title: document.querySelector('#modal-survival-spanish h3 span:first-child')?.textContent || '',
-          jaPressed: document.querySelector('#survival-spanish-cards [data-on-click="fieldTools.setPhraseLang"][data-lang="ja"]')?.getAttribute('aria-pressed'),
-          firstPhrase: document.querySelector('#survival-spanish-cards [data-on-click="fieldTools.copyPhrase"]')?.dataset.phrase || ''
-        }));
-        assert.ok(phraseLangAuto.title.includes('일본어'));
-        assert.equal(phraseLangAuto.jaPressed, 'true');
-        assert.ok(phraseLangAuto.firstPhrase.includes('クレジットカード'));
-        await page.click('#survival-spanish-cards [data-on-click="fieldTools.setPhraseLang"][data-lang="es"]');
-        const esCount = await page.locator('#survival-spanish-cards [data-on-click="fieldTools.copyPhrase"]').count();
-        assert.equal(esCount, 10);
-        await page.click('#survival-spanish-cards [data-on-click="fieldTools.copyPhrase"] >> nth=0');
-        await page.evaluate(() => window.SulsulTravel.FieldTools.copySpanishText('<img id="spxss" src=x>'));
-        await page.waitForTimeout(100);
-        const spGuard = await page.evaluate(() => ({
-          injected: Boolean(document.querySelector('#sulsul-global-toast img#spxss')),
-          text: document.getElementById('sulsul-global-toast')?.textContent || ''
-        }));
-        assert.equal(spGuard.injected, false, 'copySpanishText must escape HTML before showToast');
-        assert.ok(spGuard.text.includes('<img id="spxss" src=x>'));
-
         assert.deepEqual(errors, []);
         assert.deepEqual(dialogs, []);
-        results.push({ name: 'quick currency (JPY chip, MEP sync, non-negative) & survival spanish toast XSS guard', passed: true });
+        results.push({ name: 'quick currency (JPY chip, MEP sync, non-negative, decimals)', passed: true });
       } finally {
         await context.close();
       }
     }
 
-    // 2. GPS 스팟 레이더: <option> XSS 차단 · pill onclick XSS 차단 · city_0 실제 도쿄 좌표 해석 · tripId 유지 · 일정 추가
+    // 2. 여행마다 그날의 나라로 여는 회화·환율·기사님 카드(v2.9.9). 예전에는 모르는 나라가 모두 스페인어와 아르헨티나 페소였다.
     {
-      const { context, page, errors, dialogs } = await openPage(browser, origin);
+      const kst = add => new Date(Date.now() + (add * 24 + 9) * 3600000).toISOString().slice(0, 10);
+      const make = (id, countries, cities, currency = 'KRW') => ({
+        id, title: id, startDate: kst(0), endDate: kst(cities.length - 1), durationDays: cities.length, countries, cities, currency, budget: 0, revision: 1,
+        days: cities.map((city, index) => ({ id: `${id}-${index}`, dayNum: index + 1, date: kst(index), city, spots: [{ id: `${id}-s${index}`, time: '10:00', title: '첫 일정', cat: 'tour' }] })), expenses: [], journals: {}, checklist: []
+      });
+      // [id, 나라, 도시, 회화의 말, 계산기 통화, 기사님 카드의 첫 단추]
+      const cases = [
+        ['jeju', ['대한민국'], ['제주'], 'en', 'USD', '한국어'],
+        ['egypt', ['이집트'], ['카이로'], 'en', 'EGP', '영어'],
+        ['rome', ['이탈리아'], ['로마'], 'it', 'EUR', '이탈리아어'],
+        ['saopaulo', ['브라질'], ['상파울루'], 'pt-BR', 'BRL', '포르투갈어(브라질)'],
+        ['leaving', ['일본'], ['인천', '도쿄'], 'ja', 'JPY', '한국어'],
+        ['lima', ['페루'], ['리마'], 'es', 'PEN', '스페인어'],
+        ['sofia', ['불가리아'], ['소피아'], 'en', 'EUR', '영어']
+      ];
+      const { context, page, errors, dialogs } = await openPage(browser, origin, cases.map(([id, countries, cities]) => make(id, countries, cities)));
       try {
-        await page.evaluate(() => {
-          window.SulsulTravel.openTripWorkspace('field-tools-test');
-          window.SulsulTravel.switchTab('plan');
-          window.SulsulTravel.PlanBlocks.switchSubTab('timeline');
+        const seen = await page.evaluate(ids => ids.map(id => {
+          const $ = selector => document.querySelector(selector), T = window.SulsulTravel;
+          T.openTripWorkspace(id);
+          T.PhrasebookUI.open();
+          const talk = $('#phrasebook-langs [aria-pressed="true"]').dataset.lang, cards = document.querySelectorAll('.phrase-card').length;
+          closeModal('modal-phrasebook', true);
+          T.FieldTools.openQuickCurrencyCalc();
+          const codes = [...document.querySelectorAll('#quick-calc-currency-chips button')].map(button => button.dataset.code), money = $('#quick-calc-currency-chips [aria-pressed="true"]').dataset.code;
+          const krw = Number($('#quick-calc-result-krw').textContent.replace(/[^\d]/g, '')), steps = [...document.querySelectorAll('#quick-calc-steps button')].map(button => Number(button.dataset.delta) * T.CurrencyWallets.getRate(money, State));
+          closeModal('modal-quick-currency', true);
+          T.CompanionModals.openTaxi(0, 0);
+          const taxi = $('[data-on-click="companionModals.taxiLang"]').innerText.trim(), taxiLangs = document.querySelectorAll('[data-on-click="companionModals.taxiLang"]').length;
+          closeModal('modal-taxi-card', true);
+          return { id, talk, cards, codes, money, krw, steps, taxi, taxiLangs };
+        }), cases.map(item => item[0]));
+        assert.deepEqual(seen.map(item => [item.id, item.talk, item.money, item.taxi]), cases.map(([id, , , talk, money, taxi]) => [id, talk, money, taxi]));
+        for (const item of seen) {
+          assert.equal(item.cards, 13, item.id);
+          assert.ok(item.krw >= 5000 && item.krw <= 25000, `${item.id} 처음 금액은 1만 원 안팎: ${item.krw}`);
+          assert.ok(item.steps.every(krw => krw >= 300 && krw <= 300000), `${item.id} 더하기 단추는 원화 1천~10만 원 안팎: ${item.steps}`);
+          if (item.id !== 'lima') assert.ok(!item.codes.some(code => ['ARS', 'CLP', 'PEN', 'CAD'].includes(code)), `${item.id}: ${item.codes}`);
+          assert.equal(item.taxiLangs, ['한국어', '영어'].includes(item.taxi) ? 2 : 3, `${item.id} 같은 말의 단추를 둘 두지 않는다`);
+        }
+
+        // 창 안에서: 크게 보기 · 다른 말 고르기 · 고른 말은 다시 열어도 남고, 다른 여행이면 그 나라 말로
+        await page.evaluate(() => { SulsulTravel.openTripWorkspace('rome'); SulsulTravel.PhrasebookUI.open(); });
+        await page.waitForTimeout(400);
+        const text = page.locator('.phrase-card-text').nth(9), size = () => page.locator('.phrase-card').nth(9).locator('strong').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        const before = await size();
+        // 목록 맨 아래에 걸친 카드를 누른다. 커진 만큼 끌어올리지 않으면 글자가 잘린다.
+        await page.evaluate(() => { const box = document.getElementById('phrasebook-cards'), card = document.querySelectorAll('.phrase-card')[9]; box.scrollTop += card.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom; });
+        await text.evaluate(el => el.click());
+        assert.ok(await size() >= before * 1.5, '누르면 보여 줄 만큼 커진다');
+        assert.equal(await text.getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.evaluate(() => { const card = document.querySelector('.phrase-card.is-big').getBoundingClientRect(), box = document.getElementById('phrasebook-cards').getBoundingClientRect(); return card.top >= box.top - 1 && card.bottom <= box.bottom + 1; }), true, '커진 카드가 다 보인다');
+        await text.click();
+        assert.equal(await size(), before);
+        await page.selectOption('#phrasebook-langs select', 'tr');
+        assert.equal(await page.locator('#phrasebook-langs [aria-pressed="true"]').getAttribute('data-lang'), 'tr');
+        assert.equal(await page.locator('.phrase-card strong').first().textContent(), 'Merhaba.');
+        const again = await page.evaluate(() => { const T = SulsulTravel, now = () => document.querySelector('#phrasebook-langs [aria-pressed="true"]').dataset.lang; closeModal('modal-phrasebook', true); T.PhrasebookUI.open(); const same = now(); closeModal('modal-phrasebook', true); T.openTripWorkspace('lima'); T.PhrasebookUI.open(); return [same, now()]; });
+        assert.deepEqual(again, ['tr', 'es']);
+
+        // 듣기: 그 말의 음성으로 읽고, 광둥어 음성으로 보통화를 읽지 않으며, 없으면 없다고 한다
+        const voice = await page.evaluate(() => {
+          const pick = SulsulTravel.PhrasebookUI.voiceFor, make = (lang, localService = true) => ({ lang, localService });
+          return [pick([make('zh-HK'), make('zh-TW'), make('zh-CN')], 'zh-CN')?.lang, pick([make('zh-HK')], 'zh-CN'), pick([make('es-ES', false), make('es-MX', true)], 'es-ES')?.lang, pick([make('en-US')], 'es-ES'), pick([make('pt_BR')], 'pt-PT')?.lang];
         });
-
-        const optCheck = await page.evaluate(() => ({
-          optXss: Boolean(document.getElementById('gpsoptxss')),
-          optionCount: document.querySelectorAll('#select-sim-gps option').length
-        }));
-        assert.equal(optCheck.optXss, false, 'GPS option must escape city names');
-        assert.equal(optCheck.optionCount, 3, '자리를 아는 도시만 고를 수 있다');
-
-        // city_0 (도쿄) 시뮬레이션 -> 서울(37.5665)이 아니라 도쿄 좌표(35.x, 139.x)로 이동 & tripId 보존
-        await page.evaluate(() => window.SulsulTravel.FieldTools.simulateGpsLocation('city_0'));
-        const simCheck = await page.evaluate(() => {
-          const g = window.SulsulTravel.State.gps;
-          // 다시 renderGpsRadar를 불러도 tripId가 보존되어 모의 위치가 리셋되지 않아야 함
-          window.SulsulTravel.FieldTools.renderGpsRadar();
-          const after = window.SulsulTravel.State.gps;
-          return {
-            lat: g.lat, lng: g.lng, tripId: g.tripId, mode: g.mode,
-            preservedAfterRerender: after.mode === 'sim' && after.lat === g.lat && after.lng === g.lng
-          };
+        assert.deepEqual(voice, ['zh-CN', null, 'es-ES', null, 'pt_BR']);
+        const spoken = await page.evaluate(() => {
+          const said = [], keep = speechSynthesis.getVoices, toast = () => document.getElementById('sulsul-global-toast')?.textContent || '';
+          speechSynthesis.speak = line => said.push([line.lang, line.text]);
+          speechSynthesis.getVoices = () => [];
+          document.querySelector('[data-on-click="phrasebook.speak"]').click();
+          const first = said.length;
+          speechSynthesis.getVoices = () => [{ lang: 'ko-KR', localService: true }];
+          document.querySelector('[data-on-click="phrasebook.speak"]').click();
+          speechSynthesis.getVoices = keep;
+          return { first, said, toast: toast() };
         });
-        assert.ok(simCheck.lat > 35 && simCheck.lat < 36, 'city_0 must resolve to Tokyo latitude, not Seoul');
-        assert.ok(simCheck.lng > 139 && simCheck.lng < 140, 'city_0 must resolve to Tokyo longitude');
-        assert.equal(simCheck.tripId, 'field-tools-test');
-        assert.equal(simCheck.preservedAfterRerender, true);
+        assert.equal(spoken.first, 1, '목록을 아직 모르면 말만 정해 맡긴다');
+        assert.deepEqual(spoken.said, [['es-ES', '¡Hola!']]);
+        assert.match(spoken.toast, /스페인어 음성이 없어요/);
 
-        // 주변 스팟 알약 클릭 시 따옴표 페이로드가 실행되지 않고 안전하게 시뮬레이션 전환
-        await page.evaluate(() => {
-          // 강제로 시부야(payload)가 알약에 나오도록 신주쿠 좌표로 이동
-          window.SulsulTravel.FieldTools.updateGpsRadarUI(35.6938, 139.7034, '신주쿠 기준', 'sim');
-          document.querySelector('#gps-nearby-pills button')?.click();
+        // 약국·병원 말은 SOS로 간다
+        await page.waitForTimeout(400);
+        await page.click('[data-on-click="phrasebook.openSos"]');
+        await page.waitForSelector('#modal-sos-emergency:not(.sheet-closed)');
+        assert.equal(await page.evaluate(() => document.getElementById('modal-phrasebook').classList.contains('sheet-closed')), true);
+        await page.evaluate(() => closeModal('modal-sos-emergency', true));
+
+        // 가계부의 빠른 입력도 통화를 따라 바뀐다
+        const ledger = await page.evaluate(() => {
+          const amounts = () => [...document.querySelectorAll('#quick-calc-amounts button')].map(button => button.innerText), select = document.getElementById('quick-calc-curr');
+          switchTab('expenses');
+          select.innerHTML = '<option value="VND">VND</option><option value="USD">USD</option>';
+          const read = code => { select.value = code; SulsulTravel.ExpensesTab.updateQuickCalc(); return amounts().join(' '); };
+          return [read('VND'), read('USD')];
         });
-        const pillCheck = await page.evaluate(() => ({
-          pwn: Boolean(window.__gpsPwn === 1),
-          label: window.SulsulTravel.State.gps.label
-        }));
-        assert.equal(pillCheck.pwn, false, 'GPS nearby pill click must not execute quote payload');
-        assert.ok(pillCheck.label.includes('시부야'));
+        assert.deepEqual(ledger, ['2만 20만 100만 200만', '1 10 50 100']);
 
-        // 오늘 일정에 추가 (연타 시 1회만 추가)
-        const addRes = await page.evaluate(async () => {
-          const before = window.SulsulTravel.State.trips[0].days[0].spots.length;
-          const [r1, r2] = await Promise.all([
-            window.SulsulTravel.FieldTools.addGpsSpotToActiveDay(),
-            window.SulsulTravel.FieldTools.addGpsSpotToActiveDay()
-          ]);
-          const after = window.SulsulTravel.State.trips[0].days[0].spots.length;
-          return { r1, r2, delta: after - before };
-        });
-        assert.deepEqual(addRes, { r1: true, r2: false, delta: 1 });
-
+        for (const width of [320, 390]) {
+          await page.setViewportSize({ width, height: 700 });
+          const wide = await page.evaluate(() => {
+            const T = SulsulTravel, out = [];
+            for (const [id, open] of [['modal-phrasebook', () => T.PhrasebookUI.open()], ['modal-quick-currency', () => T.FieldTools.openQuickCurrencyCalc()]]) {
+              open();
+              if (document.documentElement.scrollWidth > innerWidth + 1) out.push(id);
+              for (const el of document.querySelectorAll(`#${id} button, #${id} select`)) { const box = el.getBoundingClientRect(); if (box.width && (box.width < 44 || box.height < 44)) out.push(`${id} ${el.dataset.onClick || el.dataset.onChange} ${Math.round(box.width)}x${Math.round(box.height)}`); }
+              closeModal(id, true);
+            }
+            return out;
+          });
+          assert.deepEqual(wide, [], `${width}px`);
+        }
         assert.deepEqual(errors, []);
         assert.deepEqual(dialogs, []);
-        results.push({ name: 'GPS radar option/pill XSS guards, Tokyo city_0 coords, tripId persistence, safe add spot', passed: true });
+        results.push({ name: 'phrasebook, calculator and taxi card follow the country of the day', passed: true });
       } finally {
         await context.close();
       }

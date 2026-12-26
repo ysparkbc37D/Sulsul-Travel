@@ -1,21 +1,23 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>사용 가이드 — 술술트래블</title>
 <meta name="theme-color" content="#faf8f5">
-<meta name="description" content="술술트래블 완벽 사용 가이드 — 100% 오프라인 동작, 30분 단위 타임라인, 다통화 스마트 가계부 및 AI 비서 활용법.">
-<link rel="icon" href="./favicon.png?v=1.7.2">
+<meta name="description" content="술술트래블 사용 가이드 — 여행 만들기, 30분 단위 일정, 오늘 화면, 여러 통화 가계부, 환율과 회화, AI 비서, 홈 화면 설치.">
+<link rel="icon" href="./favicon.png">
 <link rel="stylesheet" href="./docs.css">
 <script>
+  // 앱에서 고른 화면(st_theme)을 따른다. 고르지 않았거나 '기기 설정'이면 휴대폰의 밝은·어두운 화면을 따른다.
   try {
-    var t = localStorage.getItem('sulsul_travel_theme');
-    if (t === 'deepblack' || t === 'dark') {
+    var theme = localStorage.getItem('st_theme');
+    if (!theme || theme === 'auto') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'modern';
+    if (theme === 'deepblack' || theme === 'dark') {
       document.documentElement.dataset.theme = 'dark';
       document.querySelector('meta[name=theme-color]').content = '#121214';
     }
-  } catch(e) {}
+  } catch (e) {}
 </script>
 </head>
 <body>
@@ -25,40 +27,52 @@
   <a class="wm" href="./">Sulsul <b>Travel</b></a>
   <span class="wm2">술술트래블</span>
   <h1>사용 가이드</h1>
-  <p class="sub">설레는 계획부터 100% 오프라인 현지 사용까지 완벽 정복 (v1.7.2)</p>
+  <p class="sub">계획부터 현지에서 쓰기, 돌아와서 남기기까지</p>
 </header>
 
 <div class="box warn">
-  <span class="bt">핵심 철학</span>
-  <p>술술트래블은 비행기 안, 통신이 두절된 사막이나 산악지대에서도 <b>100% 오프라인으로 완벽 동작</b>합니다.
-  모든 일정과 가계부, 메모는 이용자의 기기 안에만 안전하게 저장됩니다.</p>
+  <span class="bt">인터넷이 없어도 이어집니다</span>
+  <p>여행 계획과 기록은 이 브라우저에 저장되어 비행기 안에서도 보고 적을 수 있습니다.
+  AI, 새 지도 그림, 환율 갱신, 외부 백업에는 인터넷이 필요합니다.</p>
 </div>
 
-<h2>1. 여정 등록 & 4대 상태 관리 (Sulsul-Diary 패턴)</h2>
-<p>메인 허브에서 <b>[+ 새 여행 만들기]</b>를 눌러 새 여정을 시작하세요. 날짜가 정해지지 않은 여행지는 <b>[버킷리스트]</b>로 두고, 출발일이 정해지면 날짜를 입력하여 <b>[예정]</b>으로 등록합니다.</p>
+<h2>1. 여행 만들기</h2>
+<p>첫 화면 위쪽의 <b>[추가]</b>를 눌러 여행 이름, 날짜, 나라와 도시, 통화를 정합니다. 날짜를 정하지 않으면 <b>버킷리스트</b>로 남고, 날짜를 넣으면 <b>예정 → 진행 중 → 완료</b>로 저절로 바뀝니다.</p>
+
+<h2>2. 일정과 오늘</h2>
 <ul>
-  <li><b>진행 중 (초록)</b>: 여행 기간 중 자동으로 활성화되며, 하단 노란색 바로 오늘이 며칠째인지 직관적으로 표시됩니다.</li>
-  <li><b>예정 (파랑)</b>: 출발일까지 남은 D-day를 카운트다운합니다.</li>
-  <li><b>완료 (골드)</b>: 여정이 끝나면 100% 달성 골드 바로 아카이빙됩니다.</li>
-  <li><b>버킷리스트 (보라)</b>: 언젠가 떠날 꿈의 여행지를 테마별로 모아둡니다.</li>
+  <li><b>[일정]</b> 탭: 30분 단위로 일정을 짭니다. 항공·숙소처럼 옮기면 안 되는 일정은 <b>고정</b>해 두세요.</li>
+  <li><b>[오늘]</b> 탭: 여행 중에 그날 일정을 보고 다녀온 곳을 체크합니다.</li>
+  <li>늦어지거나 비가 오면 [오늘] 탭의 <b>[직접 조정]</b>에서 <b>[즉시 재배치]</b>를 누르세요. 고정한 일정은 그대로 두고 나머지를 다시 맞춥니다.</li>
 </ul>
 
-<h2>2. 30분 단위 스마트 타임라인 & 일정 재배치</h2>
-<p>워크스페이스의 <b>[오늘 동선]</b> 탭에서 각 스팟의 방문 순서와 시간을 30분 단위로 세밀하게 계획하세요. 현지에서 이동이 지연되었을 때는 <b>[일정 재배치]</b> 버튼 하나로 남은 일정을 지능적으로 재정렬할 수 있습니다.</p>
+<h2>3. 지출과 환율</h2>
+<p><b>[지출]</b> 탭에 현지 통화로 적으면 원화로 합산합니다. 100가지가 넘는 통화를 쓸 수 있고, 인터넷이 없으면 마지막으로 받은 환율이나 앱에 든 기본 환율로 계산합니다. 함께 쓴 돈은 낸 사람과 함께한 사람을 적어 두면 <b>[정산]</b>에서 나눠 줍니다.</p>
 
-<h2>3. 다통화 스마트 가계부 & MEP 현지 환율</h2>
-<p>USD, EUR, JPY는 물론 남미 현지의 특수 환율(아르헨티나 MEP 블루 환율, 페루 솔, 볼리비아노)까지 실시간 및 오프라인 고정 환율로 계산하여 원화(KRW)로 자동 합산합니다.</p>
+<h2>4. 현지에서 쓰는 여행 도구</h2>
+<ul>
+  <li><b>환율</b>: 오늘 있는 나라의 통화로 열립니다.</li>
+  <li><b>회화</b>: 그 나라 말로 열리고, 문장을 누르면 상대에게 보여 줄 만큼 커집니다. 준비하지 못한 말이면 영어를 보여 드리고 그렇다고 적습니다.</li>
+  <li><b>기사님 카드</b>: 일정의 <b>[기사님]</b>을 누르면 목적지를 그 나라 말 한 문장과 함께 크게 보여 줍니다.</li>
+  <li><b>SOS</b>: 그 나라의 긴급번호와 약국·병원·경찰에서 쓰는 말이 있습니다.</li>
+</ul>
 
-<h2>4. Gemini AI 여행 비서 연동</h2>
-<p>설정(⚙)에서 본인의 Google AI Studio API 키를 등록하면, 여행 목적지에 맞춘 최적 코스 자동 생성과 AI 맞춤 일정 컨설팅을 언제든지 이용할 수 있습니다.</p>
+<h2>5. AI 일정 초안과 여행 비서</h2>
+<p>설정의 <b>[AI 연결]</b>에서 본인의 Google AI Studio API 키를 등록하면 새 여행의 일정 초안을 AI에게 맡기거나, 여행 도구의 <b>[AI 비서]</b>에게 이 여행의 일정을 두고 물어볼 수 있습니다. 추천은 틀릴 수 있으니 영업시간과 요금은 공식 누리집에서 확인하세요. 무엇을 보내는지는 <a href="./privacy.html">개인정보처리방침</a>에 적었습니다.</p>
 
-<h2>5. 홈 화면 PWA 설치 요령</h2>
-<p>브라우저 주소창 메뉴에서 <b>[홈 화면에 추가]</b> 또는 <b>[앱 설치]</b>를 선택하면, 모바일 단말기에서 네이티브 앱과 동일하게 전체 화면으로 실행됩니다.</p>
+<h2>6. 기록하고 남기기</h2>
+<p><b>[기록]</b> 탭에 그날의 일기와 사진을 남기고, 여행이 끝나면 에세이와 매거진으로 묶어 볼 수 있습니다. 브라우저 자료를 지우면 기록도 사라지므로 여행 전후에 <a href="./sync.html">JSON 백업</a>을 받아 두세요.</p>
+
+<h2>7. 홈 화면에 설치하기</h2>
+<ul>
+  <li><b>아이폰·아이패드(Safari)</b>: 공유 단추 → <b>[홈 화면에 추가]</b></li>
+  <li><b>안드로이드(Chrome·삼성 인터넷)</b>: 메뉴 → <b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b></li>
+</ul>
 
 <footer class="dfoot" style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink3); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
   <div>
     <a href="./" style="color: var(--accent); text-decoration: none; font-weight: bold;">← 술술트래블 홈으로</a> ·
-    <a href="./sync.html" style="color: var(--ink2); text-decoration: underline;">기기 간 동기화</a> ·
+    <a href="./sync.html" style="color: var(--ink2); text-decoration: underline;">기기 간 옮기기</a> ·
     <a href="./privacy.html" style="color: var(--ink2); text-decoration: underline;">개인정보처리방침</a>
   </div>
   <div style="font-size: 11px;">Copyright © 2026 CoBa's Sulsul Travel. All rights reserved.</div>

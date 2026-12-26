@@ -5,20 +5,6 @@
 (function() {
   'use strict';
 
-  const YUNNAN_KNOWN_SPOTS = [
-    { id: 'yn_cuihu', name: '쿤밍 취호공원 (Green Lake Park)', city: '쿤밍', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 25.0514, lng: 102.7042, tip: '붉은부리갈매기 먹이주기와 호숫가 홍등 산책' },
-    { id: 'yn_shilin', name: '쿤밍 석림 (Stone Forest 유네스코)', city: '석림', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 24.8167, lng: 103.3250, tip: '2억 7천만 년 카르스트 기암괴석 대장관, 전동차 탑승 필수' },
-    { id: 'yn_dali', name: '따리 고성 & 인민로 (Dali Ancient City)', city: '대리', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 25.6967, lng: 100.1652, tip: '백족 전통 흰 벽돌 가옥과 감성 라이브 바 거리' },
-    { id: 'yn_erhai', name: '얼하이호 S자 호안 생태로 자전거길', city: '대리', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 25.7500, lng: 100.1900, tip: '창산(蒼山) 설산을 배경으로 호숫가 e-바이크 라이딩' },
-    { id: 'yn_lijiang', name: '리장 고성 사방가 (Lijiang Sifang St)', city: '리장', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 26.8721, lng: 100.2345, tip: '800년 나시족 수로마을, 밤 8시 만성 홍등 야경' },
-    { id: 'yn_mufu', name: '리장 목부 (Mu Mansion / 木府)', city: '리장', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 26.8690, lng: 100.2335, tip: '리장 나시족 토사의 자금성이라 불리는 궁전 건축' },
-    { id: 'yn_yulong', name: '옥룡설산 빙천공원 4506m (Jade Dragon Mt)', city: '리장', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 27.1086, lng: 100.1878, tip: '대삭도 케이블카 탑승, 휴대용 산소캔 및 방한복 필수' },
-    { id: 'yn_bluemoon', name: '람월곡 (Blue Moon Valley / 蓝月谷)', city: '리장', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 27.1350, lng: 100.2100, tip: '설산 빙하가 녹아내린 에메랄드빛 계단식 호수' },
-    { id: 'yn_tiger', name: '호도협 상호도협 트레킹 (Tiger Leaping Gorge)', city: '호도협', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 27.1833, lng: 100.1333, tip: '금사강 물살이 포효하는 세계 3대 트레킹 협곡' },
-    { id: 'yn_songzan', name: '샹그릴라 송찬림사 (작은 포탈라궁)', city: '샹그릴라', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 27.8633, lng: 99.7042, tip: '해발 3300m 운남 최대의 티베트 불교 사원' },
-    { id: 'yn_dukezong', name: '두커종 고성 거대 마니차 (Dukezong)', city: '샹그릴라', country: '중국', flag: '🇨🇳', cat: 'tour', lat: 27.8167, lng: 99.7056, tip: '황금 마니차를 세 바퀴 돌리며 무사안녕 기원' }
-  ];
-
   const YUNNAN_DESTINATIONS = [
     {
       id: 'kunming',
@@ -278,16 +264,6 @@
     geo: {
       centerCoord: [26.2, 100.5],
       defaultZoom: 7,
-      simPresets: [
-        { id: 'yn_cuihu', name: '🇨🇳 쿤밍 취호공원 (Kunming)', lat: 25.0514, lng: 102.7042, tip: '갈매기 떼와 낭만의 호숫가' },
-        { id: 'yn_shilin', name: '🇨🇳 쿤밍 석림 세계자연유산', lat: 24.8167, lng: 103.3250, tip: '2억 7천만 년 카르스트 미로' },
-        { id: 'yn_lijiang', name: '🇨🇳 리장 고성 사방가', lat: 26.8721, lng: 100.2345, tip: '800년 나시족 수로마을 야경' },
-        { id: 'yn_yulong', name: '🇨🇳 옥룡설산 빙천공원 (4506m)', lat: 27.1086, lng: 100.1878, tip: '만년설 빙하와 휴대용 산소캔' },
-        { id: 'yn_tiger', name: '🇨🇳 호도협 상호도협 트레킹', lat: 27.1833, lng: 100.1333, tip: '세계 3대 트레킹 포효하는 협곡' },
-        { id: 'yn_songzan', name: '🇨🇳 샹그릴라 송찬림사', lat: 27.8633, lng: 99.7042, tip: '작은 포탈라궁 티베트 불교 사원' },
-        { id: 'yn_dali', name: '🇨🇳 따리 고성 & 얼하이호', lat: 25.6967, lng: 100.1652, tip: '창산과 푸른 호수 e-바이크' }
-      ],
-      knownSpots: YUNNAN_KNOWN_SPOTS,
       destinations: YUNNAN_DESTINATIONS,
       initialFocusCity: 'kunming',
       flightRoutes: [

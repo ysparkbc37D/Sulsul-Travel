@@ -305,6 +305,10 @@ body:not(.live-order-editing) #today-overview-container .spot-reorder-toolbar,bo
 .ai-chat-send { width:44px; height:44px; flex-shrink:0; }
 #ai-chat-input { min-width:0; min-height:44px; font-size:16px; }
 .ai-chat-me { background:#334155; color:#fff; }
+.ai-chat-suggestions { display:flex; flex-wrap:wrap; gap:6px; padding:8px 0 10px; }
+.ai-chat-suggestions[hidden] { display:none; }
+.ai-chat-suggestions .sulsul-chip { min-height:44px; font-size:13px !important; white-space:normal !important; text-align:left; }
+.ai-chat-sent { margin:8px 0 0; font-size:12px; line-height:1.5; color:var(--ink2); }
 
 /* 변경 이력 창 (v2.7.5) */
 .version-sheet { display:flex; flex-direction:column; max-width:640px; max-height:90vh; padding:16px; background:var(--surface); color:var(--ink); }
@@ -377,6 +381,7 @@ body:not(.live-order-editing) .live-toolbar > [data-live-order-help] { display:n
 .quick-calc-value { color:#065f46; }
 :root:is([data-theme="deepblack"],[data-theme="dark"]) .quick-calc-value { color:#34d399; }
 .hub-sample-badge { background:rgba(17,24,39,.88); color:#fcd34d; border:1px solid rgba(245,158,11,.4); }
+#quick-calc-amounts { display:contents; }
 #tab-content-sync [data-on-click="share.open"] { background:#4338ca !important; color:#fff !important; }
 /* 좁은 화면(320px): 빠른 금액 단추와 통계 숫자가 칸을 벗어나거나 꺾이지 않게 */
 @media (max-width:359px) {

@@ -135,3 +135,34 @@ test('exampleAmount는 입력칸 예시 금액을 그 여행의 통화로 대략
   assert.equal(exampleAmount('UNKNOWN'), '약 2만 원', '모르는 통화는 원화로');
   assert.equal(exampleAmount(undefined), '약 2만 원');
 });
+
+test('빠른 입력 금액은 통화마다 원화 약 1천·1만·5만·10만에 가깝다(v2.9.9)', () => {
+  const { quickAmounts, shortAmount } = CurrencyWallets;
+  assert.deepEqual(quickAmounts('USD'), [1, 10, 50, 100]);
+  assert.deepEqual(quickAmounts('JPY'), [100, 1000, 5000, 10000]);
+  assert.deepEqual(quickAmounts('VND'), [20000, 200000, 1000000, 2000000]);
+  assert.deepEqual(quickAmounts('KRW'), [1000, 10000, 50000, 100000]);
+  assert.deepEqual(quickAmounts('없는통화'), quickAmounts('KRW'));
+  for (const code of Object.keys(CURRENCY_INFO)) {
+    const values = quickAmounts(code);
+    assert.equal(values.length, 4, code);
+    assert.ok(values[0] >= 1 && values.every((value, index) => Number.isInteger(value) && (!index || value > values[index - 1])), `${code} ${values}`);
+    assert.ok(values[3] * CURRENCY_INFO[code].rate <= 250000 && values[3] * CURRENCY_INFO[code].rate >= 50000, `${code} 가장 큰 단추가 원화 5만~25만 원 사이`);
+  }
+  assert.deepEqual([500, 1000, 5000, 10000, 200000, 1000000, 1500, 12000000].map(shortAmount), ['500', '1천', '5천', '1만', '20만', '100만', '1,500', '1,200만']);
+});
+
+test('동·루피아처럼 작은 환율을 0.06으로 뭉개지 않는다(v2.9.9)', () => {
+  assert.equal(CurrencyWallets.convert(1, 'VND').rateLabel.split(' · ')[0], '1 VND = ₩0.055');
+  assert.equal(CurrencyWallets.formatRate(9.2, 'JPY'), '9.20');
+  assert.equal(CurrencyWallets.formatRate(1350.4, 'USD'), '1,350.4');
+});
+
+test('나라의 통화는 모두 표에 있고, 바뀐 통화는 새 통화로 고른다(v2.9.9)', async () => {
+  const { default: Catalog } = await import('../js/domain/country-catalog.js');
+  for (const country of Catalog.COUNTRY_DATABASE) if (country.currency) assert.ok(CURRENCY_INFO[country.currency], `${country.name} ${country.currency}`);
+  // 불가리아는 2026-01-01에 유로로, 퀴라소는 2025-03-31에 카리브 길더로 바꿨다. 옛 통화로 적은 지출은 그대로 계산한다.
+  assert.equal(Catalog.getCountryCurrency('불가리아'), 'EUR');
+  assert.equal(Catalog.getCountryCurrency('퀴라소'), 'XCG');
+  assert.ok(getRate('BGN') > 0 && getRate('ANG') > 0);
+});

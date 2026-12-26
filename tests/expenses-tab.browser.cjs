@@ -77,13 +77,13 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.fill('#quick-calc-input','10');
       const rate=await page.evaluate(()=>getCurrencyRate('USD'));
       assert.equal(await page.textContent('#quick-calc-result'),`≈ ₩${Math.round(10*rate).toLocaleString()}`);
-      await page.click('[data-on-click="expenses.quickCalcAmount"][data-amount="500"]');
-      assert.equal(await page.inputValue('#quick-calc-input'),'500');
-      assert.equal(await page.textContent('#quick-calc-result'),`≈ ₩${Math.round(500*rate).toLocaleString()}`);
+      await page.click('[data-on-click="expenses.quickCalcAmount"][data-amount="50"]');
+      assert.equal(await page.inputValue('#quick-calc-input'),'50');
+      assert.equal(await page.textContent('#quick-calc-result'),`≈ ₩${Math.round(50*rate).toLocaleString()}`);
       await page.selectOption('#quick-calc-curr','ARS');
       assert.match(await page.textContent('#quick-calc-rate-badge'),/^1 ARS = ₩/);
       await page.click('[data-on-click="expenses.quickCalcApply"]');
-      assert.equal(await isOpen('modal-expense'),true,'지출 입력 창');assert.equal(await page.inputValue('#exp-form-amount'),'500');
+      assert.equal(await isOpen('modal-expense'),true,'지출 입력 창');assert.equal(await page.inputValue('#exp-form-amount'),'50');
       await closeAll();
       return {rate};
     });

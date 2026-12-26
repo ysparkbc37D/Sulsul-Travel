@@ -61,7 +61,7 @@
     TRY: Object.freeze({ name: '튀르키예 리라', symbol: '₺', flag: '🇹🇷', rate: 26, step: 10, region: 'EUROPE', country: '튀르키예 (이스탄불, 터키)' }),
     GEL: Object.freeze({ name: '조지아 라리', symbol: '₾', flag: '🇬🇪', rate: 495, step: 10, region: 'EUROPE', country: '조지아 (트빌리시)' }),
     RON: Object.freeze({ name: '루마니아 레우', symbol: 'lei', flag: '🇷🇴', rate: 295, step: 10, region: 'EUROPE', country: '루마니아' }),
-    BGN: Object.freeze({ name: '불가리아 레프', symbol: 'лв', flag: '🇧🇬', rate: 755, step: 10, region: 'EUROPE', country: '불가리아' }),
+    BGN: Object.freeze({ name: '불가리아 레프(옛 통화)', symbol: 'лв', flag: '🇧🇬', rate: 755, step: 10, region: 'EUROPE', country: '불가리아(2025년까지)' }),
     RSD: Object.freeze({ name: '세르비아 디나르', symbol: 'дин', flag: '🇷🇸', rate: 12.6, step: 100, region: 'EUROPE', country: '세르비아' }),
     AMD: Object.freeze({ name: '아르메니아 드람', symbol: '֏', flag: '🇦🇲', rate: 3.5, step: 100, region: 'EUROPE', country: '아르메니아 (예레반)' }),
     AZN: Object.freeze({ name: '아제르바이잔 마나트', symbol: '₼', flag: '🇦🇿', rate: 795, step: 1, region: 'EUROPE', country: '아제르바이잔 (바쿠)' }),
@@ -88,7 +88,8 @@
     NIO: Object.freeze({ name: '니카라과 코르도바', symbol: 'C$', flag: '🇳🇮', rate: 36.8, step: 10, region: 'AMERICAS', country: '니카라과' }),
     BSD: Object.freeze({ name: '바하마 달러', symbol: 'B$', flag: '🇧🇸', rate: 1350, step: 1, region: 'AMERICAS', country: '바하마 (나소)' }),
     AWG: Object.freeze({ name: '아루바 플로린', symbol: 'Afl.', flag: '🇦🇼', rate: 750, step: 10, region: 'AMERICAS', country: '아루바' }),
-    ANG: Object.freeze({ name: '퀴라소 길더', symbol: 'NAƒ', flag: '🇨🇼', rate: 750, step: 10, region: 'AMERICAS', country: '퀴라소' }),
+    XCG: Object.freeze({ name: '카리브 길더', symbol: 'Cg', flag: '🇨🇼', rate: 750, step: 10, region: 'AMERICAS', country: '퀴라소' }),
+    ANG: Object.freeze({ name: '퀴라소 길더(옛 통화)', symbol: 'NAƒ', flag: '🇨🇼', rate: 750, step: 10, region: 'AMERICAS', country: '퀴라소(2025년 3월까지)' }),
     CUP: Object.freeze({ name: '쿠바 페소', symbol: '₱', flag: '🇨🇺', rate: 56, step: 10, region: 'AMERICAS', country: '쿠바 (아바나)' }),
 
     // 6. 중동 및 아프리카
@@ -186,7 +187,7 @@
     const safe = finiteNumber(rate);
     return safe.toLocaleString(undefined, {
       minimumFractionDigits: safe < 10 ? 2 : (curr === 'ARS' ? 2 : 0),
-      maximumFractionDigits: 2
+      maximumFractionDigits: safe < 0.1 ? 4 : 2 // 동·루피아처럼 작은 환율은 0.06이 아니라 0.055로 (v2.9.9)
     });
   }
 
@@ -341,9 +342,30 @@
     return `약 ${Number(rounded.toFixed(digits)).toLocaleString('en-US')} ${code}`;
   }
 
+  // 빠른 입력에 쓰는 네 금액(v2.9.9). 원화 약 1천·1만·5만·10만 원에 가까운 1·2·5로 시작하는 수다.
+  // 고정 환율을 써서 실시간 환율이 바뀌어도 단추가 달라지지 않는다.
+  function quickAmounts(code) {
+    const rate = CURRENCY_INFO[code]?.rate > 0 ? CURRENCY_INFO[code].rate : 1, out = [];
+    for (const krw of [1000, 10000, 50000, 100000]) {
+      const value = Math.max(1, krw / rate), unit = Math.pow(10, Math.floor(Math.log10(value)));
+      const near = [1, 2, 5, 10].map(step => step * unit).reduce((best, next) => Math.abs(Math.log(next / value)) < Math.abs(Math.log(best / value)) ? next : best);
+      const last = out[out.length - 1] || 0;
+      out.push(near > last ? near : last * 2);
+    }
+    return out;
+  }
+  // 1000 → 1천, 200000 → 20만
+  function shortAmount(value) {
+    if (value >= 10000 && value % 10000 === 0) return `${(value / 10000).toLocaleString('en-US')}만`;
+    if (value >= 1000 && value < 10000 && value % 1000 === 0) return `${value / 1000}천`;
+    return Number(value).toLocaleString('en-US');
+  }
+
   const api = Object.freeze({
     CURRENCY_INFO,
     exampleAmount,
+    quickAmounts,
+    shortAmount,
     getRate,
     getRateSource,
     formatManwon,

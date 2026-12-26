@@ -116,8 +116,8 @@ const State = {
   checklistCategoryFilter: '전체',
   checklistViewMode: 'category', // 'category' | 'dday'
   checklistOnlyUnchecked: false,
-  quickCalcCurrency: 'ARS',
-  quickCalcAmount: 50000,
+  quickCalcCurrency: '', // 계산기를 열 때 오늘의 나라 통화로 정한다(field-tools-ui.js)
+  quickCalcAmount: 0,
 
   // 실시간 환율 및 커스텀 환율 관리 상태 (v1.4.9)
   liveRates: SulsulTravel.SettingsRepository?.readRates(localStorage, 'st_live_rates') || {},
@@ -141,16 +141,6 @@ const State = {
   createTripSelectedCities: {},    // { 'ES': ['마드리드', '세비야', '바르셀로나'] }
   createTripCustomCities: {},      // { 'ES': ['론다'] }
   
-  // GPS Radar State (R-13)
-  gps: {
-    lat: null,
-    lng: null,
-    mode: 'idle',
-    label: '대기 중',
-    nearestSpot: null,
-    nearbySpots: []
-  },
-
   // Leaflet Map Instance
   map: null,
   mapMarkers: [],
@@ -772,7 +762,6 @@ function renderActiveTripWorkspace() {
   SulsulTravel.ExpensesTab.render();
   SulsulTravel.JournalTab.render();
   SulsulTravel.ChecklistTab.render();
-  SulsulTravel.FieldTools.renderGpsRadar();
 
   // 활성 서브탭 내용 재동기화
   if (State.planSubTab === 'booking') {
@@ -985,9 +974,6 @@ function importDataFromJson(event) { return readTravelBackupFile(event); }
 // 푸터 안내·후원 모달(SULSUL_DONATION_URL·openDonationModal·copyDonationLink·openDonationLink·openUserGuideModal·openDeviceSyncModal·openPrivacyModal)은 js/presentation/settings-ui.js(SulsulTravel.SettingsUI)로 옮겼다(v2.2.1, 4단계).
 
 // ==========================================
-// [15] 실시간·오프라인 GPS 스팟 레이더(약 265줄)는 js/presentation/field-tools-ui.js(SulsulTravel.FieldTools)로 옮겼다(v2.2.6, 4단계).
-
-// ==========================================
 // [16] 영수증 사진·Vision OCR(약 135줄)은 js/presentation/receipt-scan.js(SulsulTravel.ReceiptScan)로 옮겼다(v2.3.5, 4단계).
 // 사진 판독도 글 초안과 같은 callGeminiApiWithFallback(options.image)을 쓴다.
 
@@ -1014,7 +1000,7 @@ function registerServiceWorker() {
 }
 
 // ==========================================
-// [16] 현지 통화 빠른 환율 계산기·서바이벌 스페인어(약 175줄)는 js/presentation/field-tools-ui.js(SulsulTravel.FieldTools)로 옮겼다(v2.2.6, 4단계).
+// [16] 현지 통화 빠른 환율 계산기는 js/presentation/field-tools-ui.js(SulsulTravel.FieldTools)로, 회화는 js/presentation/phrasebook-ui.js(SulsulTravel.PhrasebookUI)로 옮겼다(v2.2.6, v2.9.9).
 
 // 글로벌 네임스페이스 노출
 window.SulsulTravel = {
@@ -1027,15 +1013,12 @@ window.SulsulTravel = {
   openTripWorkspace: openTripWorkspace,
   switchTab: switchTab,
   openQuickCurrencyCalc: SulsulTravel.FieldTools.openQuickCurrencyCalc,
-  openSurvivalSpanishModal: SulsulTravel.FieldTools.openSurvivalSpanishModal,
   setQuickCalcCurrency: SulsulTravel.FieldTools.setQuickCalcCurrency,
   toggleQuickCalcMep: SulsulTravel.FieldTools.toggleQuickCalcMep,
   handleQuickCalcInput: SulsulTravel.FieldTools.handleQuickCalcInput,
   clearQuickCalcInput: SulsulTravel.FieldTools.clearQuickCalcInput,
   addQuickCalcAmount: SulsulTravel.FieldTools.addQuickCalcAmount,
   showConfirmDelete: showConfirmDelete,
-  requestCurrentGpsLocation: SulsulTravel.FieldTools.requestCurrentGpsLocation,
-  simulateGpsLocation: SulsulTravel.FieldTools.simulateGpsLocation,
   triggerReceiptScan: SulsulTravel.ReceiptScan.trigger,
   handleReceiptScan: SulsulTravel.ReceiptScan.handleFile,
   approveActiveAiDraft: approveActiveAiDraft,

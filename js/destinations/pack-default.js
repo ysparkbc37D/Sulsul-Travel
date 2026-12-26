@@ -157,16 +157,6 @@
       const known = countries.map(name => T.CountryCatalog.resolveCountryInfo(name)).find(Boolean) || T.CountryCatalog.resolveCountryInfo(placed[0]?.country || title || '');
       // 여행에 원화가 아닌 통화를 정했으면 그대로, 아니면 그 나라의 통화를 쓴다.
       const currency = trip?.currency && trip.currency !== 'KRW' ? trip.currency : known?.currency || 'KRW';
-      const byCity = new Map(placed.map(dest => [dest.name, dest]));
-
-      // 주변 찾기에 쓰는 일정. 좌표를 모르는 일정은 그 도시의 자리로 보고, 도시도 모르면 뺀다.
-      const knownSpots = (trip?.days || []).flatMap((day, dayIndex) => (day.spots || [])
-        .filter(spot => spot.title && spot.title !== '새 일정' && !spot.skipped && !spot.cancelled && !spot.removed && !spot.deferred)
-        .map((spot, index) => {
-          const city = spot.city || day.city || placed[0]?.name || '현지', at = spot.lat && spot.lng ? spot : byCity.get(city) || byCity.get(day.subCity);
-          return at && { id: `spot_${dayIndex}_${index}`, name: spot.title, city, lat: at.lat, lng: at.lng, cat: spot.cat || 'tour', icon: spot.typeIcon || '📍', flag: spot.typeIcon || known?.flag || '📍', desc: spot.desc || '', tip: spot.tip || '' };
-        }).filter(Boolean));
-
       return {
         id: 'dynamic_' + (trip ? trip.id : 'unknown'),
         name: title,
@@ -174,10 +164,7 @@
         flag: known?.flag || trip?.coverEmoji || '✈️',
         currency,
         match: () => true,
-        geo: {
-          destinations, knownSpots,
-          simPresets: placed.map(dest => ({ id: `preset_${dest.id}`, name: `${dest.name} 중심부`, lat: dest.lat, lng: dest.lng, tip: `${dest.name} (${dest.country}) 주요 여행 동선 거점` }))
-        },
+        geo: { destinations },
         bookings: {
           subtabTitle: '여행 필수 체크/예약',
           subtabIcon: 'fa-clipboard-check',

@@ -121,7 +121,7 @@ function audit(selector) {
         await page.evaluate(() => openTripWorkspace(State.trips[0].id)); await tab(page, 'expenses');
         assert.deepEqual(await outside('.quick-calc-amounts', 'button'), []);
         const amounts = await page.evaluate(() => { const card = document.getElementById('quick-currency-converter').getBoundingClientRect(); return [...document.querySelectorAll('.quick-calc-amounts button')].map(e => e.getBoundingClientRect()).map(r => r.width >= 44 && r.left > card.left && r.right < card.right); });
-        assert.deepEqual(amounts, [true, true, true, true, true]);
+        assert.deepEqual(amounts, [true, true, true, true]);
         assert.deepEqual(await outside('.wallet-card', 'button,.wallet-balance,.exp-wallet-krw'), []);
         const lines = await page.evaluate(() => [...document.querySelectorAll('.wallet-balance')].map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))));
         assert(lines.length > 0 && lines.every(n => n === 1), JSON.stringify(lines));

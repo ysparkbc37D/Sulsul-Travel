@@ -176,6 +176,37 @@ function makeSeedTrip() {
       results.push({ name: 'AI chat concurrent send lock, DOM preservation, XSS escape', passed: true });
     }
 
+    // 4. AI 비서(v2.9.9): 일정과 앞선 대화를 함께 보내고, 메모는 보내지 않으며, 실패하면 질문을 돌려준다
+    {
+      const talk = await page.evaluate(async () => {
+        const input = document.getElementById('ai-chat-input'), chips = () => document.querySelectorAll('#ai-chat-suggestions button').length, sent = [];
+        const trip = getActiveTrip(), day = trip.days[0], keep = day.spots, was = window.callGeminiApiWithFallback;
+        day.spots = [{ id: 'talk1', time: '10:00', title: '이어질 일정', cat: 'tour', memo: '비밀 메모' }];
+        closeModal('modal-ai-chat', true); const other = { ...trip, id: 'talk-other', title: '다른 여행' }; State.trips.push(other); State.activeTripId = other.id; openModal('modal-ai-chat'); closeModal('modal-ai-chat', true); State.activeTripId = trip.id; openModal('modal-ai-chat');
+        const first = chips();
+        window.callGeminiApiWithFallback = async prompt => { sent.push(prompt); return '**첫 답**이에요'; };
+        document.querySelector('#ai-chat-suggestions button').click();
+        await new Promise(resolve => setTimeout(resolve, 60));
+        const afterFirst = { chips: chips(), text: document.getElementById('ai-chat-messages').textContent };
+        window.callGeminiApiWithFallback = async prompt => { sent.push(prompt); throw Object.assign(new Error('offline'), { code: 'NETWORK' }); };
+        input.value = '이어서 물어요'; await SulsulTravel.AiChat.send();
+        const kept = input.value;
+        window.callGeminiApiWithFallback = async () => { input.value = '그새 적은 글'; throw new Error('offline'); };
+        await SulsulTravel.AiChat.send();
+        const untouched = input.value;
+        input.value = ''; window.callGeminiApiWithFallback = was; day.spots = keep; State.trips = State.trips.filter(item => item.id !== other.id); closeModal('modal-ai-chat', true);
+        return { first, afterFirst, kept, untouched, sent };
+      });
+      assert.ok(talk.first >= 2, '처음에는 물어볼 말을 보여 준다');
+      assert.equal(talk.afterFirst.chips, 0, '한 번 물으면 거둔다');
+      assert.ok(talk.afterFirst.text.includes('첫 답이에요') && !talk.afterFirst.text.includes('**'));
+      assert.ok(talk.sent[0].includes('10:00 이어질 일정') && !talk.sent[0].includes('비밀 메모'));
+      assert.ok(talk.sent[1].includes('비서: 첫 답이에요'), '앞에 한 말을 함께 보낸다');
+      assert.equal(talk.kept, '이어서 물어요');
+      assert.equal(talk.untouched, '그새 적은 글');
+      results.push({ name: 'AI chat knows the plan and earlier turns, returns the question on failure', passed: true });
+    }
+
     assert.deepEqual(errors, []);
     await context.close();
   } finally {

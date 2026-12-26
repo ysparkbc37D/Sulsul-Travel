@@ -10,6 +10,10 @@
  *   changeFrom(names, i, city)  i일째부터 그 도시로 옮긴다. 그날과 같은 도시였던 다음 날들이 따라간다
  *   assign(target, names, cities) 날마다의 도시를 적고 거점을 다시 묶는다. 일정·기록·지출은 건드리지 않는다
  *   placeDay·renamePlace        하루나 거점 하나의 도시를 바꾼다
+ *   countryOfDay(trip, i)       그날의 나라. 여행지 나라에 없는 도시면 짐작하지 않고 null, 우리나라 도시면 늘 대한민국 (v2.9.9)
+ *   abroad(trip)                이 여행에서 가는 다른 나라들. 고른 나라와 날마다의 도시에서 모은다
+ *   stay(trip, i)               회화·환율처럼 '지금 쓸 나라' {country, city, basis}. 인천에서 떠나는 날이면 다음에 가는 나라다
+ *                               basis: day 그날 · next 다음에 가는 날 · past 앞서 간 날 · trip 여행지 나라 · home 국내 여행 · unknown 모름
  *   capture·restore             되돌리기에 쓸 사본 */
 (function (root) {
   'use strict';
@@ -201,6 +205,37 @@
     return target;
   }
 
+  const catalog = name => text(name) ? T.CountryCatalog.resolveCanonicalCountry(text(name))?.country || null : null;
+  const ownCountries = trip => list(trip?.countries).map(catalog).filter(Boolean);
+  // 떠나고 돌아오는 날의 도시. 여행지 나라에 대한민국을 넣지 않은 여행이 많다.
+  const KOREAN_GATE = /^(?:인천|김포|김해|청주)/;
+  function countryOfDay(trip, index) {
+    const day = list(trip?.days)[index], own = ownCountries(trip), codes = new Set(own.map(country => country.code));
+    for (const name of [day?.countryCode, day?.country, day?.city, day?.subCity, day?.hub, day?.loc].map(text)) {
+      // 이과수처럼 두 나라에 있는 도시는 이 여행의 나라를 먼저 본다.
+      const country = own.find(item => list(item.popularCities).includes(name)) || catalog(name);
+      if (country && (!codes.size || codes.has(country.code) || country.code === 'KR')) return country;
+      if (KOREAN_GATE.test(name)) return catalog('대한민국');
+    }
+    return codes.size === 1 && (!day || isVague(day.city) || !catalog(day.city)) ? own[0] : null;
+  }
+  const foreign = country => !!country && country.code !== 'KR';
+  function abroad(trip) {
+    const found = [...ownCountries(trip), ...list(trip?.days).map((_, index) => countryOfDay(trip, index))].filter(foreign);
+    return found.filter((country, index) => found.findIndex(other => other.code === country.code) === index);
+  }
+  function stay(trip, index = 0) {
+    const days = list(trip?.days), cityOf = at => isVague(days[at]?.city) ? '' : text(days[at]?.city), today = countryOfDay(trip, index);
+    if (foreign(today)) return { country: today, city: cityOf(index), basis: 'day' };
+    const order = [...days.keys()].filter(at => at !== index).sort((a, b) => (a < index) - (b < index) || Math.abs(a - index) - Math.abs(b - index));
+    const near = order.find(at => foreign(countryOfDay(trip, at)));
+    if (near !== undefined) return { country: countryOfDay(trip, near), city: cityOf(near), basis: near > index ? 'next' : 'past' };
+    const [first] = abroad(trip);
+    if (first) return { country: first, city: '', basis: 'trip' };
+    const home = today || ownCountries(trip)[0] || null;
+    return { country: home, city: '', basis: home ? 'home' : 'unknown' };
+  }
+
   const DAY_KEYS = Object.freeze(['city', 'subCity', 'blockPlace', 'hub', 'title', 'planBlockId']), TRIP_KEYS = Object.freeze(['cities', 'hubAllocations', 'planBlockMeta']);
   const pick = (item, keys) => Object.fromEntries(keys.map(key => [key, clone(item?.[key])]));
   const put = (item, saved) => { for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete item[key]; else item[key] = clone(value); } };
@@ -212,7 +247,7 @@
     return target;
   }
 
-  const api = Object.freeze({ share, legs, draftLegs, undecided, unplaced, cityList, needsPlan, proposal, changeFrom, placeDay, assign, renamePlace, isVague, capture, restore });
+  const api = Object.freeze({ share, legs, draftLegs, undecided, unplaced, cityList, needsPlan, proposal, changeFrom, placeDay, assign, renamePlace, isVague, countryOfDay, abroad, stay, capture, restore });
   T.TripCities = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

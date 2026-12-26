@@ -75,7 +75,12 @@
     const badgeEl = document.getElementById('quick-calc-rate-badge');
     if (!currSelect) return;
     const curr = currSelect.value || 'USD';
-    const converted = T.CurrencyWallets.convert(parseFloat(input?.value) || 0, curr, State);
+    const converted = T.CurrencyWallets.convert(parseFloat(input?.value) || 0, curr, State), amounts = document.getElementById('quick-calc-amounts');
+    // 누를 금액은 통화에 맞춘다. 엔에 10, 동에 1,000은 쓸 일이 없는 금액이었다(v2.9.9).
+    if (amounts && amounts.dataset.curr !== curr) {
+      amounts.dataset.curr = curr;
+      amounts.innerHTML = T.CurrencyWallets.quickAmounts(curr).map(value => `<button type="button" data-on-click="expenses.quickCalcAmount" data-amount="${Number(value)}" class="px-2 py-0.5 rounded-lg bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-300 hover:text-white text-[10px] font-bold cursor-pointer">${escapeHtml(T.CurrencyWallets.shortAmount(value))}</button>`).join('');
+    }
     if (badgeEl) badgeEl.innerText = `1 ${curr} = ₩${converted.formattedRate}${converted.isMep ? ' (MEP)' : ''}${converted.source === 'default' ? ' · 기본 환율' : ''}`;
     if (resultEl) resultEl.innerText = `≈ ₩${converted.krw.toLocaleString()}`;
   }

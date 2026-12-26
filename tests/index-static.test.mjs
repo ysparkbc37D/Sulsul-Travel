@@ -504,7 +504,7 @@ test('privacy notice matches the current local storage and optional network flow
   assert.match(html, /st_github_last_sync/);
   assert.match(html, /st_live_rates \/ st_custom_rates \/ st_rates_last_updated/);
   assert.match(html, /영수증 사진이 브라우저에서 Google API로 전송/);
-  assert.match(html, /AI 비서는 적은 질문과 여행 이름·방문국을 보냅니다/);
+  assert.match(html, /AI 비서는 적은 질문과 이어진 대화, 여행 이름·날짜·방문국·도시, 일정의 시각과 제목을 보냅니다\. 메모·주소·지출·일기·동행 이름은 보내지 않습니다/);
   assert.match(html, /OpenStreetMap 타일/);
   assert.match(html, /open\.er-api\.com/);
   assert.match(html, /실시간 공동편집은 아닙니다/);
@@ -639,4 +639,20 @@ test('창 제어는 창 이름을 모르고, 등록부는 틀린 규칙을 거�
   assert.throws(() => ModalRules.define('modal-b', { bussy: () => true }), /MODAL_RULE_NAME/);
   assert.throws(() => ModalRules.define('modal-b', { busy: true }), /MODAL_RULE_NAME/);
   assert.throws(() => ModalRules.define('spot', {}), /MODAL_RULE_ID/);
+});
+
+test('공개 개인정보 문서는 앱 안의 안내와 같은 저장 키와 외부 통신을 적는다(v2.9.9)', () => {
+  const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'), page = read('privacy.html');
+  const notice = html.slice(html.indexOf('id="modal-privacy"'), html.indexOf('4. 데이터의 파기')), items = text => [...text.matchAll(/<li>(.*?)<\/li>/g)].map(match => match[1]);
+  const inApp = [...notice.matchAll(/<tr><td class="p-2 font-mono">(.*?)<\/td><td class="p-2">(.*?)<\/td><\/tr>/g)].map(match => [match[1], match[2]]);
+  assert.ok(inApp.length >= 15);
+  assert.deepEqual([...page.matchAll(/<tr><td><code>(.*?)<\/code><\/td><td>(.*?)<\/td><\/tr>/g)].map(match => [match[1], match[2]]), inApp);
+  assert.deepEqual(items(page), items(notice));
+  assert.equal(items(page).length, 6);
+  for (const file of ['privacy.html', 'guide.html', 'sync.html']) {
+    const text = read(file);
+    assert.doesNotMatch(text, /sulsul_travel_t|sulsul_gemini|데이터 전체 초기화|오늘 동선|100% 오프라인|v1\.7\.2/, file);
+    assert.match(text, /localStorage\.getItem\('st_theme'\)/, file);
+  }
+  assert.doesNotMatch(html, /\[오늘 동선\]|gps-radar|서바이벌 스페인어/);
 });

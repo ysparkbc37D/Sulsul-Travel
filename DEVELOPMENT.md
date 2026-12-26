@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.9.8`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `2.9.9`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -23,10 +23,12 @@
 | `js/infrastructure/storage/document-store.js` | 문서 하나짜리 IndexedDB 저장소의 공용 엔진(v2.6.7, `SulsulTravel.DocumentStore`): 트랜잭션 하나로 읽고 고치고 쓰기, 막힌 동안의 임시 보관과 합치기, 손상 복구, 여는 시간 제한. `place-store.js`·`essay-store.js`는 설정만 넘긴다 |
 | `css/app-theme.css` | 3-Way 테마(모던·라이트그레이·딥블랙) 디자인 토큰 단일 원천·고대비 가드·카드/인쇄 스타일(v2.5.7~v2.5.8, `index.html`·`companion.css` 중복 통합·SRI/SW 보호) |
 | `js/domain/trip-adapter.js` | 시드/구버전/공유/AI 입력 계약, 도시명, 현지 날짜, 여행 단계 |
-| `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 95개 통화 표(`CURRENCY_INFO`), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
+| `js/domain/currency-wallets.js` | 공용 환율·다통화 지갑 계산 도메인(v2.5.0~v2.5.2, `SulsulTravel.CurrencyWallets`, 고정): 100여 개 통화 표(`CURRENCY_INFO`, 바뀐 옛 통화도 남긴다), 환율 우선순위·ARS MEP(R-6), 단일 환율 변환(`convert`·`formatRate`), 입력 `trip`을 변형하지 않는 순수 지갑 정산(`calculate`) |
 | `js/domain/country-catalog.js` | 공용 국가·도시 지식 카탈로그 도메인(v2.5.1, `SulsulTravel.CountryCatalog`, 고정 API): 여행 컨셉(`TRAVEL_CONCEPTS`), 140+국가 데이터베이스(`COUNTRY_DATABASE`, 사용자 정의 국가 추가 허용), 표준 국가·도시 분리(`resolveCanonicalCountry`, 정규식 이스케이프), 목적지 정규화(`normalizeTripDestinations`) |
 | `js/presentation/travel-spirit.js` · `css/travel-spirit.css` · `icons/spirit/` | 여행정령(v2.9.1, `SulsulTravel.TravelSpirit`, 고정). 정령 포즈(`poseHtml`), 선 아이콘(`iconHtml`), 첫 화면의 작은 움직임. **저장된 이모지를 그림으로 바꾸는 표도 여기 한 곳이다**(v2.9.2): 일정은 `spotIconHtml`, 지출 분류는 `catIconHtml`, 표시가 붙은 이름표는 `labelHtml`, 국기·표지는 `emblemHtml`, 마크업은 `data-spirit-icon`. 저장하는 값은 이모지 그대로 둔다. 새 화면에 이모지를 적지 말고 여기 이름을 더해 쓴다. 새 그림은 `sw.js` 목록에도 적는다. |
-| `js/domain/trip-cities.js` · `js/presentation/trip-cities-ui.js` | 어느 날 어느 도시인가(v2.9.0, `SulsulTravel.TripCities`·`TripCitiesUI`, 고정). 거점을 도시마다 나누고(`legs`), 정하지 않은 날을 찾고(`needsPlan`), 정한 것을 하루·거점·도시 목록에 함께 적는다(`assign`). `day.city`를 새로 정하는 코드는 이 파일을 쓴다. 저장된 여행은 사람이 저장할 때만 바꾼다. |
+| `js/domain/trip-cities.js` · `js/presentation/trip-cities-ui.js` | 어느 날 어느 도시인가(v2.9.0, `SulsulTravel.TripCities`·`TripCitiesUI`, 고정). 거점을 도시마다 나누고(`legs`), 정하지 않은 날을 찾고(`needsPlan`), 정한 것을 하루·거점·도시 목록에 함께 적는다(`assign`). `day.city`를 새로 정하는 코드는 이 파일을 쓴다. 저장된 여행은 사람이 저장할 때만 바꾼다. '지금 쓸 나라'가 필요하면 `stay(trip, 오늘)`에 묻는다(v2.9.9). |
+| `js/domain/phrasebook.js` · `js/presentation/phrasebook-ui.js` | 현지 회화(v2.9.9, `SulsulTravel.Phrasebook`·`PhrasebookUI`, 고정). 나라·도시로 말을 고르고(`choose`), 없는 말이면 영어와 함께 없다고 적는다. 기사님 카드의 한 문장도 여기 있다(`taxi`). 창은 `#modal-phrasebook`(크게 보기·듣기·복사, `phrasebook.*`) |
+| `js/domain/chat-prompt.js` | AI 비서에게 보낼 글(v2.9.9, `SulsulTravel.ChatPrompt`, 고정). 무엇을 보내고 보내지 않는지 이 파일만 정한다. 바꾸면 개인정보 안내 두 곳을 함께 고친다 |
 | `js/domain/place-coords.js` | 도시의 자리(v2.8.9, `SulsulTravel.PlaceCoords`, 고정). 지도·노선도·현장 도구·기본 안내가 모두 여기에 묻는다. 다른 파일에 좌표를 적지 않는다. 이름이 통째로 같을 때만 찾고 모르면 `null`이다. 나라 목록에 도시를 더하면 `tests/place-coords.test.mjs`가 빠진 자리를 알린다. |
 | `js/domain/korea-map-data.js` | 대한민국 17개 시·도 및 250개 시·군·구의 이름·식별자·라벨 위치(v2.6.4, 경계선은 v2.7.0에서 나눔, `SulsulTravel.KoreaMapData`, 고정): `tools/build-korea-map-data.cjs`로 `statgarten/maps`(MIT · 통계청 SGIS 2020) `svg/simple/` 18개 파일을 정수 좌표·연속 중복 제거해 내장 |
 | `js/domain/korea-map-paths.js` | 지역 식별자 → SVG 경계선(v2.7.0, `SulsulTravel.KoreaMapPaths`, 고정). 시작할 때 받지 않는다. 같은 생성기가 만든다 |
@@ -120,10 +122,10 @@
 | `js/presentation/schedule-tuning-ui.js` | 스팟 편집·실시간 일정 튜닝·RePlan 검토(v2.2.2, `SulsulTravel.ScheduleTuning`): `#modal-spot`·`#modal-schedule-tuning`·`#modal-replan-review`, 완료/고정 토글, 구간 RePlan 프롬프트·오프라인 검토·중복 적용 방지(`scheduleTuning.*`) |
 | `js/presentation/create-trip-ui.js` | 새 여행 만들기 모달·전 세계 국가/도시 스마트 선택기·거점 일자 배분·오프라인 자동 일정 생성(v2.2.4, `SulsulTravel.CreateTrip`): `#modal-create-trip`, 권역 필터·검색·직접 추가(XSS 차단), 시차/비행 매트릭스, `allocateTripHubs`·`generateAutoSpotsForTrip`·`submitCreateTrip`(KST 날짜 정확성·0원 예산 보존·날짜 역전 거절·연타 방지, `createTrip.*`) |
 | `js/presentation/draft-studio-ui.js` | 여행 설정·일정 초안 편집 스튜디오(v2.2.5, `SulsulTravel.DraftStudio`): `#modal-ai-trip`, 국가/도시 편집기, 거점별 일수 스테퍼·균등 배분, 컨셉 칩, 설정 저장·스마트 로컬/Gemini 초안 생성(모든 진입 경로 초기화·XSS/토스트 방어·날짜 역전 거절·연타 방지, `draftStudio.*`) |
-| `js/presentation/field-tools-ui.js` | 현장 도구 모음(v2.2.6, `SulsulTravel.FieldTools`): 빠른 환율 계산기(`#modal-quick-currency`, 활성 여행 통화 자동 칩·MEP 체크박스 동기화·음수 차단), 서바이벌 스페인어(`#modal-survival-spanish`, 안전 복사 토스트), 실시간·오프라인 GPS 스팟 레이더(`#gps-radar-card`, 도시 좌표 해석·`tripId` 보존·`requireSharedPlanEdit`·XSS 차단, `fieldTools.*`) |
+| `js/presentation/field-tools-ui.js` | 현장 도구 모음(v2.2.6, `SulsulTravel.FieldTools`): 빠른 환율 계산기(`#modal-quick-currency`, 오늘의 나라 통화로 열기·통화에 맞춘 금액 단추·MEP 체크박스 동기화·음수 차단, `fieldTools.*`). 회화는 `phrasebook-ui.js`로 옮기고 GPS 레이더는 걷었다(v2.9.9) |
 | `js/presentation/report-ui.js` | 인생 여행 완주 보고서·포토북 출력(v2.2.7, `SulsulTravel.ReportUI`): `#modal-pdf-report`, 원화 환산 예산/잔액, 항목별 지출 분포, `TravelStory` 렌더링, 인쇄 및 안전한 HTML 파일 다운로드(`report.*`) |
 | `js/presentation/gist-sync-ui.js` | GitHub Gist 개인 스냅샷 백업·복원(v2.2.7, `SulsulTravel.GistSync`): 설정 저장·URL ID 정규화·중복 백업/불러오기 잠금·`TravelBackupUI` 미리보기 연동(`gistSync.*`) |
-| `js/presentation/ai-chat-ui.js` | AI 여행 비서 챗봇(v2.2.7, `SulsulTravel.AiChat`): `#modal-ai-chat`, 중복 전송 잠금·`insertAdjacentHTML` DOM 보존·Enter 키 위임·오류 상태별 안내(`aiChat.*`) |
+| `js/presentation/ai-chat-ui.js` | AI 여행 비서 챗봇(v2.2.7, `SulsulTravel.AiChat`): `#modal-ai-chat`, 중복 전송 잠금·`insertAdjacentHTML` DOM 보존·Enter 키 위임·오류 상태별 안내·실패하면 질문 되돌리기·첫 질문 단추(`aiChat.*`). 보낼 글은 `chat-prompt.js` |
 | `js/presentation/companion-modals-ui.js` | 동행 현장 모달 3종(v2.2.8, `SulsulTravel.CompanionModals`): 현지어 기사님 카드(`#modal-taxi-card`, XSS·빈 일차 잔류 방지), 긴급 SOS(`#modal-sos-emergency`, 연타 복사 복원·언어/카테고리 폴백), 스토리 매거진(`#modal-story-magazine`, `safePhoto` 이미지 검증, `companionModals.*`) |
 | `js/presentation/plan-guides.js` | 계획 탭 예약 가이드·도시 가이드(v2.1.4, `SulsulTravel.PlanGuides`): 남미 팩 예약 체크리스트(팩 `bookings.items`, 완료는 `bookingStatuses`), 그 밖의 여행은 준비물 점검(`checklist.*` 동작), 남미·운남 거점 도시, 스팟 모아보기. 그리는 동안 여행 자료를 바꾸지 않고 모든 값을 escape한다 |
 | `js/presentation/budget-ui.js` | 초기 자산·예산 창과 전세계 통화 선택 창(v2.1.2). 창의 입력과 통화 목록은 파일 안의 초안에만 두고 저장 버튼의 `commitTrip` 한 번으로 쓴다. 통화 추가는 바로 저장하고 열린 초기 자산 창·지출 입력창을 갱신한다 |

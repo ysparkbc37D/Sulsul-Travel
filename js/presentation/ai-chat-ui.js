@@ -1,5 +1,6 @@
 /* AI 여행 비서 챗봇 모달 (v2.2.7, 계획 4단계 18차).
  * index.html의 #modal-ai-chat 제어와 sendAiChatMessage(약 130줄)을 옮겼다.
+ * 무엇을 보낼지는 domain/chat-prompt.js가 정한다(v2.9.9: 이 여행의 날짜·일정과 앞서 나눈 말을 함께 보낸다).
  * 셸 함수(getActiveTrip·callGeminiApiWithFallback·escapeHtml)는 부를 때 찾는다.
  * 모든 동작은 data-on-click="aiChat.*"로 잇고, 불러올 때는 등록만 하고 문서를 건드리지 않는다. */
 (function (root) {
@@ -11,6 +12,7 @@
   let chatKeyBound = false;
   let loadingSeq = 0;
   let chatTripId = null;
+  let turns = []; // 이 여행에서 주고받은 말. 창을 새로 열면 사라지고 어디에도 저장하지 않는다.
 
   function bindInputEnterKey() {
     if (chatKeyBound) return;
@@ -29,12 +31,11 @@
     const trip = typeof getActiveTrip === 'function' ? getActiveTrip() : null;
     const countries = Array.isArray(trip?.countries) ? trip.countries.filter(Boolean) : [];
     const cities = Array.isArray(trip?.cities) ? trip.cities.filter(Boolean) : [];
-    const place = [countries.slice(0, 2).join('·'), cities.slice(0, 2).join('·')].filter(Boolean).join(' (');
-    const placeLabel = place ? (place.includes('(') ? `${place})` : place) : '';
+    const placeLabel = [countries.slice(0, 2).join('·'), cities.slice(0, 2).join('·')].filter(Boolean).join(' ');
     if (placeLabel) {
-      return `안녕하세요! 술술 AI 여행 비서입니다. 현재 여행(${placeLabel})의 맛집·교통·환전·동선 조정 등 궁금하신 점을 편하게 물어보세요!`;
+      return `안녕하세요! 술술 AI 여행 비서입니다. 이 여행(${placeLabel})의 날짜와 일정을 알고 있어요. 동선, 먹거리, 교통처럼 궁금한 것을 물어보세요.`;
     }
-    return '안녕하세요! 술술 AI 여행 비서입니다. 여행지 맛집·교통·환전·동선 조정 등 궁금하신 점을 편하게 물어보세요!';
+    return '안녕하세요! 술술 AI 여행 비서입니다. 이 여행의 날짜와 일정을 알고 있어요. 동선, 먹거리, 교통처럼 궁금한 것을 물어보세요.';
   }
 
   // 여행 도구의 'AI 비서'(v2.7.4). v1.4.2에서 머리글을 정리할 때 여는 버튼이 사라져 창만 남아 있었다.
@@ -48,6 +49,17 @@
     if (tripId === chatTripId) return;
     if (chatTripId !== null) [...($('ai-chat-messages')?.children || [])].slice(1).forEach(node => node.remove());
     chatTripId = tripId;
+    turns = [];
+    renderSuggestions();
+  }
+
+  // 무엇을 물을 수 있는지 첫 질문을 보여 주고, 한 번 물으면 거둔다.
+  function renderSuggestions() {
+    const box = $('ai-chat-suggestions');
+    if (!box) return;
+    const items = turns.length ? [] : T.ChatPrompt.suggestions(getActiveTrip());
+    box.innerHTML = items.map(text => `<button type="button" class="sulsul-chip" data-on-click="aiChat.ask" data-question="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join('');
+    box.hidden = !items.length;
   }
 
   function syncWelcome() {
@@ -89,7 +101,7 @@
       '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-wifi"></i> 일시적 연결 오류 / 오프라인 전환</div>',
       `  <p class="text-slate-300 leading-relaxed">${escapeHtml(err?.userMessage || '네트워크 연결이 불안정하여 오프라인 모드로 자동 전환되었습니다.')}</p>`,
       `  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">${T.TravelSpirit.iconHtml('bulb')} <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크 없이 바로 확인할 수 있습니다.</div>`,
-      `  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-2.5 py-1 rounded bg-[#080b12] border border-[#23304c] text-amber-300 hover:text-white text-[11px] font-bold cursor-pointer">${T.TravelSpirit.iconHtml('sliders')} API 키 연결 상태 점검</button></div>`,
+      `  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1 transition shadow cursor-pointer">${T.TravelSpirit.iconHtml('sliders')} API 키 연결 상태 점검</button></div>`,
       '</div>'
     ].join('');
   }
@@ -132,15 +144,14 @@
     container.scrollTop = container.scrollHeight;
 
     try {
-      const trip = getActiveTrip();
-      const tripContext = trip ? ` (현재 열람 중인 여행: ${trip.title || trip.name || '미정'}, 방문국: ${(trip.countries || []).join(', ')})` : '';
-      const prompt = `당신은 술술트래블(Sulsul-Travel)의 전문 AI 여행 비서입니다. 친절하고 신뢰감 있게 한국어로 3~4줄 이내로 답변하세요.${tripContext}\n질문: ${text}`;
-
-      const reply = await callGeminiApiWithFallback(prompt);
+      const reply = T.ChatPrompt.plain(await callGeminiApiWithFallback(T.ChatPrompt.build({ trip: getActiveTrip(), history: turns, question: text })));
+      if (!reply) throw Object.assign(new Error('EMPTY_REPLY'), { userMessage: '답이 비어 있었어요. 잠시 뒤 다시 물어봐 주세요.' });
       if (loaderElem) loaderElem.remove();
       if (askedTripId !== chatTripId) return false; // 기다리는 동안 다른 여행의 대화로 바뀌었다.
 
-      const formattedReply = String(reply || '').split('\n').map(line => escapeHtml(line)).join('<br>');
+      turns.push({ role: 'me', text }, { role: 'ai', text: reply });
+      renderSuggestions();
+      const formattedReply = reply.split('\n').map(line => escapeHtml(line)).join('<br>');
       container.insertAdjacentHTML(
         'beforeend',
         '<div class="flex items-start gap-2">' +
@@ -153,6 +164,7 @@
     } catch (err) {
       if (loaderElem) loaderElem.remove();
       if (askedTripId !== chatTripId) return false;
+      if (!input.value) input.value = text; // 다시 적지 않게 질문을 돌려준다(v2.9.9). 그새 새로 적은 글은 건드리지 않는다.
       const errorHtml = buildErrorHtml(err);
       container.insertAdjacentHTML(
         'beforeend',
@@ -169,12 +181,20 @@
     }
   }
 
+  function ask(question) {
+    const input = $('ai-chat-input');
+    if (!input || sendingChat) return false;
+    input.value = question;
+    return sendAiChatMessage();
+  }
+
   T.ModalRules.define('modal-ai-chat', {
-    onOpened: () => { T.SettingsUI.updateAiChatStatusBadge(); bindInputEnterKey(); startConversationForTrip(); syncWelcome(); }
+    onOpened: () => { T.SettingsUI.updateAiChatStatusBadge(); bindInputEnterKey(); startConversationForTrip(); syncWelcome(); renderSuggestions(); }
   });
 
   T.UiActions.define('aiChat', {
     open: () => openAiChat(),
+    ask: el => ask(el.dataset.question),
     send: () => sendAiChatMessage()
   });
 

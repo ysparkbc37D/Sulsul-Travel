@@ -108,7 +108,7 @@ test('여행지 안내는 나라로 고르고, 도시 안내는 같은 도시에
   assert.equal(toledo.googleMapsQuery, '톨레토, 스페인');
   assert.deepEqual([segovia.highlights, segovia.lat, segovia.googleMapsQuery], [[], null, '모르는마을, 스페인']);
   const lanka = globalThis.DestinationRegistry.resolve({ id: 'x', title: '차밭', countries: ['스리랑카'], cities: ['캔디'], days: [{ city: '캔디', spots: [{ title: '불치사' }] }] });
-  assert.deepEqual([lanka.flag, lanka.currency, lanka.geo.knownSpots[0].lat], ['🇱🇰', 'LKR', 7.29]);
+  assert.deepEqual([lanka.flag, lanka.currency, lanka.geo.destinations[0].lat], ['🇱🇰', 'LKR', 7.29]);
 });
 
 test('정해 둔 위치는 일정과 함께 공유된다', () => {
