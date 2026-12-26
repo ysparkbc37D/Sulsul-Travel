@@ -28,7 +28,7 @@ try{
     [trip('a',['스페인'],[['바르셀로나',['09:00~11:00','성당','예약 A1'],['','<i>산책</i>'],['12:00','취소한 곳']],['이름 모를 마을',['10:00','장터']]]),trip('b',['미국'],[['이름 모를 마을',['10:00','장터']]]),trip('c',['스페인'],[['바르셀로나']])]);
   await page.evaluate(()=>{const s=State.trips.find(t=>t.id==='a').days[0].spots[2];s.cancelled=true;});
   const modal=page.locator('#modal-trip-calendar'),zones=()=>page.evaluate(()=>[...document.querySelectorAll('#calendar-zones li')].map(e=>e.textContent)),count=()=>page.textContent('#calendar-count');
-  const close=async()=>{await page.waitForTimeout(400);await modal.locator('header button').click();await page.waitForFunction(()=>document.getElementById('modal-trip-calendar').classList.contains('sheet-closed'));};
+  const close=async()=>{await page.waitForTimeout(400);await modal.locator('.sheet-x').click();await page.waitForFunction(()=>document.getElementById('modal-trip-calendar').classList.contains('sheet-closed'));};
   const save=async()=>{const [file]=await Promise.all([page.waitForEvent('download'),page.click('#calendar-download')]);return [file.suggestedFilename(),fs.readFileSync(await file.path(),'utf8').replace(/\r\n /g,'').split('\r\n')];};
 
   // 1) 여행 도구 메뉴에서 연다. 시각 기준과 넣을 일정을 보여 준다.
@@ -65,7 +65,7 @@ try{
   // 6) 좁은 화면
   result.narrow=[];await page.click('#calendar-count');
   for(const width of [320,390]){await page.setViewportSize({width,height:740});await page.waitForTimeout(100);
-    result.narrow.push(await page.evaluate(()=>[...document.querySelectorAll('#modal-trip-calendar :is(button,select,summary,label.trip-text-check)')].filter(e=>{const r=e.getBoundingClientRect();return e.offsetParent&&(r.height<43.5||r.right>innerWidth+0.5||r.left<-0.5);}).map(e=>e.id||e.className)));}
+    result.narrow.push(await page.evaluate(()=>[...document.querySelectorAll('#modal-trip-calendar :is(button,select,summary,label.ui-check)')].filter(e=>{const r=e.getBoundingClientRect();return e.offsetParent&&(r.height<43.5||r.right>innerWidth+0.5||r.left<-0.5);}).map(e=>e.id||e.className)));}
   assert.deepEqual(result.narrow,[[],[]]);
   assert.deepEqual(dialogs,[]);assert.deepEqual(errors,[]);console.log(JSON.stringify(result));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

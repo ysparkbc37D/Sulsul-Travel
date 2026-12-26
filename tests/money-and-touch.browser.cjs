@@ -25,6 +25,8 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
   });
   const page=await context.newPage();page.setDefaultTimeout(8000);page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>dialog.accept());
   const started=()=>page.waitForFunction(()=>window.SulsulShell?.started);
+  // 컴퓨터가 바쁘면 요청이 여기까지 오는 데 시간이 걸린다. 바로 세지 않고 잠깐 기다린다.
+  const asked=async count=>{for(let wait=0;wait<60&&rates.calls<count;wait++)await page.waitForTimeout(50);return rates.calls;};
   const text=id=>page.evaluate(id=>document.getElementById(id).textContent.replace(/\s+/g,' ').trim(),id);
   const tab=name=>page.evaluate(name=>switchTab(name),name);
   try{
@@ -39,7 +41,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
 
     await check('환율을 받지 못했으면 기본 환율이라고 적고, 받으면 표시를 지운다',async()=>{
       await page.evaluate(()=>SulsulTravel.FieldTools.openQuickCurrencyCalc());
-      assert.match(await text('quick-calc-rate-info'),/^1 TWD = ₩42 · 기본 환율$/);assert.equal(rates.calls,1,'환율기를 열면 받으러 간다');
+      assert.match(await text('quick-calc-rate-info'),/^1 TWD = ₩42 · 기본 환율$/);assert.equal(await asked(1),1,'환율기를 열면 받으러 간다');
       await tab('expenses');assert.match(await text('quick-calc-rate-badge'),/기본 환율/);
       assert.equal(rates.calls,1,'실패한 직후에는 화면을 옮길 때마다 다시 부르지 않는다');
       await page.evaluate(()=>closeModal('modal-quick-currency',true));
@@ -94,7 +96,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
         const closable=hit();close.click();await wait(450);
         return {top:Math.round(box.top),covered:inTab,lost:before.filter(e=>!during.has(e)&&!e.closest('.companion-app-header')).map(e=>e.textContent.trim()),closable,ghost:hit(),after:reach().length===before.length};
       });
-      assert.deepEqual(seen,{top:12,covered:[],lost:[],closable:true,ghost:false,after:true});
+      assert.deepEqual(seen,{top:4,covered:[],lost:[],closable:true,ghost:false,after:true});
     });
 
     await check('누르는 자리는 44px 이상이고, 360px에서도 가로로 넘치지 않는다',async()=>{

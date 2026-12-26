@@ -7,13 +7,16 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
 
-  const CATEGORIES = Object.freeze(['전체', '🚨 필수', '📄 서류', '💳 금융', '🧥 의류/방한', '🥾 트레킹', '💊 의약품', '🔌 전자기기', '위생', '보안', '잡화']);
+  // 분류 이름 → 앞에 그릴 아이콘. 이름은 준비물의 cat에도 저장된다.
+  const CATEGORY_ICONS = Object.freeze({ 전체: '', 필수: 'siren', 서류: 'doc', 금융: 'card', '의류/방한': 'coat', 트레킹: 'boots', 의약품: 'pill', 전자기기: 'plug', 위생: '', 보안: '', 잡화: '' });
+  const CATEGORIES = Object.freeze(Object.keys(CATEGORY_ICONS));
   const DDAY_BUCKETS = Object.freeze([
-    { id: 'd30', name: 'D-30 이전', desc: '여권 · 입국 허가 · 항공·숙소 예약 · 보험', icon: 'fa-solid fa-calendar-check' },
-    { id: 'd7', name: 'D-7', desc: '환전 · 결제 카드 · 유심/eSIM · 상비약', icon: 'fa-solid fa-clock-rotate-left' },
-    { id: 'd1', name: 'D-1', desc: '옷 · 배터리 · 충전기 · 보안용품 싸기', icon: 'fa-solid fa-box-archive' },
-    { id: 'local', name: '여행 중 휴대', desc: '매일 들고 다닐 것', icon: 'fa-solid fa-person-hiking' }
+    { id: 'd30', name: 'D-30 이전', desc: '여권 · 입국 허가 · 항공·숙소 예약 · 보험', icon: 'calendar' },
+    { id: 'd7', name: 'D-7', desc: '환전 · 결제 카드 · 유심/eSIM · 상비약', icon: 'clock' },
+    { id: 'd1', name: 'D-1', desc: '옷 · 배터리 · 충전기 · 보안용품 싸기', icon: 'box' },
+    { id: 'local', name: '여행 중 휴대', desc: '매일 들고 다닐 것', icon: 'backpack' }
   ]);
   // 국내 여행에는 여권도 환전도 없다. 묶음은 같고 설명만 다르다(v3.0.0).
   const HOME_DESC = Object.freeze({ d30: '교통편 · 숙소 · 입장권 예약', d7: '상비약 · 예약 확인', d1: '옷 · 배터리 · 충전기 싸기' });
@@ -29,8 +32,8 @@
 
   function matchesCategory(item, filter) {
     if (!filter || filter === '전체') return true;
-    if (filter === '🚨 필수') return Boolean(item.urgent || item.cat === '필수');
-    const clean = filter.replace(/^[^\w가-힣]+/, '').trim();
+    if (filter === '필수') return Boolean(item.urgent || item.cat === '필수');
+    const clean = filter;
     if (item.cat && item.cat.includes(clean)) return true;
     const t = (item.text || '').toLowerCase();
     if (clean.includes('서류') && (t.includes('여권') || t.includes('eta') || t.includes('바우처') || t.includes('보험') || t.includes('증명서'))) return true;
@@ -47,7 +50,7 @@
   // 준비물 한 줄. item.originalIdx는 여행 checklist 안의 위치다.
   function rowHtml(item) {
     const labelHtml = escapeHtml(item.text);
-    return `<div class="checklist-row theme-card-subtle"><label class="checklist-check"><input type="checkbox" ${item.checked ? 'checked' : ''} data-on-change="checklist.toggle" data-index="${Number(item.originalIdx)}" aria-label="${labelHtml} 준비 완료"></label><button type="button" class="checklist-detail" data-on-click="checklist.details" data-index="${Number(item.originalIdx)}" aria-label="${labelHtml} 상세 보기"><span class="${item.checked ? 'line-through' : ''}">${labelHtml}</span><i class="fa-solid fa-expand" aria-hidden="true"></i></button><div class="checklist-badges">${item.cat ? `<span>${escapeHtml(item.cat)}</span>` : ''}${item.urgent ? '<span class="sulsul-badge-rose">필수</span>' : ''}</div></div>`;
+    return `<div class="checklist-row" data-done="${Number(Boolean(item.checked))}"><label class="checklist-check"><input type="checkbox" ${item.checked ? 'checked' : ''} data-on-change="checklist.toggle" data-index="${Number(item.originalIdx)}" aria-label="${labelHtml} 준비 완료"></label><button type="button" class="checklist-detail" data-on-click="checklist.details" data-index="${Number(item.originalIdx)}" aria-label="${labelHtml} 상세 보기"><span>${labelHtml}</span></button><div class="checklist-badges">${item.cat ? `<span>${T.TravelSpirit.labelHtml(item.cat)}</span>` : ''}${item.urgent ? '<span class="checklist-urgent">필수</span>' : ''}</div></div>`;
   }
 
   // 도구 막대 버튼을 State의 보기 상태에 맞춘다(다른 화면에서 State를 바꾼 뒤 열어도 같다).
@@ -56,55 +59,35 @@
     for (const [key, id] of Object.entries(VIEW_MODES)) {
       const button = document.getElementById(id);
       if (!button) continue;
-      button.classList.toggle('subtab-active', key === mode);
-      button.classList.toggle('subtab-inactive', key !== mode);
       button.setAttribute('aria-pressed', String(key === mode));
     }
     const unchecked = document.getElementById('btn-chk-uncompleted');
     if (unchecked) {
       const on = Boolean(State.checklistOnlyUnchecked);
-      unchecked.className = on
-        ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 text-[11px] font-black flex items-center gap-1 transition cursor-pointer shadow-xs'
-        : 'px-2.5 py-1 rounded-lg theme-card-subtle text-[11px] font-bold flex items-center gap-1 transition cursor-pointer';
-      unchecked.innerHTML = on ? '<i class="fa-solid fa-square-check"></i> <span>미완료만 보는 중</span>' : '<i class="fa-regular fa-square"></i> <span>미완료만 보기</span>';
+      unchecked.textContent = on ? '미완료만 보는 중' : '미완료만 보기';
       unchecked.setAttribute('aria-pressed', String(on));
     }
   }
 
   function emptyHtml(title, hint) {
     return `
-      <div class="col-span-1 sm:col-span-2 text-center py-10 text-xs text-slate-400 theme-card-subtle rounded-2xl space-y-1">
-        <span class="text-2xl block mb-1">${T.TravelSpirit.iconHtml('list')}</span>
-        <div class="font-bold text-slate-300">${escapeHtml(title)}</div>
-        ${hint ? `<p class="text-[11px] text-slate-500">${escapeHtml(hint)}</p>` : ''}
+      <div class="trip-panel panel-empty">
+        <span class="panel-empty-icon">${iconHtml('list')}</span>
+        <h4>${escapeHtml(title)}</h4>
+        ${hint ? `<p>${escapeHtml(hint)}</p>` : ''}
       </div>`;
   }
 
   function bucketHtml(bucket, bucketItems, home) {
     const doneCount = bucketItems.filter(item => item.checked).length;
-    const bucketPct = Math.round((doneCount / bucketItems.length) * 100);
     return `
-      <div class="col-span-1 sm:col-span-2 p-3.5 sm:p-4 rounded-2xl bg-[#090d17] border border-[#1e263c] space-y-3">
-        <div class="flex items-center justify-between border-b border-[#1b2336] pb-2.5">
-          <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs">
-              <i class="${escapeHtml(bucket.icon)}"></i>
-            </span>
-            <div>
-              <h4 class="text-xs sm:text-sm font-black text-white flex items-center gap-2">
-                <span class="whitespace-nowrap shrink-0">${escapeHtml(bucket.name)}</span>
-                <span class="text-[10px] text-slate-400 font-medium">${escapeHtml((home && HOME_DESC[bucket.id]) || bucket.desc)}</span>
-              </h4>
-            </div>
-          </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap shrink-0 ${bucketPct === 100 ? 'sulsul-badge-emerald' : 'sulsul-badge-amber'}">
-            ${Number(doneCount)}/${bucketItems.length} (${bucketPct}%)
-          </span>
+      <section class="checklist-bucket">
+        <div class="panel-head">
+          <h4><span>${escapeHtml(bucket.name)}</span> <span>${escapeHtml((home && HOME_DESC[bucket.id]) || bucket.desc)}</span></h4>
+          <span class="checklist-count" data-done="${Number(doneCount === bucketItems.length)}">${Number(doneCount)}/${Number(bucketItems.length)}</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          ${bucketItems.map(rowHtml).join('')}
-        </div>
-      </div>`;
+        <div class="checklist-rows">${bucketItems.map(rowHtml).join('')}</div>
+      </section>`;
   }
 
   function render() {
@@ -127,8 +110,8 @@
       chips.innerHTML = CATEGORIES.map(category => {
         const active = activeCat === category;
         return `
-          <button type="button" data-on-click="checklist.category" data-category="${escapeHtml(category)}" aria-pressed="${active ? 'true' : 'false'}" class="px-2.5 py-1 rounded-xl text-xs font-bold shrink-0 whitespace-nowrap transition cursor-pointer ${active ? 'bg-amber-500 text-slate-950 font-black shadow-xs' : 'theme-card-subtle text-slate-300 hover:text-white'}">
-            ${T.TravelSpirit.labelHtml(category)}
+          <button type="button" data-on-click="checklist.category" data-category="${escapeHtml(category)}" aria-pressed="${active ? 'true' : 'false'}" class="spirit-chip">
+            ${iconHtml(CATEGORY_ICONS[category])} ${escapeHtml(category)}
           </button>`;
       }).join('');
       // 한 줄로 넘기는 막대라(v2.6.8) 고른 분류가 화면 밖에 있으면 보이게 옮긴다. 세로 스크롤은 건드리지 않는다.
@@ -151,7 +134,7 @@
       }).join('');
       container.innerHTML = groupsHtml || emptyHtml('표시할 준비물이 없습니다.', '');
     } else {
-      container.innerHTML = visible.map(rowHtml).join('');
+      container.innerHTML = `<div class="checklist-rows">${visible.map(rowHtml).join('')}</div>`;
     }
   }
 
@@ -225,8 +208,7 @@
   // ---- 준비물 추가·상세·삭제 창 ----
   // 예약 가이드의 '준비물 추가' 버튼은 v1.1.7부터 없는 창(modal-checklist-add)을 열고 있었다. 창은 처음 쓸 때 만든다.
   const SHEETS = Object.freeze(['modal-checklist-add', 'modal-checklist-item']);
-  const ADD_CATEGORIES = Object.freeze(CATEGORIES.filter(category => category !== '전체' && category !== '🚨 필수'));
-  const cleanCategory = category => category.replace(/^[^\w가-힣]+/, '').trim();
+  const ADD_CATEGORIES = Object.freeze(CATEGORIES.filter(category => category !== '전체' && category !== '필수'));
   const conflict = message => Object.assign(new Error(message), { code: 'REVISION_CONFLICT' });
 
   function ensureSheet(id, titleId, bodyHtml, footerHtml) {
@@ -235,7 +217,8 @@
     modal = document.createElement('div');
     modal.id = id;
     modal.className = 'sheet-container sheet-closed';
-    modal.innerHTML = `<div class="sheet-scrim" data-on-click="checklist.close" data-sheet="${escapeHtml(id)}"></div><section class="sheet-box activity-sheet checklist-sheet" role="dialog" aria-modal="true" aria-labelledby="${escapeHtml(titleId)}">${bodyHtml}<footer class="activity-sheet-footer">${footerHtml}</footer></section>`;
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="checklist.close" data-sheet="${escapeHtml(id)}"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="${escapeHtml(titleId)}">${bodyHtml}<div class="sheet-sticky-actions sheet-pair">${footerHtml}</div></section>`;
     document.body.append(modal);
     return modal;
   }
@@ -243,20 +226,17 @@
   function openEditor() {
     const trip = getActiveTrip();
     if (!trip || !requireSharedPlanEdit()) return false;
-    const optionsHtml = ADD_CATEGORIES.map(category => `<option value="${escapeHtml(cleanCategory(category))}">${escapeHtml(cleanCategory(category))}</option>`).join('');
+    const optionsHtml = ADD_CATEGORIES.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('');
     ensureSheet('modal-checklist-add', 'checklist-add-title',
-      `<header class="activity-sheet-header"><div><p>스마트 패킹</p><h3 id="checklist-add-title">준비물 추가</h3></div><button type="button" class="companion-button" data-on-click="checklist.close" data-sheet="modal-checklist-add" aria-label="준비물 추가 닫기"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
-      <div class="activity-sheet-body checklist-form">
-        <label for="checklist-add-text">준비물</label>
-        <input id="checklist-add-text" type="text" maxlength="120" autocomplete="off" placeholder="예: 여권 사본, 보조배터리">
-        <label for="checklist-add-cat">분류</label>
-        <select id="checklist-add-cat">${optionsHtml}</select>
-        <label class="checklist-form-check"><input id="checklist-add-urgent" type="checkbox"> <span>필수 준비물로 표시</span></label>
-        <p id="checklist-add-feedback" role="status" aria-live="polite"></p>
+      `<div class="sheet-sticky-header sheet-head"><div><h3 id="checklist-add-title">준비물 추가</h3><p>이 여행의 준비물에 더합니다.</p></div><button type="button" class="sheet-x" data-on-click="checklist.close" data-sheet="modal-checklist-add" aria-label="준비물 추가 닫기">${iconHtml('close')}</button></div>
+      <div class="sheet-scroll-body ui-stack">
+        <div class="ui-part"><label for="checklist-add-text">준비물</label><input id="checklist-add-text" class="ui-field" type="text" maxlength="120" autocomplete="off" placeholder="예: 여권 사본, 보조배터리"></div>
+        <div class="ui-part"><label for="checklist-add-cat">분류</label><select id="checklist-add-cat" class="ui-field">${optionsHtml}</select></div>
+        <label class="ui-check"><input id="checklist-add-urgent" type="checkbox"> <span>필수 준비물로 표시</span></label>
       </div>`,
-      `<button type="button" class="companion-button" data-on-click="checklist.close" data-sheet="modal-checklist-add">취소</button><button type="button" id="checklist-add-save" class="companion-button companion-primary" data-on-click="checklist.saveNew">추가</button>`);
+      `<p id="checklist-add-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><button type="button" class="companion-button" data-on-click="checklist.close" data-sheet="modal-checklist-add">취소</button><button type="button" id="checklist-add-save" class="companion-button companion-primary" data-on-click="checklist.saveNew">추가</button>`);
     document.getElementById('checklist-add-text').value = '';
-    document.getElementById('checklist-add-cat').value = cleanCategory(ADD_CATEGORIES[ADD_CATEGORIES.length - 1]);
+    document.getElementById('checklist-add-cat').value = ADD_CATEGORIES[ADD_CATEGORIES.length - 1];
     document.getElementById('checklist-add-urgent').checked = false;
     document.getElementById('checklist-add-feedback').textContent = '';
     document.getElementById('checklist-add-save').disabled = false;
@@ -290,9 +270,9 @@
     const item = getActiveTrip()?.checklist?.[index];
     if (!item) return false;
     ensureSheet('modal-checklist-item', 'checklist-item-title',
-      `<header class="activity-sheet-header"><div><p id="checklist-item-meta"></p><h3 id="checklist-item-title">준비물 상세</h3></div><button type="button" class="companion-button" data-on-click="checklist.close" data-sheet="modal-checklist-item" aria-label="준비물 상세 닫기"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
-      <div class="activity-sheet-body"><p id="checklist-item-text" class="checklist-item-text"></p></div>`,
-      `<button type="button" id="checklist-item-remove" class="companion-button" data-on-click="checklist.remove">삭제</button><button type="button" class="companion-button companion-primary" data-on-click="checklist.close" data-sheet="modal-checklist-item">닫기</button>`);
+      `<div class="sheet-sticky-header sheet-head"><div><h3 id="checklist-item-title">준비물 상세</h3><p id="checklist-item-meta"></p></div><button type="button" class="sheet-x" data-on-click="checklist.close" data-sheet="modal-checklist-item" aria-label="준비물 상세 닫기">${iconHtml('close')}</button></div>
+      <div class="sheet-scroll-body"><p id="checklist-item-text" class="checklist-item-text"></p></div>`,
+      `<button type="button" id="checklist-item-remove" class="companion-button is-danger" data-on-click="checklist.remove">삭제</button><button type="button" class="companion-button companion-primary" data-on-click="checklist.close" data-sheet="modal-checklist-item">닫기</button>`);
     document.getElementById('checklist-item-meta').textContent = [item.cat, item.urgent ? '필수' : '', item.checked ? '준비 완료' : '준비 전'].filter(Boolean).join(' · ');
     document.getElementById('checklist-item-text').textContent = item.text || '';
     document.getElementById('checklist-item-remove').dataset.index = String(index);

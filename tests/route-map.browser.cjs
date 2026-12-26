@@ -168,6 +168,33 @@ async function check(name, run) {
       return 'ok';
     });
 
+    await check('모든 여행 지도를 키우는 동안 한 여행을 눌러도 그 여행의 자리로 간다', async () => {
+      const seen = await page.evaluate(async () => {
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+        closeModal('modal-route-map', true); await wait(400);
+        SulsulTravel.RouteMap.openGlobal(); await wait(700);
+        const box = document.getElementById('routemap-leaflet-container');
+        const index = State.trips.findIndex(trip => trip.id === 'rm-es'), fill = SulsulTravel.RouteMap.paletteOf(index).fill;
+        const press = id => document.querySelector(`#modal-route-map-links [data-on-click="routeMap.zoomGlobal"][data-trip="${id}"]`).click();
+        const pins = () => [...box.querySelectorAll('path')].filter(path => path.getAttribute('fill') === fill).map(path => {
+          const pin = path.getBoundingClientRect(), frame = box.getBoundingClientRect();
+          return [Math.round(pin.x - frame.x), Math.round(pin.y - frame.y)];
+        });
+        press('rm-es'); await wait(500);
+        const want = pins();
+        press('all'); await wait(500);
+        const before = pins();
+        box.querySelector('.leaflet-control-zoom-in').click();
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 20)));
+        press('rm-es'); await wait(800);
+        return { want, before, got: pins() };
+      });
+      assert.ok(seen.want.length > 1);
+      assert.notDeepEqual(seen.before, seen.want);
+      assert.deepEqual(seen.got, seen.want);
+      return seen;
+    });
+
     await check('이름의 일부가 같은 도시를 다른 도시로 보지 않는다(리마솔은 리마가 아니다)', async () => {
       const seen = await page.evaluate(async () => {
         const mk = (id, country, city) => ({ id, title: '가상 ' + city, startDate: '2031-09-01', endDate: '2031-09-01', durationDays: 1, countries: [country], cities: [city], currency: 'EUR', activeCurrencies: ['KRW', 'EUR'], days: [{ id: id + '-d1', dayNum: 1, date: '2031-09-01', title: city, city, spots: [] }], expenses: [], exchanges: [], journals: {}, momentEntries: [], checklist: [] });

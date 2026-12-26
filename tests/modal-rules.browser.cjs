@@ -61,9 +61,9 @@ const ASK='작성 중인 내용이 있습니다. 저장하지 않고 창을 닫�
       await page.evaluate(()=>{State.momentRecordEditor.saving=false;});await hide('modal-moment-record');
       await page.evaluate(()=>SulsulTravel.TripActions.confirmDelete('제목','대상','설명',()=>new Promise(resolve=>setTimeout(()=>resolve(true),50))));
       seen.confirmDelete=await closeWhile('modal-confirm-delete',()=>document.getElementById('confirm-delete-btn').onclick());
-      await page.evaluate(()=>SulsulTravel.VisitMapUI.openQuickVisit({regionId:'kr-32-01'}));
+      await page.evaluate(()=>SulsulTravel.QuickVisitUI.open({regionId:'kr-32-01'}));
       seen.visit=await closeWhile('modal-quick-visit',()=>{document.querySelector('#modal-quick-visit [data-on-click="visitMap.saveQuickVisit"]').click();return new Promise(resolve=>setTimeout(resolve,600));});
-      await page.evaluate(()=>SulsulTravel.EssayUI.openEditor({draft:{title:'규칙 에세이',body:'본문'}}));
+      await page.evaluate(()=>SulsulTravel.EssayEditorUI.open({draft:{title:'규칙 에세이',body:'본문'}}));
       seen.essay=await closeWhile('modal-essay-editor',()=>{document.querySelector('#modal-essay-editor [data-on-click="essay.save"]').click();return new Promise(resolve=>setTimeout(resolve,600));});
       await page.evaluate(()=>{const trip=getActiveTrip();State.pendingReplan={id:'p',tripId:trip.id,baseRevision:trip.revision-1,proposedDays:JSON.parse(JSON.stringify(trip.days))};openModal('modal-replan-review');});
       seen.replan=await closeWhile('modal-replan-review',()=>{document.getElementById('btn-apply-replan').click();return new Promise(resolve=>setTimeout(resolve,900));});await hide('modal-replan-review');
@@ -83,8 +83,8 @@ const ASK='작성 중인 내용이 있습니다. 저장하지 않고 창을 닫�
         ['modal-expense',()=>SulsulTravel.ExpenseEditor.openAdd(),'exp-form-title'],
         ['modal-exchange',()=>SulsulTravel.ExchangeUI.open(),'exch-form-from-amount','1000'],
         ['modal-schedule-change',()=>SulsulTravel.ScheduleChangeUI.open(0,0),'schedule-change-reason'],
-        ['modal-quick-visit',()=>SulsulTravel.VisitMapUI.openQuickVisit({regionId:'kr-32-01'}),'qv-one-line'],
-        ['modal-essay-editor',()=>SulsulTravel.EssayUI.openEditor({}),'essay-oneline-input'],
+        ['modal-quick-visit',()=>SulsulTravel.QuickVisitUI.open({regionId:'kr-32-01'}),'qv-one-line'],
+        ['modal-essay-editor',()=>SulsulTravel.EssayEditorUI.open({}),'essay-oneline-input'],
         ['modal-plan-block-edit',()=>{const modal=document.getElementById('modal-plan-block-edit');modal.dataset.snapshot=SulsulTravel.PlanBlocks.editFormSnapshot();openModal('modal-plan-block-edit');},'plan-block-edit-notes']
       ];
       for(const [id,open,field,value='적던 글'] of forms){

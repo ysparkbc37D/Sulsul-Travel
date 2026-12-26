@@ -282,10 +282,10 @@
     },
 
     bookings: {
-      subtabTitle: '여행 예약 체크리스트',
-      subtabIcon: 'fa-ticket',
-      headerTitle: '남미 여행 예약 체크리스트',
-      headerDesc: '예약 여부와 여행 일정에 맞는 교통·숙박·입장 항목을 확인하세요. 금액과 조건은 예약처에서 확인합니다.',
+      subtabTitle: '예약 확인',
+      subtabIcon: 'ticket',
+      headerTitle: '남미 여행 예약 확인',
+      headerDesc: '예약을 마친 것에 표시하세요. 금액과 조건은 예약처에서 확인합니다.',
       items: SA_BOOKING_GUIDES,
       specialNotice: {
         title: '예약 내용은 내 여행에서 확인하세요',
@@ -298,9 +298,9 @@
     },
 
     cities: {
-      subtabTitle: '도시 가이드',
-      subtabIcon: 'fa-city',
-      headerTitle: '남미 도시 가이드',
+      subtabTitle: '도시 안내',
+      subtabIcon: 'city',
+      headerTitle: '남미 도시 안내',
       headerDesc: '여행하는 나라의 주요 도시에서 가 볼 만한 곳과 먹거리, 고산병·안전 수칙, 긴급 연락처를 안내합니다.',
       items: SA_DESTINATIONS
     },

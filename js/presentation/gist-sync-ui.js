@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
 
   let pushingGist = false;
@@ -38,7 +39,7 @@
     }
     updateGithubSyncUi();
     if (showFeedback) {
-      showToast('💾 GitHub Gist 백업 설정이 이 브라우저에 저장되었습니다.');
+      showToast('GitHub Gist 백업 설정이 이 브라우저에 저장되었습니다.', { mark: 'save' });
     }
   }
 
@@ -52,18 +53,7 @@
     if (patInput && !patInput.value) patInput.value = cfg.pat;
     if (gistInput && !gistInput.value) gistInput.value = cfg.gistId;
 
-    if (statusBadge) {
-      if (cfg.pat && cfg.gistId) {
-        statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
-        statusBadge.textContent = '백업 설정됨 (연결 미확인)';
-      } else if (cfg.pat) {
-        statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
-        statusBadge.textContent = '토큰 저장됨 (연결 미확인)';
-      } else {
-        statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
-        statusBadge.textContent = '연결 대기';
-      }
-    }
+    if (statusBadge) statusBadge.textContent = cfg.pat && cfg.gistId ? '설정함 · 연결 확인 전' : cfg.pat ? '토큰 저장함 · 연결 확인 전' : '연결 대기';
 
     const lastSyncTime = localStorage.getItem('st_github_last_sync');
     if (lastSyncEl) {
@@ -86,7 +76,7 @@
     const origText = btnPush ? btnPush.innerHTML : '';
     if (btnPush) {
       btnPush.disabled = true;
-      btnPush.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> 백업 중...';
+      btnPush.innerHTML = '<span class="is-spinning">' + iconHtml('spinner') + '</span> 백업 중...';
     }
 
     const timer = connectionTimer();
@@ -144,7 +134,7 @@
       T.StorageHealth?.markBackup('gist');
       updateGithubSyncUi();
 
-      showToast(`☁️ GitHub Gist 백업 성공! (Gist ID: ${newGistId.slice(0, 8)}...)`);
+      showToast(`GitHub Gist 백업 성공! (Gist ID: ${newGistId.slice(0, 8)}...)`, { mark: 'cloud' });
       alert(`[GitHub Gist 개인 백업 성공]\n\n총 ${State.trips.length}개의 여행 데이터가 GitHub Gist에 저장되었습니다. 이 백업은 실시간 공동편집이 아닙니다.\n\n다른 기기에서 복원하려면 동일한 PAT와 Gist ID(${newGistId})를 입력한 뒤 [백업에서 복원]을 누르세요.`);
       return true;
     } catch (err) {

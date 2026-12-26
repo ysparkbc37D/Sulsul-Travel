@@ -37,8 +37,8 @@ try{
     actions:document.querySelectorAll('#modal-schedule-change [data-on-click^="scheduleChange."],#modal-schedule-change [data-on-input^="scheduleChange."],#modal-readable-text [data-on-click^="scheduleChange."]').length,
     globals:['openScheduleChange','openReadableText','refreshScheduleViews'].every(n=>typeof window[n]==='function'),
     oldInternals:['editManagedSchedule','applyScheduleDelay','previewScheduleDelay','applyScheduleCancellation','deleteManagedSchedule','invalidateScheduleDelay'].filter(n=>n in window)}));
-  assert.deepEqual(result.shape,{frozen:true,inline:0,actions:11,globals:true,oldInternals:[]});
-  await page.locator('#modal-readable-text button[data-on-click="scheduleChange.closeReadable"]').click();
+  assert.deepEqual(result.shape,{frozen:true,inline:0,actions:12,globals:true,oldInternals:[]});
+  await page.locator('#modal-readable-text .sheet-sticky-actions button[data-on-click="scheduleChange.closeReadable"]').click();
   assert.equal(await page.evaluate(()=>document.getElementById('modal-readable-text').classList.contains('sheet-closed')),true);
   await page.waitForTimeout(400);await page.locator('#modal-schedule-change button[data-on-click="scheduleChange.close"]').click();
   assert.equal(await page.evaluate(()=>document.getElementById('modal-schedule-change').classList.contains('sheet-closed')),true);

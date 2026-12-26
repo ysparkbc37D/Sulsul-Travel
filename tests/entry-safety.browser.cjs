@@ -91,7 +91,8 @@ const server=http.createServer((req,res)=>{
         }}
       }
       await page.evaluate(()=>{switchView('hub');showToast('확인');});await page.waitForTimeout(350);
-      assert.ok(await page.evaluate(()=>document.getElementById('sulsul-global-toast').getBoundingClientRect().top)<=16,'창이 없으면 맨 위');
+      const gap=await page.evaluate(()=>document.getElementById('sulsul-global-toast').getBoundingClientRect().top-document.querySelector('.companion-app-header').getBoundingClientRect().bottom);
+      assert.ok(gap>=0&&gap<=16,`창이 없는 홈에서는 머리 바로 아래 ${gap}`);
     });
     assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
     console.log(JSON.stringify({ok:true}));

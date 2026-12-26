@@ -121,7 +121,7 @@ try{
   await check('초안을 새로 만들 때도 하루 날짜를 옮기고, 묻는 창을 닫으면 만들지 않는다',async()=>{
     await open(fixture('draft',recorded()));await openStudio('2030-09-10','2030-09-13');await page.evaluate(()=>{const r=document.querySelector('input[name="draft-studio-engine"][value="smart_local"]');r.checked=true;});
     await page.click('#btn-generate-ai-itinerary');await asked();await page.waitForTimeout(400);
-    await page.locator('#modal-trip-dates .activity-sheet-header button').click();await page.waitForFunction(()=>!document.getElementById('btn-generate-ai-itinerary').disabled);assert.deepEqual((await read()).period,['2030-08-01','2030-08-04']);
+    await page.locator('#modal-trip-dates .sheet-x').click();await page.waitForFunction(()=>!document.getElementById('btn-generate-ai-itinerary').disabled);assert.deepEqual((await read()).period,['2030-08-01','2030-08-04']);
     await page.click('#btn-generate-ai-itinerary');await asked();await page.click('#trip-dates-move');
     await page.waitForFunction(()=>document.getElementById('modal-ai-trip').classList.contains('sheet-closed'));assert.deepEqual((await read()).days,moved);
     assert.equal(await page.evaluate(()=>document.getElementById('undo-bar')?.hidden!==false),true,'초안을 만드는 중에는 되돌리기를 보이지 않는다');

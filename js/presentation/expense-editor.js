@@ -10,6 +10,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const NO_DECIMALS = ['KRW', 'JPY', 'VND', 'CLP'];
   const $ = id => document.getElementById(id);
   const categories = () => T.ExpenseAnalytics?.CATEGORIES || [];
@@ -24,6 +25,7 @@
   function snapshot() {
     return JSON.stringify({ fields: ['title', 'amount', 'curr', 'date', 'time', 'memo', 'payment-source'].map(k => $('exp-form-' + k)?.value || ''), payMethod: state.payMethod, type: state.type, cat: state.selectedCat, photos: state.photos, primary: state.primaryPhotoIndex, split: splitForm().snapshot() });
   }
+  const press = (id, on) => $(id)?.setAttribute('aria-pressed', String(on));
   function feedback(message) { $('expense-editor-feedback').textContent = message; }
   function reset() {
     state.sessionId = crypto.randomUUID(); state.tripId = State.activeTripId;
@@ -62,18 +64,15 @@
   function setMode(mode) {
     state.mode = mode === 'detailed' ? 'detailed' : 'simple';
     const detailed = state.mode === 'detailed';
-    const simpleTab = $('exp-modal-tab-simple'), detailedTab = $('exp-modal-tab-detailed');
-    if (simpleTab) { simpleTab.className = `exp-pill-btn${detailed ? '' : ' active-tab'} px-3 py-1 text-xs`; simpleTab.setAttribute('aria-pressed', String(!detailed)); }
-    if (detailedTab) { detailedTab.className = `exp-pill-btn${detailed ? ' active-tab' : ''} px-3 py-1 text-xs`; detailedTab.setAttribute('aria-pressed', String(detailed)); }
+    press('exp-modal-tab-simple', !detailed); press('exp-modal-tab-detailed', detailed);
     $('exp-detailed-fields')?.classList.toggle('hidden', !detailed);
   }
 
   function setPayMethod(method) {
     state.payMethod = method === 'cash' ? 'cash' : 'card';
     const cash = state.payMethod === 'cash';
-    const cardBtn = $('exp-form-method-card'), cashBtn = $('exp-form-method-cash'), source = $('exp-form-payment-source');
-    if (cardBtn) { cardBtn.className = `flex-1 py-1.5 exp-pill-btn${cash ? '' : ' active-card'} flex items-center justify-center gap-1.5`; cardBtn.setAttribute('aria-pressed', String(!cash)); }
-    if (cashBtn) { cashBtn.className = `flex-1 py-1.5 exp-pill-btn${cash ? ' active-cash' : ''} flex items-center justify-center gap-1.5`; cashBtn.setAttribute('aria-pressed', String(cash)); }
+    const source = $('exp-form-payment-source');
+    press('exp-form-method-card', !cash); press('exp-form-method-cash', cash);
     const wanted = cash ? 'wallet_curr' : 'wallet_krw';
     if (source && [...source.options].some(o => o.value === wanted)) source.value = wanted;
     // 지갑 카드도 함께 다시 그린다(예전에는 숨은 select만 바뀌어 카드의 선택 표시가 어긋났다).
@@ -83,20 +82,13 @@
   function setType(type) {
     state.type = type === 'income' ? 'income' : 'expense';
     const income = state.type === 'income';
-    const expBtn = $('exp-form-type-expense'), incBtn = $('exp-form-type-income');
-    if (expBtn) { expBtn.className = `flex-1 py-1.5 exp-pill-btn${income ? '' : ' active-expense'} flex items-center justify-center gap-1.5`; expBtn.setAttribute('aria-pressed', String(!income)); }
-    if (incBtn) { incBtn.className = `flex-1 py-1.5 exp-pill-btn${income ? ' active-income' : ''} flex items-center justify-center gap-1.5`; incBtn.setAttribute('aria-pressed', String(income)); }
+    press('exp-form-type-expense', !income); press('exp-form-type-income', income);
     const sign = $('exp-form-sign-badge');
-    if (sign) { sign.textContent = income ? '+' : '-'; sign.className = `text-2xl font-black ${income ? 'text-emerald-500' : 'text-rose-500'} shrink-0 select-none`; }
+    if (sign) { sign.textContent = income ? '+' : '-'; sign.classList.toggle('is-income', income); }
     const heading = $('exp-modal-heading'); if (heading) heading.textContent = income ? '수입 기록 추가' : '지출 기록 추가';
-    const walletLabel = $('exp-form-wallet-label'); if (walletLabel) walletLabel.textContent = income ? '입금 지갑 / 수입 상세' : '출금 지갑 / 결제 상세';
+    const walletLabel = $('exp-form-wallet-label'); if (walletLabel) walletLabel.textContent = income ? '돈이 들어오는 지갑' : '돈이 나가는 지갑';
     const submit = $('exp-form-submit-btn');
-    if (submit) {
-      submit.textContent = income ? '수입 저장' : '지출 저장';
-      submit.className = income
-        ? 'flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950 font-black text-xs shadow-md hover:from-emerald-600 hover:to-teal-700 transition'
-        : 'flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-xs shadow-md hover:from-amber-600 hover:to-amber-700 transition';
-    }
+    if (submit) submit.textContent = income ? '수입 저장' : '지출 저장';
     updatePaymentSources();
     updateKrwPreview();
     splitForm().setType(state.type);
@@ -147,15 +139,9 @@
     if (container) {
       container.innerHTML = currs.map(c => {
         const selected = c === active;
-        return `<button type="button" data-on-click="expense.currency" data-curr="${escapeHtml(c)}" aria-pressed="${selected ? 'true' : 'false'}" class="exp-curr-chip ${selected ? 'active' : ''}">
-            <span aria-hidden="true">${T.TravelSpirit.emblemHtml(info(c).flag, 'globe')}</span><span>${escapeHtml(c)}</span><span class="text-[9px] opacity-80">(${escapeHtml(info(c).symbol || c)})</span>
-          </button>`;
-      }).join('') + `<button type="button" data-on-click="budget.addCurrency" class="exp-curr-chip exp-curr-chip-add" title="전세계 통화 검색 및 추가">
-            <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i><span>다른 통화</span>
-          </button>`;
+        return `<button type="button" class="spirit-chip" data-on-click="expense.currency" data-curr="${escapeHtml(c)}" aria-pressed="${selected ? 'true' : 'false'}"><span aria-hidden="true">${T.TravelSpirit.emblemHtml(info(c).flag, 'globe')}</span> ${escapeHtml(c)}</button>`;
+      }).join('') + `<button type="button" class="spirit-chip" data-on-click="budget.addCurrency">${iconHtml('plus')} 다른 통화</button>`;
     }
-    const desc = $('exp-form-curr-active-desc');
-    if (desc) desc.textContent = `${active} (${info(active).name || ''}) 적용됨`;
   }
   function selectCurrency(curr) {
     if (!curr) return;
@@ -170,21 +156,14 @@
     return wallet ? `${wallet.symbol}${amountText(curr, wallet.balance)}` : '0';
   }
   function sourceOptions(curr, income, walletData) {
-    const verb = income ? '입금' : '잔액에서 차감';
-    const none = { value: 'none', icon: '📝', title: income ? '단순 기록 (지갑 잔액 미반영)' : '단순 기록 (지갑 잔액 미차감)', sub: income ? '수입 통계에만 집계' : '지출 통계에만 집계' };
-    if (curr === 'KRW') {
-      return [
-        { value: 'wallet_krw', icon: income ? '🇰🇷' : '💳', title: income ? '[KRW 원화 지갑] 입금 (+충전)' : '[KRW 원화 지갑 / 한국 카드] 결제', sub: `원화 잔액: ${walletBalance(walletData, 'KRW')}` },
-        none
-      ];
-    }
-    const options = [
-      { value: 'wallet_curr', icon: CURRENCY_INFO[curr]?.flag || '💵', title: income ? `[${curr} 지갑] 잔액에 입금 (+충전)` : `[${curr} 지갑] 잔액에서 차감`, sub: `현재 보유 잔액: ${walletBalance(walletData, curr)}` },
-      { value: 'wallet_krw', icon: income ? '🇰🇷' : '💳', title: income ? '[KRW 원화 지갑] 원화로 입금' : '[한국 신용카드 / 원화] 결제·청구', sub: `원화 잔액: ${walletBalance(walletData, 'KRW')}` }
-    ];
+    const left = code => `잔액 ${walletBalance(walletData, code)}`;
+    const none = { value: 'none', mark: 'notebook', title: income ? '지갑에 넣지 않기' : '지갑에서 빼지 않기', sub: income ? '수입 통계에만 셉니다' : '지출 통계에만 셉니다' };
+    const won = { value: 'wallet_krw', mark: income ? 'wallet' : 'card', title: income ? '원화 지갑' : '원화 지갑 · 한국 카드', sub: left('KRW') };
+    if (curr === 'KRW') return [won, none];
+    const options = [{ value: 'wallet_curr', flag: info(curr).flag, title: `${curr} 지갑`, sub: left(curr) }, won];
     for (const other of walletData.activeCurrencies) {
       if (other === 'KRW' || other === curr) continue;
-      options.push({ value: `wallet_${other}`, icon: CURRENCY_INFO[other]?.flag || '🌐', title: `[${other} 지갑] ${verb}`, sub: `보유 잔액: ${walletBalance(walletData, other)}` });
+      options.push({ value: `wallet_${other}`, flag: info(other).flag, title: `${other} 지갑`, sub: left(other) });
     }
     options.push(none);
     return options;
@@ -207,19 +186,12 @@
     const container = $('exp-form-wallet-cards'); if (!container) return;
     container.innerHTML = options.map(opt => {
       const active = opt.value === selected;
-      return `<button type="button" data-on-click="expense.paymentSource" data-source="${escapeHtml(opt.value)}" aria-pressed="${active ? 'true' : 'false'}" class="exp-wallet-card ${active ? 'active' : ''}">
-          <span class="flex items-center gap-2.5 min-w-0">
-            <span class="text-base shrink-0" aria-hidden="true">${T.TravelSpirit.emblemHtml(opt.icon, 'cash')}</span>
-            <span class="min-w-0">
-              <span class="block text-xs font-bold text-stone-900 dark:text-stone-100 truncate">${escapeHtml(opt.title)}</span>
-              <span class="block text-[10px] text-stone-500 dark:text-stone-400 font-mono">${escapeHtml(opt.sub)}</span>
-            </span>
-          </span>
-          <span class="exp-wallet-card-radio" aria-hidden="true">${active ? '<span class="exp-wallet-card-radio-dot"></span>' : ''}</span>
+      return `<button type="button" class="ui-row exp-wallet${active ? ' active' : ''}" data-on-click="expense.paymentSource" data-source="${escapeHtml(opt.value)}" aria-pressed="${active ? 'true' : 'false'}">
+          <span class="rate-flag" aria-hidden="true">${opt.mark ? iconHtml(opt.mark) : T.TravelSpirit.emblemHtml(opt.flag, 'cash')}</span>
+          <span class="ui-row-main"><strong>${escapeHtml(opt.title)}</strong><small>${escapeHtml(opt.sub)}</small></span>
+          <span class="exp-wallet-dot" aria-hidden="true"></span>
         </button>`;
     }).join('');
-    const badge = $('exp-form-wallet-active-badge');
-    if (badge) { const chosen = options.find(o => o.value === selected); badge.textContent = chosen ? chosen.title.split(']')[0].replace('[', '') : ''; }
   }
   function selectPaymentSource(value) {
     const source = $('exp-form-payment-source'); if (source) source.value = value;
@@ -233,21 +205,21 @@
     const curr = $('exp-form-curr')?.value || 'KRW', income = state.type === 'income';
     const walletData = calculateTripWallets(previewTrip()), value = source.value;
     const amount = parseFloat($('exp-form-amount')?.value) || 0;
-    const line = (tone, text, bold = true) => { hint.innerHTML = `<span class="${escapeHtml(tone)}${bold ? ' font-bold' : ''}">${T.TravelSpirit.labelHtml(text)}</span>`; };
-    if (value === 'none') { line('text-slate-400', `ℹ️ ${income ? '수입' : '지출'} 통계에만 기록되며 지갑 잔액은 변경되지 않습니다.`, false); return; }
+    const line = (mark, text) => { hint.dataset.mark = mark; hint.innerHTML = `${iconHtml(mark)} ${escapeHtml(text)}`; };
+    if (value === 'none') { line('info', `${income ? '수입' : '지출'} 통계에만 적고 지갑 잔액은 그대로 둡니다.`); return; }
     if (value === 'wallet_krw') {
       const balance = walletData.wallets.KRW ? walletData.wallets.KRW.balance : 0, krw = previewKrw(curr, amount);
-      if (income) line('text-emerald-400', `✅ KRW 원화 지갑에 ₩${krw.toLocaleString()} 입금 예정 (충전 후 잔액: ₩${(balance + krw).toLocaleString()})`);
-      else if (balance - krw < 0) line('text-rose-400', `⚠️ KRW 지갑 잔액 부족 (₩${balance.toLocaleString()} < ₩${krw.toLocaleString()})`);
-      else line('text-emerald-400', `✅ KRW 지갑에서 ₩${krw.toLocaleString()} 차감 예정 (남은 잔액: ₩${(balance - krw).toLocaleString()})`, false);
+      if (income) line('done', `KRW 원화 지갑에 ₩${krw.toLocaleString()} 입금 예정 (충전 후 잔액: ₩${(balance + krw).toLocaleString()})`);
+      else if (balance - krw < 0) line('alert', `KRW 지갑 잔액 부족 (₩${balance.toLocaleString()} < ₩${krw.toLocaleString()})`);
+      else line('done', `KRW 지갑에서 ₩${krw.toLocaleString()} 차감 예정 (남은 잔액: ₩${(balance - krw).toLocaleString()})`);
       return;
     }
     const target = value === 'wallet_curr' ? curr : value.replace('wallet_', '');
     const wallet = walletData.wallets[target], balance = wallet ? wallet.balance : 0, sym = wallet?.symbol || target;
     const fmt = n => amountText(target, n);
-    if (income) line('text-emerald-400', `✅ ${target} 지갑에 ${sym}${fmt(amount)} 입금 예정 (충전 후 잔액: ${sym}${fmt(balance + amount)})`);
-    else if (balance - amount < 0) line('text-rose-400', `⚠️ ${target} 지갑 잔액 부족 (${sym}${fmt(balance)} < ${sym}${fmt(amount)})`);
-    else line('text-emerald-400', `✅ ${target} 지갑에서 ${sym}${fmt(amount)} 차감 예정 (남은 잔액: ${sym}${fmt(balance - amount)})`, false);
+    if (income) line('done', `${target} 지갑에 ${sym}${fmt(amount)} 입금 예정 (충전 후 잔액: ${sym}${fmt(balance + amount)})`);
+    else if (balance - amount < 0) line('alert', `${target} 지갑 잔액 부족 (${sym}${fmt(balance)} < ${sym}${fmt(amount)})`);
+    else line('done', `${target} 지갑에서 ${sym}${fmt(amount)} 차감 예정 (남은 잔액: ${sym}${fmt(balance - amount)})`);
   }
 
   // ---- 창 열기 ----
@@ -358,14 +330,14 @@
     const list = $('exp-photos-list'); if (!list) return;
     list.innerHTML = state.photos.map((src, index) => {
       const primary = index === state.primaryPhotoIndex;
-      return `<div class="expense-photo-tile"><button type="button" data-on-click="expense.viewPhoto" data-index="${index}" aria-label="사진 ${index + 1} 확대"><img src="${escapeHtml(SulsulTravel.TripTransfer.safePhoto(src))}" alt="첨부 사진 ${index + 1}"></button><button type="button" class="expense-primary" data-on-click="expense.primaryPhoto" data-index="${index}" aria-pressed="${primary ? 'true' : 'false'}">${primary ? '대표사진' : '대표로 선택'}</button><button type="button" class="expense-remove-photo" data-on-click="expense.removePhoto" data-index="${index}" aria-label="사진 ${index + 1} 삭제"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div>`;
-    }).join('') + '<button type="button" class="expense-photo-add" data-on-click="expense.pickPhotos"><i class="fa-solid fa-camera" aria-hidden="true"></i> 사진 추가</button>';
+      return `<div class="expense-photo-tile"><button type="button" data-on-click="expense.viewPhoto" data-index="${index}" aria-label="사진 ${index + 1} 확대"><img src="${escapeHtml(SulsulTravel.TripTransfer.safePhoto(src))}" alt="첨부 사진 ${index + 1}"></button><button type="button" class="expense-primary" data-on-click="expense.primaryPhoto" data-index="${index}" aria-pressed="${primary ? 'true' : 'false'}">${primary ? '대표사진' : '대표로 선택'}</button><button type="button" class="expense-remove-photo" data-on-click="expense.removePhoto" data-index="${index}" aria-label="사진 ${index + 1} 삭제">${iconHtml('trash')}</button></div>`;
+    }).join('') + '<button type="button" class="expense-photo-add" data-on-click="expense.pickPhotos">' + iconHtml('camera') + ' 사진 추가</button>';
   }
   function setPrimaryPhoto(index) {
     if (index >= 0 && index < state.photos.length) {
       state.primaryPhotoIndex = index;
       renderPhotos();
-      showToast('⭐ 대표 사진으로 지정되었습니다.');
+      showToast('대표 사진으로 지정되었습니다.', { mark: 'star' });
     }
   }
   function viewPhoto(index) {

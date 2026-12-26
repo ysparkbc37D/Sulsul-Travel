@@ -9,7 +9,8 @@
  * openScheduleChange·openActivityJournal·openLiveInsert·moveLiveItem·openLiveMove·deferLiveItem·removeLiveItem·
  * restoreLiveItem·SulsulTravel.SpotRealignmentUI)를 부를 때 찾는다.
  * 셸 함수(getActiveTrip·escapeHtml·activityCardHtml)와 SulsulTravel.ScheduleChange·LiveItinerary도 부를 때 찾는다.
- * 불러올 때는 등록만 하고 문서를 건드리지 않는다. */
+ * 불러올 때는 등록만 하고 문서를 건드리지 않는다.
+ * v3.0.1: 오늘 화면의 카드는 한 줄(그림 · 제목 · 시간 · 완료 · 더보기)이고 설명은 두 줄까지만 보인다. 모양은 css/trip-day.css가 정한다. */
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
@@ -20,22 +21,32 @@
     return match ? `${Number(match[2])}.${Number(match[3])}` : String(value || '날짜 미정');
   }
 
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
+
   // 날짜 고르기 줄. screen이 'today'면 오늘 화면(today.selectDay), 아니면 거점 상세(planBlocks.selectDetailDay)의 날짜를 바꾼다.
-  function dayPickerHtml(days, selected, screen) {
-    const labelHtml = (day, dayIndex) => `<span>DAY ${Number(day.dayNum || dayIndex + 1)}</span><strong>${escapeHtml(date(day.date))}</strong><small>${escapeHtml(day.city || day.loc || '여행')}</small>`;
-    const buttonHtml = ({ day, dayIndex }) => screen === 'today'
-      ? `<button type="button" aria-pressed="${dayIndex === selected ? 'true' : 'false'}" data-on-click="today.selectDay" data-day="${Number(dayIndex)}">${labelHtml(day, dayIndex)}</button>`
-      : `<button type="button" aria-pressed="${dayIndex === selected ? 'true' : 'false'}" data-on-click="planBlocks.selectDetailDay" data-day="${Number(dayIndex)}">${labelHtml(day, dayIndex)}</button>`;
+  function dayPickerHtml(days, selected, screen, today = '') {
+    const labelHtml = (day, dayIndex) => `<span>${day.date && day.date === today ? '오늘' : `DAY ${Number(day.dayNum || dayIndex + 1)}`}</span><strong>${escapeHtml(date(day.date))}</strong><small>${escapeHtml(day.city || day.loc || '여행')}</small>`;
+    const buttonHtml = ({ day, dayIndex }) => {
+      const restHtml = `data-day="${Number(dayIndex)}">${labelHtml(day, dayIndex)}</button>`, pressedHtml = dayIndex === selected ? 'true' : 'false';
+      if (screen === 'today') return `<button type="button" aria-pressed="${pressedHtml}" data-on-click="today.selectDay" ${restHtml}`;
+      if (screen === 'journal') return `<button type="button" aria-pressed="${pressedHtml}" data-on-click="journal.day" ${restHtml}`;
+      return `<button type="button" aria-pressed="${pressedHtml}" data-on-click="planBlocks.selectDetailDay" ${restHtml}`;
+    };
     return `<div class="companion-day-picker" aria-label="여행 날짜 선택">${days.map(buttonHtml).join('')}</div>`;
+  }
+  // 고른 날짜가 줄 밖에 있으면 줄만 옆으로 밀어 보여 준다. 긴 여행의 뒤쪽 날짜를 고르면 줄이 첫날로 돌아가 버렸다(v3.0.1).
+  function revealDay(scope) {
+    const strip = scope?.querySelector('.companion-day-picker'), chip = strip?.querySelector('[aria-pressed="true"]');
+    if (chip) strip.scrollLeft = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2;
   }
 
   const TRANSIT = Object.freeze({
-    plane: { subType: 'flight', label: '항공/공항', icon: 'fa-solid fa-plane-departure' },
-    train: { subType: 'train', label: '기차', icon: 'fa-solid fa-train' },
-    bus: { subType: 'bus', label: '버스', icon: 'fa-solid fa-bus' },
-    boat: { subType: 'ferry', label: '배', icon: 'fa-solid fa-ship' },
-    car: { subType: 'car', label: '차', icon: 'fa-solid fa-car' },
-    move: { subType: 'transit', label: '이동', icon: 'fa-solid fa-route' }
+    plane: { subType: 'flight', label: '항공/공항', icon: 'plane' },
+    train: { subType: 'train', label: '기차', icon: 'train' },
+    bus: { subType: 'bus', label: '버스', icon: 'bus' },
+    boat: { subType: 'ferry', label: '배', icon: 'boat' },
+    car: { subType: 'car', label: '차', icon: 'car' },
+    move: { subType: 'transit', label: '이동', icon: 'route' }
   });
   // 일정 유형(숙소 체크인·아웃·짐 보관, 항공·기차·버스·배 이동, 일반).
   function kind(spot) {
@@ -48,10 +59,10 @@
     const isCheckin = (cat === 'lodging' || /(체크인|check-in|check in)/i.test(text)) && !isCheckout;
     const inTransit = T.TransitKind.moving(spot);
     const isLodgingGeneral = cat === 'lodging' || (!inTransit && /(숙소|호텔|호스텔|리조트|에어비앤비|게스트하우스|hotel|hostel|resort|airbnb)/i.test(text));
-    if (isCheckout) return { kind: 'lodging', subType: 'checkout', label: '체크아웃', icon: 'fa-solid fa-suitcase-rolling' };
-    if (isCheckin) return { kind: 'lodging', subType: 'checkin', label: '체크인', icon: 'fa-solid fa-key' };
-    if (isLuggage) return { kind: 'lodging', subType: 'luggage', label: '짐 보관', icon: 'fa-solid fa-boxes-packing' };
-    if (isLodgingGeneral) return { kind: 'lodging', subType: 'stay', label: '숙소', icon: 'fa-solid fa-hotel' };
+    if (isCheckout) return { kind: 'lodging', subType: 'checkout', label: '체크아웃', icon: 'suitcase' };
+    if (isCheckin) return { kind: 'lodging', subType: 'checkin', label: '체크인', icon: 'key' };
+    if (isLuggage) return { kind: 'lodging', subType: 'luggage', label: '짐 보관', icon: 'box' };
+    if (isLodgingGeneral) return { kind: 'lodging', subType: 'stay', label: '숙소', icon: 'bed' };
 
     // 무엇을 타는지는 적힌 글로만 가린다(domain/transit-kind.js). 글에 없으면 '이동'이라고만 한다.
     if (inTransit) {
@@ -70,15 +81,15 @@
     if (!prevDay?.city || !currentDay?.city || prevDay.city === currentDay.city) return '';
     return `
     <div class="companion-city-bridge" role="region" aria-label="도시 간 이동 안내">
-      <div class="city-bridge-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></div>
+      <span class="city-bridge-icon">${iconHtml('route')}</span>
       <div class="city-bridge-content">
         <div class="city-bridge-title">
           <span class="city-bridge-name">${escapeHtml(prevDay.city)}</span>
-          <i class="fa-solid fa-arrow-right-long text-amber-400" aria-hidden="true"></i>
+          ${iconHtml('next')}
           <span class="city-bridge-name is-dest">${escapeHtml(currentDay.city)}</span>
           <span class="city-bridge-tag">도시 이동일</span>
         </div>
-        <p class="city-bridge-desc">체크아웃 시간 및 도시 간 이동 교통편(항공/기차/버스) 출발 시각을 확인하세요.</p>
+        <p class="city-bridge-desc">체크아웃 시간과 이동 편(항공·기차·버스) 출발 시각을 확인하세요.</p>
       </div>
     </div>
   `;
@@ -111,15 +122,23 @@
       <button type="button" data-live-action="move" data-on-click="spotCard.moveTo" ${posHtml}>날짜·위치 이동</button><button type="button" data-live-action="defer" data-on-click="spotCard.defer" ${posHtml}>나중에 갈 곳</button><button type="button" data-live-action="remove" data-on-click="spotCard.remove" ${posHtml}>일정에서 제거</button></div>`;
   }
 
-  // 일정 카드 한 장. today가 참이면 오늘 화면의 '지금 할 일' 강조를 붙이고, 카드에는 완료만 두고
-  // 기록·길찾기·기사님은 더보기에 넣는다(v2.6.8, 네 버튼은 맨 위 다음 일정 카드에 있다). 완료한 일정은 기록도 바로 보인다.
+  // 설명이 길거나 팁이 있으면 펼치는 줄을 둔다. 오늘 화면은 펼치면 두 줄로 줄여 둔 설명도 함께 다 보인다(css/trip-day.css).
+  const LONG_NOTE = 60;
+  function noteHtml(spot, today) {
+    const long = today && String(spot.desc || spot.memo || '').length > LONG_NOTE;
+    if (!spot.tip && !long) return '';
+    return `<details class="companion-tip"><summary>${spot.tip ? '여행 팁 보기' : '설명 모두 보기'}</summary>${spot.tip ? `<p>${escapeHtml(spot.tip)}</p>` : ''}</details>`;
+  }
+
+  // 일정 카드 한 장. today가 참이면 오늘 화면의 한 줄 카드다. 카드에는 완료만 두고 기록·길찾기·기사님은
+  // 더보기에 넣는다(v2.6.8, 네 버튼은 위의 다음 일정 카드에 있다). 완료한 일정은 기록도 바로 보인다.
   function spotHtml(spot, dayIndex, spotIndex, { today = false } = {}) {
     const status = statusText(spot);
     const spotKind = kind(spot);
     const special = spotKind.kind === 'lodging' || spotKind.kind === 'transit';
     const kindClassHtml = special ? escapeHtml(`is-${spotKind.kind}-spot ${spotKind.kind}-${spotKind.subType}`) : '';
     const kindBadgeHtml = special
-      ? `<span class="companion-kind-badge ${escapeHtml(`is-${spotKind.kind} is-${spotKind.subType}`)}"><i class="${escapeHtml(spotKind.icon)}" aria-hidden="true"></i> ${escapeHtml(spotKind.label)}</span>`
+      ? `<span class="companion-kind-badge ${escapeHtml(`is-${spotKind.kind} is-${spotKind.subType}`)}">${iconHtml(spotKind.icon)} ${escapeHtml(spotKind.label)}</span>`
       : '';
 
     const trip = getActiveTrip();
@@ -127,7 +146,7 @@
     const block = trip?.planBlockMeta?.[day?.planBlockId];
     const lodgingText = spot.address || block?.lodging || '';
     const lodgingBannerHtml = (spotKind.kind === 'lodging' && lodgingText)
-      ? `<div class="companion-lodging-banner"><i class="fa-solid fa-hotel text-amber-500" aria-hidden="true"></i> <span class="font-bold">숙소 안내:</span> <span>${escapeHtml(lodgingText)}</span></div>`
+      ? `<div class="companion-lodging-banner">${iconHtml('bed')} <b>숙소 안내</b> <span>${escapeHtml(lodgingText)}</span></div>`
       : '';
 
     const totalDaySpots = day?.spots?.length || 1;
@@ -137,50 +156,51 @@
     const isCurrentNextSpot = today && !spot.completed && (nextSpotIndex === spotIndex);
     const posHtml = posAttrHtml(dayIndex, spotIndex);
     const reorderCtrlsHtml = T.SpotRealignmentUI.isReorderMode() ? `
-    <div class="companion-spot-reorder-ctrls no-print">
-      <button type="button" class="reorder-btn" data-on-click="spotCard.move" data-dir="-1" ${posHtml} ${isFirstSpot ? 'disabled' : ''} aria-label="일정 위로 이동" title="위로"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
-      <button type="button" class="reorder-btn" data-on-click="spotCard.move" data-dir="1" ${posHtml} ${isLastSpot ? 'disabled' : ''} aria-label="일정 아래로 이동" title="아래로"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
-    </div>
+    <span class="companion-spot-reorder-ctrls no-print">
+      <button type="button" class="reorder-btn" data-on-click="spotCard.move" data-dir="-1" ${posHtml} ${isFirstSpot ? 'disabled' : ''} aria-label="일정 위로 이동" title="위로">${iconHtml('up')}</button>
+      <button type="button" class="reorder-btn is-down" data-on-click="spotCard.move" data-dir="1" ${posHtml} ${isLastSpot ? 'disabled' : ''} aria-label="일정 아래로 이동" title="아래로">${iconHtml('up')}</button>
+    </span>
   ` : '';
 
-    const completeHtml = `<button type="button" data-action="complete" ${isRetired(spot) ? 'disabled' : ''} data-on-click="scheduleTuning.toggleCompleted" ${posHtml} data-today="${today ? '1' : '0'}" aria-pressed="${spot.completed ? 'true' : 'false'}"><i class="fa-solid fa-check" aria-hidden="true"></i> ${spot.completed ? '완료 취소' : '완료'}</button>`;
-    const recordHtml = `<button type="button" data-action="record" data-on-click="spotCard.record" ${posHtml}><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기록</button>`;
-    const moveHtml = `<button type="button" data-action="directions" data-on-click="spotCard.directions" ${posHtml}><i class="fa-solid fa-location-arrow" aria-hidden="true"></i> 길찾기</button>
-      <button type="button" data-action="taxi" data-on-click="companionModals.openTaxi" ${posHtml}><i class="fa-solid fa-taxi" aria-hidden="true"></i> 기사님</button>`;
+    const doneText = spot.completed ? '완료 취소' : '완료';
+    const completeHtml = `<button type="button" data-action="complete" ${isRetired(spot) ? 'disabled' : ''} data-on-click="scheduleTuning.toggleCompleted" ${posHtml} data-today="${today ? '1' : '0'}" aria-pressed="${spot.completed ? 'true' : 'false'}" title="${escapeHtml(doneText)}">${iconHtml('done')} <span>${escapeHtml(doneText)}</span></button>`;
+    const recordHtml = `<button type="button" data-action="record" data-on-click="spotCard.record" ${posHtml} title="기록">${iconHtml('pencil')} <span>기록</span></button>`;
+    const moveHtml = `<button type="button" data-action="directions" data-on-click="spotCard.directions" ${posHtml}>${iconHtml('compass')} <span>길찾기</span></button>
+      <button type="button" data-action="taxi" data-on-click="companionModals.openTaxi" ${posHtml}>${iconHtml('car')} <span>기사님</span></button>`;
     const cardActionsHtml = !today ? completeHtml + recordHtml + moveHtml : spot.completed ? completeHtml + recordHtml : completeHtml;
     const menuActionsHtml = !today ? '' : spot.completed ? moveHtml : recordHtml + moveHtml;
-
-    const tipHtml = spot.tip ? `<details class="companion-tip"><summary>여행 팁 보기</summary><p>${escapeHtml(spot.tip)}</p></details>` : '';
-    // 오늘 화면은 팁과 완료를 한 줄에 둔다(v2.7.6). 카드마다 두 줄을 쓰면 하루가 화면 네 장을 넘었다. 팁을 펼치면 완료는 아래 줄로 내려간다.
-    const actionsHtml = today
-      ? `<div class="companion-spot-foot">${tipHtml}<div class="companion-spot-actions is-compact">${cardActionsHtml}</div></div>`
-      : `<div class="companion-spot-actions">${cardActionsHtml}</div>`;
-
-    const others = T.ScheduleOverlap.find(day).get(spot.id);
-    const overlapHtml = others ? `<p class="schedule-overlap"><i class="fa-solid fa-clock" aria-hidden="true"></i> ${escapeHtml(T.ScheduleOverlap.text(others))}</p>` : '';
-
-    return `<article data-spot-id="${escapeHtml(spot.id)}" class="companion-spot ${kindClassHtml} ${spot.completed ? 'is-completed' : ''} ${isCurrentNextSpot ? 'is-active-spot' : ''}">
-    <div class="companion-spot-header">
-      <div class="companion-spot-time"><time>${escapeHtml(spot.time || '시간 미정')}</time>${kindBadgeHtml}${status ? `<span class="companion-status">${escapeHtml(status)}</span>` : ''}${reorderCtrlsHtml}</div>
-      <details class="companion-spot-more">
-        <summary class="companion-spot-more-trigger" aria-label="일정 관리 더보기" title="수정·관리 더보기"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+    const rangeHtml = escapeHtml(spot.time || '시간 미정').split('~').join('~<wbr>');
+    const timeHtml = `<time>${rangeHtml}</time>`;
+    const metaHtml = `<div class="companion-spot-time">${timeHtml}${kindBadgeHtml}${status ? `<span class="companion-status">${escapeHtml(status)}</span>` : ''}${reorderCtrlsHtml}</div>`;
+    const titleHtml = `<h4>${escapeHtml(spot.title || '새 일정')}</h4>`;
+    const moreHtml = `<details class="companion-spot-more">
+        <summary class="companion-spot-more-trigger" aria-label="일정 관리 더보기" title="수정·관리 더보기">${iconHtml('more')}</summary>
         <div class="companion-spot-edit-actions">
           ${menuActionsHtml}
-          <button type="button" class="companion-button" data-on-click="scheduleTuning.openEditSpot" ${posHtml}><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 시간·내용 수정</button>
-          <button type="button" class="companion-button" data-on-click="spotCard.move" data-dir="-1" ${posHtml} ${isFirstSpot ? 'disabled' : ''}><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> 위로 이동</button>
-          <button type="button" class="companion-button" data-on-click="spotCard.move" data-dir="1" ${posHtml} ${isLastSpot ? 'disabled' : ''}><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> 아래로 이동</button>
-          <button type="button" class="companion-button" data-action="change" data-on-click="spotCard.change" ${posHtml}><i class="fa-solid fa-shuffle" aria-hidden="true"></i> ${isRetired(spot) ? '복구·관리' : '취소·대체·지연'}</button>
+          <button type="button" data-on-click="scheduleTuning.openEditSpot" ${posHtml}>${iconHtml('sliders')} <span>시간·내용 수정</span></button>
+          <button type="button" data-on-click="spotCard.move" data-dir="-1" ${posHtml} ${isFirstSpot ? 'disabled' : ''}>${iconHtml('up')} <span>위로 이동</span></button>
+          <button type="button" class="is-down" data-on-click="spotCard.move" data-dir="1" ${posHtml} ${isLastSpot ? 'disabled' : ''}>${iconHtml('up')} <span>아래로 이동</span></button>
+          <button type="button" data-action="change" data-on-click="spotCard.change" ${posHtml}>${iconHtml('repeat')} <span>${isRetired(spot) ? '복구·관리' : '취소·대체·지연'}</span></button>
         </div>
-      </details>
-    </div>
-    <h4>${escapeHtml(spot.title || '새 일정')}</h4>
+      </details>`;
+    const actionsHtml = `<div class="companion-spot-actions ${today ? 'is-compact' : ''}">${cardActionsHtml}</div>`;
+    const markHtml = T.TravelSpirit.spotIconHtml(spot);
+    const headHtml = today
+      ? `<div class="companion-spot-row"><span class="companion-spot-mark">${markHtml}</span><div class="companion-spot-main"><div>${titleHtml}${metaHtml}</div></div>${actionsHtml}${moreHtml}</div>`
+      : `<div class="companion-spot-header">${metaHtml}${moreHtml}</div>${titleHtml}`;
+
+    const others = T.ScheduleOverlap.find(day).get(spot.id);
+    const overlapHtml = others ? `<p class="schedule-overlap">${iconHtml('alert')} ${escapeHtml(T.ScheduleOverlap.text(others))}</p>` : '';
+
+    return `<article data-spot-id="${escapeHtml(spot.id)}" class="companion-spot ${today ? 'is-row' : ''} ${kindClassHtml} ${spot.completed ? 'is-completed' : ''} ${isCurrentNextSpot ? 'is-active-spot' : ''}">
+    ${headHtml}
     ${overlapHtml}
     ${spot.cancelReason ? `<p class="companion-muted">취소 사유: ${escapeHtml(spot.cancelReason)}</p>` : ''}
     ${lodgingBannerHtml}
-    ${spot.desc || spot.memo ? `<p>${escapeHtml(spot.desc || spot.memo)}</p>` : ''}
-    ${today ? '' : tipHtml}
+    ${spot.desc || spot.memo ? `<p class="companion-spot-note">${escapeHtml(spot.desc || spot.memo)}</p>` : ''}
+    ${noteHtml(spot, today)}
     ${spot.recordId ? activityCardHtml(spot, dayIndex, spotIndex) : ''}
-    ${actionsHtml}
+    ${today ? '' : actionsHtml}
     ${liveActionsHtml(spot, dayIndex, spotIndex)}</article>`;
   }
 
@@ -206,29 +226,18 @@
   // 하루 일정 줄: 도시 이동 안내 → 순서 도구 → (사이 추가 · 이동 경로 · 카드) 반복.
   function timelineHtml(items, dayIndex, options = {}) {
     const reorderMode = T.SpotRealignmentUI.isReorderMode();
+    const minuteHtml = (minutes, label) => `<button type="button" class="spirit-chip" data-on-click="spotCard.realign" data-day="${Number(dayIndex)}" data-minutes="${Number(minutes)}" title="등록된 소요시간과 완료·고정 일정을 반영한 ${escapeHtml(label)} 기준 변경 미리보기">${escapeHtml(label)} 정렬</button>`;
     const toolbarHtml = (items && items.length > 1) ? `
     <div class="spot-reorder-toolbar no-print">
-      <div class="flex items-center gap-1.5 font-bold text-slate-300">
-        <i class="fa-solid fa-arrows-up-down text-amber-400" aria-hidden="true"></i>
-        <span>일정 순서 조작</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button type="button" data-on-click="spotCard.toggleReorder" aria-pressed="${reorderMode ? 'true' : 'false'}" class="px-2 py-1 rounded-lg text-xs font-bold transition ${reorderMode ? 'bg-amber-500 text-slate-950 shadow' : 'bg-[#1e293b] text-slate-300 hover:text-white border border-[#334155]'}">
-          <i class="fa-solid fa-up-down-left-right mr-1" aria-hidden="true"></i> ${reorderMode ? '순서 편집 완료' : '순서 편집'}
-        </button>
-        <button type="button" data-on-click="spotCard.realign" data-day="${Number(dayIndex)}" data-minutes="30" class="px-2 py-1 rounded-lg text-xs font-bold bg-[#1e293b] text-slate-300 hover:text-white border border-[#334155] transition" title="등록된 소요시간과 완료·고정 일정을 반영한 30분 기준 변경 미리보기">
-          30분 정렬
-        </button>
-        <button type="button" data-on-click="spotCard.realign" data-day="${Number(dayIndex)}" data-minutes="60" class="px-2 py-1 rounded-lg text-xs font-bold bg-[#1e293b] text-slate-300 hover:text-white border border-[#334155] transition" title="등록된 소요시간과 완료·고정 일정을 반영한 1시간 기준 변경 미리보기">
-          1시간 정렬
-        </button>
-      </div>
+      <span>일정 순서</span>
+      <button type="button" class="spirit-chip" data-on-click="spotCard.toggleReorder" aria-pressed="${reorderMode ? 'true' : 'false'}">${reorderMode ? '순서 편집 완료' : '순서 편집'}</button>
+      ${minuteHtml(30, '30분')}${minuteHtml(60, '1시간')}
     </div>
   ` : '';
     const itemHtml = (item, index) => {
       const insertHtml = `<button type="button" class="live-between-insert" data-live-action="insert-between" data-on-click="spotCard.insert" data-position="before" ${posAttrHtml(dayIndex, item.spotIndex)}>+ 여기에 추가</button>`;
       const transitHtml = index
-        ? `<button type="button" class="companion-transit" data-on-click="spotCard.directions" ${posAttrHtml(dayIndex, item.spotIndex)} data-origin="${Number(items[index - 1].spotIndex)}"><i class="fa-solid fa-route" aria-hidden="true"></i> ${options?.today ? '이동 경로 보기' : '이동 경로 · 지도에서 소요 시간 확인'}</button>`
+        ? `<button type="button" class="companion-transit" data-on-click="spotCard.directions" ${posAttrHtml(dayIndex, item.spotIndex)} data-origin="${Number(items[index - 1].spotIndex)}">${iconHtml('route')} ${options?.today ? '이동 경로 보기' : '이동 경로 · 지도에서 소요 시간 확인'}</button>`
         : '';
       return insertHtml + transitHtml + spotHtml(item.spot, dayIndex, item.spotIndex, options);
     };
@@ -252,5 +261,5 @@
     realign: element => realignSpotSchedule(day(element), Number(element.dataset.minutes))
   });
 
-  T.SpotCards = Object.freeze({ date, dayPickerHtml, kind, bridgeHtml, spotHtml, timelineHtml, mapQuery, openDirections });
+  T.SpotCards = Object.freeze({ date, dayPickerHtml, revealDay, kind, bridgeHtml, spotHtml, timelineHtml, mapQuery, openDirections });
 })(window);

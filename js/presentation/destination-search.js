@@ -1,80 +1,137 @@
-/* 여행지 찾기(v2.8.8, SulsulTravel.DestinationSearch). 여행 만들기 창과 AI 일정 창이 함께 쓴다.
+/* 여행지 고르기(v2.8.8, SulsulTravel.DestinationSearch). 새 여행 만들기와 일정 초안 창이 함께 쓴다.
  * 두 창이 같은 코드를 따로 갖고 있던 때는 도시로 찾아도 나라 칩만 나와 도시를 다시 골라야 했고,
  * 목록에 없는 도시를 넣으면 그 이름의 가짜 나라가 생겨 통화가 달러로 바뀌었다.
+ * v3.0.1부터 찾는 칸·권역·찾은 곳·고른 나라의 도시판을 모두 여기서 그린다.
  *   - 도시로 찾으면 '오사카 · 일본'이 먼저 나오고, 누르면 나라와 도시가 함께 담긴다.
  *   - 목록에 없는 이름은 어느 나라인지 묻고 그 나라의 도시로 넣는다. 나라도 없으면 통화를 정하지 않는다.
+ *   - 도시는 누른 차례가 곧 일정의 차례다.
  * create(host)가 창마다 하나씩 만든다. host:
- *   ns 창 이름('createTrip'), chipsId·badgeId·inputId 요소 ID, region() 고른 권역, query() 적은 글,
- *   selected() 고른 나라 코드 배열, cities()·customCities() 나라 코드별 도시 배열, toggleCountry(code), search(글), changed() */
+ *   ns 창 이름('createTrip', index.html의 data-picker와 같다),
+ *   ids { input, clear, chips, badge, board } 요소 ID와 { region, city } 요소 ID의 앞글자,
+ *   selected() 고른 나라 코드 배열, cities()·customCities() 나라 코드별 도시 배열,
+ *   added(country) 나라를 새로 골랐을 때(없어도 된다), changed() 고른 것이 바뀌었을 때 */
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const $ = id => document.getElementById(id);
-  const inRegion = (country, region) => region === 'all' || country.region === region || (region === 'other' && ['oceania', 'mideast_africa'].includes(country.region));
+  const flagHtml = country => T.TravelSpirit.emblemHtml(country.flag, 'globe');
+  const REGIONS = Object.freeze(['all', 'east_asia', 'southeast_asia', 'south_central_asia', 'europe', 'americas', 'oceania', 'mideast_africa']);
 
-  const pickers = new Map(); // 창 이름 → 찾기
+  const pickers = new Map(); // 창 이름 → 고르기
 
   function create(host) {
-    const catalog = () => T.CountryCatalog, find = code => catalog().COUNTRY_DATABASE.find(country => country.code === code);
-    let asking = ''; // 어느 나라인지 묻고 있는 이름
+    const { ids } = host, nsHtml = escapeHtml(host.ns);
+    const database = () => T.CountryCatalog.COUNTRY_DATABASE, find = code => database().find(country => country.code === code);
+    const isPicked = code => host.selected().includes(code), pressed = on => (on ? 'true' : 'false');
+    const typedText = () => ($(ids.input)?.value || '').trim();
+    let region = 'all', asking = ''; // asking: 어느 나라인지 묻고 있는 이름
 
-    function countryChipHtml(country) {
-      const selected = host.selected().includes(country.code);
-      return `<button type="button" data-picker="${escapeHtml(host.ns)}" data-on-click="destinations.toggleCountry" data-code="${escapeHtml(country.code)}" aria-pressed="${selected ? 'true' : 'false'}" class="${selected ? 'sulsul-chip is-active' : 'sulsul-chip'}"><span class="text-sm">${T.TravelSpirit.emblemHtml(country.flag, 'globe')}</span><span>${escapeHtml(country.name)}</span><span class="text-[10px]">${escapeHtml(country.currency)}</span>${selected ? '<span class="text-[10px] ml-0.5">✓</span>' : ''}</button>`;
+    // 다시 그려도 누르던 단추에 초점이 남는다.
+    function redraw(box, boxHtml) {
+      const held = box.contains(document.activeElement) ? document.activeElement.dataset : null;
+      box.innerHTML = boxHtml;
+      if (held?.onClick) [...box.querySelectorAll('button')].find(el => ['onClick', 'code', 'city'].every(key => el.dataset[key] === held[key]))?.focus({ preventScroll: true });
     }
-    function cityChipHtml({ city, country }) {
-      const selected = (host.cities()[country.code] || []).includes(city);
-      return `<button type="button" data-picker="${escapeHtml(host.ns)}" data-on-click="destinations.pickCity" data-code="${escapeHtml(country.code)}" data-city="${escapeHtml(city)}" aria-pressed="${selected ? 'true' : 'false'}" class="${selected ? 'sulsul-chip is-active' : 'sulsul-chip'}"><span class="text-sm">${T.TravelSpirit.emblemHtml(country.flag, 'globe')}</span><span>${escapeHtml(city)} · ${escapeHtml(country.name)}</span>${selected ? '<span class="text-[10px] ml-0.5">✓</span>' : ''}</button>`;
-    }
+
+    // ── 찾은 곳 ──
+    const countryChipHtml = country => `<button type="button" class="spirit-chip" data-picker="${nsHtml}" data-on-click="destinations.toggleCountry" data-code="${escapeHtml(country.code)}" aria-pressed="${escapeHtml(pressed(isPicked(country.code)))}">${flagHtml(country)} ${escapeHtml(country.name)}</button>`;
+    const cityChipHtml = ({ city, country }) => `<button type="button" class="spirit-chip" data-picker="${nsHtml}" data-on-click="destinations.pickCity" data-code="${escapeHtml(country.code)}" data-city="${escapeHtml(city)}" aria-pressed="${escapeHtml(pressed((host.cities()[country.code] || []).includes(city)))}">${flagHtml(country)} ${escapeHtml(city)} · ${escapeHtml(country.name)}</button>`;
+
     // '구마모토'가 어느 나라인지 묻는다. 이미 고른 나라를 먼저 권한다.
     function askHtml(name) {
-      const nsHtml = escapeHtml(host.ns), picked = host.selected().map(find).filter(country => country && !country.code.startsWith('CUST_'));
-      const pickedHtml = picked.map(country => `<button type="button" class="sulsul-chip" data-picker="${nsHtml}" data-on-click="destinations.placeIn" data-code="${escapeHtml(country.code)}">${T.TravelSpirit.emblemHtml(country.flag, 'globe')} ${escapeHtml(country.name)}</button>`).join('');
-      const optionsHtml = catalog().COUNTRY_DATABASE.filter(country => !country.code.startsWith('CUST_')).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(country => `<option value="${escapeHtml(country.code)}">${escapeHtml(country.flag)} ${escapeHtml(country.name)}</option>`).join('');
-      return `<div class="destination-ask" role="group" aria-label="나라 고르기"><p><b>${escapeHtml(name)}</b> · 어느 나라에 있나요?</p>${pickedHtml ? `<div class="flex flex-wrap gap-1.5">${pickedHtml}</div>` : ''}
-        <select aria-label="나라 고르기" data-picker="${nsHtml}" data-on-change="destinations.placeIn"><option value="">나라 목록에서 고르기</option>${optionsHtml}</select>
-        <div class="flex flex-wrap gap-1.5"><button type="button" class="sulsul-chip" data-picker="${nsHtml}" data-on-click="destinations.addCustomCountry" data-query="${escapeHtml(name)}">목록에 없는 나라예요</button><button type="button" class="sulsul-chip" data-picker="${nsHtml}" data-on-click="destinations.cancelAsk">취소</button></div></div>`;
+      const listed = country => !country.code.startsWith('CUST_');
+      const pickedHtml = host.selected().map(find).filter(country => country && listed(country)).map(country => `<button type="button" class="spirit-chip" data-picker="${nsHtml}" data-on-click="destinations.placeIn" data-code="${escapeHtml(country.code)}">${flagHtml(country)} ${escapeHtml(country.name)}</button>`).join('');
+      const optionsHtml = database().filter(listed).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(country => `<option value="${escapeHtml(country.code)}">${escapeHtml(country.flag)} ${escapeHtml(country.name)}</option>`).join('');
+      return `<div class="destination-ask ui-card" role="group" aria-label="나라 고르기"><p><b>${escapeHtml(name)}</b> · 어느 나라에 있나요?</p>${pickedHtml ? `<div class="place-cities">${pickedHtml}</div>` : ''}
+        <select class="ui-field" aria-label="나라 고르기" data-picker="${nsHtml}" data-on-change="destinations.placeIn"><option value="">나라 목록에서 고르기</option>${optionsHtml}</select>
+        <div class="ui-line"><button type="button" class="ui-btn" data-picker="${nsHtml}" data-on-click="destinations.addCustomCountry" data-query="${escapeHtml(name)}">목록에 없는 나라예요</button><button type="button" class="ui-btn" data-picker="${nsHtml}" data-on-click="destinations.cancelAsk">취소</button></div></div>`;
     }
 
     function render() {
-      const box = $(host.chipsId), badge = $(host.badgeId), typed = String(host.query() || '').trim();
+      const box = $(ids.chips), badge = $(ids.badge), typed = typedText(), words = typed.toLowerCase();
       if (!box) return;
-      const words = typed.toLowerCase(), region = host.region() || 'all';
-      const has = value => String(value || '').toLowerCase().includes(words);
-      const countries = catalog().COUNTRY_DATABASE.filter(country => inRegion(country, region) && (!words || [country.name, country.code, country.currency, ...(country.aliases || [])].some(has)));
-      const cities = words ? catalog().searchCities(typed).filter(hit => inRegion(hit.country, region)) : [];
+      const has = value => String(value || '').toLowerCase().includes(words), inRegion = country => region === 'all' || country.region === region;
+      const countries = database().filter(country => inRegion(country) && (!words || [country.name, country.code, country.currency, ...(country.aliases || [])].some(has)));
+      const cities = words ? T.CountryCatalog.searchCities(typed).filter(hit => inRegion(hit.country)) : [];
       if (badge) badge.textContent = words ? `도시 ${cities.length}곳 · 나라 ${countries.length}곳` : `${countries.length}개국`;
-      if (asking) { box.innerHTML = askHtml(asking); return; }
+      if (asking) { redraw(box, askHtml(asking)); return; }
       // 딱 맞는 도시나 나라가 있으면 '직접 추가'를 권하지 않는다.
       const known = words && (cities.some(hit => hit.exact) || countries.some(country => [country.name, ...(country.aliases || [])].some(value => value.toLowerCase() === words)));
-      const addHtml = words && !known ? `<button type="button" data-picker="${escapeHtml(host.ns)}" data-on-click="destinations.askCountry" data-query="${escapeHtml(typed)}" class="sulsul-chip border-dashed font-bold shrink-0">+ ‘${escapeHtml(typed)}’ 직접 추가</button>` : '';
-      box.innerHTML = `${cities.map(cityChipHtml).join('')}${countries.map(countryChipHtml).join('')}${words && !cities.length && !countries.length ? '<p class="text-[11px] text-stone-500 dark:text-stone-400 w-full">목록에 없는 곳이에요. 직접 추가할 수 있어요.</p>' : ''}${addHtml}`;
+      const addHtml = words && !known ? `<button type="button" class="ui-btn" data-picker="${nsHtml}" data-on-click="destinations.askCountry" data-query="${escapeHtml(typed)}">${T.TravelSpirit.iconHtml('plus')} ‘${escapeHtml(typed)}’ 직접 추가</button>` : '';
+      redraw(box, `${cities.map(cityChipHtml).join('')}${countries.map(countryChipHtml).join('')}${words && !cities.length && !countries.length ? '<p class="ui-note">목록에 없는 곳이에요. 직접 추가할 수 있어요.</p>' : ''}${addHtml}`);
     }
 
-    function addCity(code, city, custom) {
-      if (!host.selected().includes(code)) host.toggleCountry(code);
-      if (custom) { const own = host.customCities()[code] ||= []; if (!own.includes(city)) own.push(city); }
-      const list = host.cities()[code] ||= [];
+    // ── 고른 나라의 도시판 ──
+    function placeHtml(country) {
+      const picked = host.cities()[country.code] || [], codeHtml = escapeHtml(country.code), nameHtml = escapeHtml(country.name);
+      const cities = [...new Set([...(country.popularCities || []), ...(host.customCities()[country.code] || []), ...picked])];
+      const chipsHtml = cities.map(city => {
+        const order = picked.indexOf(city) + 1;
+        return `<button type="button" class="spirit-chip" data-city-chip="true" data-picker="${nsHtml}" data-on-click="destinations.toggleCity" data-code="${codeHtml}" data-city="${escapeHtml(city)}" aria-pressed="${escapeHtml(pressed(order > 0))}">${order ? `<b>${Number(order)}</b> ` : ''}${escapeHtml(city)}</button>`;
+      }).join('');
+      return `<div class="ui-card"><div class="ui-line"><h4>${flagHtml(country)} ${nameHtml}</h4><span class="ui-mark">${escapeHtml(country.currency ? `${country.currency} ${country.currName || ''}`.trim() : '통화 미정')}</span><button type="button" class="ui-link" data-picker="${nsHtml}" data-on-click="destinations.toggleCountry" data-code="${codeHtml}" aria-label="${nameHtml} 빼기">빼기</button></div>
+        ${chipsHtml ? `<div class="place-cities" role="group" aria-label="${nameHtml}의 도시">${chipsHtml}</div><p class="ui-note">누른 차례가 일정의 차례가 됩니다.</p>` : ''}
+        <div class="ui-line"><input type="text" class="ui-field" id="${escapeHtml(ids.city + country.code)}" data-own-city="${codeHtml}" aria-label="${nameHtml}의 다른 도시" placeholder="목록에 없는 도시"><button type="button" class="ui-btn" data-picker="${nsHtml}" data-on-click="destinations.addOwnCity" data-code="${codeHtml}">넣기</button></div></div>`;
+    }
+
+    function renderBoard() {
+      const box = $(ids.board);
+      if (!box) return;
+      // 적던 도시 이름은 판을 다시 그려도 남긴다.
+      const fields = () => [...box.querySelectorAll('[data-own-city]')], kept = new Map(fields().map(input => [input.dataset.ownCity, input.value]));
+      const placesHtml = host.selected().map(find).filter(Boolean).map(placeHtml).join('');
+      redraw(box, placesHtml || '<p class="ui-none">나라를 고르면 갈 도시를 고를 수 있습니다. 도시 이름으로 찾아도 됩니다.</p>');
+      fields().forEach(input => { input.value = kept.get(input.dataset.ownCity) || ''; });
+    }
+    function refresh() { render(); renderBoard(); host.changed(); }
+
+    // ── 고르기 ──
+    function addCountry(country) {
+      host.selected().push(country.code);
+      host.cities()[country.code] = [];
+      host.added?.(country);
+    }
+    function toggleCountry(code) {
+      const country = find(code), list = host.selected(), at = list.indexOf(code);
+      if (!country) return;
+      if (at < 0) addCountry(country);
+      else { list.splice(at, 1); delete host.cities()[code]; delete host.customCities()[code]; }
+      refresh();
+    }
+    function addCity(country, city, custom) {
+      if (!isPicked(country.code)) addCountry(country);
+      if (custom) { const own = host.customCities()[country.code] ||= []; if (!own.includes(city)) own.push(city); }
+      const list = host.cities()[country.code] ||= [];
       if (!list.includes(city)) list.push(city);
     }
-    // 찾은 도시를 누르면 담고, 다시 누르면 뺀다. 나라는 남겨 둔다.
-    function pickCity(code, city) {
+    // 도시를 누르면 담고, 다시 누르면 뺀다. 나라는 남겨 둔다.
+    function toggleCity(code, city) {
       const country = find(code);
       if (!country || !city) return;
       const list = host.cities()[code] || [];
       if (list.includes(city)) list.splice(list.indexOf(city), 1);
-      else addCity(code, city, !(country.popularCities || []).includes(city));
-      host.changed(); render();
+      else addCity(country, city, !(country.popularCities || []).includes(city));
+      refresh();
     }
+    function addOwnCity(code) {
+      const input = $(ids.city + code), country = find(code), name = (input?.value || '').trim();
+      if (!country || !name) { input?.focus(); return; }
+      input.value = '';
+      addCity(country, name, !(country.popularCities || []).includes(name));
+      refresh();
+      $(ids.city + code)?.focus({ preventScroll: true });
+    }
+
+    // ── 목록에 없는 곳 ──
     function ask(name) {
       asking = String(name || '').trim(); render();
-      $(host.chipsId)?.querySelector('button, select')?.focus({ preventScroll: true });
+      $(ids.chips)?.querySelector('button, select')?.focus({ preventScroll: true });
     }
-    function cancelAsk() { asking = ''; render(); $(host.inputId)?.focus(); }
+    function cancelAsk() { asking = ''; render(); $(ids.input)?.focus(); }
     function placeIn(code) {
       const country = find(code), name = asking;
       if (!country || !name) return;
-      asking = ''; addCity(code, name, true); host.search(''); host.changed();
+      addCity(country, name, true); setText(''); refresh();
       showToast(`‘${name}’을(를) ${country.name}의 도시로 넣었습니다.`);
     }
     // 나라 목록에도 없는 곳. 통화를 짐작하지 않는다.
@@ -82,26 +139,48 @@
       const name = String(rawName || '').trim();
       asking = '';
       if (!name) { render(); return; }
-      const known = catalog().COUNTRY_DATABASE.find(country => [country.name, ...(country.aliases || [])].some(value => value.toLowerCase() === name.toLowerCase()));
-      const country = known || catalog().customCountry(name);
-      if (!host.selected().includes(country.code)) host.toggleCountry(country.code);
-      if (!known) addCity(country.code, name, false);
-      host.changed(); render();
+      const known = database().find(country => [country.name, ...(country.aliases || [])].some(value => value.toLowerCase() === name.toLowerCase()));
+      const country = known || T.CountryCatalog.customCountry(name);
+      if (!isPicked(country.code)) addCountry(country);
+      if (!known) addCity(country, name, false);
+      refresh();
       showToast(known ? `‘${known.name}’ 여행지가 선택되었습니다.` : `‘${name}’ 여행지를 추가했습니다. 통화는 아래에서 골라 주세요.`);
     }
-    // 글을 고치면 묻던 것을 거둔다.
-    function typed() { asking = ''; render(); }
 
-    const picker = Object.freeze({ render, typed, pickCity, ask, cancelAsk, placeIn, addCustomCountry, toggleCountry: code => host.toggleCountry(code) });
+    // ── 찾는 칸과 권역 ──
+    // 글을 고치면 묻던 것을 거둔다.
+    function typed() { asking = ''; $(ids.clear)?.classList.toggle('hidden', !typedText()); render(); }
+    function setText(value) { const input = $(ids.input); if (input) input.value = value; typed(); }
+    function clear() { setText(''); $(ids.input)?.focus(); }
+    function setRegion(key) {
+      region = REGIONS.includes(key) ? key : 'all';
+      REGIONS.forEach(id => $(ids.region + id)?.setAttribute('aria-pressed', pressed(id === region)));
+      render();
+    }
+    // 창을 열 때: 찾던 글과 권역을 비우고, 창이 채워 둔 나라와 도시로 다시 그린다.
+    function reset() { setText(''); setRegion('all'); renderBoard(); }
+
+    $(ids.board)?.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing || !event.target.dataset?.ownCity) return;
+      event.preventDefault();
+      addOwnCity(event.target.dataset.ownCity);
+    });
+
+    const picker = Object.freeze({ reset, render, renderBoard, setRegion, typed, clear, toggleCountry, toggleCity, addOwnCity, ask, cancelAsk, placeIn, addCustomCountry });
     pickers.set(host.ns, picker);
     return picker;
   }
 
-  // 두 창의 칩이 같은 동작 이름을 쓰고, 어느 창인지는 data-picker로 가린다.
+  // 두 창의 단추가 같은 동작 이름을 쓰고, 어느 창인지는 data-picker로 가린다.
   const of = el => pickers.get(el.dataset.picker);
   T.UiActions.define('destinations', {
+    region: el => of(el)?.setRegion(el.dataset.region),
+    search: el => of(el)?.typed(),
+    clearSearch: el => of(el)?.clear(),
     toggleCountry: el => of(el)?.toggleCountry(el.dataset.code),
-    pickCity: el => of(el)?.pickCity(el.dataset.code, el.dataset.city),
+    toggleCity: el => of(el)?.toggleCity(el.dataset.code, el.dataset.city),
+    addOwnCity: el => of(el)?.addOwnCity(el.dataset.code),
+    pickCity: el => of(el)?.toggleCity(el.dataset.code, el.dataset.city),
     askCountry: el => of(el)?.ask(el.dataset.query),
     cancelAsk: el => of(el)?.cancelAsk(),
     placeIn: el => of(el)?.placeIn(el.dataset.code || el.value),

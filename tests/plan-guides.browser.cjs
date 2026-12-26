@@ -45,13 +45,14 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
 
     await check('일반 여행 예약 가이드: 준비물 체크가 저장되고 완료 수·줄긋기가 바로 바뀐다',async()=>{
       await show('guides-generic','booking');
-      assert.match(await page.textContent('#booking-header-title'),/가상 일반 여행 필수 준비 & 예약 체크리스트/);
+      assert.equal(await page.textContent('#booking-header-title'),'예약과 준비물');
+      assert.equal(await page.isVisible('#booking-filters'),false,'준비물 목록에는 예약 거르기 단추가 없다. 눌러도 아무 일이 없었다(v3.0.1)');
       assert.match(await page.textContent('#booking-checklist-count'),/\(1\/3 완료\)/);
       const box=page.locator('#booking-cards-container input[data-on-change="checklist.toggle"][data-index="0"]');
       await box.scrollIntoViewIfNeeded();await box.click();
       assert.deepEqual((await stored('guides-generic')).checklist.map(item=>item.checked),[true,false,true]);
       assert.match(await page.textContent('#booking-checklist-count'),/\(2\/3 완료\)/,'완료 수가 바로 바뀐다');
-      assert.equal(await page.locator('#booking-cards-container input[data-index="0"] + span').evaluate(span=>span.classList.contains('line-through')),true,'줄긋기');
+      assert.match(await page.locator('#booking-cards-container .checklist-row').first().locator('.checklist-detail').evaluate(detail=>getComputedStyle(detail).textDecorationLine),/line-through/,'줄긋기');
       return 'ok';
     });
 
@@ -101,7 +102,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       // 오늘은 칠레에 있어도 페루 도시 카드에서는 페루의 번호가 나온다.
       await page.evaluate(()=>{const trip=getActiveTrip();window.pgKept=[trip.countries,trip.days[0].city];trip.countries=['페루','칠레'];trip.days.forEach(day=>{day.city='산티아고';});});
       await sos.click();
-      const dial=await page.evaluate(()=>({open:!document.getElementById('modal-sos-emergency').classList.contains('sheet-closed'),tels:[...document.querySelectorAll('#sos-emergency-content a[href^="tel:"]')].map(a=>a.getAttribute('href')),clipped:[...document.querySelectorAll('.sos-dial-card')].filter(e=>e.scrollWidth>e.clientWidth+1).length,name:document.querySelector('#sos-emergency-content .truncate').textContent,text:document.getElementById('sos-emergency-content').textContent}));
+      const dial=await page.evaluate(()=>({open:!document.getElementById('modal-sos-emergency').classList.contains('sheet-closed'),tels:[...document.querySelectorAll('#sos-emergency-content a[href^="tel:"]')].map(a=>a.getAttribute('href')),clipped:[...document.querySelectorAll('.sos-dial-card')].filter(e=>e.scrollWidth>e.clientWidth+1).length,name:document.querySelector('#sos-emergency-content .sos-place strong').textContent,text:document.getElementById('sos-emergency-content').textContent}));
       assert.equal(dial.open,true);assert.deepEqual(dial.tels.slice(-3),['tel:+82232100404','tel:+5116325000','tel:+51998787454']);
       assert.equal(dial.clipped,0,'번호가 잘리지 않는다');assert.equal(dial.name,'페루');assert.match(dial.text,/주페루 대사관/);assert.match(dial.text,/외교부 공관 누리집/);
       await page.waitForTimeout(400);await page.evaluate(()=>{closeModal('modal-sos-emergency',true);const trip=getActiveTrip();trip.countries=window.pgKept[0];trip.days.forEach(day=>{day.city=window.pgKept[1];});});

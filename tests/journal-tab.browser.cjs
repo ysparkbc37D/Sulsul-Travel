@@ -76,7 +76,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.equal(await isOpen('modal-journal-photo'),true);
       assert.match(await page.getAttribute('#journal-full-photo','src'),/^data:image\//);
       await page.waitForTimeout(400); // closeModal은 연 지 350ms 안의 닫기를 연타로 보고 무시한다(앱 동작)
-      await page.click('#modal-journal-photo header [data-on-click="journal.closePhoto"]');
+      await page.click('#modal-journal-photo .sheet-x');
       assert.equal(await isOpen('modal-journal-photo'),false);
       await page.click('#journal-day-card [data-on-click="journal.removePhoto"][data-photo="0"]');
       assert.equal(await page.textContent('#confirm-delete-target'),'Day 2 등록 사진');

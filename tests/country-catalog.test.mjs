@@ -111,3 +111,13 @@ test('목록에 없는 나라는 통화를 짐작하지 않는다(v2.8.8)', () =
     assert.equal(getCountryCurrency('어느섬'), 'KRW');
   } finally { COUNTRY_DATABASE.splice(COUNTRY_DATABASE.indexOf(country), 1); }
 });
+
+test('목록에 없는 나라를 이름 속의 짧은 도시 이름으로 다른 나라라고 읽지 않는다 (v3.0.1)', () => {
+  // 아프가니스탄 속 '니스'가 프랑스로, 베네수엘라 속 '엘라'가 스리랑카로 읽혀 SOS에 다른 나라의 긴급번호가 나왔다.
+  for (const name of ['아프가니스탄', '베네수엘라', '레소토', '에리트레아', '모잠비크', '투르크메니스탄', '트리니다드토바고', '팔레스타인', '서사하라', '콩고 공화국', '바스크', '우리나라']) assert.equal(resolveCanonicalCountry(name), null, name);
+  // 낱말의 앞이나 따로 적은 짧은 이름, 세 글자 이상의 이름은 지금처럼 찾는다.
+  for (const [text, code, city] of [['파리 근교', 'FR', '파리'], ['니스·칸', 'FR', '니스'], ['전주한옥마을', 'KR', '전주'], ['강릉시', 'KR', '강릉'], ['교토역', 'JP', '교토'], ['오사카성', 'JP', '오사카'], ['인천 → 방콕', 'TH', '방콕'], ['레', 'IN', '레']]) {
+    const found = resolveCanonicalCountry(text);
+    assert.deepEqual([found?.country.code, found?.extractedCity], [code, city], text);
+  }
+});

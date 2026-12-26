@@ -139,13 +139,19 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.match(reviewText,/첫 번째 문장 두 번째 문장/);
       await page.click('#modal-ai-draft-review [data-on-click="aiDraft.reject"]');
       await page.waitForFunction(()=>document.getElementById('modal-ai-draft-review')?.classList.contains('sheet-closed'));
-      // v2.6.1 라이트/모던 테마에서 어두운 캡슐 카드 위 삭제(✕) 버튼 고대비 검증
-      const removeColor=await page.evaluate(()=>{
-        SulsulTravel.SettingsUI.setTheme('modern');
-        const btn=document.querySelector('.capsule-list-item [data-on-click="capsule.remove"]');
-        return btn ? getComputedStyle(btn).color : '';
+      // 캡슐 카드는 테마를 따르고(v3.0.1, 예전에는 늘 어두운 판), 삭제 단추는 어느 테마에서나 바탕과 4.5:1 이상 벌어진다.
+      const removeContrast=await page.evaluate(()=>{
+        const rgb=text=>text.match(/[\d.]+/g).map(Number),light=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;};return .2126*f(r)+.7152*f(g)+.0722*f(b);};
+        return ['modern','lightgray','deepblack'].map(theme=>{
+          SulsulTravel.SettingsUI.setTheme(theme);
+          const btn=document.querySelector('.capsule-list-item [data-on-click="capsule.remove"]');let ground=btn;
+          while(ground&&(rgb(getComputedStyle(ground).backgroundColor)[3]??1)<1)ground=ground.parentElement;
+          const [a,b]=[light(rgb(getComputedStyle(btn).color)),light(rgb(getComputedStyle(ground).backgroundColor))].sort((x,y)=>y-x);
+          return (a+.05)/(b+.05);
+        });
       });
-      assert.equal(removeColor,'rgb(203, 213, 225)','어두운 캡슐 카드 위 삭제 버튼은 고대비(#cbd5e1)를 유지한다');
+      assert.equal(removeContrast.length,3);assert.ok(removeContrast.every(ratio=>ratio>=4.5),`캡슐 삭제 단추 대비 ${removeContrast.map(ratio=>ratio.toFixed(1))}`);
+      await page.evaluate(()=>SulsulTravel.SettingsUI.setTheme('modern'));
       return {speaker:saved.speaker};
     });
 

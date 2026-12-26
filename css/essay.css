@@ -1,339 +1,70 @@
-/* 독립 여행 에세이 · 공개 범위 · 여행 엽서 카드 스타일 (v2.6.6, 확장 2단계).
- * 3-Way 테마(modern · lightgray · deepblack) 디자인 토큰을 따르며,
- * 320px 초소형 화면 가로 넘침 0과 최소 44px 터치 타깃, WCAG AA+ 대비를 보장한다. */
+/* 여행 에세이 목록 · 읽기 · 쓰기 · 여행 엽서 만들기 (v2.6.6, v3.0.1에 다시 씀).
+ * 칸·줄·단추는 visit-map.css의 .vm-* 부품을 함께 쓴다. 여기에는 에세이에만 있는 모양을 둔다. */
 
-#modal-essays {
-  z-index: 58;
-}
+#modal-essays { z-index: 58; }
+#modal-essay-editor { z-index: 68; }
+#modal-essay-postcard { z-index: 72; }
+/* AI 초안 검토는 에세이 쓰기 창 위에 열린다. */
+#modal-ai-draft-review { z-index: 80; }
 
-#modal-essay-editor {
-  z-index: 68;
-}
+/* ── 목록 ── */
+.es-list { display: flex; flex-direction: column; gap: 10px; }
+.es-card { display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); }
+.es-card-open { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.es-card-open > img { flex: none; width: 74px; height: 92px; border-radius: 10px; object-fit: cover; }
+.es-card-text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.es-card strong { font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.es-card small { font-size: 12px; color: var(--ink2); }
+.es-card-text > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; line-height: 1.6; color: var(--ink2); overflow-wrap: anywhere; }
+.es-card > p { font-size: 13px; line-height: 1.7; white-space: pre-line; }
+.es-card > .ui-btn { align-self: flex-start; margin-bottom: 10px; }
+.es-vis-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 9px; background: var(--surface2); color: var(--ink2); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.es-vis-pill[data-vis="link"] { background: var(--soon-bg); color: var(--soon-ink); }
+.es-vis-pill[data-vis="public"] { background: var(--vm-chip-bg); color: var(--vm-chip-ink); }
+.es-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 20px; border: 1px dashed var(--line2); border-radius: 18px; text-align: center; }
+.es-empty > .spirit-icon { font-size: 30px; color: var(--brass); }
+.es-empty strong { font-size: 15px; font-weight: 800; }
+.es-empty p { font-size: 13px; line-height: 1.6; color: var(--ink2); }
+.es-samples { margin: 0 auto; }
 
-#modal-essay-postcard {
-  z-index: 72;
-}
+/* ── 읽기 ── */
+.es-bar { justify-content: space-between; margin: -8px -10px -8px 0; }
+.es-bar > .ui-link { margin: 0; }
+.es-read { display: flex; flex-direction: column; gap: 12px; }
+.es-cover { overflow: hidden; border-radius: 16px; background: var(--surface2); }
+.es-cover > img { display: block; width: 100%; max-height: 38dvh; object-fit: cover; }
+.es-read h4 { font-family: var(--serif); font-size: 24px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+.es-read .ui-line > small { margin: 0; font-size: 13px; }
+#es-detail-oneline { padding-left: 13px; border-left: 3px solid var(--brass-line); font-family: var(--serif); font-size: 15px; line-height: 1.65; color: var(--ink2); overflow-wrap: anywhere; }
+.es-body { font-size: 15px; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui-more > .es-body { font-size: 13px; line-height: 1.75; color: var(--ink2); }
+.es-send-actions > .ui-btn { flex: 1 1 120px; min-height: 48px; }
+#es-send [hidden], #es-send p:empty { display: none; }
 
-/* AI 초안 검토 모달은 에세이 편집기 위에서 열려야 하므로 계층을 명시한다. */
-#modal-ai-draft-review {
-  z-index: 80;
-}
+/* ── 쓰기 ── */
+.ui-part > label > small, .ui-part > h4 > small { font-size: 12px; font-weight: 500; color: var(--ink2); }
+.es-title-field { font-family: var(--serif); font-size: 17px; font-weight: 700; }
+.es-body-field { min-height: 200px; font-size: 15px; line-height: 1.8; }
+.es-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.es-photo-cell, .es-photo-add { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 12px; background: var(--surface2); }
+.es-photo-cell > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.es-photo-del { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font-size: 13px; cursor: pointer; }
+.es-photo-del > .spirit-icon { box-sizing: content-box; padding: 6px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line2); }
+.es-photo-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px dashed var(--line2); background: none; color: var(--ink2); font-size: 12px; font-weight: 700; cursor: pointer; }
+.es-photo-add > .spirit-icon { font-size: 20px; color: var(--brass); }
+.es-photo-add > input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.es-photo-add:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.es-summary-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface2);
-  border: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--ink);
-}
-
-.es-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--surface2);
-  border: 1px solid var(--line);
-}
-
-.es-tab-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 6px 4px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink2);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.es-tab-btn[aria-pressed="true"] {
-  background: var(--tab-active-bg);
-  color: var(--tab-active-text);
-  font-weight: 800;
-}
-
-.es-card {
-  padding: 13px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color 0.15s ease;
-}
-
-.es-card:hover {
-  border-color: var(--accent-line);
-}
-
-.es-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.es-cover-thumb {
-  width: 68px;
-  height: 68px;
-  border-radius: 12px;
-  object-fit: cover;
-  border: 1px solid var(--line);
-  flex-shrink: 0;
-}
-
-.es-vis-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 800;
-  border: 1px solid var(--line);
-  background: var(--surface2);
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.es-vis-pill[data-vis="private"] {
-  background: var(--surface2);
-  color: var(--ink2);
-}
-
-.es-vis-pill[data-vis="link"] {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1e40af;
-}
-
-.es-vis-pill[data-vis="public"] {
-  background: #ecfdf5;
-  border-color: #6ee7b7;
-  color: #065f46;
-}
-
-:root[data-theme="deepblack"] .es-vis-pill[data-vis="link"],
-:root.dark .es-vis-pill[data-vis="link"] {
-  background: rgba(59, 130, 246, 0.18);
-  border-color: rgba(147, 197, 253, 0.4);
-  color: #bfdbfe;
-}
-
-:root[data-theme="deepblack"] .es-vis-pill[data-vis="public"],
-:root.dark .es-vis-pill[data-vis="public"] {
-  background: rgba(16, 185, 129, 0.18);
-  border-color: rgba(110, 231, 183, 0.4);
-  color: #a7f3d0;
-}
-
-.es-sample-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 900;
-  background: var(--vm-badge-sample-bg, #fef3c7);
-  color: var(--vm-badge-sample-ink, #78350f);
-  border: 1px solid var(--vm-wish-stroke, #b45309);
-}
-
-.es-vis-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.es-vis-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 8px 6px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  text-align: center;
-}
-
-.es-vis-btn[aria-pressed="true"] {
-  background: var(--accent-bg);
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 800;
-}
-
-.es-style-btn[aria-pressed="true"] {
-  background: var(--accent-bg);
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 800;
-}
-
-.es-photo-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-@media (min-width: 640px) {
-  .es-photo-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.es-photo-cell {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--surface2);
-  aspect-ratio: 4 / 3;
-}
-
-.es-photo-cell img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.es-photo-del {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(15, 23, 42, 0.78);
-  color: #f8fafc;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.es-body-view {
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-  line-height: 1.78;
-  font-size: 14px;
-  color: var(--ink);
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface2);
-}
-
-.es-postcard-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface2);
-}
-
-.es-postcard-canvas {
-  width: 100%;
-  max-width: 360px;
-  height: auto;
-  border-radius: 16px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
-  display: block;
-}
-
-.es-journal-privacy-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  margin-bottom: 10px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface2);
-}
-
-.es-journal-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.es-journal-promote-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--accent-line);
-  background: var(--accent-bg);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.es-region-section {
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface2);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-@media (max-width: 359px) {
-  .es-tabs {
-    gap: 4px;
-  }
-  .es-tab-btn,
-  .es-vis-btn {
-    font-size: 11px;
-    padding: 6px 2px;
-  }
-  .es-vis-grid {
-    gap: 4px;
-  }
-}
+/* ── 여행 엽서 만들기 ── */
+#essay-postcard-body { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 16px; }
+#essay-postcard-body > * { flex: none; }
+#essay-postcard-body > p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--ink2); text-align: center; }
+#essay-postcard-body > p[hidden] { display: none; }
+/* 엽서와 스타일 단추가 한 화면에 들어오게 창 높이에 맞춰 줄인다. */
+.postcard-canvas { display: block; width: min(100%, max(200px, calc((var(--vm-sheet, 92dvh) - 292px) * .8))); height: auto; border-radius: 3px; box-shadow: var(--shadow-paper); }
+.postcard-styles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+@media (max-width: 767px) { #modal-essay-postcard .sheet-box.sheet-scroll-layout { height: min(92dvh, calc(100dvh - max(16px, var(--safe-top)))) !important; max-height: none !important; } }
+@media (min-width: 768px) { #modal-essay-postcard { --vm-sheet: calc(85dvh - 8px); } }
 
 /* 에세이에 담을 기록 고르기(v2.8.5). 편집기(68) 위, AI 검토(80) 아래에 연다. */
 #modal-essay-source {
@@ -438,9 +169,7 @@
   cursor: pointer;
 }
 
-.essay-source-body input,
-.essay-source-labels input,
-.travel-story-essay-pick input {
+.essay-source-body input, .travel-story-essay-pick input {
   flex: none;
   width: 22px;
   height: 22px;
@@ -517,56 +246,12 @@
   left: 5px;
 }
 
-.essay-source-footer {
-  display: grid;
-  justify-content: stretch;
-  gap: 6px;
-  padding-top: 12px;
-}
-
-.essay-source-footer p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
-
-#essay-source-feedback {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-#essay-source-feedback:empty {
-  display: none;
-}
-
-.essay-source-footer > div {
-  display: flex;
-  gap: 8px;
-}
-
-.essay-source-footer button:disabled {
-  opacity: .55;
-  cursor: default;
-}
-
-.essay-source-labels {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-size: 14px;
-  color: var(--ink);
-  cursor: pointer;
-}
-
 /* 기록 탭의 '이 여행의 에세이'. 한 줄로 접어 두고 누르면 펼친다. */
 .journal-trip-essays:not([hidden]) {
   display: block;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  padding: 0 16px;
+  border: 1px solid var(--line2);
+  border-radius: 18px;
   background: var(--surface);
   color: var(--ink);
 }
@@ -635,7 +320,7 @@
 }
 
 .journal-trip-essays li img,
-.journal-trip-essays li i {
+.journal-trip-essay-icon {
   flex: none;
   width: 44px;
   height: 44px;
@@ -643,7 +328,7 @@
   object-fit: cover;
 }
 
-.journal-trip-essays li i {
+.journal-trip-essay-icon {
   display: grid;
   place-items: center;
   background: var(--surface2);
@@ -674,36 +359,6 @@
 .journal-trip-essays .companion-button {
   min-height: 44px;
   margin: 10px 0 14px;
-}
-
-/* 에세이 상세의 글 보내기 */
-.es-send {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface2);
-}
-
-.es-send p {
-  margin: 0;
-}
-
-.es-send p:empty,
-.es-send [hidden] {
-  display: none;
-}
-
-.es-send-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.es-send-actions .vm-btn {
-  flex: 1 1 120px;
-  min-height: 48px;
 }
 
 /* 여행 이야기 내보내기에서 함께 넣을 에세이 */

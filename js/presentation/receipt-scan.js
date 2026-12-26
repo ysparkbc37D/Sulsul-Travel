@@ -72,7 +72,7 @@
         });
       } catch (error) {
         console.warn('[영수증 판독] 초안 작업 실패:', error?.message);
-        showToast('⚠️ 영수증을 읽지 못했습니다. 입력값은 바꾸지 않았으며 직접 입력할 수 있습니다.', 5000);
+        showToast('영수증을 읽지 못했습니다. 입력값은 바꾸지 않았으며 직접 입력할 수 있습니다.', { mark: 'alert', ms: 5000 });
       }
       return true;
     } catch (error) {
@@ -138,7 +138,7 @@
       el.classList.add('ring-2', 'ring-emerald-400');
       setTimeout(() => el.classList.remove('ring-2', 'ring-emerald-400'), 2500);
     });
-    showToast(`🧾 영수증 스캔 완료: ${receipt.merchant || '지출'} (한글 번역 적용됨)`);
+    showToast(`영수증 스캔 완료: ${receipt.merchant || '지출'} (한글 번역 적용됨)`, { mark: 'receipt' });
     return 'applied';
   }
 

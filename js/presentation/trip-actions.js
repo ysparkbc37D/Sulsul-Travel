@@ -77,17 +77,19 @@
     }
     const spots = (trip.days || []).reduce((sum, day) => sum + (day.spots || []).filter(spot => !spot.removed && !spot.replacedBySpotId).length, 0);
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(REUSE_MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="trip-reuse-heading">
-        <header class="activity-sheet-header"><div><p>${escapeHtml(trip.title || '여행')}</p><h3 id="trip-reuse-heading">이 일정으로 새 여행</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(REUSE_MODAL_ID)}">닫기</button></header>
-        <div class="activity-sheet-body trip-reuse-body" data-trip-id="${escapeHtml(trip.id)}">
-          <label for="trip-reuse-title">새 여행 이름</label><input id="trip-reuse-title" type="text" maxlength="80" value="${escapeHtml(trip.title || '여행')} (새 계획)">
-          <label for="trip-reuse-start">출발일</label><input id="trip-reuse-start" type="date" aria-describedby="trip-reuse-start-help">
-          <p id="trip-reuse-start-help">비워 두면 날짜 미정(버킷리스트)으로 둡니다. 나중에 초안 편집에서 정할 수 있어요.</p>
-          <p><strong>가져와요</strong> ${Number((trip.days || []).length)}일 · 일정 ${Number(spots)}개, 거점, 준비물, 메모, 예산</p>
-          <p><strong>두고 와요</strong> 지출·환전, 일기·사진, 완료·취소 표시</p>
-          <p>메모는 그대로 가져옵니다. 지난 예약 번호가 있으면 새로 고쳐 주세요.</p>
-          <button type="button" id="trip-reuse-submit" class="companion-button companion-primary" data-on-click="tripActions.reuse">새 여행 만들기</button>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="trip-reuse-heading">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="trip-reuse-heading">이 일정으로 새 여행</h3><p>${escapeHtml(trip.title || '여행')}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(REUSE_MODAL_ID)}" aria-label="새 여행 만들기 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack" data-trip-id="${escapeHtml(trip.id)}">
+          <div class="ui-part"><label for="trip-reuse-title">새 여행 이름</label><input id="trip-reuse-title" class="ui-field" type="text" maxlength="80" value="${escapeHtml(trip.title || '여행')} (새 계획)"></div>
+          <div class="ui-part"><label for="trip-reuse-start">출발일</label><input id="trip-reuse-start" class="ui-field" type="date" aria-describedby="trip-reuse-start-help">
+            <p id="trip-reuse-start-help" class="ui-note">비워 두면 날짜 미정(버킷리스트)으로 둡니다. 나중에 초안 편집에서 정할 수 있어요.</p></div>
+          <div class="ui-card">
+            <p class="ui-text"><strong>가져와요</strong> ${Number((trip.days || []).length)}일 · 일정 ${Number(spots)}개, 거점, 준비물, 메모, 예산</p>
+            <p class="ui-text"><strong>두고 와요</strong> 지출·환전, 일기·사진, 완료·취소 표시</p>
+            <p class="ui-note">메모는 그대로 가져옵니다. 지난 예약 번호가 있으면 새로 고쳐 주세요.</p>
+          </div>
         </div>
+        <div class="sheet-sticky-actions"><button type="button" id="trip-reuse-submit" class="companion-button companion-primary" data-on-click="tripActions.reuse">새 여행 만들기</button></div>
       </section>`;
     openModal(REUSE_MODAL_ID);
   }

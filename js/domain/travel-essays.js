@@ -601,7 +601,10 @@ ${metaLines}`;
       highlightPath: '',
       allHighlight: false,
       sidoName: '',
-      regionLabel: region?.pathLabel || region?.name || '어딘가의 기억'
+      regionLabel: region?.pathLabel || region?.name || '어딘가의 기억',
+      countryCode: region?.countryCode || '',
+      countryName: region?.countryName || '',
+      coords: region?.coords || null
     };
 
     if (sigungu && md) {

@@ -8,6 +8,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
 
   const STATUS_LABELS = Object.freeze({
@@ -126,13 +127,6 @@
     return STATUS_LABELS[status] || '초안';
   }
 
-  function statusClass(status) {
-    if (status === 'completed') return 'sulsul-badge-emerald bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 font-bold';
-    if (status === 'confirmed') return 'sulsul-badge-sky bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800 font-bold';
-    if (status === 'review') return 'sulsul-badge-amber bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 font-bold';
-    return 'bg-stone-100 text-stone-700 border-stone-300 dark:bg-white/10 dark:text-white dark:border-white/20 font-bold';
-  }
-
   function setPresentation(mode = 'overview') {
     const panel = $('tab-content-plan');
     if (!panel) return;
@@ -152,9 +146,6 @@
       const view = $(`subtab-view-${st}`);
       const isActive = st === active;
       if (btn) {
-        btn.className = isActive
-          ? 'px-3 py-1.5 rounded-lg text-xs font-bold subtab-active shadow-sm flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer'
-          : 'px-3 py-1.5 rounded-lg text-xs font-bold subtab-inactive flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer';
         btn.setAttribute('aria-pressed', String(isActive));
       }
       if (view) view.classList.toggle('hidden', !isActive);
@@ -199,9 +190,9 @@
             ${block.title && block.title !== block.place ? `<span class="companion-muted">${escapeHtml(block.place)}</span>` : ''}
             <span class="companion-block-summary">${escapeHtml(highlights.filter(Boolean).join(' · ') || '아직 빈 하루예요. 첫 일정을 채워 보세요.')}</span>
             <span class="companion-block-bottom"><span class="companion-status">${escapeHtml(statusLabel(block.status))}</span><span>${Number(block.days.length)}일 체류 · ${items.length ? `${doneCount}/${Number(items.length)} 완료` : '일정 미정'}</span></span>
-          </span><i class="fa-solid fa-chevron-right companion-chevron" aria-hidden="true"></i>
+          </span><span class="companion-chevron">${iconHtml('next')}</span>
         </button>
-        <div class="companion-block-actions"><button type="button" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(block.days[0].dayIndex)}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가</button><button type="button" data-on-click="planBlocks.editByIndex" data-block-index="${indexHtml}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 큰 계획 편집</button><button type="button" data-on-click="planBlocks.regenerateByIndex" data-block-index="${indexHtml}" aria-label="${blockNameHtml(block)} 구간 AI 재생성" title="이 구간 AI 재생성"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button></div>
+        <div class="companion-block-actions"><button type="button" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(block.days[0].dayIndex)}">${iconHtml('plus')} 일정 추가</button><button type="button" data-on-click="planBlocks.editByIndex" data-block-index="${indexHtml}">${iconHtml('pencil')} 큰 계획 편집</button><button type="button" data-on-click="planBlocks.regenerateByIndex" data-block-index="${indexHtml}" aria-label="${blockNameHtml(block)} 구간 AI 재생성" title="이 구간 AI 재생성">${iconHtml('spark')}</button></div>
       </article>`;
   }
 
@@ -219,17 +210,17 @@
     const addDay = T.TripAdapter.resolveTripStage(trip) === 'ongoing' ? T.TripAdapter.resolveTodayDayIndex(trip) : 0;
     // 빈 일정으로 시작한 여행은 직접 채우기가 주 버튼이다(v2.8.6).
     const aiFirst = trip.planSource !== 'manual' || !trip.days?.length;
-    const draftHtml = `<button type="button" class="companion-button ${aiFirst ? 'companion-primary' : ''}" data-on-click="draftStudio.open" title="여행 기본 정보 기반 최초 AI 일정 초안 생성"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI 초안 만들기</button>`;
-    const addHtml = `<button type="button" class="companion-button ${spots.length || !aiFirst ? 'companion-primary' : ''}" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(addDay)}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가</button>`;
+    const draftHtml = `<button type="button" class="companion-button ${aiFirst ? 'companion-primary' : ''}" data-on-click="draftStudio.open" title="여행 기본 정보 기반 최초 AI 일정 초안 생성">${iconHtml('spark')} AI 초안 만들기</button>`;
+    const addHtml = `<button type="button" class="companion-button ${spots.length || !aiFirst ? 'companion-primary' : ''}" data-on-click="scheduleTuning.openAddSpot" data-day="${Number(addDay)}">${iconHtml('plus')} 일정 추가</button>`;
     const actionsHtml = spots.length
       ? `<div class="companion-intro-actions">
          ${addHtml}
-         <button type="button" class="companion-button" data-on-click="scheduleTuning.open" data-day="all" title="전체 일정 재배치, 교통 지연/기상 변수 대응 및 템포 조율"><i class="fa-solid fa-bolt" aria-hidden="true"></i> AI 튜닝</button>
-         <button type="button" class="companion-button" data-on-click="draftStudio.open" title="여행 설정(국가/도시/기간) 및 초안 편집 스튜디오 열기"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 초안 편집</button>
+         <button type="button" class="companion-button" data-on-click="scheduleTuning.open" data-day="all" title="전체 일정 재배치, 교통 지연/기상 변수 대응 및 템포 조율">${iconHtml('sliders')} AI 튜닝</button>
+         <button type="button" class="companion-button" data-on-click="draftStudio.open" title="여행 설정(국가/도시/기간) 및 초안 편집 스튜디오 열기">${iconHtml('pencil')} 초안 편집</button>
        </div>`
-      : `<div class="companion-intro-actions">${aiFirst ? draftHtml : ''}${trip.days?.length ? `${addHtml}<button type="button" class="companion-button" data-on-click="itineraryPaste.open"><i class="fa-solid fa-paste" aria-hidden="true"></i> 여러 줄 붙여넣기</button>` : ''}${aiFirst ? '' : draftHtml}</div>`;
-    const routeHtml = blocks.length
-      ? `<div class="companion-route" aria-label="거점 바로가기">${blocks.map(routeButtonHtml).join('<i class="fa-solid fa-arrow-right" aria-hidden="true"></i>')}</div>`
+      : `<div class="companion-intro-actions">${aiFirst ? draftHtml : ''}${trip.days?.length ? `${addHtml}<button type="button" class="companion-button" data-on-click="itineraryPaste.open">${iconHtml('clip')} 여러 줄 붙여넣기</button>` : ''}${aiFirst ? '' : draftHtml}</div>`;
+    const arrowHtml = iconHtml('next'), routeHtml = blocks.length
+      ? `<div class="companion-route" aria-label="거점 바로가기">${blocks.map(routeButtonHtml).join(arrowHtml)}</div>`
       : '';
     const blocksHtml = blocks.map(blockCardHtml).join('') || '<div class="companion-empty">아직 계획이 없어요. 첫 일정을 채워 보세요.</div>';
     container.innerHTML = `${T.TripDatesUI.noticeHtml(trip)}
@@ -262,6 +253,7 @@
     renderDetail();
     $('plan-block-detail-scroll').scrollTop = 0;
     document.querySelector('#plan-block-detail-container .companion-day-picker [aria-pressed="true"]')?.focus({ preventScroll: true });
+    T.SpotCards.revealDay($('plan-block-detail-container'));
   }
 
   // 홈 검색에서 고른 장소를 그날 계획에서 보여 준다(v2.7.9). 완료한 일정처럼 접힌 곳에 있으면 펼친다.
@@ -284,7 +276,7 @@
 
   function emptyDayHtml(selected, finished) {
     const dayHtml = Number(selected);
-    return `<div class="companion-bento-empty"><div class="empty-icon-wrap"><i class="fa-regular fa-compass" aria-hidden="true"></i></div><h4 class="companion-empty-title">${finished ? '이 날의 계획을 모두 마쳤어요' : '아직 일정이 비어있는 하루예요'}</h4><p class="companion-empty-desc">${finished ? '오늘 하루의 소중한 기억을 일기로 남겨 볼까요?' : '가고 싶은 장소를 추가하여 알찬 일정을 완성해 보세요.'}</p><div class="empty-actions"><button type="button" class="companion-button companion-primary" data-on-click="scheduleTuning.openAddSpot" data-day="${dayHtml}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 일정 추가하기</button><button type="button" class="companion-button" data-on-click="planBlocks.openJournal" data-day-index="${dayHtml}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 기억 남기기</button></div></div>`;
+    return `<div class="companion-bento-empty">${T.TravelSpirit.poseHtml(finished ? 'pin' : 'map')}<h4 class="companion-empty-title">${finished ? '이 날의 계획을 모두 마쳤어요' : '아직 일정이 비어 있는 하루예요'}</h4><p class="companion-empty-desc">${finished ? '오늘 하루의 소중한 기억을 일기로 남겨 볼까요?' : '가고 싶은 장소를 넣어 이 날을 채워 보세요.'}</p><div class="empty-actions"><button type="button" class="companion-button" data-on-click="scheduleTuning.openAddSpot" data-day="${dayHtml}">${iconHtml('plus')} 일정 추가하기</button></div></div>`;
   }
 
   // 거점 상세 본문. 예전 companion-ui.js의 renderCompanionDetail(v2.3.3에서 옮김).
@@ -296,25 +288,26 @@
     const retired = indexed.filter(item => isRetired(item.spot));
     const dayHtml = Number(selected);
     const contextHtml = block.lodging || block.notes || block.priorities.length
-      ? `<details class="companion-context"><summary>숙소·꼭 하고 싶은 일·메모 <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div>${block.lodging ? `<p><b>숙소</b> ${escapeHtml(block.lodging)}</p>` : ''}${block.priorities.length ? `<p>${escapeHtml(block.priorities.join(' · '))}</p>` : ''}${block.notes ? `<p>${escapeHtml(block.notes)}</p>` : ''}</div></details>`
+      ? `<details class="companion-context"><summary>숙소·꼭 하고 싶은 일·메모 ${iconHtml('down')}</summary><div>${block.lodging ? `<p><b>숙소</b> ${escapeHtml(block.lodging)}</p>` : ''}${block.priorities.length ? `<p>${escapeHtml(block.priorities.join(' · '))}</p>` : ''}${block.notes ? `<p>${escapeHtml(block.notes)}</p>` : ''}</div></details>`
       : '';
-    const liveToolbarHtml = renderLiveToolbar(selected);
+    const toolbarHtml = renderLiveToolbar(selected, { insert: false }), editing = Boolean(State.liveOrderEditing);
     const cardHtml = item => T.SpotCards.spotHtml(item.spot, selected, item.spotIndex);
     const completedHtml = completed.length
-      ? `<details class="companion-completed"><summary>완료한 일정 ${Number(completed.length)}개 보기 <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>${completed.map(cardHtml).join('')}</details>`
+      ? `<details class="companion-completed"><summary>완료한 일정 ${Number(completed.length)}개 보기 ${iconHtml('down')}</summary>${completed.map(cardHtml).join('')}</details>`
       : '';
     const retiredHtml = retired.length
-      ? `<details class="companion-cancelled"><summary>보관·취소·나중에 갈 곳 ${Number(retired.length)}개 보기</summary>${retired.map(cardHtml).join('')}</details>`
+      ? `<details class="companion-cancelled"><summary>보관·취소·나중에 갈 곳 ${Number(retired.length)}개 보기 ${iconHtml('down')}</summary>${retired.map(cardHtml).join('')}</details>`
       : '';
     const timelineHtml = T.SpotCards.timelineHtml(pending, selected) || emptyDayHtml(selected, completed.length > 0);
     return `${T.SpotCards.dayPickerHtml(block.days, selected, 'detail')}
-    ${liveToolbarHtml}
+    <div class="companion-day-heading"><div><p class="companion-eyebrow">DAY ${Number(day.dayNum || selected + 1)} · ${escapeHtml(T.SpotCards.date(day.date))}</p><h3>${escapeHtml(day.title || day.city || block.place)}</h3><p class="companion-muted">${Number(pending.length)}개 예정 · ${Number(completed.length)}개 완료</p></div><button type="button" class="companion-button" data-on-click="scheduleTuning.open" data-day="${dayHtml}">${iconHtml('sliders')} 이 날 조정</button></div>
     ${contextHtml}
-    <div class="companion-day-heading"><div><p class="companion-eyebrow">DAY ${Number(day.dayNum || selected + 1)} · ${escapeHtml(T.SpotCards.date(day.date))}</p><h3>${escapeHtml(day.title || day.city || block.place)}</h3><p class="companion-muted">${Number(pending.length)}개 예정 · ${Number(completed.length)}개 완료</p></div><button type="button" class="companion-button" data-on-click="scheduleTuning.open" data-day="${dayHtml}">이 날 조정</button></div>
+    ${editing ? toolbarHtml : ''}
     <div class="companion-timeline">${timelineHtml}</div>
     ${completedHtml}
     ${retiredHtml}
-    <button type="button" class="companion-button companion-record" data-on-click="planBlocks.openJournal" data-day-index="${dayHtml}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> 이 날의 기억 남기기</button>`;
+    ${editing ? '' : `<section class="today-tune" aria-label="일정 다듬기"><h3>일정 다듬기</h3>${toolbarHtml}</section>`}
+    <button type="button" class="companion-button companion-record" data-on-click="planBlocks.openJournal" data-day-index="${dayHtml}">${iconHtml('book')} 이 날의 기억 남기기</button>`;
   }
 
   function renderDetailBody() {
@@ -342,7 +335,6 @@
     const page = $('plan-block-detail-page');
     if (page) {
       page.classList.add('hidden');
-      page.classList.remove('flex');
       page.setAttribute('aria-hidden', 'true');
     }
     State.activePlanBlockId = null;
@@ -371,7 +363,6 @@
     const page = $('plan-block-detail-page');
     if (!page) return;
     page.classList.remove('hidden');
-    page.classList.add('flex');
     page.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     renderDetail();
@@ -422,11 +413,9 @@
     const sel = $('plan-block-edit-status');
     if (sel) sel.value = safe;
     const desc = $('plan-block-status-desc');
-    if (desc) desc.textContent = `${STATUS_LABELS[safe]} 적용됨`;
-    document.querySelectorAll('#plan-block-status-chips .plan-status-pill').forEach(btn => {
-      const selected = btn.dataset.status === safe;
-      btn.classList.toggle('active', selected);
-      btn.setAttribute('aria-pressed', String(selected));
+    if (desc) desc.textContent = { draft: '아직 바뀔 수 있어요', review: '동행과 이야기하는 중', confirmed: '이대로 갑니다', completed: '다녀왔어요' }[safe];
+    document.querySelectorAll('#plan-block-status-chips [data-status]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.status === safe));
     });
   }
 
@@ -548,7 +537,7 @@
       if (regenerate) {
         await T.ScheduleTuning.startPlanBlockAiRegeneration(id, changeSummary);
       } else {
-        showToast('✅ 큰 계획을 저장했습니다. 필요할 때 이 카드만 AI 재생성할 수 있습니다.');
+        showToast('큰 계획을 저장했습니다. 필요할 때 이 카드만 AI 재생성할 수 있습니다.', { mark: 'check' });
       }
     } finally {
       savingEdit = false;
@@ -619,7 +608,6 @@
     ensureStructure,
     buildBlocks,
     statusLabel,
-    statusClass,
     setPresentation,
     openPresentation,
     switchSubTab,

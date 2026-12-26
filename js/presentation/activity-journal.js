@@ -22,9 +22,9 @@ function activityCardHtml(spot, dayIndex, spotIndex) {
   const record = getActiveTrip()?.activityRecords?.[spot.recordId];
   const photo = record?.photos?.[record.coverIndex || 0];
   return `<button type="button" class="activity-record-card" data-on-click="activityJournal.open" data-day="${Number(dayIndex)}" data-spot="${Number(spotIndex)}" aria-label="${escapeHtml(spot.title || '일정')} 기록 ${record ? '보기' : '남기기'}">
-    ${photo ? `<img class="activity-cover" src="${escapeHtml(activityPhotoSource(record,record.coverIndex || 0,true))}" alt="일정 대표사진" loading="lazy">` : '<span class="activity-record-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>'}
+    ${photo ? `<img class="activity-cover" src="${escapeHtml(activityPhotoSource(record,record.coverIndex || 0,true))}" alt="일정 대표사진" loading="lazy">` : `<span class="activity-record-icon">${SulsulTravel.TravelSpirit.iconHtml('book')}</span>`}
     <span class="activity-record-copy"><strong>${record ? '이 순간의 기록' : '사진 · 짧은 글 남기기'}</strong><span>${escapeHtml(record?.text || (record?.photos?.length ? '사진으로 남긴 순간' : '완료 전에도 기록할 수 있어요'))}</span>${record?.photos?.length ? `<small>사진 ${record.photos.length}장 · 기록 열기</small>` : ''}</span>
-    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`;
+    ${SulsulTravel.TravelSpirit.iconHtml('next')}</button>`;
 }
 function activityEditorDirty() {
   const editor = State.activityRecordEditor;
@@ -64,11 +64,7 @@ function openActivityRecordEditor(trip, recordId, location) {
   document.getElementById('activity-record-original').textContent = record?.originalText || '';
   document.getElementById('activity-record-original-wrap').hidden = !record?.originalText;
   closeActivityPhotoViewer();
-  const footer=document.querySelector('.activity-sheet-footer');
-  if(footer && !document.getElementById('activity-record-delete')) {
-    const button=document.createElement('button');button.type='button';button.id='activity-record-delete';button.className='companion-button';button.dataset.onClick='activityJournal.remove';button.textContent='기록 삭제';footer.prepend(button);
-  }
-  if(document.getElementById('activity-record-delete'))document.getElementById('activity-record-delete').hidden=!record;
+  document.getElementById('activity-record-delete').hidden=!record;
   setActivityFeedback(record ? '저장된 기록입니다. 수정 후 저장해 주세요.' : '사진만, 글만 남겨도 좋아요. 일정 완료 여부는 바뀌지 않습니다.');
   renderActivityPhotos(); openModal('modal-activity-record');
   if (!SulsulTravel.MobileNavigation?.active && !history.state?.stActivitySheet) history.pushState({...history.state,stActivitySheet:true},'');
@@ -78,7 +74,7 @@ function renderActivityPhotos() {
   document.getElementById('activity-record-photos').innerHTML = editor.draft.photos.map((p,index)=>`<div class="activity-photo-tile">
     <button type="button" data-on-click="activityJournal.viewPhoto" data-index="${index}" aria-label="사진 ${index + 1} 크게 보기"><img src="${escapeHtml(activityPhotoSource(editor.draft,index,true))}" alt="사진 ${index + 1}"></button>
     <button type="button" class="activity-cover-choice" data-on-click="activityJournal.setCover" data-index="${index}" aria-pressed="${index===editor.draft.coverIndex?'true':'false'}">${index===editor.draft.coverIndex?'대표사진':'대표로 선택'}</button>
-    <button type="button" class="activity-remove-photo" data-on-click="activityJournal.removePhoto" data-index="${index}" aria-label="사진 ${index + 1} 삭제"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div>`).join('');
+    <button type="button" class="activity-remove-photo" data-on-click="activityJournal.removePhoto" data-index="${index}" aria-label="사진 ${index + 1} 삭제">${SulsulTravel.TravelSpirit.iconHtml('trash')}</button></div>`).join('');
   const busy = Boolean(editor.loading || editor.saving);
   document.getElementById('activity-photo-add').disabled = busy;
   document.getElementById('activity-record-save').disabled = busy;

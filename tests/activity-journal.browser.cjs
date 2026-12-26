@@ -78,11 +78,11 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(async ()=>{window.confirm=()=>true;await saveActivityRecord();});
   for(const width of [320,360,390,430]){
    await page.setViewportSize({width,height:740});
-   const geometry=await page.evaluate(()=>{const box=document.querySelector('.activity-sheet').getBoundingClientRect(),footer=document.querySelector('.activity-sheet-footer').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth,contained:box.left>=0&&box.right<=innerWidth+1,footer:footer.bottom<=innerHeight+1};});
+   const geometry=await page.evaluate(()=>{const box=document.querySelector('#modal-activity-record .sheet-box').getBoundingClientRect(),footer=document.querySelector('#modal-activity-record .sheet-sticky-actions').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth,contained:box.left>=0&&box.right<=innerWidth+1,footer:footer.bottom<=innerHeight+1};});
    assert.deepEqual(geometry,{overflow:false,contained:true,footer:true});
   }
   await page.setViewportSize({width:390,height:520});await page.locator('#activity-record-text').focus();
-  assert.ok(await page.locator('.activity-sheet-footer').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+1));
+  assert.ok(await page.locator('#modal-activity-record .sheet-sticky-actions').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+1));
   await page.setViewportSize({width:390,height:844});await page.locator('#activity-record-text').blur();
   await page.screenshot({path:path.join(output,'editor-modern.png')});
   await page.locator('#activity-record-photos button').first().click();
@@ -92,7 +92,8 @@ const server=http.createServer((req,res)=>{
   for(const width of [320,360,390,430]){
    await page.setViewportSize({width,height:844});
    const cards=await page.locator('.activity-timeline-spot .activity-record-card').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect(),images=[...el.querySelectorAll('img')];return {inside:r.right<=parent.right+1&&r.left>=parent.left-1,count:images.length,sizes:images.map(img=>[img.width,img.height])};}));
-   assert.ok(cards.length>=2);for(const c of cards){assert.equal(c.inside,true);assert.ok(c.count<=1);for(const size of c.sizes)assert.deepEqual(size,[60,80]);}
+   // 시간표에서는 기록이 있는 일정에만 카드가 붙는다(v3.0.1). 없는 일정은 ⋯ 안의 '기록'으로 쓴다.
+   assert.ok(cards.length>=1);assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.activity-timeline-spot')].map(spot=>[!!spot.querySelector('.activity-record-card'),!!spot.querySelector('.companion-spot-more [data-on-click="activityJournal.open"]')])),[[true,true],[false,true]]);for(const c of cards){assert.equal(c.inside,true);assert.ok(c.count<=1);for(const size of c.sizes)assert.deepEqual(size,[60,80]);}
   }
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(output,'timeline-modern.png'),fullPage:true});
   await page.evaluate(()=>{SulsulTravel.SettingsUI.setTheme('deepblack');openActivityJournal(0,0);});await page.screenshot({path:path.join(output,'editor-dark.png')});

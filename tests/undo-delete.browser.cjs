@@ -128,14 +128,29 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await p.locator('#undo-bar-action').focus();await p.clock.runFor(60000);assert.equal(await barOpen(p),true,'초점이 있는 동안에는 남는다');
       await p.clock.runFor(200000);await p.locator('#undo-bar-action').click();assert.equal(await barOpen(p),false);assert.equal(await p.evaluate(()=>getActiveTrip().expenses.length),1);});
 
-    await check('320px·테마 3종에서 넘치지 않고 하단 메뉴와 겹치지 않는다',async()=>{
+    await check('320px·테마 3종에서 넘치지 않고 메뉴와 겹치지 않는다',async()=>{
       const p=timed.page,out=[];await p.setViewportSize({width:320,height:640});
       for(const theme of ['modern','lightgray','deepblack']){
         await p.evaluate(theme=>{SulsulTravel.SettingsUI.setTheme(theme);SulsulTravel.UndoDelete.offer({message:'‘아주 긴 이름의 가상 준비물 이름이 두 줄을 넘어가는 경우를 보는 글’ 준비물을 삭제했습니다.',restore(){}});},theme);
         out.push(await p.evaluate(()=>{const box=e=>e.getBoundingClientRect(),bar=box(document.getElementById('undo-bar')),nav=box(document.getElementById('companion-main-nav')),buttons=[...document.querySelectorAll('#undo-bar button')].map(box);
-          return {left:bar.left>=0,right:bar.right<=320,aboveNav:bar.bottom<=nav.top,size:buttons.every(b=>b.width>=44&&b.height>=44),scroll:document.documentElement.scrollWidth<=320};}));
+          return {left:bar.left>=0,right:bar.right<=320,clearOfNav:bar.bottom<=nav.top||bar.top>=nav.bottom,size:buttons.every(b=>b.width>=44&&b.height>=44),scroll:document.documentElement.scrollWidth<=320};}));
       }
-      for(const item of out)assert.deepEqual(item,{left:true,right:true,aboveNav:true,size:true,scroll:true});});
+      for(const item of out)assert.deepEqual(item,{left:true,right:true,clearOfNav:true,size:true,scroll:true});});
+
+    // 홈·오늘 탭의 아래 메뉴 위로 올리는 규칙이 창을 열었을 때의 자리와 겹쳐, 띠가 위아래로 늘어나 창을 통째로 덮은 적이 있다(v3.0.1).
+    await check('홈·오늘·지출 어디서나 띠는 한 줄 높이이고, 창을 열면 위로 올라가 창의 단추를 덮지 않는다',async()=>{
+      const p=timed.page,out={};
+      for(const [width,height] of [[320,568],[390,844],[768,1024],[1280,720]])for(const [place,modal] of [['hub','modal-hub-trip-menu'],['today','modal-settings'],['expenses','modal-expense']]){
+        await p.setViewportSize({width,height});
+        await p.evaluate(place=>{if(place==='hub')switchView('hub');else{openTripWorkspace('undo-a');switchTab(place);}SulsulTravel.UndoDelete.offer({message:'가상 지출을 삭제했습니다.',restore(){}});},place);
+        const bar=()=>p.evaluate(()=>{const r=document.getElementById('undo-bar').getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,screen:innerHeight};});
+        const free=await bar();assert.ok(free.height<90&&free.bottom<=free.screen,`${width} ${place} ${JSON.stringify(free)}`);
+        await p.evaluate(([place,modal])=>{if(place==='hub')document.querySelector('[data-on-click="hub.openMenu"]').click();else openModal(modal);},[place,modal]);await p.clock.runFor(500);
+        const open=await bar(),covered=await p.evaluate(modal=>{const b=document.getElementById('undo-bar').getBoundingClientRect();return [...document.querySelectorAll(`#${modal} .sheet-box :is(button,input,h2,h3)`)].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top;}).map(e=>e.getAttribute('aria-label')||e.textContent.trim().slice(0,20));},modal);
+        assert.ok(open.height<90&&open.top<40,`${width} ${place} 창 위 ${JSON.stringify(open)}`);assert.deepEqual(covered,[],`${width} ${place}`);
+        await p.evaluate(modal=>{closeModal(modal,true);SulsulTravel.UndoDelete.dismiss();},modal);out[`${width}/${place}`]=Math.round(open.height);
+      }
+      return out;});
     assert.deepEqual(errors,[]);
   }catch(error){results.push({name:'실행',passed:false,error:String(error.stack||error).slice(0,900)});}
   finally{await browser.close();server.close();}

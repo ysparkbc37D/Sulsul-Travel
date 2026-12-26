@@ -59,7 +59,12 @@
     let modal=$(MODAL);
     if(!modal){
       modal=document.createElement('div');modal.id=MODAL;modal.className='sheet-container sheet-closed';
-      modal.innerHTML='<div class="sheet-scrim" data-on-click="collabReview.close"></div><section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="collaboration-review-title"><header class="activity-sheet-header"><div><h3 id="collaboration-review-title">공동 계획 비교</h3><p id="collaboration-review-meta"></p></div><button class="companion-button" data-on-click="collabReview.close">닫기</button></header><div class="activity-sheet-body"><p>서버의 계획을 그대로 적용합니다. 개인 일기·사진·지출은 유지하며 자동 병합하지 않습니다.</p><div id="collaboration-review-diff"></div><p id="collaboration-review-feedback" role="status"></p></div><footer class="activity-sheet-footer"><button id="collaboration-review-copy" class="companion-button" data-on-click="collabReview.copy">새 사본으로 가져오기</button><button id="collaboration-review-apply" class="companion-button companion-primary" data-on-click="collabReview.apply">내 여행 일정에 적용</button></footer></section>';
+      modal.innerHTML=`<div class="sheet-scrim" data-on-click="collabReview.close"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="collaboration-review-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="collaboration-review-title">공동 계획 비교</h3><p id="collaboration-review-meta"></p></div><button type="button" class="sheet-x" data-on-click="collabReview.close" aria-label="공동 계획 비교 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack"><p class="ui-text">서버의 계획을 그대로 적용합니다. 개인 일기·사진·지출은 유지하며 자동 병합하지 않습니다.</p><div id="collaboration-review-diff"></div></div>
+        <div class="sheet-sticky-actions sheet-column"><p id="collaboration-review-feedback" class="sheet-feedback" role="status"></p><button type="button" id="collaboration-review-apply" class="companion-button companion-primary" data-on-click="collabReview.apply">내 여행 일정에 적용</button><button type="button" id="collaboration-review-copy" class="companion-button" data-on-click="collabReview.copy">새 사본으로 가져오기</button></div>
+      </section>`;
       document.body.append(modal);
     }
     const describe=trip=>`${trip?.title || '없음'} · ${(trip?.days || []).length}일 / ${(trip?.days || []).reduce((sum,day)=>sum+(day.spots || []).length,0)}개 일정`;

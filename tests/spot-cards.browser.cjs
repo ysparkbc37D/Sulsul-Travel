@@ -54,8 +54,13 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     await page.evaluate(id=>{openTripWorkspace(id);switchTab('plan');},TRIP_ID);
     await openDay(0);
 
+    // 순서 도구와 사이 추가는 '순서·위치 편집'을 켠 동안에만 보인다(v3.0.1).
+    const editing=async on=>{if(await page.evaluate(()=>document.body.classList.contains('live-order-editing'))!==on)await detail('[data-live-action="order-mode"]').click();};
+
     await check('거점 상세: 순서 편집·아래로 이동·30분 정렬이 저장과 함께 화면에 바로 반영된다',async()=>{
       assert.deepEqual(await order(),['첫째','둘째','셋째']);
+      assert.deepEqual([await detail('.spot-reorder-toolbar').isVisible(),await detail('.live-between-insert').first().isVisible()],[false,false],'평소에는 순서 도구가 없다');
+      await editing(true);
       await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
       const mode=await page.evaluate(()=>({arrows:document.querySelectorAll('#plan-block-detail-container .companion-spot-reorder-ctrls').length,label:document.querySelector('#plan-block-detail-container [data-on-click="spotCard.toggleReorder"]').textContent.trim(),pressed:document.querySelector('#plan-block-detail-container [data-on-click="spotCard.toggleReorder"]').getAttribute('aria-pressed')}));
       assert.deepEqual(mode,{arrows:3,label:'순서 편집 완료',pressed:'true'});
@@ -76,16 +81,15 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       const times=await page.evaluate(()=>[...document.querySelectorAll('#plan-block-detail-container .companion-timeline > .companion-spot time')].map(e=>e.textContent));
       const savedTimes=(await stored(0)).map(s=>s.time);
       assert.deepEqual(times,savedTimes,'정렬한 시각이 화면에 반영');
-      assert.notDeepEqual(savedTimes,['09:10','10:40','13:05']);
+      assert.notDeepEqual(savedTimes,['09:10','10:40','13:05']);await editing(false);
       return {times};
     });
 
     await check('추가·길찾기·이동 경로·기록·취소 관리·기사님 버튼이 각 창과 주소로 이어진다',async()=>{
-      await card('둘째').locator('[data-live-action="insert-between"]').evaluate(e=>e.previousElementSibling,null).catch(()=>{});
-      await detail('.live-between-insert').nth(1).click();
+      await editing(true);await detail('.live-between-insert').nth(1).click();
       assert.equal(await isOpen('modal-spot'),true,'사이 추가 창');
       assert.deepEqual(await page.evaluate(()=>({position:document.getElementById('modal-spot').dataset.position,anchor:document.getElementById('modal-spot').dataset.anchorId})),{position:'before',anchor:'sc-b'});
-      await closeAll();
+      await closeAll();await editing(false);
       const urls=await page.evaluate(()=>{const opened=[],original=window.open;window.open=(...args)=>{opened.push(args[0]);return null;};
         document.querySelector('#plan-block-detail-container .companion-spot [data-on-click="spotCard.directions"][data-action="directions"]').click();
         document.querySelector('#plan-block-detail-container .companion-transit').click();window.open=original;return opened;});

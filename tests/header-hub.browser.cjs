@@ -63,7 +63,7 @@ const server=http.createServer((req,res) => {
       await check(`${width}px 상세 화면 독립 헤더·하단 행동 경계와 돌아온 버전 접근`,async() => {
         await page.setViewportSize({width,height:844});await page.evaluate(() => {openTripWorkspace('header-live');SulsulTravel.PlanBlocks.openBlock(0);});await settle();
         const geometry=await page.evaluate(() => {
-          const container=document.getElementById('plan-block-detail-container'),buttons=[...document.querySelectorAll('.plan-detail-header button,.plan-detail-actions button')];
+          const container=document.querySelector('#plan-block-detail-page .plan-detail-scroll'),buttons=[...document.querySelectorAll('.plan-detail-header button,.plan-detail-actions button')];
           return {contentOverflow:container.scrollWidth>container.clientWidth,width:innerWidth,height:innerHeight,buttons:buttons.map(button => {const rect=button.getBoundingClientRect();return {name:button.getAttribute('aria-label')||button.title||button.textContent.trim(),width:rect.width,height:rect.height,left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,hittable:button.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2))};})};
         });
         assert.equal(geometry.contentOverflow,false);assert.equal(geometry.buttons.length,5);

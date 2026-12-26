@@ -73,9 +73,9 @@ try{
   const fourth=day(1).locator('.essay-source-photos input').nth(3);await fourth.click();assert.equal(await fourth.isChecked(),false);assert.match(await feedback(),/6장까지라 더 담을 수 없습니다/);
   // 뒤로 가기는 고르는 창만 닫고 쓰던 글은 남는다.
   await page.goBack();await until('modal-essay-source',false);assert.equal(await isOpen('modal-essay-editor'),true);assert.equal(await body(),'먼저 고친 글');
-  await page.click('#essay-add-records-btn');await until('modal-essay-source',true);await day(1).locator('[data-on-click="tripEssays.toggleAll"]').click();await page.click('.essay-source-labels');await apply();
+  await page.click('#essay-add-records-btn');await until('modal-essay-source',true);await day(1).locator('[data-on-click="tripEssays.toggleAll"]').click();await page.click('#modal-essay-source .ui-check');await apply();
   assert.equal(await body(),'먼저 고친 글\n\n둘째 날은 비가 왔다.');assert.equal(await photos(),6);
-  result.photo=await page.evaluate(()=>[window.__raw,SulsulTravel.EssayUI.editor.photos[3].length]);assert.ok(result.photo[0]>240000&&result.photo[1]<result.photo[0],`큰 사진을 줄인다 ${result.photo}`);
+  result.photo=await page.evaluate(()=>[window.__raw,SulsulTravel.EssayEditorUI.draft.photos[3].length]);assert.ok(result.photo[0]>240000&&result.photo[1]<result.photo[0],`큰 사진을 줄인다 ${result.photo}`);
   await save();assert.equal(await original(),before);await page.evaluate(()=>SulsulTravel.EssayUI.close());
 
   // 5) 본문 한도: 넘으면 담지 않고 이유를 알린다.
@@ -86,7 +86,7 @@ try{
   await page.click('[data-on-click="tripEssays.blank"]');await until('modal-essay-editor',true);assert.deepEqual([await body(),await page.inputValue('#essay-oneline-input'),await photos()],['','',0]);await page.evaluate(()=>closeModal('modal-essay-editor',true));
 
   // 6) 여행과 잇지 않은 글을 나중에 이을 수 있다. 여행이 없으면 담기 버튼도 없다.
-  await page.evaluate(()=>SulsulTravel.EssayUI.openEditor());await until('modal-essay-editor',true);assert.equal(await page.locator('#essay-add-records-btn').count(),0);
+  await page.evaluate(()=>SulsulTravel.EssayEditorUI.open());await until('modal-essay-editor',true);assert.equal(await page.locator('#essay-add-records-btn').count(),0);
   await page.fill('#essay-title-input','따로 쓴 글');await page.fill('#essay-body-input','비 오는 날의 우산');await page.selectOption('#essay-trip-select','a');assert.equal(await body(),'비 오는 날의 우산');assert.equal(await page.locator('#essay-add-records-btn').count(),1);await save();
   assert.match(await page.textContent('#journal-trip-essays summary'),/이 여행의 에세이 2편/);assert.equal(await page.locator('#journal-trip-essays details').evaluate(e=>e.open),true,'펼친 목록은 저장해도 그대로');
 
@@ -113,7 +113,7 @@ try{
   await page.evaluate(()=>SulsulTravel.ReportUI.openModal('b'));assert.equal(await page.locator('#pdf-story-controls [data-story-essay]').count(),0,'다른 여행의 에세이는 고를 수 없다');await page.evaluate(()=>closeModal('modal-pdf-report',true));
 
   // 9) 여행을 지워도 에세이는 남고, 고쳐 저장해도 이어 둔 값을 잃지 않는다.
-  await page.evaluate(async()=>{State.trips=await TripRepository.saveAll(State.trips.filter(t=>t.id!=='a'));State.activeTripId='b';switchView('hub');const id=SulsulTravel.EssayStore.getState().essays[0].id;SulsulTravel.EssayUI.openEditor({essayId:id});});await until('modal-essay-editor',true);
+  await page.evaluate(async()=>{State.trips=await TripRepository.saveAll(State.trips.filter(t=>t.id!=='a'));State.activeTripId='b';switchView('hub');const id=SulsulTravel.EssayStore.getState().essays[0].id;SulsulTravel.EssayEditorUI.open({essayId:id});});await until('modal-essay-editor',true);
   assert.equal(await page.locator('#essay-trip-select option:checked').textContent(),'지금은 없는 여행');await save();assert.equal(await page.evaluate(()=>SulsulTravel.EssayStore.getState().essays[0].tripId),'a');
 
   // 10) 좁은 화면에서도 넘치지 않고 누를 곳이 44px 이상이다.

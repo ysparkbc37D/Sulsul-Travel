@@ -156,7 +156,7 @@ async function clearDeviceStorage(page) {
       assert.ok((await page.locator('#vm-sample-preview-box .vm-sample-pill').count()) >= 1);
       assert.match(await page.locator('#vm-sample-preview-box').textContent(), /예시/);
       assert.equal(await page.locator('#modal-visit-map path.vm-region-path[data-state="visited"]').count(), 0);
-      assert.match(await page.locator('#vm-summary-counts').textContent(), /방문 지역 0곳/);
+      assert.equal((await page.locator('#vm-summary-counts').textContent()).replace(/\s+/g, ' ').trim(), '국내 0/250 · 해외 0곳 · 찜 0곳');
       await page.locator('#modal-visit-map button[aria-label="방문 지도 창 닫기"]').click();
 
       await page.locator('#header-btn-analytics').click();
@@ -230,7 +230,7 @@ async function clearDeviceStorage(page) {
       assert.equal(await page.locator('#stat-lt-places-total').textContent(), '3곳');
       assert.equal(await page.locator('#stat-lt-places-sigungu').textContent(), '2/250');
       assert.equal(await page.locator('#stat-lt-places-overseas').textContent(), '1곳');
-      assert.match(await page.locator('#stat-lt-places-section').textContent(), /중복 통합 1건/);
+      assert.match(await page.locator('#stat-lt-places-section').textContent(), /겹쳐서 합침 1건/);
       assert.match(await page.locator('#stat-lt-place-tags').textContent(), /바다/);
       assert.match(await page.locator('#stat-lt-place-attractions').textContent(), /강릉시/);
       await page.evaluate(() => closeModal('modal-analytics', true));

@@ -105,7 +105,7 @@ const planStart = page => page.evaluate(() => ({
         assert.ok(xssState.countriesVal.includes("x');window.__pwn=1;//"));
 
         // 커스텀 국가 제외 및 검색어 지우기 후 일본 선택 + 통화 자동 동기화 + 시차 배너
-        await page.click('#create-trip-selected-destinations-board [data-on-click="createTrip.toggleCountry"]');
+        await page.click('#create-trip-selected-destinations-board [data-on-click="destinations.toggleCountry"]');
         assert.equal(await page.evaluate(() => window.SulsulTravel.State.createTripSelectedCountries.length), 0);
         await page.click('#btn-clear-create-search');
         assert.equal(await page.inputValue('#create-trip-search-input'), '');
@@ -149,7 +149,7 @@ const planStart = page => page.evaluate(() => ({
         const chips = () => page.locator('#create-trip-country-chips button').allTextContents();
         const board = () => page.evaluate(() => ({ countries: document.getElementById('trip-form-countries').value, cities: document.getElementById('trip-form-cities').value, curr: document.getElementById('trip-form-curr').value }));
         await page.click('#tab-reg-all');
-        await page.click('#create-trip-selected-destinations-board [data-on-click="createTrip.toggleCountry"][data-code="JP"]');
+        await page.click('#create-trip-selected-destinations-board [data-on-click="destinations.toggleCountry"][data-code="JP"]');
         await page.fill('#create-trip-search-input', '타이페이');
         assert.match((await chips())[0], /타이베이 · 대만/); assert.ok(!(await chips()).some(text => text.includes('직접 추가')), '아는 도시에는 직접 추가를 권하지 않는다');
         await page.click('#create-trip-country-chips [data-on-click="destinations.pickCity"]');
@@ -172,6 +172,19 @@ const planStart = page => page.evaluate(() => ({
         assert.match(await page.locator('#create-trip-selected-destinations-board').innerText(), /없는섬나라[\s\S]*통화 미정/);
         await page.fill('#create-trip-search-input', '구마모토'); await page.fill('#create-trip-search-input', '');
 
+        // 앱이 권한 이름만 새로 고친다. 적은 이름은 '여행'이 들어 있어도 그대로 둔다(v3.0.1)
+        const name = () => page.inputValue('#trip-form-title');
+        await page.fill('#trip-form-start', '2031-04-01');
+        assert.equal(await name(), '2031 대만·일본·없는섬나라 여행', '날짜를 바꾸면 권한 이름의 연도도 바뀐다');
+        await page.fill('#trip-form-title', '친구들과 온천 여행');
+        await page.click('[data-city-chip="true"][data-code="JP"][data-city="도쿄"]');
+        assert.equal(await name(), '친구들과 온천 여행');
+        // 도시를 고르느라 판을 다시 그려도 적던 도시 이름과 누르던 단추의 초점이 남는다
+        await page.fill('#input-custom-city-TW', '지우');
+        await page.click('[data-city-chip="true"][data-code="JP"][data-city="도쿄"]');
+        assert.equal(await page.inputValue('#input-custom-city-TW'), '지우');
+        assert.deepEqual(await page.evaluate(() => [document.activeElement.dataset.city, document.activeElement.getAttribute('aria-pressed')]), ['도쿄', 'false']);
+
         // 320px 모바일 가로 오버플로 0 확인
         await page.setViewportSize({ width: 320, height: 700 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -190,6 +203,8 @@ const planStart = page => page.evaluate(() => ({
         // 2-A. 날짜 역전 거절
         await page.click('#header-btn-create-trip');
         await page.waitForSelector('#modal-create-trip:not(.sheet-closed)');
+        await page.fill('#trip-form-title', ''); await page.click('#btn-submit-create-trip');
+        assert.deepEqual(await page.evaluate(() => [document.getElementById('sulsul-global-toast-text').textContent, document.activeElement.id, State.trips.length]), ['여행 이름을 적어 주세요.', 'trip-form-title', 0]);
         await page.fill('#trip-form-title', '역전 날짜 테스트');
         await page.fill('#trip-form-start', '2026-10-10');
         await page.fill('#trip-form-end', '2026-10-05');

@@ -278,8 +278,8 @@
     },
 
     bookings: {
-      subtabTitle: '여행 필수 체크/예약',
-      subtabIcon: 'fa-clipboard-check',
+      subtabTitle: '예약·준비',
+      subtabIcon: 'clip',
       headerTitle: '중국 운남성 필수 준비 & 사전 예약 체크리스트',
       headerDesc: '알리페이 한국 카드 연동, 옥룡설산 대삭도 추첨, 고속열차 사전 예매 필수 항목입니다.',
       items: [
@@ -289,7 +289,7 @@
         { tier: 'A', tierName: '핵심 A급', name: '장예모 감독 [인상여강] 실경 공연 티켓', target: '옥룡설산 Day 6', deadline: 'D-3일 전', desc: '옥룡설산을 배경으로 펼쳐지는 500명 소수민족의 웅장한 야외 무대 공연', tip: '오전 11시 또는 12시 타임 추천 (설산 역광 회피)', url: '#' }
       ],
       specialNotice: {
-        title: '🇨🇳 중국 운남 여행 필수 사전 예약 & 결제 공식 가이드',
+        title: '운남에 가기 전에 꼭 챙길 것',
         tips: [
           { title: '알리페이 / 위챗페이', desc: '한국 신용카드(트래블로그/월렛)를 알리페이(TourPass/신용카드 등록)에 사전 연동 필수 (현금 거의 안 받음).' },
           { title: '옥룡설산 대삭도(4506m)', desc: '방문 전일 저녁 20:00 공식 위챗 미니프로그램 오픈런 예약 필수. 현장 구매 거의 불가능.' },
@@ -299,10 +299,10 @@
     },
 
     cities: {
-      subtabTitle: '운남 5대 도시 가이드',
-      subtabIcon: 'fa-mountain-city',
-      headerTitle: '중국 운남 5대 거점 완벽 가이드',
-      headerDesc: '봄의 도시 쿤밍부터 옥룡설산, 잃어버린 낙원 샹그릴라까지 핵심 도시 정보를 확인하세요.',
+      subtabTitle: '도시 안내',
+      subtabIcon: 'city',
+      headerTitle: '운남 도시 안내',
+      headerDesc: '봄의 도시 쿤밍부터 옥룡설산, 샹그릴라까지 도시마다 볼 것과 먹을 것을 모았습니다.',
       items: YUNNAN_DESTINATIONS
     },
 

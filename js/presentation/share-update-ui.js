@@ -48,20 +48,20 @@
     // 공유 창 위에 떠야 하므로 열 때마다 맨 뒤로 옮긴다.
     document.body.append(modal);
     const changed = result.changes.length > 0, sent = whenText(payload.exportedAt), had = whenText(result.previous), money = result.changes.some(change => change.kind === 'expense-edit');
-    const whenHtml = sent ? `<p class="companion-muted">받은 계획: ${escapeHtml(sent)}에 보냄${had ? ` · 지난번에 받은 판: ${escapeHtml(had)}에 보냄` : ''}</p>` : '';
+    const whenHtml = sent ? `<p class="ui-note">받은 계획: ${escapeHtml(sent)}에 보냄${had ? ` · 지난번에 받은 판: ${escapeHtml(had)}에 보냄` : ''}</p>` : '';
     const noticesHtml = result.notices.length ? `<ul class="share-update-notices">${result.notices.map(notice => `<li>${escapeHtml(notice)}</li>`).join('')}</ul>` : '';
-    const pickHtml = result.changes.length > 3 ? '<div class="share-update-pick"><button type="button" class="companion-button" data-on-click="shareUpdate.all">모두 고르기</button><button type="button" class="companion-button" data-on-click="shareUpdate.none">모두 풀기</button></div>' : '';
+    const pickHtml = result.changes.length > 3 ? '<div class="ui-line"><button type="button" class="ui-btn" data-on-click="shareUpdate.all">모두 고르기</button><button type="button" class="ui-btn" data-on-click="shareUpdate.none">모두 풀기</button></div>' : '';
     const bodyHtml = changed
-      ? `<p>같은 여행의 새 계획을 받았습니다. 체크한 곳만 내 여행에 반영하고, 고르지 않은 곳은 보낸 쪽이 다시 고칠 때까지 묻지 않습니다. 내 기록과 사진, 완료 표시, 예산은 바뀌지 않습니다.${money ? ' 내가 낸 지출의 금액이 바뀌면 지갑 잔액도 따라 바뀝니다.' : ''}</p>${whenHtml}${noticesHtml}${pickHtml}${groupsHtml(result.changes)}`
-      : `<p>이미 가진 여행과 같은 계획입니다. 바뀐 곳이 없습니다.</p>${whenHtml}${noticesHtml}`;
+      ? `<p class="ui-text">같은 여행의 새 계획을 받았습니다. 체크한 곳만 내 여행에 반영하고, 고르지 않은 곳은 보낸 쪽이 다시 고칠 때까지 묻지 않습니다. 내 기록과 사진, 완료 표시, 예산은 바뀌지 않습니다.${money ? ' 내가 낸 지출의 금액이 바뀌면 지갑 잔액도 따라 바뀝니다.' : ''}</p>${whenHtml}${noticesHtml}${pickHtml}${groupsHtml(result.changes)}`
+      : `<p class="ui-text">이미 가진 여행과 같은 계획입니다. 바뀐 곳이 없습니다.</p>${whenHtml}${noticesHtml}`;
     const mainHtml = changed
       ? '<button type="button" id="share-update-apply" class="companion-button companion-primary" data-on-click="shareUpdate.apply"></button>'
       : '<button type="button" id="share-update-open" class="companion-button companion-primary" data-on-click="shareUpdate.openTrip">여행 열기</button>';
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="share-update-title">
-        <header class="activity-sheet-header"><div><p>${escapeHtml(trip.title || '여행')}</p><h3 id="share-update-title">${changed ? '바뀐 계획 확인' : '바뀐 곳이 없습니다'}</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="바뀐 계획 확인 닫기">✕</button></header>
-        <div class="activity-sheet-body share-update-body">${bodyHtml}</div>
-        <footer class="activity-sheet-footer share-update-footer"><p id="share-update-feedback" class="transfer-feedback" role="status" aria-live="polite"></p>${mainHtml}<button type="button" id="share-update-copy" class="companion-button" data-on-click="shareUpdate.asCopy">새 여행으로 따로 추가</button></footer>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="share-update-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="share-update-title">${changed ? '바뀐 계획 확인' : '바뀐 곳이 없습니다'}</h3><p>${escapeHtml(trip.title || '여행')}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="바뀐 계획 확인 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">${bodyHtml}</div>
+        <div class="sheet-sticky-actions sheet-column"><p id="share-update-feedback" class="sheet-feedback" role="status" aria-live="polite"></p>${mainHtml}<button type="button" id="share-update-copy" class="companion-button" data-on-click="shareUpdate.asCopy">새 여행으로 따로 추가</button></div>
       </section>`;
     renderCount();
     openModal(MODAL_ID);
@@ -85,7 +85,7 @@
   }
   function setBusy(busy) {
     job.busy = busy;
-    document.querySelectorAll(`#${MODAL_ID} :is(.share-update-footer button,.share-update-pick button,[data-change])`).forEach(element => { element.disabled = busy; });
+    document.querySelectorAll(`#${MODAL_ID} :is(.sheet-sticky-actions button,.sheet-scroll-body button,[data-change])`).forEach(element => { element.disabled = busy; });
     if (!busy) renderCount();
   }
 

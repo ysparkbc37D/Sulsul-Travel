@@ -62,7 +62,7 @@ const png=color=>`data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://ww
       assert.deepEqual([await page.isVisible('#exp-detailed-fields'),await page.getAttribute('#exp-modal-tab-detailed','aria-pressed')],[true,'true']);
       await page.fill('#exp-form-title','가상 택시');
       await page.click('#exp-form-curr-chips [data-on-click="expense.currency"][data-curr="USD"]');
-      assert.deepEqual([await page.inputValue('#exp-form-curr'),await page.textContent('#exp-form-curr-active-desc')],['USD','USD (미국 달러) 적용됨']);
+      assert.deepEqual([await page.inputValue('#exp-form-curr'),await page.getAttribute('#exp-form-curr-chips [data-curr="USD"]','aria-pressed')],['USD','true']);
       await page.fill('#exp-form-amount','20');
       const usd=await page.evaluate(()=>getCurrencyRate('USD'));
       assert.equal(await page.textContent('#exp-form-krw-preview'),`≈ ₩${Math.round(20*usd).toLocaleString()}`);

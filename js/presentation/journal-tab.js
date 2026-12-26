@@ -8,24 +8,15 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const adapter = () => SulsulTravel.TripAdapter;
   const api = {};
 
-  function dayPillsHtml(days, activeIndex) {
-    return days.map((day, idx) => {
-      const active = activeIndex === idx;
-      return `
-        <button type="button" data-on-click="journal.day" data-day="${idx}" aria-pressed="${active ? 'true' : 'false'}" class="px-3 py-1 rounded-lg text-xs font-bold shrink-0 transition ${active ? 'bg-amber-500 text-slate-950 shadow' : 'bg-[#080b12] text-slate-400 hover:text-white border border-[#1a2236]'}">
-          Day ${Number(day.dayNum || idx + 1)}
-        </button>`;
-    }).join('');
-  }
-
   function photosHtml(entry, dayIndex) {
     return (entry.photos || []).map((photo, pIdx) => `
-      <div class="relative rounded-xl overflow-hidden aspect-[3/4] bg-[#080b12] border border-[#1a2236] group">
-        <button type="button" class="w-full h-full" data-on-click="journal.viewPhoto" data-day="${dayIndex}" data-photo="${pIdx}" aria-label="회고 사진 ${pIdx + 1} 크게 보기"><img src="${escapeHtml(SulsulTravel.MediaRepository.photoSource(entry, pIdx, { thumbnail: true }))}" class="w-full h-full object-cover" alt="회고 사진 ${pIdx + 1}" loading="lazy"></button>
-        <button type="button" data-on-click="journal.removePhoto" data-day="${dayIndex}" data-photo="${pIdx}" class="absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] rounded-full bg-black/70 hover:bg-rose-600 text-white text-[10px] flex items-center justify-center transition" aria-label="회고 사진 ${pIdx + 1} 삭제">✕</button>
+      <div class="journal-photo">
+        <button type="button" data-on-click="journal.viewPhoto" data-day="${dayIndex}" data-photo="${pIdx}" aria-label="회고 사진 ${pIdx + 1} 크게 보기"><img src="${escapeHtml(SulsulTravel.MediaRepository.photoSource(entry, pIdx, { thumbnail: true }))}" alt="회고 사진 ${pIdx + 1}" loading="lazy"></button>
+        <button type="button" class="journal-photo-remove" data-on-click="journal.removePhoto" data-day="${dayIndex}" data-photo="${pIdx}" aria-label="회고 사진 ${pIdx + 1} 삭제">${iconHtml('close')}</button>
       </div>`).join('');
   }
 
@@ -42,7 +33,8 @@
     const days = trip.days || [];
     if (!Number.isInteger(State.activeJournalDay) || !days[State.activeJournalDay]) State.activeJournalDay = 0;
     const dayIndex = State.activeJournalDay;
-    pillsContainer.innerHTML = dayPillsHtml(days, dayIndex);
+    pillsContainer.innerHTML = T.SpotCards.dayPickerHtml(days.map((day, index) => ({ day, dayIndex: index })), dayIndex, 'journal', adapter().localDateKey(new Date(), trip.timeZone));
+    T.SpotCards.revealDay(pillsContainer);
 
     const activeDay = days[dayIndex];
     if (!activeDay) { cardContainer.innerHTML = ''; return; }
@@ -53,51 +45,32 @@
     const movedDate = journalEntry.date && journalEntry.date !== activeDay.date ? journalEntry.date : '';
 
     cardContainer.innerHTML = `
-      <div id="journal-moments-feed" class="journal-moments-mount"></div>
-      <div class="es-journal-privacy-bar">
-        <span id="journal-private-badge" class="es-journal-badge">${T.TravelSpirit.iconHtml('lock')} 비공개 일기 · 이 기기 전용</span>
-        <button type="button" id="journal-promote-essay-btn" class="es-journal-promote-btn" data-on-click="essay.promoteFromJournal">${T.TravelSpirit.iconHtml('pencil')} 에세이로 옮겨 쓰기</button>
-      </div>
-      <h4 class="journal-reflection-label">하루 회고</h4>
-      <div class="flex items-start justify-between gap-2 border-b border-[#1a2236] pb-3">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center flex-wrap gap-2">
-            <span class="text-xs font-black text-amber-400 shrink-0">Day ${Number(activeDay.dayNum || dayIndex + 1)}</span>
-            <h4 class="text-sm font-black text-white min-w-0 break-words" style="overflow-wrap:anywhere">${escapeHtml(activeDay.title || '')}</h4>
-          </div>
-          <p class="text-[11px] text-slate-400 mt-0.5 break-words" style="overflow-wrap:anywhere">${escapeHtml(activeDay.date || '')} · ${escapeHtml(activeDay.city || '')}</p>
-          ${movedDate ? `<p class="text-[11px] text-slate-400">기록한 원래 날짜: ${escapeHtml(movedDate)}</p>` : ''}
+      <section id="journal-moments-feed" class="trip-panel"></section>
+      <section class="trip-panel journal-reflection">
+        <div class="panel-head">
+          <h4 class="panel-title">${iconHtml('pencil')} 하루 회고</h4>
+          <span id="journal-private-badge" class="panel-note">${iconHtml('lock')} 비공개 일기 · 이 기기 전용</span>
         </div>
-
-        <label class="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black rounded-lg text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0">
-          <i class="fa-solid fa-camera text-[10px]"></i>
-          <span>사진 추가</span>
-          <input type="file" accept="image/*" data-on-change="journal.photoUpload" class="hidden">
-        </label>
-      </div>
-
-      <!-- 썸네일은 카드 안에 고정하고 크게 볼 때 보관본 비율을 유지한다. -->
-      <div class="journal-photo-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-        ${photosHtml(journalEntry, dayIndex)}
-      </div>
-
-      ${pendingHtml(trip, dayIndex, pendingPhotos)}
-      <div class="space-y-2 pt-2">
-        <label class="text-xs font-bold text-slate-300 flex items-center justify-between">
-          <span>하루를 돌아보는 글</span>
-          <button type="button" data-on-click="journal.aiPolish" class="text-amber-400 hover:text-amber-300 font-bold text-[11px] flex items-center gap-1">
-            <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> AI로 다듬기
-          </button>
-        </label>
-        <textarea id="journal-text-input" data-trip-id="${escapeHtml(trip.id)}" data-day-id="${escapeHtml(activeDay.id || '')}" data-on-input="journal.rememberDraft" rows="4" placeholder="오늘 하루 인상 깊었던 순간, 감정, 만난 사람들의 이야기를 자유롭게 적어보세요..." class="w-full p-3 bg-[#080b12] border border-[#1a2236] rounded-xl text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 leading-relaxed">${escapeHtml(visibleText)}</textarea>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="companion-button" data-on-click="journal.downloadText">글 파일 보관</button>
-          <button type="button" data-on-click="journal.saveText" class="companion-button companion-primary">
-            일기 저장
-          </button>
+        <p class="journal-reflection-day"><strong>Day ${Number(activeDay.dayNum || dayIndex + 1)} ${escapeHtml(activeDay.title || '')}</strong> <span>${escapeHtml([activeDay.date, activeDay.city].filter(Boolean).join(' · '))}</span></p>
+        ${movedDate ? `<p class="panel-note">기록한 원래 날짜: ${escapeHtml(movedDate)}</p>` : ''}
+        <div class="journal-write">
+          <label for="journal-text-input">하루를 돌아보는 글</label>
+          <button type="button" data-on-click="journal.aiPolish" class="panel-link">${iconHtml('spark')} AI로 다듬기</button>
+          <textarea id="journal-text-input" data-trip-id="${escapeHtml(trip.id)}" data-day-id="${escapeHtml(activeDay.id || '')}" data-on-input="journal.rememberDraft" rows="4" placeholder="오늘 인상 깊었던 순간, 감정, 만난 사람들의 이야기를 자유롭게 적어 보세요.">${escapeHtml(visibleText)}</textarea>
         </div>
-      </div>
-      <details class="journal-story-export"><summary>전체 여행기 PDF · 블로그 파일</summary><button type="button" class="companion-button" data-on-click="journal.storyPdf">날짜별 여행기 · PDF 미리보기</button><div id="journal-story-tools"></div></details>
+        <!-- 썸네일은 카드 안에 고정하고 크게 볼 때 보관본 비율을 유지한다. -->
+        <div class="journal-photo-grid">${photosHtml(journalEntry, dayIndex)}</div>
+        ${pendingHtml(trip, dayIndex, pendingPhotos)}
+        <div class="panel-actions journal-reflection-actions">
+          <label class="companion-button">${iconHtml('camera')} 사진 추가<input type="file" accept="image/*" data-on-change="journal.photoUpload" hidden></label>
+          <button type="button" class="companion-button" data-on-click="journal.saveText">일기 저장</button>
+        </div>
+        <div class="journal-reflection-more">
+          <button type="button" id="journal-promote-essay-btn" class="panel-link" data-on-click="essay.promoteFromJournal">${iconHtml('book')} 에세이로 옮겨 쓰기</button>
+          <button type="button" class="panel-link" data-on-click="journal.downloadText">${iconHtml('download')} 글 파일 보관</button>
+        </div>
+        <details class="ui-more journal-story-export"><summary>${iconHtml('plus')}전체 여행기 PDF · 블로그 파일</summary><button type="button" class="companion-button" data-on-click="journal.storyPdf">날짜별 여행기 · PDF 미리보기</button><div id="journal-story-tools"></div></details>
+      </section>
     `;
     mountMomentJournalFeed('journal-moments-feed', dayIndex);
     mountStoryTools();
@@ -219,7 +192,12 @@
     let modal = document.getElementById('modal-journal-photo');
     if (!modal) {
       modal = document.createElement('div'); modal.id = 'modal-journal-photo'; modal.className = 'sheet-container sheet-closed';
-      modal.innerHTML = '<div class="sheet-scrim" data-on-click="journal.closePhoto"></div><section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-label="회고 사진 크게 보기"><header class="activity-sheet-header"><h3>회고 사진</h3><button type="button" class="companion-button" data-on-click="journal.closePhoto">닫기</button></header><img id="journal-full-photo" style="max-width:100%;max-height:75dvh;object-fit:contain;align-self:center" alt="선택한 회고 사진"></section>';
+      modal.innerHTML = `<div class="sheet-scrim" data-on-click="journal.closePhoto"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="journal-photo-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="journal-photo-title">회고 사진</h3></div><button type="button" class="sheet-x" data-on-click="journal.closePhoto" aria-label="회고 사진 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body"><img id="journal-full-photo" class="sheet-photo" alt="선택한 회고 사진"></div>
+        <div class="sheet-sticky-actions"><button type="button" class="companion-button" data-on-click="journal.closePhoto">확인</button></div>
+      </section>`;
       document.body.append(modal);
     }
     document.getElementById('journal-full-photo').src = source; openModal('modal-journal-photo');

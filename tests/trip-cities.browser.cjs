@@ -46,7 +46,7 @@ async function check(name, run) {
   const closed = id => page.waitForFunction(id => document.getElementById(id).classList.contains('sheet-closed'), id);
   const trip = () => page.evaluate(() => { const t = getActiveTrip(); return { cities: t.cities, days: t.days.map(d => d.city), titles: t.days.map(d => d.title), hubs: t.hubAllocations?.map(h => [h.name, h.dayCount, h.cities.join('/')]), spots: t.days.flatMap(d => d.spots.map(s => [d.dayNum, s.title])), blocks: SulsulTravel.PlanBlocks.buildBlocks(t).map(b => [b.place, b.days.length, b.lodging]), money: t.expenses.length }; });
   // 창은 연 뒤 0.35초 동안 닫기를 막는다(연타 방지, modal-control.js). 사람처럼 잠깐 뒤에 누른다.
-  const pressClose = async () => { await page.waitForTimeout(400); await page.click('#modal-trip-cities .activity-sheet-header [data-on-click="shell.closeModal"]'); };
+  const pressClose = async () => { await page.waitForTimeout(400); await page.click('#modal-trip-cities .sheet-sticky-header [data-on-click="shell.closeModal"]'); };
   const picked = () => page.$$eval('#modal-trip-cities select', all => all.map(e => e.value));
   const create = async (names, plan) => {
     await page.evaluate(() => { document.querySelectorAll('.sheet-container:not(.sheet-closed)').forEach(e => closeModal(e.id, true)); SulsulTravel.CreateTrip.open(); });
@@ -187,7 +187,7 @@ async function check(name, run) {
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 720 });
         await page.evaluate(() => { switchTab('plan'); SulsulTravel.TripCitiesUI.open(); }); await page.waitForTimeout(120);
-        const seen = await page.evaluate(() => { const box = document.querySelector('#modal-trip-cities .activity-sheet'); return { over: Math.max(document.documentElement.scrollWidth - innerWidth, box.scrollWidth - box.clientWidth), small: [...box.querySelectorAll('button,select,input')].filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.textContent || e.id), unknown: [...document.querySelectorAll('#modal-trip-cities [data-on-click],#modal-trip-cities [data-on-change]')].map(e => e.dataset.onClick || e.dataset.onChange).filter(name => !SulsulTravel.UiActions.has(name)) }; });
+        const seen = await page.evaluate(() => { const box = document.querySelector('#modal-trip-cities .sheet-box'); return { over: Math.max(document.documentElement.scrollWidth - innerWidth, box.scrollWidth - box.clientWidth), small: [...box.querySelectorAll('button,select,input')].filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.textContent || e.id), unknown: [...document.querySelectorAll('#modal-trip-cities [data-on-click],#modal-trip-cities [data-on-change]')].map(e => e.dataset.onClick || e.dataset.onChange).filter(name => !SulsulTravel.UiActions.has(name)) }; });
         assert.deepEqual(seen, { over: 0, small: [], unknown: [] }, String(width));
         await page.evaluate(() => closeModal('modal-trip-cities', true));
       }

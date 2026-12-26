@@ -161,13 +161,13 @@
         id: 'dynamic_' + (trip ? trip.id : 'unknown'),
         name: title,
         country: countries.length ? countries.join(', ') : known?.name || '글로벌 여행지',
-        flag: known?.flag || trip?.coverEmoji || '✈️',
+        flag: known?.flag || trip?.coverEmoji || '',
         currency,
         match: () => true,
         geo: { destinations },
         bookings: {
-          subtabTitle: '여행 필수 체크/예약',
-          subtabIcon: 'fa-clipboard-check',
+          subtabTitle: '예약·준비',
+          subtabIcon: 'clip',
           headerTitle: `${title} 필수 준비 & 예약 체크리스트`,
           headerDesc: '항공권, 숙소, 현지 교통 및 필수 예약 항목을 사전에 점검하고 체크하세요.',
           items: [
@@ -178,7 +178,7 @@
           ],
           specialNotice: null
         },
-        cities: { subtabTitle: '여행지 스팟 모아보기', subtabIcon: 'fa-layer-group' },
+        cities: { subtabTitle: '장소 모음', subtabIcon: 'pin' },
         hasGoldenCourse: false,
         goldenItinerary: []
       };

@@ -126,6 +126,18 @@ function uiFixture(files) {
   for (const [file, text] of Object.entries(files)) { mkdirSync(path.dirname(path.join(dir, file)), {recursive: true}); writeFileSync(path.join(dir, file), text); }
   return dir;
 }
+test('화면 코드에 그림 글자를 적으면 실패하고, 국기·주석·도메인 자료는 세지 않는다 (ICON01)', () => {
+  const icon = result => result.violations.filter(v => v.rule === 'ICON01');
+  const dir = uiFixture({'js/presentation/feature.js': "function go(){ showToast('⚠️ 실패'); return `<b>📍</b>`; }\n// ✅ 주석은 세지 않는다\n"});
+  try {
+    const [found] = icon(lint({rootDir: dir, allowlist: empty}));
+    assert.match(found.message, /그림 글자 2곳/);
+    assert.match(found.places[0], /^js\/presentation\/feature\.js:1 ⚠/);
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+  const clean = uiFixture({'js/presentation/feature.js': "const flag = '🇰🇷', text = '© OpenStreetMap ↔';\n", 'js/domain/marks.js': "const mark = '🍜';\n"});
+  try { assert.deepEqual(icon(lint({rootDir: clean, allowlist: empty})), []); } finally { rmSync(clean, {recursive: true, force: true}); }
+});
+
 const uiRules = result => result.violations.filter(v => /^UI0/.test(v.rule));
 
 test('인라인 이벤트 처리기 수는 파일별 기준값을 넘지 않고, 줄면 기준값을 낮춘다 (UI01)', () => {

@@ -23,47 +23,27 @@
     modal = document.createElement('div');
     modal.id = 'modal-voucher-import';
     modal.className = 'sheet-container sheet-closed';
-    modal.innerHTML = [
-      '<div class="sheet-scrim" data-on-click="voucher.close"></div>',
-      '<section class="sheet-box sheet-lg w-full max-w-lg max-h-[88vh] mx-auto flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--surface)] border border-[var(--line)] shadow-2xl overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="voucher-modal-title">',
-      '  <div class="sheet-handle sm:hidden shrink-0"></div>',
-      '  <div class="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-[var(--line)] bg-[var(--surface2)] shrink-0">',
-      '    <div class="min-w-0">',
-      '      <h3 id="voucher-modal-title" class="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2 truncate">',
-      `        <span>${iconHtml('ticket')}</span><span class="truncate">예약 바우처 일정 등록</span>`,
-      '      </h3>',
-      '      <p class="text-[11px] text-[var(--ink3)] mt-0.5 truncate">항공권·호텔 확인서 텍스트 또는 PDF/이미지를 분석해 고정 일정으로 추가합니다</p>',
-      '    </div>',
-      '    <button type="button" data-on-click="voucher.close" class="w-9 h-9 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink2)] hover:text-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer" aria-label="바우처 등록 창 닫기">',
-      '      <i class="fa-solid fa-xmark"></i>',
-      '    </button>',
-      '  </div>',
-      '  <div class="p-4 space-y-3.5 overflow-y-auto flex-1 min-h-0">',
-      '    <div class="space-y-2">',
-      '      <label for="voucher-input-text" class="block text-xs font-bold text-[var(--ink)]">예약 확인서 텍스트 붙여넣기 (100% 오프라인 분석)</label>',
-      '      <textarea id="voucher-input-text" rows="4" placeholder="예: KE703 ICN -> NRT 2030-05-01 09:00 ~ 11:20 예약번호: ABC123&#10;&#10;신주쿠 그랜드 호텔 체크인 2030-05-01 15:00 체크아웃 2030-05-03 예약번호: HTL889" class="w-full rounded-xl border border-[var(--line)] bg-[var(--input-bg)] text-[var(--ink)] text-xs p-3 leading-relaxed resize-y focus:outline-none"></textarea>',
-      '      <div class="flex items-center gap-2 flex-wrap">',
-      '        <button type="button" id="btn-voucher-parse" data-on-click="voucher.parseText" class="px-3.5 py-2 rounded-xl bg-[var(--tab-active-bg)] text-[var(--tab-active-text)] text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer shrink-0">',
-      '          <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i> 오프라인 자동 분석',
-      '        </button>',
-      '        <label class="px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface2)] text-[var(--ink)] text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">',
-      '          <i class="fa-solid fa-file-arrow-up text-[11px]"></i> <span>파일 불러오기 (.txt·PDF·이미지)</span>',
-      '          <input type="file" id="voucher-input-file" data-on-change="voucher.handleFile" accept=".txt,.eml,text/plain,application/pdf,image/*" class="hidden">',
-      '        </label>',
-      '      </div>',
-      '    </div>',
-      '    <p id="voucher-feedback" class="text-xs text-[var(--ink2)] leading-relaxed break-words"></p>',
-      '    <div id="voucher-preview-list" class="space-y-2"></div>',
-      '  </div>',
-      '  <div class="px-4 py-3 border-t border-[var(--line)] bg-[var(--surface2)] flex items-center justify-between gap-2 flex-wrap shrink-0">',
-      '    <span id="voucher-selected-summary" class="text-xs font-bold text-[var(--ink2)]">분석된 예약 0건</span>',
-      '    <div class="flex items-center gap-2">',
-      '      <button type="button" data-on-click="voucher.close" class="px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink2)] text-xs font-bold cursor-pointer">취소</button>',
-      '      <button type="button" id="btn-voucher-apply" data-on-click="voucher.apply" disabled class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black shadow-sm disabled:opacity-40 cursor-pointer">선택한 예약 일정에 추가</button>',
-      '    </div>',
-      '  </div>',
-      '</section>'
-    ].join('\n');
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="modal-voucher-import"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="voucher-modal-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="voucher-modal-title">예약 확인서로 일정 넣기</h3><p>항공권, 숙소, 기차, 투어를 고정 일정으로 넣습니다.</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="modal-voucher-import" aria-label="예약 확인서 창 닫기">${iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">
+          <div class="ui-part">
+            <label for="voucher-input-text">예약 확인서 글 <small>기기 안에서 읽습니다</small></label>
+            <textarea id="voucher-input-text" class="ui-field" rows="5" placeholder="예: KE703 ICN -> NRT 2030-05-01 09:00 ~ 11:20 예약번호: ABC123&#10;&#10;신주쿠 그랜드 호텔 체크인 2030-05-01 15:00 체크아웃 2030-05-03"></textarea>
+          </div>
+          <div class="ui-pair">
+            <button type="button" id="btn-voucher-parse" class="ui-btn" data-on-click="voucher.parseText">${iconHtml('search')} 글에서 예약 찾기</button>
+            <label class="ui-btn">${iconHtml('doc')} 파일에서 읽기<input type="file" id="voucher-input-file" data-on-change="voucher.handleFile" accept=".txt,.eml,text/plain,application/pdf,image/*" class="hidden"></label>
+          </div>
+          <p id="voucher-feedback" class="ui-note" role="status"></p>
+          <div id="voucher-preview-list" class="voucher-list"></div>
+        </div>
+        <div class="sheet-sticky-actions sheet-pair">
+          <p id="voucher-selected-summary" class="sheet-feedback"></p>
+          <button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="modal-voucher-import">취소</button>
+          <button type="button" id="btn-voucher-apply" class="companion-button companion-primary" data-on-click="voucher.apply" disabled>일정에 넣기</button>
+        </div>
+      </section>`;
     document.body.appendChild(modal);
     return modal;
   }
@@ -79,59 +59,32 @@
     return (root.State?.trips || []).find(item => item.id === state.tripId) || t;
   }
 
+  // 고른 수와 넣기 단추만 고친다. 목록은 다시 그리지 않아 초점이 그대로 남는다.
+  function showCount() {
+    const summary = $('voucher-selected-summary'), applyBtn = $('btn-voucher-apply');
+    if (!summary || !applyBtn) return;
+    const count = state.items.filter(it => it.selected).length;
+    summary.textContent = state.items.length ? `찾은 예약 ${state.items.length}건 중 ${count}건을 골랐습니다.` : '';
+    applyBtn.disabled = state.applying || !count || !activeTrip()?.days?.length;
+  }
+
   function renderPreview() {
     const list = $('voucher-preview-list');
-    const summary = $('voucher-selected-summary');
-    const applyBtn = $('btn-voucher-apply');
-    const trip = activeTrip();
-    if (!list || !summary || !applyBtn) return;
-
-    if (!state.items.length) {
-      list.innerHTML = '';
-      summary.textContent = '분석된 예약 0건';
-      applyBtn.disabled = true;
-      return;
-    }
-
-    const days = Array.isArray(trip?.days) ? trip.days : [];
-    const dayOptionsHtml = (selectedIdx) => days.map((d, i) => {
-      const dLabel = `Day ${i + 1}${d.date ? ` (${d.date})` : ''}${d.city ? ` · ${d.city}` : ''}`;
-      return `<option value="${i}"${i === selectedIdx ? ' selected' : ''}>${escapeHtml(dLabel)}</option>`;
-    }).join('');
-
-    list.innerHTML = state.items.map((item, idx) => {
-      const dateNote = item.date
-        ? (item.matchedByDate ? `날짜 일치 (${item.date})` : `여행 기간 밖 (${item.date}) · 일차 확인 필요`)
-        : '날짜 미기재 · 일차를 선택하세요';
-      return [
-        '<div class="rounded-xl border border-[var(--line)] bg-[var(--surface2)] p-3 space-y-2">',
-        '  <div class="flex items-start gap-2.5">',
-        `    <input type="checkbox" data-on-change="voucher.toggleItem" data-idx="${idx}"${item.selected ? ' checked' : ''} class="mt-1 w-4 h-4 shrink-0 cursor-pointer" aria-label="예약 항목 선택">`,
-        '    <div class="min-w-0 flex-1 space-y-1">',
-        '      <div class="flex items-center gap-1.5 flex-wrap">',
-        `        <span class="sulsul-badge-amber text-[10px] font-black px-2 py-0.5 rounded-full">${emblemHtml(item.icon)} ${escapeHtml(item.label)}</span>`,
-        `        <span class="text-[11px] font-mono font-bold text-[var(--ink2)]">${escapeHtml(item.time)}</span>`,
-        '      </div>',
-        `      <div class="text-xs sm:text-sm font-black text-[var(--ink)] break-words">${escapeHtml(item.title)}</div>`,
-        item.memo ? `      <div class="text-[11px] text-[var(--ink2)] break-words">${escapeHtml(item.memo)}</div>` : '',
-        `      <div class="text-[10px] font-semibold text-[var(--ink3)]">${escapeHtml(dateNote)}</div>`,
-        '    </div>',
-        '  </div>',
-        days.length ? [
-          '  <div class="flex items-center gap-2 pt-1 border-t border-[var(--line)]">',
-          '    <label class="text-[11px] font-bold text-[var(--ink2)] shrink-0">배치 일차</label>',
-          `    <select data-on-change="voucher.changeDay" data-idx="${idx}" class="flex-1 min-w-0 rounded-lg border border-[var(--line)] bg-[var(--input-bg)] text-[var(--ink)] text-xs px-2 py-1.5">`,
-          dayOptionsHtml(item.dayIndex),
-          '    </select>',
-          '  </div>'
-        ].join('') : '',
-        '</div>'
-      ].join('\n');
-    }).join('\n');
-
-    const selectedCount = state.items.filter(it => it.selected).length;
-    summary.textContent = `분석된 예약 ${state.items.length}건 · 선택 ${selectedCount}건`;
-    applyBtn.disabled = state.applying || selectedCount === 0 || !days.length;
+    if (!list) return;
+    const trip = activeTrip(), days = Array.isArray(trip?.days) ? trip.days : [];
+    const dayOptionsHtml = chosen => days.map((d, i) => `<option value="${Number(i)}"${i === chosen ? ' selected' : ''}>${escapeHtml(`Day ${i + 1}${d.date ? ` (${d.date})` : ''}${d.city ? ` · ${d.city}` : ''}`)}</option>`).join('');
+    const noteOf = item => !item.date ? '날짜가 적혀 있지 않습니다. 넣을 날을 골라 주세요.'
+      : item.matchedByDate ? `확인서 날짜 ${item.date}` : `확인서 날짜 ${item.date}은 여행 기간 밖입니다. 넣을 날을 확인해 주세요.`;
+    list.innerHTML = state.items.map((item, idx) => `<div class="ui-card">
+        <label class="ui-check"><input type="checkbox" data-on-change="voucher.toggleItem" data-idx="${Number(idx)}"${item.selected ? ' checked' : ''}> <span>
+          <strong>${escapeHtml(item.title)}</strong>
+          <span class="ui-marks"><span class="ui-mark">${emblemHtml(item.icon)} ${escapeHtml(item.label)}</span>${item.time ? `<span class="ui-mark"><b>${escapeHtml(item.time)}</b></span>` : ''}</span>
+          ${item.memo ? `<small>${escapeHtml(item.memo)}</small>` : ''}
+          <small>${escapeHtml(noteOf(item))}</small>
+        </span></label>
+        ${days.length ? `<div class="ui-line"><label for="voucher-day-${Number(idx)}">넣을 날</label><select id="voucher-day-${Number(idx)}" class="ui-field" data-on-change="voucher.changeDay" data-idx="${Number(idx)}">${dayOptionsHtml(item.dayIndex)}</select></div>` : ''}
+      </div>`).join('');
+    showCount();
   }
 
   function open() {
@@ -147,7 +100,7 @@
     state.applying = false;
     const input = $('voucher-input-text');
     if (input) input.value = '';
-    setFeedback('예약 확인서 이메일·문자 내용을 붙여넣거나 파일을 불러오세요. (API 키 없이 오프라인으로 분석합니다)');
+    setFeedback('이메일이나 문자로 받은 내용을 그대로 붙여 넣어 주세요. PDF와 사진은 Gemini 키가 있을 때 읽습니다.');
     renderPreview();
     root.openModal('modal-voucher-import');
     return true;
@@ -155,9 +108,7 @@
 
   function close() {
     if (state.applying) return false;
-    state.items = [];
-    root.closeModal('modal-voucher-import', true);
-    return true;
+    return root.closeModal('modal-voucher-import', !hasWork());
   }
 
   function parseText() {
@@ -165,7 +116,7 @@
     if (!trip) return false;
     const raw = $('voucher-input-text')?.value || '';
     if (!raw.trim()) {
-      setFeedback('분석할 예약 확인서 텍스트를 먼저 붙여넣어 주세요.');
+      setFeedback('예약 확인서 글을 먼저 붙여 넣어 주세요.');
       state.items = [];
       renderPreview();
       return false;
@@ -174,9 +125,9 @@
     const parsed = parser.mapToTripDays(parser.parseText(raw), trip);
     state.items = parsed;
     if (!parsed.length) {
-      setFeedback('예약 항목을 찾지 못했습니다. 항공편명·숙소명·날짜가 포함된 문구를 붙여넣어 주세요.');
+      setFeedback('예약을 찾지 못했습니다. 항공편이나 숙소 이름과 날짜가 들어 있는 부분을 붙여 넣어 주세요.');
     } else {
-      setFeedback(`${parsed.length}건의 예약을 찾았습니다. 배치 일차를 확인한 뒤 '선택한 예약 일정에 추가'를 눌러 주세요.`);
+      setFeedback(`예약 ${parsed.length}건을 찾았습니다. 넣을 날을 확인한 뒤 ‘일정에 넣기’를 눌러 주세요.`);
     }
     renderPreview();
     return parsed.length > 0;
@@ -242,7 +193,7 @@
     const idx = Number(element?.dataset?.idx);
     if (!Number.isInteger(idx) || !state.items[idx]) return;
     state.items[idx].selected = !!element.checked;
-    renderPreview();
+    showCount();
   }
 
   function changeDay(element) {
@@ -250,7 +201,6 @@
     const dayIdx = Number(element?.value);
     if (!Number.isInteger(idx) || !state.items[idx] || !Number.isInteger(dayIdx)) return;
     state.items[idx].dayIndex = Math.max(0, dayIdx);
-    renderPreview();
   }
 
   async function apply() {
@@ -295,8 +245,9 @@
     }
   }
 
+  const hasWork = () => state.items.length > 0 || Boolean($('voucher-input-text')?.value.trim());
   // 적용 단추가 '저장 중' 모습이라 알림을 따로 띄우지 않는다.
-  ns().ModalRules.define('modal-voucher-import', { busy: () => state.applying });
+  ns().ModalRules.define('modal-voucher-import', { busy: () => state.applying, dirty: hasWork, onClosed: () => { state.items = []; } });
 
   ns().UiActions.define('voucher', {
     open: () => open(),

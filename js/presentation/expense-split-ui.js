@@ -35,7 +35,7 @@
   }
   function setType(type) { form.type = type; render(); }
   const active = () => form.on && form.type !== 'income';
-  const chipHtml = (person, pressed, role) => `<button type="button" class="split-chip" data-on-click="split.pick" data-role="${escapeHtml(role)}" data-person="${escapeHtml(person.id)}" aria-pressed="${pressed ? 'true' : 'false'}">${escapeHtml(labelOf(person, form.selfId))}</button>`;
+  const chipHtml = (person, pressed, role) => `<button type="button" class="spirit-chip" data-on-click="split.pick" data-role="${escapeHtml(role)}" data-person="${escapeHtml(person.id)}" aria-pressed="${pressed ? 'true' : 'false'}">${escapeHtml(labelOf(person, form.selfId))}</button>`;
 
   function render() {
     const section = $('exp-split');
@@ -154,9 +154,10 @@
       modal.id = MODAL_ID;
       modal.className = 'sheet-container sheet-closed';
       modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-        <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="split-title">
-          <header class="activity-sheet-header"><div><p id="split-trip"></p><h3 id="split-title">함께 쓴 돈 정산</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="정산 닫기">✕</button></header>
-          <div class="activity-sheet-body split-body"><div id="split-result"></div><p id="split-feedback" class="transfer-feedback" role="status" aria-live="polite"></p><details id="split-people" class="companion-context"><summary>함께 쓴 사람 관리</summary><div id="split-people-list"></div></details></div>
+        <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="split-title">
+          <div class="sheet-sticky-header sheet-head"><div><h3 id="split-title">함께 쓴 돈 정산</h3><p id="split-trip"></p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="정산 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+          <div class="sheet-scroll-body split-body"><div id="split-result"></div><details id="split-people" class="ui-more"><summary>${T.TravelSpirit.iconHtml('people')} 함께 쓴 사람 관리</summary><div id="split-people-list"></div></details></div>
+          <div class="sheet-sticky-actions"><p id="split-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><div id="split-actions" class="sheet-row"></div></div>
         </section>`;
       document.body.append(modal);
     }
@@ -180,8 +181,8 @@
     const trip = currentTrip();
     if (!trip) return;
     const people = split().people(trip), result = split().settle(trip, { byCurrency }), missingSelf = people.length > 0 && !people.some(person => person.id === trip.splitSelfId);
-    const selfHtml = missingSelf ? `<fieldset class="split-self"><legend>이 중 누가 나인가요?</legend><div class="split-chips">${people.map(person => `<button type="button" class="split-chip" data-on-click="split.self" data-person="${escapeHtml(person.id)}" aria-pressed="false">${escapeHtml(person.name)}</button>`).join('')}</div><p class="companion-muted">고르면 내가 낸 돈만 내 지갑에서 뺍니다.</p></fieldset>` : '';
-    const basisHtml = hasForeign(trip) ? `<div class="split-basis" role="group" aria-label="셈하는 통화"><button type="button" class="split-chip" data-on-click="split.basis" data-basis="krw" aria-pressed="${byCurrency ? 'false' : 'true'}">원화로</button><button type="button" class="split-chip" data-on-click="split.basis" data-basis="each" aria-pressed="${byCurrency ? 'true' : 'false'}">통화별로</button></div>` : '';
+    const selfHtml = missingSelf ? `<fieldset class="split-self"><legend>이 중 누가 나인가요?</legend><div class="split-chips">${people.map(person => `<button type="button" class="spirit-chip" data-on-click="split.self" data-person="${escapeHtml(person.id)}" aria-pressed="false">${escapeHtml(person.name)}</button>`).join('')}</div><p class="companion-muted">고르면 내가 낸 돈만 내 지갑에서 뺍니다.</p></fieldset>` : '';
+    const basisHtml = hasForeign(trip) ? `<div class="split-basis" role="group" aria-label="셈하는 통화"><button type="button" class="spirit-chip" data-on-click="split.basis" data-basis="krw" aria-pressed="${byCurrency ? 'false' : 'true'}">원화로</button><button type="button" class="spirit-chip" data-on-click="split.basis" data-basis="each" aria-pressed="${byCurrency ? 'true' : 'false'}">통화별로</button></div>` : '';
     const mine = byCurrency ? null : result.groups[0]?.people.find(row => row.id === trip.splitSelfId);
     const notes = [
       mine ? `내 몫은 ${split().money('KRW', mine.share)}입니다. 가계부의 총 지출에는 함께 쓴 돈이 모두 들어갑니다.` : '',
@@ -190,18 +191,22 @@
       result.unshared ? `나누지 않은 지출 ${result.unshared}건은 넣지 않았습니다.` : '',
       result.skipped ? `금액이나 원화 환산액이 없어 셈하지 못한 지출이 ${result.skipped}건 있습니다.` : ''
     ].filter(Boolean);
-    const emptyHtml = '<div class="split-empty"><p>아직 함께 쓴 지출이 없습니다.</p><p class="companion-muted">지출을 적을 때 ‘함께 쓴 돈’을 켜고 낸 사람과 함께한 사람을 고르면, 마지막에 누가 누구에게 얼마를 보낼지 셈합니다.</p><button type="button" class="companion-button companion-primary" data-on-click="split.addExpense">지출 기록하기</button></div>';
-    const sendHtml = `<div class="trip-text-actions">${typeof navigator.share === 'function' ? '<button type="button" class="companion-button companion-primary" data-on-click="split.send">정산 글 보내기</button>' : ''}<button type="button" class="companion-button" data-on-click="split.copy">정산 글 복사</button></div><textarea id="split-text" rows="8" readonly aria-label="정산 글" hidden></textarea>`;
+    const emptyHtml = '<div class="split-empty"><p>아직 함께 쓴 지출이 없습니다.</p><p class="companion-muted">지출을 적을 때 ‘함께 쓴 돈’을 켜고 낸 사람과 함께한 사람을 고르면, 마지막에 누가 누구에게 얼마를 보낼지 셈합니다.</p></div>';
+    const actionsHtml = !result.shared ? '<button type="button" class="companion-button companion-primary" data-on-click="split.addExpense">지출 기록하기</button>'
+      : typeof navigator.share === 'function' ? '<button type="button" class="companion-button" data-on-click="split.copy">정산 글 복사</button><button type="button" class="companion-button companion-primary" data-on-click="split.send">정산 글 보내기</button>'
+      : '<button type="button" class="companion-button companion-primary" data-on-click="split.copy">정산 글 복사</button>';
+    const textHtml = '<textarea id="split-text" class="ui-field" rows="8" readonly aria-label="정산 글" hidden></textarea>';
     const groupsHtml = result.groups.map(group => groupHtml(group, trip)).join('');
-    $('split-result').innerHTML = `${selfHtml}${result.shared ? `${basisHtml}${groupsHtml}<ul class="split-notes">${notes.map(note => `<li>${escapeHtml(note)}</li>`).join('')}</ul>${sendHtml}` : emptyHtml}`;
+    $('split-result').innerHTML = `${selfHtml}${result.shared ? `${basisHtml}${groupsHtml}<ul class="split-notes">${notes.map(note => `<li>${escapeHtml(note)}</li>`).join('')}</ul>${textHtml}` : emptyHtml}`;
+    $('split-actions').innerHTML = actionsHtml;
     const rowHtml = person => {
       const used = split().uses(trip, person.id), self = person.id === trip.splitSelfId;
-      return `<li><label class="sr-only" for="split-name-${escapeHtml(person.id)}">이름</label><input id="split-name-${escapeHtml(person.id)}" type="text" maxlength="${Number(split().NAME_MAX)}" value="${escapeHtml(person.name)}" data-on-change="split.rename" data-person="${escapeHtml(person.id)}" autocomplete="off">
-        <button type="button" class="split-chip" data-on-click="split.self" data-person="${escapeHtml(person.id)}" aria-pressed="${self ? 'true' : 'false'}" aria-label="${escapeHtml(person.name)}, 이 사람이 나">나</button>
+      return `<li><label class="sr-only" for="split-name-${escapeHtml(person.id)}">이름</label><input id="split-name-${escapeHtml(person.id)}" class="ui-field" type="text" maxlength="${Number(split().NAME_MAX)}" value="${escapeHtml(person.name)}" data-on-change="split.rename" data-person="${escapeHtml(person.id)}" autocomplete="off">
+        <button type="button" class="spirit-chip" data-on-click="split.self" data-person="${escapeHtml(person.id)}" aria-pressed="${self ? 'true' : 'false'}" aria-label="${escapeHtml(person.name)}, 이 사람이 나">나</button>
         ${used || self ? `<small>${used ? `지출 ${Number(used)}건` : ''}</small>` : `<button type="button" class="companion-button" data-on-click="split.remove" data-person="${escapeHtml(person.id)}" aria-label="${escapeHtml(person.name)} 빼기">빼기</button>`}</li>`;
     };
     $('split-people-list').innerHTML = `<ul class="split-manage">${people.map(rowHtml).join('')}</ul>
-      <div class="split-add"><label for="split-new-name">동행 이름</label><input id="split-new-name" type="text" maxlength="${Number(split().NAME_MAX)}" autocomplete="off" placeholder="예: 민지"><button type="button" class="companion-button" data-on-click="split.add">더하기</button></div>
+      <div class="split-add"><label for="split-new-name">동행 이름</label><input id="split-new-name" class="ui-field" type="text" maxlength="${Number(split().NAME_MAX)}" autocomplete="off" placeholder="예: 민지"><button type="button" class="ui-btn" data-on-click="split.add">더하기</button></div>
       <p class="companion-muted">내 자리에 이름을 적어 두면 정산 글과 보내는 사본에 그 이름이 보입니다. 지출에 들어간 사람은 뺄 수 없습니다.</p>`;
   }
 

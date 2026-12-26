@@ -1,7 +1,7 @@
 {
   "name": "sulsul-travel",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.0.1",
   "scripts": {
     "build:public": "node tools/build-public.cjs",
     "test:demo": "node tests/demo-onboarding.browser.cjs",
@@ -100,7 +100,6 @@
     "test:money-and-touch": "node tests/money-and-touch.browser.cjs"
   },
   "devDependencies": {
-    "@fortawesome/fontawesome-free": "6.5.1",
     "leaflet": "1.9.4",
     "lz-string": "1.5.0",
     "tailwindcss": "3.4.17"

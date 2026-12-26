@@ -205,14 +205,14 @@ const emptyTrip = {
       for (const theme of ['modern', 'lightgray']) {
         SulsulTravel.SettingsUI.setTheme(theme);
         switchTab('journal');
-        const expColor = getComputedStyle(document.getElementById('journal-open-expenses-btn')).color;
+        const expStyle = getComputedStyle(document.getElementById('journal-open-expenses-btn'));
         const saveBtn = document.querySelector('#tab-content-journal [data-on-click="journal.saveText"]');
         // 주 버튼으로 바꿨다(v2.7.6). 색 하나를 못 박지 않고 글자와 바탕의 대비를 잰다.
         const luminance = color => { const [r, g, b] = color.match(/[\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
         const saveStyle = saveBtn ? getComputedStyle(saveBtn) : null;
-        const levels = saveStyle ? [luminance(saveStyle.color), luminance(saveStyle.backgroundColor)].sort((a, b) => b - a) : [0, 0];
-        const saveContrast = (levels[0] + .05) / (levels[1] + .05);
-        if (expColor !== 'rgb(6, 95, 70)') issues.push({ label: `${theme}:journal-open-expenses-btn`, expColor });
+        const ratio = style => { const levels = style ? [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a) : [0, 0]; return (levels[0] + .05) / (levels[1] + .05); };
+        const saveContrast = ratio(saveStyle), expContrast = ratio(expStyle);
+        if (expContrast < 4.5) issues.push({ label: `${theme}:journal-open-expenses-btn`, expContrast, color: expStyle.color });
         if (saveContrast < 4.5) issues.push({ label: `${theme}:journal-save-btn`, saveContrast });
         switchTab('today');
         const capPill = document.querySelector('.bento-action-pill.pill-capsule');
@@ -290,13 +290,17 @@ const emptyTrip = {
       });
       assert.equal(bar.overflow, false, `${vw}px 가로 넘침`);
       assert.ok(bar.sos && bar.tools && bar.title && bar.dday && bar.dates);
-      assert.ok(Math.abs(bar.sos.top - bar.tools.top) <= 1.5 && Math.abs(bar.sos.bottom - bar.tools.bottom) <= 1.5,
-        `${vw}px SOS와 여행 도구 세로 정렬 어긋남: sos=${JSON.stringify(bar.sos)} tools=${JSON.stringify(bar.tools)}`);
+      const where = `sos=${JSON.stringify(bar.sos)} tools=${JSON.stringify(bar.tools)} title=${JSON.stringify(bar.title)}`;
       assert.ok(bar.sos.height >= 44 && bar.tools.height >= 44, `${vw}px SOS/여행 도구 터치 높이 44px 미만`);
-      assert.ok(bar.sos.left + bar.sos.width <= bar.tools.left + 1, `${vw}px SOS가 여행 도구 오른쪽에 있거나 겹침`);
-      if (vw < 768) {
-        assert.ok(bar.sos.top >= bar.dates.bottom - 1, `${vw}px SOS/도구 행이 날짜 아래에 와야 함`);
-        assert.ok(bar.title.width >= (vw >= 360 ? 180 : 150), `${vw}px 여행 제목 폭 부족: ${bar.title.width}`);
+      if (vw < 640) {
+        // 폰에서는 제목 줄 오른쪽에 SOS, 날짜 줄 오른쪽에 여행 도구를 둔다(v3.0.1).
+        assert.ok(bar.sos.bottom <= bar.tools.top + 1 && Math.abs(bar.sos.right - bar.tools.right) <= 1.5, `${vw}px SOS와 여행 도구가 두 줄로 오른쪽 끝에 맞지 않음: ${where}`);
+        assert.ok(bar.sos.top < bar.title.bottom && bar.sos.bottom > bar.title.top && bar.title.right <= bar.sos.left + 1, `${vw}px SOS가 제목 줄에 없거나 제목과 겹침: ${where}`);
+        assert.ok(bar.dates.right <= bar.tools.left + 1, `${vw}px 날짜와 여행 도구 겹침: ${where}`);
+        assert.ok(bar.title.width >= (vw >= 360 ? 130 : 110), `${vw}px 여행 제목 폭 부족: ${bar.title.width}`);
+      } else {
+        assert.ok(Math.abs(bar.sos.top - bar.tools.top) <= 1.5 && Math.abs(bar.sos.bottom - bar.tools.bottom) <= 1.5, `${vw}px SOS와 여행 도구 세로 정렬 어긋남: ${where}`);
+        assert.ok(bar.sos.right <= bar.tools.left + 1, `${vw}px SOS가 여행 도구 오른쪽에 있거나 겹침: ${where}`);
       }
       if (vw === 390) {
         fs.mkdirSync(path.join(root, '.local-review'), { recursive: true });

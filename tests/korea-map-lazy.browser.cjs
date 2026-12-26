@@ -67,14 +67,14 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       t.state.mode='ok';await retry.click();await t.notice.waitFor({state:'detached'});assert.equal(await t.drawn(),17);await t.context.close();
     });
     const openCard=(t,regionId)=>t.page.evaluate(async regionId=>{
-      const {TravelEssays:domain,EssayUI}=SulsulTravel;EssayUI.openPostcard(domain.SAMPLE_PREVIEW_ESSAYS.find(item=>regionId==='kr'?item.regionId.startsWith('kr-'):!item.regionId.startsWith('kr-')).id,{sample:true});
+      const {TravelEssays:domain,PostcardUI}=SulsulTravel;PostcardUI.open(domain.SAMPLE_PREVIEW_ESSAYS.find(item=>regionId==='kr'?item.regionId.startsWith('kr-'):!item.regionId.startsWith('kr-')).id,{sample:true});
     },regionId);
     // 지도 상자 안에서 강조색이 아니라 '바탕과 다른 점'의 수를 센다. 지도가 없으면 글자만 남는다.
     const ink=t=>t.page.evaluate(()=>{const c=document.getElementById('essay-postcard-canvas'),d=c.getContext('2d').getImageData(120,190,c.width-240,380).data;let n=0;for(let i=0;i<d.length;i+=40)if(Math.abs(d[i]-d[0])+Math.abs(d[i+1]-d[1])+Math.abs(d[i+2]-d[2])>12)n++;return n;});
     await check('국내 엽서는 지도를 받은 뒤에야 공유할 수 있다',async()=>{
       const t=await open({mode:'hold'});await openCard(t,'kr');const share=t.page.locator('#postcard-share-btn'),save=t.page.locator('#postcard-download-btn');
       assert.equal(await share.isDisabled(),true);assert.equal(await save.isDisabled(),true);assert.match(await t.page.textContent('#postcard-feedback'),/받는 중/);const empty=await ink(t);
-      t.state.release();await t.page.waitForFunction(()=>!document.getElementById('postcard-share-btn').disabled&&SulsulTravel.EssayUI.postcardState.blob);
+      t.state.release();await t.page.waitForFunction(()=>!document.getElementById('postcard-share-btn').disabled&&SulsulTravel.PostcardUI.state.blob);
       assert.match(await t.page.textContent('#postcard-feedback'),/준비되었습니다/);const full=await ink(t);assert.ok(full>empty+1000,`${empty} → ${full}`);await t.context.close();return {empty,full};
     });
     await check('엽서 지도를 끝내 못 받으면 알리고, 다시 열면 또 받는다',async()=>{

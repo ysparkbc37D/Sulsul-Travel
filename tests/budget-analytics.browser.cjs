@@ -163,15 +163,21 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.equal(await page.getAttribute('#exp-stat-tab-cat','aria-pressed'),'true');
       assert.deepEqual(await rows(),['food|식사 (1건) 50% ₩30,000','bag|쇼핑 (1건) 33% ₩20,000','box|기타 (1건) 17% ₩10,000']);
       assert.deepEqual(await widths(),['50%','33%','17%'],'막대 너비');
-      const colors=await page.$$eval('#exp-stat-breakdown-list .exp-stat-bar',bars=>bars.map(bar=>bar.style.backgroundColor));
-      assert.ok(colors.every(Boolean),'카테고리 색');
+      // 색은 두 가지만 쓴다(v3.0.1): 고른 몫(처음에는 가장 큰 몫)만 진하고 나머지는 옅다. 이름과 금액은 글자로 읽는다.
+      const marked=()=>page.evaluate(()=>{const probe=name=>{const i=document.createElement('i');i.style.color=`var(${name})`;document.body.append(i);const color=getComputedStyle(i).color;i.remove();return color;},main=probe('--chart-main'),rest=probe('--chart-rest');const name=color=>color===main?'main':color===rest?'rest':color;
+        return {bars:[...document.querySelectorAll('#exp-stat-breakdown-list .exp-stat-bar')].map(bar=>name(getComputedStyle(bar).backgroundColor)),slices:[...document.querySelectorAll('#exp-donut-chart-box .donut-slice')].map(slice=>name(getComputedStyle(slice).stroke)),pressed:[...document.querySelectorAll('#exp-stat-breakdown-list [data-key]')].map(row=>row.getAttribute('aria-pressed')),ring:[...document.querySelectorAll('#exp-donut-chart-box text')].map(text=>text.textContent)};});
+      assert.deepEqual(await marked(),{bars:['main','rest','rest'],slices:['main','rest','rest'],pressed:['true','false','false'],ring:['식사','50%','₩30,000']});
+      await page.click('#exp-stat-breakdown-list .exp-stat-row >> nth=1');
+      assert.deepEqual(await marked(),{bars:['rest','main','rest'],slices:['rest','main','rest'],pressed:['false','true','false'],ring:['쇼핑','33%','₩20,000']},'줄을 누르면 고리 가운데가 그 몫으로 바뀐다');
       await page.click('#exp-stat-tab-type');
-      assert.deepEqual(await rows(),['spend|총 지출 (3건) 92% ₩60,000','income|총 수입 (1건) 8% ₩5,000','scale|순 지출 (지출 - 수입) (4건) 100% ₩55,000']);
-      await toasts();
+      assert.deepEqual(await rows(),['spend|총 지출 (3건) 92% ₩60,000','income|총 수입 (1건) 8% ₩5,000','scale|순 지출 (지출 - 수입)₩55,000'],'순 지출은 합이라 비율을 적지 않는다(v3.0.1)');
+      // 고리 조각을 누르면 알림 대신 가운데 글자와 줄에 표시한다(v3.0.1).
+      await page.locator('#exp-donut-chart-box circle.donut-slice').nth(1).evaluate(element=>element.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+      assert.deepEqual((await marked()).ring,['수입','8%','₩5,000']);
       await page.locator('#exp-donut-chart-box circle.donut-slice').first().evaluate(element=>element.dispatchEvent(new MouseEvent('click',{bubbles:true})));
-      assert.ok((await toasts()).includes('지출: ₩60,000 (92%)'));
+      assert.deepEqual((await marked()).ring,['지출','92%','₩60,000']);
       await page.waitForTimeout(400);
-      await page.click('#modal-expense-analytics [data-on-click="shell.closeModal"].w-8');
+      await page.click('#modal-expense-analytics .sheet-x');
       assert.equal(await isOpen('modal-expense-analytics'),false);
       return 'ok';
     });

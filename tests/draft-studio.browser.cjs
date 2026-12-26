@@ -152,7 +152,7 @@ async function openPage(browser, origin, seedOverride = null) {
         assert.equal(await page.inputValue('#draft-studio-search-input'), '');
         await page.fill('#input-draft-custom-city-JP', "O'Connor");
         await page.press('#input-draft-custom-city-JP', 'Enter');
-        const customCityBtn = `[data-draft-city-chip="true"][data-code="JP"][data-city="O'Connor"]`;
+        const customCityBtn = `[data-city-chip="true"][data-code="JP"][data-city="O'Connor"]`;
         await page.waitForSelector(customCityBtn);
         assert.equal(await page.getAttribute(customCityBtn, 'aria-pressed'), 'true');
 

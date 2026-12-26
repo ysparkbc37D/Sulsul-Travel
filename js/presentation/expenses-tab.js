@@ -10,6 +10,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const api = {};
   const NO_DECIMALS = ['KRW', 'JPY', 'VND', 'CLP'];
   const money = (value, curr) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: NO_DECIMALS.includes(curr) ? 0 : 2, maximumFractionDigits: 2 });
@@ -18,49 +19,30 @@
   // 예산도 넣은 돈도 없는 여행(v2.8.8). 남은 돈을 셀 수 없으므로 쓴 돈을 보인다. v2.8.7까지는 정하지 않은 예산을 850만 원으로 보였다.
   const isUnfunded = (trip, walletData) => !(Number(trip.budget) > 0) && Object.values(walletData.wallets).every(w => !w.initial && !w.income && !w.exchangedIn && !w.exchangedOut);
 
+  // 지갑 한 줄: 통화 · 잔액, 그 아래 환율 · 원화 값. 외화는 오른쪽 끝에서 바로 환전한다(v3.0.1).
   function walletCardHtml(walletData, curr, unfunded) {
     const w = walletData.wallets[curr];
     if (!w) return '';
-    const negative = !unfunded && w.balance < 0;
+    const foreign = curr !== 'KRW', negative = !unfunded && w.balance < 0, codeHtml = escapeHtml(curr);
+    const krw = Number(unfunded ? Math.abs(w.krwValue || 0) : w.krwValue || 0);
     const rate = getCurrencyRate(curr);
-    const codeHtml = escapeHtml(curr);
-    const rateHtml = curr !== 'KRW' ? `<span class="text-[9px] text-slate-400 font-mono">1 ${codeHtml}=₩${rate.toLocaleString()}</span>` : '';
-    const exchangeHtml = curr !== 'KRW'
-      ? `<button type="button" data-on-click="expenses.exchangeFor" data-curr="${codeHtml}" class="text-[9px] text-amber-400 hover:text-amber-300 font-bold px-1.5 py-0.5 rounded bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 cursor-pointer transition flex items-center gap-0.5" title="${codeHtml} 환전하기"><i class="fa-solid fa-arrow-right-arrow-left text-[8px]"></i> 환전</button>`
-      : '';
+    const rateHtml = foreign ? `1 ${codeHtml} = ₩${rate.toLocaleString()}` : '';
+    const incomeHtml = w.income > 0 ? `<b>수입 +${escapeHtml(w.symbol)}${(w.income || 0).toLocaleString()}</b>` : '';
+    const exchangeHtml = foreign ? `<button type="button" class="panel-link" data-on-click="expenses.exchangeFor" data-curr="${codeHtml}" title="${codeHtml} 환전하기">${iconHtml('swap')} 환전</button>` : '';
     return `
-      <div class="wallet-card p-2.5 rounded-xl bg-[#080b12] border ${negative ? 'border-rose-500/40' : 'border-[#1e263c]'} flex flex-col justify-between transition">
-        <div class="flex items-center justify-between gap-1">
-          <span class="text-xs font-black text-white flex items-center gap-1 shrink-0">
-            <span>${T.TravelSpirit.emblemHtml(w.flag, 'globe')}</span>
-            <span>${escapeHtml(w.curr)}</span>
-          </span>
-          <div class="flex items-center gap-1 min-w-0">
-            <span class="text-[9px] text-slate-400 truncate">${escapeHtml(String(w.name || '').split(' ')[0])}</span>
-            ${exchangeHtml}
-          </div>
-        </div>
-        <div class="my-1">
-          <div class="text-sm font-black ${negative ? 'text-rose-400' : 'text-white'} tracking-tight wallet-balance">
-            ${unfunded ? '<span class="text-[10px] font-bold text-slate-400">쓴 돈</span> ' : ''}${escapeHtml(w.symbol)}${escapeHtml(money(unfunded ? w.spent : w.balance, curr))}
-          </div>
-        </div>
-        <div class="text-[10px] flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-[#1a2236]/60">
-          <span class="exp-wallet-krw">
-            ${curr === 'KRW' ? '원화 자금' : `≈ ₩${Number(unfunded ? Math.abs(w.krwValue || 0) : w.krwValue || 0).toLocaleString()}`}
-          </span>
-          <div class="flex items-center gap-1.5 shrink-0 text-[9px]">
-            ${rateHtml}
-            ${w.income > 0 ? `<span class="text-emerald-400 font-bold">+${escapeHtml(w.symbol)}${(w.income || 0).toLocaleString()}</span>` : ''}
-          </div>
-        </div>
+      <div class="wallet-card" data-low="${Number(negative)}">
+        <p class="wallet-name"><strong>${T.TravelSpirit.emblemHtml(w.flag, 'globe')} ${escapeHtml(w.curr)}</strong> <span>${escapeHtml(String(w.name || '').split(' ')[0])}</span></p>
+        <p class="wallet-balance">${unfunded ? '<small>쓴 돈</small> ' : ''}${escapeHtml(w.symbol)}${escapeHtml(money(unfunded ? w.spent : w.balance, curr))}</p>
+        <p class="wallet-rate">${rateHtml} ${incomeHtml}</p>
+        <p class="exp-wallet-krw">${foreign ? `≈ ₩${krw.toLocaleString()}` : '원화 자금'}</p>
+        ${exchangeHtml}
       </div>`;
   }
 
   function renderWalletsBoard(trip, walletData) {
     const countBadge = document.getElementById('exp-wallets-count-badge');
     const container = document.getElementById('exp-wallets-container');
-    if (countBadge) countBadge.innerText = `${walletData.activeCurrencies.length}개 통화 지갑`;
+    if (countBadge) countBadge.innerText = `${walletData.activeCurrencies.length}개 통화`;
     if (!container) return;
     container.innerHTML = walletData.activeCurrencies.map(curr => walletCardHtml(walletData, curr, isUnfunded(trip, walletData))).join('');
     const codes = foreignCodes(trip, walletData);
@@ -97,7 +79,7 @@
     // 누를 금액은 통화에 맞춘다. 엔에 10, 동에 1,000은 쓸 일이 없는 금액이었다(v2.9.9).
     if (amounts && amounts.dataset.curr !== curr) {
       amounts.dataset.curr = curr;
-      amounts.innerHTML = T.CurrencyWallets.quickAmounts(curr).map(value => `<button type="button" data-on-click="expenses.quickCalcAmount" data-amount="${Number(value)}" class="px-2 py-0.5 rounded-lg bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-300 hover:text-white text-[10px] font-bold cursor-pointer">${escapeHtml(T.CurrencyWallets.shortAmount(value))}</button>`).join('');
+      amounts.innerHTML = T.CurrencyWallets.quickAmounts(curr).map(value => `<button type="button" data-on-click="expenses.quickCalcAmount" data-amount="${Number(value)}" class="spirit-chip">${escapeHtml(T.CurrencyWallets.shortAmount(value))}</button>`).join('');
     }
     if (badgeEl) badgeEl.innerText = `1 ${curr} = ₩${converted.formattedRate}${converted.isMep ? ' (MEP)' : ''}${converted.source === 'default' ? ' · 기본 환율' : ''}`;
     if (resultEl) resultEl.innerText = `≈ ₩${converted.krw.toLocaleString()}`;
@@ -146,14 +128,12 @@
   }
 
   // ---- 지출·환전 목록 ----
-  const ACTIVE_VIEW = 'px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer bg-amber-500/20 text-amber-300 border border-amber-500/30';
-  const IDLE_VIEW = 'px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer text-slate-400 hover:text-white bg-[#0f1422] border border-transparent';
   function switchView(subTab) {
     State.activeExpenseSubTab = subTab === 'exchanges' ? 'exchanges' : 'expenses';
     const exchanges = State.activeExpenseSubTab === 'exchanges';
     const expBtn = document.getElementById('exp-view-tab-expenses'), exchBtn = document.getElementById('exp-view-tab-exchanges');
-    if (expBtn) { expBtn.className = exchanges ? IDLE_VIEW : ACTIVE_VIEW; expBtn.setAttribute('aria-pressed', String(!exchanges)); }
-    if (exchBtn) { exchBtn.className = exchanges ? ACTIVE_VIEW : IDLE_VIEW; exchBtn.setAttribute('aria-pressed', String(exchanges)); }
+    expBtn?.setAttribute('aria-pressed', String(!exchanges));
+    exchBtn?.setAttribute('aria-pressed', String(exchanges));
     document.getElementById('expenses-list-container')?.classList.toggle('hidden', exchanges);
     document.getElementById('exchanges-list-container')?.classList.toggle('hidden', !exchanges);
     api.render();
@@ -240,7 +220,7 @@
       if (baseCurr === 'KRW') {
         elSpent.innerText = `₩${totalSpentKrw.toLocaleString()}`;
       } else {
-        elSpent.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(totalSpentBase))} <span class="text-xs text-stone-400 font-normal font-sans">(≈ ₩${totalSpentKrw.toLocaleString()})</span>`;
+        elSpent.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(totalSpentBase))} <small>(≈ ₩${totalSpentKrw.toLocaleString()})</small>`;
       }
     }
 
@@ -251,7 +231,7 @@
       } else if (baseCurr === 'KRW') {
         elBal.innerText = `₩${walletData.totalAssetKrw.toLocaleString()}`;
       } else {
-        elBal.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(walletData.totalAssetBase))} <span class="text-xs text-stone-400 font-normal font-sans">(≈ ₩${walletData.totalAssetKrw.toLocaleString()})</span>`;
+        elBal.innerHTML = `${escapeHtml(baseSymbol)}${escapeHtml(formatBase(walletData.totalAssetBase))} <small>(≈ ₩${walletData.totalAssetKrw.toLocaleString()})</small>`;
       }
     }
   }
@@ -282,9 +262,8 @@
     if (searchBox && State.activeExpenseSubTab === 'exchanges') searchBox.hidden = true;
   }
 
-  const noteBadgeHtml = () => `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-500/10 text-slate-400 border border-slate-500/20 shrink-0">${T.TravelSpirit.iconHtml('pencil')} 단순 기록</span>`;
-  const emeraldBadgeHtml = contentHtml => `<span class="sulsul-badge-emerald px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 shrink-0">${contentHtml}</span>`;
-  const skyBadgeHtml = contentHtml => `<span class="sulsul-badge-sky px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-800 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800 shrink-0">${contentHtml}</span>`;
+  const badgeHtml = (contentHtml, tone = '') => `<span class="pay-badge" data-tone="${escapeHtml(tone)}">${contentHtml}</span>`;
+  const noteBadgeHtml = () => badgeHtml(`${iconHtml('pencil')} 단순 기록`);
   // 나눈 지출은 누가 냈는지 보인다. 이름은 목록을 그릴 때 한 번만 모은다(v2.8.7).
   let splitNames = new Map();
   function readSplitNames(trip) {
@@ -297,24 +276,24 @@
     const fromKrwCard = exp.paymentSource === 'wallet_krw' || (exp.curr !== 'KRW' && exp.walletCurr === 'KRW');
     if (exp.type === 'income') {
       if (exp.paymentSource === 'none') return noteBadgeHtml();
-      if (fromKrwCard) return emeraldBadgeHtml('🇰🇷 KRW 입금');
-      return emeraldBadgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'cash')} ${escapeHtml(walletCurr)} 지갑 입금`);
+      if (fromKrwCard) return badgeHtml('🇰🇷 KRW 입금', 'in');
+      return badgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'cash')} ${escapeHtml(walletCurr)} 지갑 입금`, 'in');
     }
-    if (fromKrwCard) return skyBadgeHtml(`${T.TravelSpirit.iconHtml('card')} 한국 카드`);
-    if (exp.payMethod === 'cash') return emeraldBadgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'cash')} 현금`);
+    if (fromKrwCard) return badgeHtml(`${iconHtml('card')} 한국 카드`);
+    if (exp.payMethod === 'cash') return badgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'cash')} 현금`);
     if (exp.paymentSource === 'none') return noteBadgeHtml();
-    return skyBadgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'card')} 카드`);
+    return badgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'card')} 카드`);
   }
 
   function expensePhotoHtml(exp) {
-    const iconHtml = T.TravelSpirit.catIconHtml(exp.cat);
-    if (!Array.isArray(exp.photos) || !exp.photos.length) return `<span class="expense-entry-thumb expense-entry-default">${iconHtml}</span>`;
+    const catIconHtml = T.TravelSpirit.catIconHtml(exp.cat);
+    if (!Array.isArray(exp.photos) || !exp.photos.length) return `<span class="expense-entry-thumb expense-entry-default">${catIconHtml}</span>`;
     const pIdx = exp.primaryPhotoIndex >= 0 && exp.primaryPhotoIndex < exp.photos.length ? exp.primaryPhotoIndex : 0;
     return `
       <div class="expense-entry-thumb">
-        <img src="${escapeHtml(SulsulTravel.TripTransfer.safePhoto(exp.photos[pIdx]))}" class="w-full h-full object-cover" alt="대표사진">
-        <span class="absolute bottom-0 right-0 w-4 h-4 rounded-tl-md bg-[#080b12]/90 flex items-center justify-center text-[9px]">${iconHtml}</span>
-        ${exp.photos.length > 1 ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-black/75 text-[8px] font-bold text-white">+${exp.photos.length}</span>` : ''}
+        <img src="${escapeHtml(SulsulTravel.TripTransfer.safePhoto(exp.photos[pIdx]))}" alt="대표사진">
+        <span class="expense-entry-kind">${catIconHtml}</span>
+        ${exp.photos.length > 1 ? `<span class="expense-entry-count">${Number(exp.photos.length)}장</span>` : ''}
       </div>`;
   }
 
@@ -327,19 +306,24 @@
   const SEARCH_FROM = 10;
   let query = '', matched = null, seenTotal = 0;
 
+  // 지출 한 줄: 누르면 고친다. 연필 단추는 줄 전체가 하는 일과 같아 뺐다(v3.0.1).
   function expenseRowHtml(exp, expIdx) {
     const titleHtml = escapeHtml(exp.title);
-    const isIncome = exp.type === 'income';
-    const typeBadgeHtml = isIncome ? emeraldBadgeHtml('수입') : '';
-    const memoHtml = exp.memo ? `<div class="text-[10px] text-slate-400 truncate mt-0.5 flex items-center gap-1"><i class="fa-regular fa-comment-dots text-[9px] text-slate-500 shrink-0"></i><span class="truncate">${escapeHtml(exp.memo)}</span></div>` : '';
+    const isIncome = exp.type === 'income', foreign = exp.curr && exp.curr !== 'KRW';
+    const whenHtml = escapeHtml([exp.date && T.SpotCards.date(exp.date), exp.time].filter(Boolean).join(' '));
+    const typeBadgeHtml = isIncome ? badgeHtml('수입', 'in') : '';
+    const memoHtml = exp.memo ? `<span class="expense-entry-memo">${iconHtml('bubble')} ${escapeHtml(exp.memo)}</span>` : '';
+    const originHtml = foreign ? `<small>${escapeHtml(exp.curr)} ${(exp.amount || 0).toLocaleString()}</small>` : '';
     return `
       <article class="expense-entry">
         <button type="button" class="expense-entry-open" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집 및 사진 보기">
           ${expensePhotoHtml(exp)}
-          <span class="expense-entry-copy"><strong>${titleHtml}</strong><span class="expense-entry-badges">${typeBadgeHtml}${splitBadgeHtml(exp)}${paymentBadgeHtml(exp)}</span><small>${escapeHtml([exp.date, exp.time].filter(Boolean).join(' '))} · ${escapeHtml(exp.curr)} ${(exp.amount || 0).toLocaleString()}</small>${memoHtml}</span>
-          <span class="expense-entry-amount"><strong>${isIncome ? '+' : ''}₩${(exp.krw || 0).toLocaleString()}</strong><small>원화 환산</small></span>
+          <span class="expense-entry-main">
+            <span class="expense-entry-copy"><strong>${titleHtml}</strong><span class="expense-entry-badges"><small>${whenHtml}</small>${typeBadgeHtml}${splitBadgeHtml(exp)}${paymentBadgeHtml(exp)}</span>${memoHtml}</span>
+            <span class="expense-entry-amount"><strong>${isIncome ? '+' : ''}₩${(exp.krw || 0).toLocaleString()}</strong>${originHtml}</span>
+          </span>
         </button>
-        <div class="expense-entry-actions"><button type="button" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button type="button" data-on-click="expenses.remove" data-index="${expIdx}" aria-label="${titleHtml} 삭제"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
+        <button type="button" class="expense-entry-remove" data-on-click="expenses.remove" data-index="${expIdx}" aria-label="${titleHtml} 삭제">${iconHtml('trash')}</button>
       </article>`;
   }
 
@@ -413,15 +397,13 @@
     readSplitNames(trip);
     if (!expenses.length) {
       container.innerHTML = `
-        <div class="p-8 text-center rounded-2xl bg-[#0f1422] border border-[#1e263c] space-y-3 shadow-lg">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center text-2xl shadow-inner">${T.TravelSpirit.iconHtml('card')}</div>
-          <div class="space-y-1">
-            <h4 class="text-sm font-black text-white">등록된 지출 내역이 없습니다</h4>
-            <p class="text-xs text-slate-400">영수증을 촬영(OCR)하거나 첫 지출을 등록해 스마트 가계부를 시작하세요.</p>
-          </div>
-          <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
-            <button type="button" data-on-click="expenses.add" class="btn-gold px-4 py-2 rounded-xl text-xs font-black shadow-md cursor-pointer">+ 첫 지출 등록하기</button>
-            <button type="button" data-on-click="expenses.receiptScan" class="btn-surface px-4 py-2 rounded-xl text-xs font-bold cursor-pointer hover:text-white flex items-center gap-1.5"><i class="fa-solid fa-camera text-amber-400"></i> 영수증 자동 스캔</button>
+        <div class="trip-panel panel-empty">
+          <span class="panel-empty-icon">${iconHtml('receipt')}</span>
+          <h4>등록된 지출 내역이 없습니다</h4>
+          <p>영수증을 촬영하거나 첫 지출을 적으면 하루 권장 금액과 지갑 잔액이 함께 맞춰집니다.</p>
+          <div class="panel-actions">
+            <button type="button" data-on-click="expenses.add" class="companion-button">${iconHtml('plus')} 첫 지출 등록하기</button>
+            <button type="button" data-on-click="expenses.receiptScan" class="companion-button">${iconHtml('camera')} 영수증 자동 스캔</button>
           </div>
         </div>`;
       return;
@@ -449,37 +431,27 @@
     const exchanges = trip.exchanges || [];
     if (!exchanges.length) {
       container.innerHTML = `
-        <div class="p-8 text-center rounded-2xl bg-[#0f1422] border border-[#1e263c] space-y-3 shadow-lg">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center text-2xl shadow-inner">${T.TravelSpirit.iconHtml('swap')}</div>
-          <div class="space-y-1">
-            <h4 class="text-sm font-black text-white">등록된 환전 내역이 없습니다</h4>
-            <p class="text-xs text-slate-400">한국 원화를 외화로 환전하거나 외화 간 환전을 등록하여 지갑 잔액을 관리하세요.</p>
-          </div>
-          <div class="pt-1">
-            <button type="button" data-on-click="expenses.exchange" class="btn-gold px-4 py-2 rounded-xl text-xs font-black shadow-md cursor-pointer inline-flex items-center gap-1.5"><i class="fa-solid fa-arrow-right-arrow-left text-[10px]"></i> 첫 환전 등록하기</button>
-          </div>
+        <div class="trip-panel panel-empty">
+          <span class="panel-empty-icon">${iconHtml('swap')}</span>
+          <h4>등록된 환전 내역이 없습니다</h4>
+          <p>원화를 외화로 바꾸거나 외화끼리 바꾼 기록을 남기면 지갑 잔액이 맞춰집니다.</p>
+          <div class="panel-actions"><button type="button" data-on-click="expenses.exchange" class="companion-button">${iconHtml('plus')} 첫 환전 등록하기</button></div>
         </div>`;
       return;
     }
     container.innerHTML = exchanges.map((x, xIdx) => {
       const from = info(x.fromCurr), to = info(x.toCurr);
+      const outHtml = `-${escapeHtml(from.symbol || x.fromCurr)}${(Number(x.fromAmount) || 0).toLocaleString()} ${escapeHtml(x.fromCurr)}`;
+      const inHtml = `+${escapeHtml(to.symbol || x.toCurr)}${(Number(x.toAmount) || 0).toLocaleString()} ${escapeHtml(x.toCurr)}`;
       return `
-        <div class="p-3.5 bg-[#0f1422] rounded-xl border border-[#1e263c] flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-sm border border-amber-500/20 shrink-0">${T.TravelSpirit.iconHtml('swap')}</span>
-            <div class="min-w-0">
-              <div class="font-bold text-white text-xs flex items-center gap-1.5 flex-wrap">
-                <span class="text-rose-400 font-bold">${T.TravelSpirit.emblemHtml(from.flag, 'globe')} -${escapeHtml(from.symbol || x.fromCurr)}${(Number(x.fromAmount) || 0).toLocaleString()} ${escapeHtml(x.fromCurr)}</span>
-                <span class="text-slate-500">➔</span>
-                <span class="text-emerald-400 font-black">${T.TravelSpirit.emblemHtml(to.flag, 'globe')} +${escapeHtml(to.symbol || x.toCurr)}${(Number(x.toAmount) || 0).toLocaleString()} ${escapeHtml(x.toCurr)}</span>
-              </div>
-              <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(x.date || '')} · ${escapeHtml(x.memo || '환전')} · ${escapeHtml(exchangeRateText(x))}</div>
-            </div>
+        <article class="exchange-entry">
+          <span class="exchange-entry-icon">${iconHtml('swap')}</span>
+          <div class="expense-entry-copy">
+            <strong>${T.TravelSpirit.emblemHtml(from.flag, 'globe')} ${outHtml} → ${T.TravelSpirit.emblemHtml(to.flag, 'globe')} <b>${inHtml}</b></strong>
+            <small>${escapeHtml([x.date, x.memo || '환전', exchangeRateText(x)].filter(Boolean).join(' · '))}</small>
           </div>
-          <button type="button" data-on-click="expenses.removeExchange" data-index="${xIdx}" class="w-7 h-7 rounded-lg bg-[#080b12] hover:bg-rose-500/20 border border-[#1a2236] hover:border-rose-500/30 text-slate-400 hover:text-rose-400 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="환전 기록 취소/삭제" aria-label="환전 기록 취소/삭제">
-            <i class="fa-regular fa-trash-can text-[11px]"></i>
-          </button>
-        </div>`;
+          <button type="button" class="expense-entry-remove" data-on-click="expenses.removeExchange" data-index="${xIdx}" title="환전 기록 취소/삭제" aria-label="환전 기록 취소/삭제">${iconHtml('trash')}</button>
+        </article>`;
     }).join('');
   }
 

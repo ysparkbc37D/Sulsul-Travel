@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
   const MODAL_ID = 'modal-essay-source';
   const COPY_LENGTH = 240000; // 이보다 긴(약 180KB) 사진만 다시 줄인다. 기록 사진은 대개 이미 줄여 둔 것이다.
@@ -18,7 +19,7 @@
       .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   }
   function rowHtml(essay) {
-    const photoHtml = essay.photos?.[0] ? `<img src="${escapeHtml(essay.photos[0])}" alt="" loading="lazy">` : '<i class="fa-solid fa-feather-pointed" aria-hidden="true"></i>';
+    const photoHtml = essay.photos?.[0] ? `<img src="${escapeHtml(essay.photos[0])}" alt="" loading="lazy">` : `<span class="journal-trip-essay-icon">${iconHtml('pencil')}</span>`;
     const about = [essay.date, essay.oneLine && essay.oneLine !== essay.title ? essay.oneLine : ''].filter(Boolean).join(' · ');
     return `<li><button type="button" data-on-click="essay.openDetail" data-essay-id="${escapeHtml(essay.id)}">${photoHtml}<span><strong>${escapeHtml(essay.title)}</strong><small>${escapeHtml(about)}</small></span></button></li>`;
   }
@@ -86,7 +87,7 @@
   }
   function startBlank(trip, dayIndex) {
     const day = trip.days?.[dayIndex];
-    T.EssayUI.openEditor({ draft: T.TravelEssays.buildDraftFromJournal({ trip, day: day ? { ...day, title: T.TripText.dayTitle(day) } : null }) });
+    T.EssayEditorUI.open({ draft: T.TravelEssays.buildDraftFromJournal({ trip, day: day ? { ...day, title: T.TripText.dayTitle(day) } : null }) });
     return true;
   }
   // 쓰고 있는 에세이에 더 담는다. 무엇을 담을지는 비워 두고, 에세이 날짜의 기록을 펼쳐 보인다.
@@ -132,19 +133,19 @@
       return `<section class="essay-source-day"><h4><button type="button" data-on-click="tripEssays.toggleDay" data-group="${Number(groupAt)}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="essay-source-day-${Number(groupAt)}"><span>${escapeHtml(group.heading)}</span><small>${escapeHtml(countText(group))}</small></button></h4><div id="essay-source-day-${Number(groupAt)}" ${open ? '' : 'hidden'}>${open ? groupBodyHtml(group, groupAt) : ''}</div></section>`;
     }).join('');
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet essay-source-sheet" role="dialog" aria-modal="true" aria-labelledby="essay-source-title">
-        <header class="activity-sheet-header"><div><p>${escapeHtml(trip.title || '여행')}</p><h3 id="essay-source-title">에세이에 담을 기록 고르기</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}">닫기</button></header>
-        <div class="activity-sheet-body essay-source-body">
+      <section class="sheet-box sheet-scroll-layout" role="dialog" aria-modal="true" aria-labelledby="essay-source-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="essay-source-title">에세이에 담을 기록 고르기</h3><p>${escapeHtml(trip.title || '여행')}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="기록 고르기 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body essay-source-body">
           <p>고른 글과 사진을 시간 순서로 옮깁니다. 원래 기록은 그대로 남습니다.</p>
           ${today ? '' : '<p>이날은 옮길 기록이 없습니다. 다른 날의 기록을 고르거나 빈 글로 시작하세요.</p>'}
-          <label class="essay-source-labels"><input type="checkbox" data-on-change="tripEssays.setLabels" checked><span>글 앞에 시각과 장소도 적기</span></label>
+          <label class="ui-check"><input type="checkbox" data-on-change="tripEssays.setLabels" checked><span>글 앞에 시각과 장소도 적기</span></label>
           ${daysHtml}
         </div>
-        <footer class="activity-sheet-footer essay-source-footer">
-          <p id="essay-source-count" role="status" aria-live="polite"></p>
-          <p id="essay-source-feedback" role="status" aria-live="polite"></p>
-          <div>${append ? '' : '<button type="button" class="companion-button" data-on-click="tripEssays.blank">빈 글로 시작</button>'}<button type="button" id="essay-source-apply" class="companion-button companion-primary" data-on-click="tripEssays.apply">에세이에 담기</button></div>
-        </footer>
+        <div class="sheet-sticky-actions">
+          <p id="essay-source-count" class="sheet-feedback" role="status" aria-live="polite"></p>
+          <p id="essay-source-feedback" class="sheet-feedback" role="status" aria-live="polite"></p>
+          <div class="sheet-row">${append ? '' : '<button type="button" class="companion-button" data-on-click="tripEssays.blank">빈 글로 시작</button>'}<button type="button" id="essay-source-apply" class="companion-button companion-primary" data-on-click="tripEssays.apply">에세이에 담기</button></div>
+        </div>
       </section>`;
     updateCount();
     openModal(MODAL_ID);
@@ -225,8 +226,8 @@
     if (view !== current) return false;
     view = null;
     if (shown) closeModal(MODAL_ID, true);
-    if (current.append) T.EssayUI.addContent({ text: picked.text, photos, oneLine: picked.firstLine });
-    else T.EssayUI.openEditor({ draft: T.TravelEssays.buildDraftFromJournal({ trip: current.trip, day: picked.day, text: picked.text, photos, oneLine: picked.firstLine }) });
+    if (current.append) T.EssayEditorUI.addContent({ text: picked.text, photos, oneLine: picked.firstLine });
+    else T.EssayEditorUI.open({ draft: T.TravelEssays.buildDraftFromJournal({ trip: current.trip, day: picked.day, text: picked.text, photos, oneLine: picked.firstLine }) });
     if (failed) showToast(`사진 ${failed}장은 읽지 못해 옮기지 못했습니다. 글과 다른 사진은 담았습니다.`, 5000);
     else if (current.append) showToast(`에세이에 담았습니다. ${[picked.texts ? `글 ${picked.texts}개` : '', photos.length ? `사진 ${photos.length}장` : ''].filter(Boolean).join(' · ')}`);
     return true;

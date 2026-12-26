@@ -1,6 +1,6 @@
 /* 읽기 쉬움(v2.7.6): 실제 테마 세 가지에서 글자 대비를 재고, 좁은 화면에서 숫자와 단추가 칸 안에 있는지 본다.
  * 1) 화면·창마다 보이는 글자의 대비가 4.5:1(큰 글자 3:1) 이상이고 가로로 넘치지 않는다.
- * 2) 오늘 카드는 여행 팁과 완료를 한 줄에 두고, 팁을 펼쳐도 완료를 누를 수 있다.
+ * 2) 오늘 카드는 완료를 제목 줄에 두고, 팁을 펼쳐도 완료 단추가 움직이지 않는다(v3.0.1).
  * 3) 320px에서 빠른 금액 단추·지갑·통계 숫자가 칸을 벗어나거나 잘리지 않는다.
  * 4) 저장 공간 화면은 항목과 값을 두 칸으로 나눈다. */
 const { chromium } = require('./helpers/playwright.cjs');
@@ -95,18 +95,18 @@ function audit(selector) {
     await Promise.all([['modern', 390], ['lightgray', 390], ['deepblack', 390], ['modern', 320]].map(([theme, width]) =>
       check(`${theme} ${width}px: 글자 대비가 4.5:1 이상이고 가로로 넘치지 않는다`, () => auditTheme(theme, width))));
 
-    await check('오늘 카드는 여행 팁과 완료를 한 줄에 두고, 팁을 펼쳐도 완료를 누를 수 있다', async () => {
+    await check('오늘 카드는 완료를 제목 줄에 두고, 팁을 펼쳐도 완료 단추가 움직이지 않는다', async () => {
       const { context, page } = await open(390, 'modern');
       try {
         await page.evaluate(() => openTripWorkspace(State.trips[0].id)); await tab(page, 'today');
-        const card = page.locator('#today-overview-container .companion-spot-foot:has(.companion-tip)').first();
-        const read = () => card.evaluate(foot => { const s = foot.querySelector('summary').getBoundingClientRect(), b = foot.querySelector('.companion-spot-actions button').getBoundingClientRect(); return { tipTop: Math.round(s.top), doneTop: Math.round(b.top), tipHeight: Math.round(s.height), doneHeight: Math.round(b.height), doneRight: Math.round(b.right) }; });
+        const card = page.locator('#today-overview-container .companion-spot:has(> .companion-tip)').first();
+        const read = () => card.evaluate(foot => { const s = foot.querySelector('.companion-tip > summary').getBoundingClientRect(), b = foot.querySelector('.companion-spot-actions button').getBoundingClientRect(); return { tipTop: Math.round(s.top), doneTop: Math.round(b.top), tipHeight: Math.round(s.height), doneHeight: Math.round(b.height), doneRight: Math.round(b.right) }; });
         const closed = await read();
-        assert(Math.abs(closed.tipTop - closed.doneTop) <= 4, JSON.stringify(closed));
+        assert(closed.doneTop + closed.doneHeight <= closed.tipTop + 8, JSON.stringify(closed));
         assert(closed.tipHeight >= 44 && closed.doneHeight >= 44, JSON.stringify(closed));
-        await card.locator('summary').click();
+        await card.locator('.companion-tip > summary').click();
         const opened = await read();
-        assert(opened.doneTop > opened.tipTop && opened.doneRight <= 390, JSON.stringify(opened));
+        assert(Math.abs((opened.tipTop - opened.doneTop) - (closed.tipTop - closed.doneTop)) <= 1 && opened.doneRight <= 390, JSON.stringify({ closed, opened }));
         const before = await page.evaluate(() => getActiveTrip().days[0].spots.filter(s => SulsulTravel.LiveItinerary.active(s)).length);
         await card.locator('.companion-spot-actions button').first().click(); await page.waitForTimeout(400);
         const height = await page.evaluate(() => document.querySelector('#today-overview-container').getBoundingClientRect().height);
@@ -136,7 +136,8 @@ function audit(selector) {
       const { context, page } = await open(390, 'modern');
       try {
         await page.evaluate(() => SulsulTravel.SettingsUI.open('data'));
-        await page.waitForSelector('#storage-health-list dt');
+        await page.waitForSelector('#storage-health-list dt', { state: 'attached' });
+        await page.click('#storage-health details > summary'); // 자세한 항목은 접혀 있다(v3.0.1)
         const rows = await page.evaluate(() => { const list = document.getElementById('storage-health-list'); return [...list.querySelectorAll('dt')].map(dt => ({ dtRight: dt.getBoundingClientRect().right, ddLeft: dt.nextElementSibling.getBoundingClientRect().left, sameTop: Math.abs(dt.getBoundingClientRect().top - dt.nextElementSibling.getBoundingClientRect().top) <= 1 })); });
         assert(rows.length >= 4 && rows.every(r => r.ddLeft > r.dtRight && r.sameTop), JSON.stringify(rows));
         return { rows: rows.length };

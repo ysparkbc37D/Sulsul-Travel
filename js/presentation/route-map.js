@@ -9,6 +9,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
 
   let currentTab = 'metro';
@@ -30,26 +31,26 @@
 
   /* 노선도 카드의 대표 장소. [나라 코드, 도시들, 이모지, 대표 장소]. 도시와 나라는 PlaceCoords가 정한다. 이름이 비슷한 다른 도시에는 붙이지 않는다(키프로스 리마솔에 페루 리마의 안내가 붙던 일). */
   const STATION_PRESETS = [
-    ['US', ['로스앤젤레스'], '🎬', '산타모니카 피어'],
-    ['PE', ['리마'], '🌊', '미라플로레스 절벽 & 사랑의 공원'],
-    ['PE', ['와카치나', '이카', '파라카스'], '🏜️', '사막 오아시스 버기 & 샌드보딩'],
-    ['PE', ['마추픽추'], '⛰️', '잉카 공중도시 망지기의 집'],
-    ['PE', ['쿠스코'], '🦙', '아르마스 광장 & 12각의 돌'],
-    ['BO', ['우유니'], '🧂', '우유니 소금사막 & 기차무덤'],
-    ['BO', ['라파스'], '🚠', '미 텔레페리코 케이블카 & 마녀시장'],
-    ['CL', ['아타카마', '칼라마'], '🪐', '달의 계곡 & 사막 은하수'],
-    ['CL', ['산티아고'], '🍷', '산 크리스토발 언덕 & 아르마스 광장'],
-    ['CL', ['토레스델파이네', '푸에르토나탈레스'], '🏔️', '토레스 델 파이네 삼봉 트레킹'],
-    ['AR', ['엘칼라파테'], '❄️', '페리토 모레노 대빙하 트레킹'],
-    ['AR', ['엘찰텐'], '🧗', '파타고니아 피츠로이 설산 뷰'],
-    ['AR', ['부에노스아이레스'], '🥩', '5월 광장 & 돈 훌리오 아사도'],
-    ['AR', ['이과수'], '🌊', '악마의 목구멍 대폭포'],
-    ['BR', ['이과수'], '🌊', '악마의 목구멍 대폭포'],
-    ['BR', ['리우데자네이루'], '🗽', '코르코바두 거대 예수상 & 코파카바나'],
-    ['CN', ['쿤밍'], '🌸', '석림 세계자연유산 & 취호공원'],
-    ['CN', ['따리'], '🏯', '얼하이호 호수 & 숭성사 삼탑'],
-    ['CN', ['리장'], '🏔️', '옥룡설산 빙천공원 & 여강고성'],
-    ['CN', ['샹그릴라'], '🛕', '송찬림사 & 두커종 고성']
+    ['US', ['로스앤젤레스'], 'wave', '산타모니카 피어'],
+    ['PE', ['리마'], 'wave', '미라플로레스 절벽 & 사랑의 공원'],
+    ['PE', ['와카치나', '이카', '파라카스'], 'sun', '사막 오아시스 버기 & 샌드보딩'],
+    ['PE', ['마추픽추'], 'mountain', '잉카 공중도시 망지기의 집'],
+    ['PE', ['쿠스코'], 'temple', '아르마스 광장 & 12각의 돌'],
+    ['BO', ['우유니'], 'spark', '우유니 소금사막 & 기차무덤'],
+    ['BO', ['라파스'], 'city', '미 텔레페리코 케이블카 & 마녀시장'],
+    ['CL', ['아타카마', '칼라마'], 'moon', '달의 계곡 & 사막 은하수'],
+    ['CL', ['산티아고'], 'glass', '산 크리스토발 언덕 & 아르마스 광장'],
+    ['CL', ['토레스델파이네', '푸에르토나탈레스'], 'mountain', '토레스 델 파이네 삼봉 트레킹'],
+    ['AR', ['엘칼라파테'], 'snow', '페리토 모레노 대빙하 트레킹'],
+    ['AR', ['엘찰텐'], 'mountain', '파타고니아 피츠로이 설산 뷰'],
+    ['AR', ['부에노스아이레스'], 'food', '5월 광장 & 돈 훌리오 아사도'],
+    ['AR', ['이과수'], 'wave', '악마의 목구멍 대폭포'],
+    ['BR', ['이과수'], 'wave', '악마의 목구멍 대폭포'],
+    ['BR', ['리우데자네이루'], 'star', '코르코바두 거대 예수상 & 코파카바나'],
+    ['CN', ['쿤밍'], 'leaf', '석림 세계자연유산 & 취호공원'],
+    ['CN', ['따리'], 'temple', '얼하이호 호수 & 숭성사 삼탑'],
+    ['CN', ['리장'], 'mountain', '옥룡설산 빙천공원 & 여강고성'],
+    ['CN', ['샹그릴라'], 'temple', '송찬림사 & 두커종 고성']
   ];
 
   const activeSpots = spots => (spots || []).filter(s => !s.skipped && !s.cancelled && !s.removed && !s.deferred);
@@ -72,16 +73,24 @@
     };
   }
 
+  /* Leaflet은 확대가 움직이는 0.25초 동안 온 이동 명령을 버린다. 움직임 없이 옮기라고 해도 버린다. 그래서 여행을 연달아 누르거나
+   * 지도를 키우자마자 다른 여행을 열면 앞 여행의 자리에 머물렀다(v3.0.1). 확대 움직임 없이 옮기고, 이미 움직이는 중이면 끝난 뒤에 옮긴다. */
+  const zooming = new WeakSet();
+  const watchZoom = map => map.on('zoomanim', () => zooming.add(map)).on('zoomend', () => zooming.delete(map));
+  const whenStill = (map, move) => { if (zooming.has(map)) map.once('zoomend', () => move()); else move(); };
+  const fit = (bounds, padding, maxZoom) => whenStill(leafletInstance, () => leafletInstance.fitBounds(bounds, { padding: [padding, padding], maxZoom, animate: false }));
+  const place = (center, zoom) => whenStill(leafletInstance, () => leafletInstance.setView(center, zoom, { animate: false }));
+
   function renderLeaflet(trip, isGlobal) {
     const container = $('routemap-leaflet-container');
     if (!container || typeof L === 'undefined') return;
 
     if (!leafletInstance) {
-      leafletInstance = L.map('routemap-leaflet-container', {
+      leafletInstance = watchZoom(L.map('routemap-leaflet-container', {
         zoomControl: true,
         attributionControl: false,
         scrollWheelZoom: false
-      }).setView([15.0, 10.0], 2);
+      })).setView([15.0, 10.0], 2);
 
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
@@ -116,50 +125,21 @@
             const marker = L.circleMarker(l.latlng, {
               radius: 8, fillColor: palette.fill, color: '#ffffff', weight: 2, opacity: 1, fillOpacity: 0.95
             }).addTo(leafletInstance);
-            const popupHtml = `
-              <div class="text-xs p-1" style="min-width: 160px;">
-                <div class="flex items-center gap-1.5 border-b border-stone-200 dark:border-stone-700 pb-1 mb-1">
-                  <span>${T.TravelSpirit.emblemHtml(t.coverEmoji, 'plane')}</span>
-                  <b class="text-xs text-[#1c1917] dark:text-white">${escapeHtml(l.name)}</b>
-                  <span class="text-[9px] px-1.5 py-0.2 rounded font-bold" style="background:${escapeHtml(palette.border)};color:#000;">#${Number(l.idx)}</span>
-                </div>
-                <div class="text-[11px] text-stone-600 dark:text-stone-300 font-semibold mb-1">${escapeHtml(t.title || '')}</div>
-                <div class="flex items-center gap-1.5 mt-2">
-                  <button type="button" data-on-click="routeMap.openTrip" data-trip="${escapeHtml(t.id)}" data-city="${escapeHtml(l.name)}" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-600 dark:text-amber-400 font-bold text-[10px] cursor-pointer">이 여정 열기</button>
-                  <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.name, l.country].filter(Boolean).join(', '))}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-[10px]">구글 지도</a>
-                </div>
-              </div>`;
-            marker.bindPopup(popupHtml);
+            marker.bindPopup(`<div class="map-popup"><strong>${Number(l.idx)}. ${escapeHtml(l.name)}</strong><span>${escapeHtml(t.title || '')}</span><div><button type="button" class="ui-btn" data-on-click="routeMap.openTrip" data-trip="${escapeHtml(t.id)}" data-city="${escapeHtml(l.name)}">일정 보기</button><a class="ui-btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.name, l.country].filter(Boolean).join(', '))}" target="_blank" rel="noopener noreferrer">구글 지도</a></div></div>`);
             leafletMarkers.push(marker);
           });
         }
       });
 
       if (allBoundsCoords.length > 1) {
-        leafletInstance.fitBounds(L.latLngBounds(allBoundsCoords), { padding: [50, 50], maxZoom: 6 });
+        fit(L.latLngBounds(allBoundsCoords), 50, 6);
       } else if (allBoundsCoords.length === 1) {
-        leafletInstance.setView(allBoundsCoords[0], 5);
+        place(allBoundsCoords[0], 5);
       }
 
       const linksContainer = $('modal-route-map-links');
       if (linksContainer) {
-        const tripButtonsHtml = allTrips.map((t, tIdx) => {
-          const palette = paletteOf(tIdx);
-          const shortTitle = firstWord(t.title) || '여정';
-          const cityCount = (t.cities && t.cities.length > 0) ? t.cities.length : (t.days ? t.days.length : 0);
-          return `
-            <button type="button" data-on-click="routeMap.zoomGlobal" data-trip="${escapeHtml(t.id)}" class="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-[#e8e2d5] dark:border-stone-700 text-[#1c1917] dark:text-stone-200 font-bold shrink-0 transition flex items-center gap-1.5 text-[11px] cursor-pointer">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(palette.stroke)};"></span>
-              <span>${T.TravelSpirit.emblemHtml(t.coverEmoji, 'plane')}</span>
-              <span>${escapeHtml(shortTitle)} (${cityCount}개 거점)</span>
-            </button>`;
-        }).join('');
-        linksContainer.innerHTML = `
-          <span class="font-bold text-[#78716c] dark:text-stone-400 shrink-0 text-[11px]">${T.TravelSpirit.iconHtml('globe')} 대륙/여정 줌인:</span>
-          <button type="button" data-on-click="routeMap.zoomGlobal" data-trip="all" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[#a2601b] dark:text-[#d4af37] font-bold shrink-0 transition text-[11px] cursor-pointer">
-            ${T.TravelSpirit.iconHtml('globe')} 전 세계 궤적
-          </button>
-          ${tripButtonsHtml}`;
+        linksContainer.innerHTML = `<button type="button" class="ui-btn" data-on-click="routeMap.zoomGlobal" data-trip="all">${iconHtml('globe')} 모두 보기</button>${allTrips.map((t, tIdx) => `<button type="button" class="ui-btn" data-on-click="routeMap.zoomGlobal" data-trip="${escapeHtml(t.id)}"><i class="route-tint" style="background:${escapeHtml(paletteOf(tIdx).stroke)}"></i> ${escapeHtml(firstWord(t.title) || '여행')} <small>도시 ${Number((t.cities && t.cities.length > 0) ? t.cities.length : (t.days ? t.days.length : 0))}곳</small></button>`).join('')}`;
       }
       return;
     }
@@ -175,7 +155,7 @@
       const marker = L.circleMarker(l.latlng, {
         radius: 8, fillColor: pinColor, color: '#ffffff', weight: 2, opacity: 1, fillOpacity: 0.9
       }).addTo(leafletInstance);
-      marker.bindPopup(`<b>${escapeHtml(l.name)}</b><br><span class="text-xs">정거장 #${Number(l.idx)}</span>`);
+      marker.bindPopup(`<div class="map-popup"><strong>${Number(l.idx)}. ${escapeHtml(l.name)}</strong></div>`);
       leafletMarkers.push(marker);
     });
 
@@ -184,9 +164,9 @@
         color: polyColor, weight: 3, dashArray: '6, 6', opacity: 0.85
       }).addTo(leafletInstance);
       leafletMarkers.push(polyline);
-      leafletInstance.fitBounds(polyline.getBounds(), { padding: [40, 40], maxZoom: 12 });
+      fit(polyline.getBounds(), 40, 12);
     } else if (geo.latlngs.length === 1) {
-      leafletInstance.setView(geo.latlngs[0].latlng, geo.latlngs[0].zoom);
+      place(geo.latlngs[0].latlng, geo.latlngs[0].zoom);
     }
   }
 
@@ -197,10 +177,10 @@
       const allCoords = [];
       allTrips.forEach(t => { getTripGeoData(t).latlngs.forEach(l => allCoords.push(l.latlng)); });
       if (allCoords.length > 1) {
-        leafletInstance.fitBounds(L.latLngBounds(allCoords), { padding: [50, 50], maxZoom: 6 });
+        fit(L.latLngBounds(allCoords), 50, 6);
       }
     } else if (globalTripBoundsMap[tripId]) {
-      leafletInstance.fitBounds(globalTripBoundsMap[tripId], { padding: [40, 40], maxZoom: 8 });
+      fit(globalTripBoundsMap[tripId], 40, 8);
     }
   }
 
@@ -256,7 +236,7 @@
         if (current) stations.push(current);
         current = {
           cityName: cityClean, startDay: d.dayNum, endDay: d.dayNum, spots: visible.slice(),
-          country: '', flag: '🌎', landmark: '', landmarkEmoji: '📍'
+          country: '', flag: '', landmark: '', mark: '', markIcon: ''
         };
       } else {
         current.endDay = d.dayNum;
@@ -279,19 +259,28 @@
 
   function enrichStation(st, trip) {
     const at = T.PlaceCoords.describe(st.cityName, trip?.countries), place = T.PlaceCoords.locate(st.cityName, trip?.countries);
-    st.flag = at.flag || '🌎';
+    st.flag = at.flag || '';
     st.country = at.country;
     const preset = place && STATION_PRESETS.find(([code, cities]) => code === place.code && cities.includes(place.name));
     if (preset) {
-      st.landmarkEmoji = preset[2];
+      st.markIcon = preset[2];
       if (!st.landmark) st.landmark = preset[3];
     }
     const sight = st.landmark ? null : sightOf(st.spots);
     if (sight) {
       st.landmark = sight.title;
-      if (sight.typeIcon) st.landmarkEmoji = sight.typeIcon;
+      if (sight.typeIcon) st.mark = sight.typeIcon;
     }
   }
+
+  // 정거장 하나: 줄을 누르면 그날 일정으로, 오른쪽 핀은 구글 지도로 간다.
+  const dayText = st => st.startDay === st.endDay ? `Day ${Number(st.startDay)}` : `Day ${Number(st.startDay)}~${Number(st.endDay)}`;
+  const mapUrl = query => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const mapLinkHtml = (city, query) => `<a class="ui-icon-btn" href="${escapeHtml(mapUrl(query))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(city)} 구글 지도에서 보기">${iconHtml('pin')}</a>`;
+  const markHtml = st => st.markIcon ? iconHtml(st.markIcon) : T.TravelSpirit.emblemHtml(st.mark);
+  const stopHtml = (st, trip, dotHtml) => `<li class="route-stop"><span class="route-dot" aria-hidden="true">${dotHtml}</span>
+      <button type="button" class="route-stop-main" data-on-click="routeMap.jumpDay" data-day="${Number(st.startDay)}" data-trip="${escapeHtml(trip.id)}"><strong>${escapeHtml(st.cityName)} <small>${escapeHtml(dayText(st))}</small></strong>${st.landmark ? `<span>${escapeHtml(st.landmark)}</span>` : ''}</button>
+      ${mapLinkHtml(st.cityName, searchText(st))}</li>`;
 
   function renderGlobal(allTrips, country) {
     if (!allTrips || allTrips.length === 0) {
@@ -305,7 +294,6 @@
     const titleEl = $('modal-route-map-title');
     const subEl = $('modal-route-map-subtitle');
     const metroContainer = $('routemap-view-metro');
-    const iconEl = $('modal-route-map-icon');
 
     const allCountries = new Set();
     const allCities = new Set();
@@ -328,106 +316,23 @@
 
     if (titleEl) titleEl.textContent = activeFocus ? `${activeFocus} 여행 노선도` : '모든 여행 노선도';
     if (subEl) subEl.textContent = `여행 ${allTrips.length}개 · ${allCountries.size}개국 · 도시 ${allCities.size}곳 · 모두 ${totalDays}일`;
-    if (iconEl) iconEl.className = 'fa-solid fa-earth-americas';
     if (!metroContainer) return;
 
-    const focusBannerHtml = activeFocus ? `
-      <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs font-bold text-[#a2601b] dark:text-amber-300 flex items-center justify-between gap-2 shadow-sm">
-        <span class="flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-amber-600" aria-hidden="true"></i> [${escapeHtml(activeFocus)}] 관련 여정 및 거점이 하이라이트되었습니다.</span>
-        <button type="button" data-on-click="routeMap.resetFocus" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-extrabold cursor-pointer transition shrink-0">전체 보기</button>
-      </div>` : '';
+    const links = $('modal-route-map-links');
+    if (links && currentTab === 'metro') links.innerHTML = '';
+    const focusHtml = activeFocus ? `<div class="ui-tip route-focus">${iconHtml('pin')}<div>${escapeHtml(activeFocus)}에 다녀온 여행을 맨 앞에 두었습니다.</div><button type="button" class="ui-link" data-on-click="routeMap.resetFocus">모두 보기</button></div>` : '';
+    const isFocused = trip => Boolean(activeFocus) && (trip.countries || []).some(c => String(c).toLowerCase().includes(activeFocus.toLowerCase()));
 
-    const tripsHtml = displayTrips.map(trip => {
-      const isSA = isSouthAmericaTrip(trip), isYN = isYunnanTrip(trip);
-      const flag = (trip.countries && trip.countries.length > 0) ? (isYN ? '🇨🇳' : isSA ? '🌎' : trip.coverEmoji || '🌎') : trip.coverEmoji || '🌎';
-      const isCountryMatch = activeFocus && (trip.countries || []).some(c => String(c).toLowerCase().includes(activeFocus.toLowerCase()));
-      const cardBorder = isCountryMatch ? 'border-2 border-amber-500 ring-2 ring-amber-500/20 shadow-md' : 'border border-[#e8e2d5] dark:border-stone-800 shadow-sm';
-      const durationNum = Number(trip.durationDays || (trip.days ? trip.days.length : 0) || 0);
-      const countriesLabel = (trip.countries && trip.countries.length > 0) ? trip.countries.join(' · ') : '맞춤 여행';
-
-      let cardsHtml = '';
-      if (trip.days && trip.days.length > 0) {
-        const stations = groupDaysIntoStations(trip.days);
-        cardsHtml = stations.map((st, sIdx) => {
-          const dayText = st.startDay === st.endDay ? `Day ${Number(st.startDay)}` : `Day ${Number(st.startDay)}~${Number(st.endDay)}`;
-          return `
-            <div class="p-3 rounded-xl bg-stone-50 dark:bg-[#0c0e14] border border-[#e8e2d5] dark:border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-2">
-              <div>
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-900 dark:text-amber-300 flex items-center justify-center text-[10px] font-black shrink-0">${sIdx + 1}</span>
-                    <h5 class="text-xs font-black text-[#1c1917] dark:text-white truncate">${escapeHtml(st.cityName)}</h5>
-                  </div>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 shrink-0">${escapeHtml(dayText)}</span>
-                </div>
-                <div class="text-[11px] text-stone-600 dark:text-stone-300 font-medium mt-1.5 flex items-start gap-1">
-                  <span class="text-amber-600 dark:text-amber-400 font-bold shrink-0">${T.TravelSpirit.iconHtml('target')}</span>
-                  <span class="line-clamp-2">${escapeHtml(st.landmark || '랜드마크 및 명소 탐방')}</span>
-                </div>
-              </div>
-              <div class="pt-1 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2">
-                <button type="button" data-on-click="routeMap.jumpDay" data-day="${Number(st.startDay)}" data-trip="${escapeHtml(trip.id)}" class="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-[#d4af37] text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer">
-                  <i class="fa-regular fa-calendar-check text-[9px]" aria-hidden="true"></i> 일정보기
-                </button>
-                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchText(st))}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 text-stone-700 dark:text-stone-300 text-[10px] font-bold transition flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-location-dot text-[9px]" aria-hidden="true"></i> 지도
-                </a>
-              </div>
-            </div>`;
-        }).join('');
-      } else {
-        cardsHtml = (trip.cities || []).map((c, cIdx) => `
-          <div class="p-3 rounded-xl bg-stone-50 dark:bg-[#0c0e14] border border-[#e8e2d5] dark:border-stone-800 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-900 dark:text-amber-300 flex items-center justify-center text-[10px] font-black shrink-0">${cIdx + 1}</span>
-              <span class="text-xs font-black text-[#1c1917] dark:text-white truncate">${escapeHtml(c)}</span>
-            </div>
-            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c} ${trip.title || ''}`.trim())}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-200 dark:bg-stone-800 text-[10px] font-bold shrink-0">지도</a>
-          </div>`).join('');
-      }
-
-      return `
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#151922] ${escapeHtml(cardBorder)} space-y-3">
-          <div class="flex items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-2xl shrink-0">${T.TravelSpirit.emblemHtml(flag, 'globe')}</span>
-              <div class="min-w-0">
-                <h4 class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-white flex items-center gap-1.5 flex-wrap">
-                  <span class="truncate">${escapeHtml(trip.title || '여정')}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 shrink-0">${durationNum}일정</span>
-                </h4>
-                <div class="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">${escapeHtml(countriesLabel)}</div>
-              </div>
-            </div>
-            <button type="button" data-on-click="routeMap.openTrip" data-trip="${escapeHtml(trip.id)}" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-[#a2601b] dark:text-[#d4af37] text-xs font-bold transition flex items-center gap-1 cursor-pointer shrink-0">
-              <span>이 여정 열기</span>
-              <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
-            </button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">${cardsHtml}</div>
-        </div>`;
-    }).join('');
-
-    metroContainer.innerHTML = `
-      ${focusBannerHtml}
-      <div class="p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-sky-500/10 dark:from-amber-950/30 dark:via-emerald-950/30 dark:to-sky-950/30 border border-amber-500/30 dark:border-amber-700/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl">${T.TravelSpirit.iconHtml('map')}</span>
-          <div>
-            <div class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-white">
-              여행 ${Number(allTrips.length)}개 · ${Number(allCountries.size)}개국 · 도시 ${Number(allCities.size)}곳
-            </div>
-            <div class="text-[11px] text-[#78716c] dark:text-stone-300 mt-0.5">
-              도시 카드의 [일정보기]를 누르면 그 여행의 그날로 갑니다.
-            </div>
-          </div>
-        </div>
-        <button type="button" data-on-click="routeMap.switchTab" data-tab="satellite" class="px-3 py-1.5 rounded-xl btn-gold text-xs font-bold shrink-0 flex items-center gap-1.5 shadow-sm cursor-pointer">
-          <i class="fa-solid fa-satellite text-xs" aria-hidden="true"></i>
-          <span>지도에서 보기</span>
-        </button>
-      </div>
-      <div class="space-y-6 pt-2">${tripsHtml}</div>`;
+    metroContainer.innerHTML = `${focusHtml}<p class="ui-note">도시를 누르면 그 여행의 그날 일정으로 갑니다.</p>${displayTrips.map(trip => {
+      const days = Number(trip.durationDays || (trip.days ? trip.days.length : 0) || 0);
+      const stopsHtml = trip.days?.length
+        ? groupDaysIntoStations(trip.days).map((st, index) => stopHtml(st, trip, `${Number(index + 1)}`)).join('')
+        : (trip.cities || []).map((city, index) => `<li class="route-stop"><span class="route-dot" aria-hidden="true">${Number(index + 1)}</span><div class="route-stop-main"><strong>${escapeHtml(city)}</strong></div>${mapLinkHtml(city, `${city} ${trip.title || ''}`.trim())}</li>`).join('');
+      return `<section class="ui-card${isFocused(trip) ? ' is-focus' : ''}">
+          <div class="route-head"><span class="route-flag">${T.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe')}</span><h4>${escapeHtml(trip.title || '여행')}<small>${escapeHtml([`${days}일`, (trip.countries || []).join(' · ')].filter(Boolean).join(' · '))}</small></h4><button type="button" class="ui-btn" data-on-click="routeMap.openTrip" data-trip="${escapeHtml(trip.id)}">열기</button></div>
+          ${stopsHtml ? `<ol class="route-line">${stopsHtml}</ol>` : ''}
+        </section>`;
+    }).join('')}`;
   }
 
   function renderSingle(trip) {
@@ -442,7 +347,6 @@
     const subEl = $('modal-route-map-subtitle');
     const metroContainer = $('routemap-view-metro');
     const linksContainer = $('modal-route-map-links');
-    const iconEl = $('modal-route-map-icon');
 
     const days = active.days || [];
     const durationNum = Number(active.durationDays || days.length || 0);
@@ -452,9 +356,6 @@
       subEl.textContent = `${durationNum}일 · ${countryList}`;
     }
 
-    const isSA = isSouthAmericaTrip(active), isYN = isYunnanTrip(active);
-    if (iconEl) iconEl.className = isYN ? 'fa-solid fa-earth-asia' : (isSA ? 'fa-solid fa-earth-americas' : 'fa-solid fa-map-location-dot');
-
     let stations = [];
     if (days.length > 0) {
       stations = groupDaysIntoStations(days);
@@ -463,7 +364,7 @@
       const cities = (active.cities && active.cities.length) ? active.cities : ['출발지', '도착지'];
       stations = cities.map((c, idx) => ({
         cityName: String(c), startDay: idx + 1, endDay: idx + 1, spots: [],
-        country: '', flag: '🌎', landmark: `${c} 중심가`, landmarkEmoji: '📍'
+        country: '', flag: '', landmark: `${c} 중심가`, mark: '', markIcon: ''
       }));
     }
 
@@ -481,113 +382,19 @@
     });
 
     if (metroContainer) {
-      const groupsHtml = countryGroups.map((grp, grpIdx) => {
-        const isFirst = grpIdx === 0, isLast = grpIdx === countryGroups.length - 1;
-        const stationCardsHtml = grp.stations.map(st => {
-          const dayText = st.startDay === st.endDay ? `Day ${Number(st.startDay)}` : `Day ${Number(st.startDay)}~${Number(st.endDay)}`;
-          return `
-            <div class="p-3 rounded-xl bg-stone-50 dark:bg-[#0c0e14] border border-[#e8e2d5] dark:border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-2">
-              <div>
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-900 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">${T.TravelSpirit.emblemHtml(st.landmarkEmoji)}</span>
-                    <h5 class="text-xs font-black text-[#1c1917] dark:text-white truncate">${escapeHtml(st.cityName)}</h5>
-                  </div>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 shrink-0">${escapeHtml(dayText)}</span>
-                </div>
-                <div class="text-[11px] text-stone-600 dark:text-stone-300 font-medium mt-1.5 flex items-start gap-1">
-                  <span class="text-amber-600 dark:text-amber-400 font-bold shrink-0">${T.TravelSpirit.iconHtml('target')}</span>
-                  <span class="line-clamp-2">${escapeHtml(st.landmark || '랜드마크 및 미식 탐방')}</span>
-                </div>
-              </div>
-              <div class="pt-1 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2">
-                <button type="button" data-on-click="routeMap.jumpDay" data-day="${Number(st.startDay)}" data-trip="${escapeHtml(active.id)}" class="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-[#d4af37] text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer">
-                  <i class="fa-regular fa-calendar-check text-[9px]" aria-hidden="true"></i> 일정보기
-                </button>
-                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchText(st))}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 text-stone-700 dark:text-stone-300 text-[10px] font-bold transition flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-location-dot text-[9px]" aria-hidden="true"></i> 지도
-                </a>
-              </div>
-            </div>`;
-        }).join('');
-
-        let connectorHtml = '';
-        if (!isLast) {
-          const nextGrp = countryGroups[grpIdx + 1];
-          const ride = rideBetween(grp.stations.at(-1), nextGrp?.stations[0], active);
-          const [borderStyle, badgeStyle] = ride === 'plane' ? ['border-dashed border-sky-400 dark:border-sky-700', 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-300 border-sky-300 dark:border-sky-800']
-            : ['border-solid border-amber-400 dark:border-amber-700', 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800'];
-          connectorHtml = `
-            <div class="flex flex-col items-center justify-center py-1">
-              <div class="w-0.5 h-3 border-l-2 ${escapeHtml(borderStyle)}"></div>
-              <div class="px-3 py-1 rounded-full ${escapeHtml(badgeStyle)} border text-[10px] font-black shadow-sm flex items-center gap-1.5 my-1">
-                ${ride ? `<span>${T.TravelSpirit.iconHtml(ride)}</span>` : ''}
-                <span>${escapeHtml(grp.name)} ➔ ${escapeHtml(nextGrp ? nextGrp.name : '다음 목적지')}${ride ? ` · ${escapeHtml(RIDE_TEXT[ride])}` : ''}</span>
-              </div>
-              <div class="w-0.5 h-3 border-l-2 ${escapeHtml(borderStyle)}"></div>
-            </div>`;
-        }
-
-        return `
-          <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#151922] border border-[#e8e2d5] dark:border-stone-800 shadow-sm space-y-3">
-            <div class="flex items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-2xl shrink-0">${T.TravelSpirit.emblemHtml(grp.flag, 'globe')}</span>
-                <h4 class="text-xs sm:text-sm font-black text-[#1c1917] dark:text-white flex items-center gap-1.5 flex-wrap">
-                  <span>${escapeHtml(grp.name)}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${Number(grp.stations.length)}개 거점</span>
-                </h4>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                ${isFirst ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300">여행 시작</span>' : ''}
-                ${isLast ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300">여행 끝</span>' : ''}
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">${stationCardsHtml}</div>
-          </div>
-          ${connectorHtml}`;
-      }).join('');
-
-      metroContainer.innerHTML = `
-        <div class="p-3 sm:p-4 rounded-xl bg-[#faf8f5] dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-sm">
-          <div class="flex items-center gap-2">
-            <span class="text-xl">${T.TravelSpirit.iconHtml('map')}</span>
-            <div>
-              <div class="text-xs font-black text-[#1c1917] dark:text-white">
-                ${Number(countryGroups.length)}개국 · 도시 ${Number(stations.length)}곳 · ${durationNum}일
-              </div>
-              <div class="text-[10px] text-[#78716c] dark:text-stone-400">
-                [일정보기]는 그날로, [지도]는 구글 지도로 갑니다.
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="space-y-4 pt-1">${groupsHtml}</div>`;
+      metroContainer.innerHTML = `<p class="ui-note">${Number(countryGroups.length)}개국 · 도시 ${Number(stations.length)}곳 · ${Number(durationNum)}일. 도시를 누르면 그날 일정으로 갑니다.</p>${countryGroups.map((grp, index) => {
+        const next = countryGroups[index + 1], ride = next ? rideBetween(grp.stations.at(-1), next.stations[0], active) : '';
+        const rideHtml = next ? `<p class="route-ride">${iconHtml(ride || 'down')} ${escapeHtml(`${grp.name} → ${next.name}${ride ? ` · ${RIDE_TEXT[ride]}` : ''}`)}</p>` : '';
+        const stopsHtml = grp.stations.map(st => stopHtml(st, active, markHtml(st))).join('');
+        return `<section class="ui-card">
+            <div class="route-head"><span class="route-flag">${T.TravelSpirit.emblemHtml(grp.flag, 'globe')}</span><h4>${escapeHtml(grp.name)}<small>도시 ${Number(grp.stations.length)}곳</small></h4></div>
+            <ol class="route-line">${stopsHtml}</ol>
+          </section>${rideHtml}`;
+      }).join('')}`;
     }
 
-    if (linksContainer) {
-      const quickLinks = [];
-      stations.forEach(st => {
-        if (st.landmark && !quickLinks.some(q => q.landmark === st.landmark)) {
-          quickLinks.push({
-            landmark: st.landmark,
-            title: st.landmark.includes(st.cityName) ? st.landmark : `${st.cityName} ${firstWord(st.landmark)}`.trim(),
-            query: searchText(st),
-            flag: st.flag
-          });
-        }
-      });
-      if (quickLinks.length > 0) {
-        const itemsHtml = quickLinks.slice(0, 8).map(q => `
-          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q.query)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-[#e8e2d5] dark:border-stone-700 text-[#1c1917] dark:text-stone-200 font-semibold shrink-0 transition flex items-center gap-1 text-[11px]">
-            <span>${T.TravelSpirit.emblemHtml(q.flag, 'globe')}</span>
-            <span>${escapeHtml(q.title)}</span>
-          </a>`).join('');
-        linksContainer.innerHTML = `<span class="font-bold text-[#78716c] dark:text-stone-400 shrink-0 text-[11px]">${T.TravelSpirit.iconHtml('pin')} 구글 지도 바로가기:</span>${itemsHtml}`;
-      } else {
-        linksContainer.innerHTML = '';
-      }
-    }
+    // 도시마다 지도 핀이 있어 한 여행의 노선도에는 바로가기를 따로 두지 않는다.
+    if (linksContainer) linksContainer.innerHTML = '';
   }
 
   function switchTab(tab) {
@@ -597,11 +404,8 @@
     const viewMetro = $('routemap-view-metro');
     const viewSatellite = $('routemap-view-satellite');
 
-    const activeBtn = 'px-2.5 sm:px-3 py-1.5 rounded-lg transition-all shadow-sm bg-white dark:bg-stone-800 text-[#a2601b] dark:text-[#d4af37] flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer';
-    const inactiveBtn = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-stone-200 transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer';
-
-    if (btnMetro) { btnMetro.className = currentTab === 'metro' ? activeBtn : inactiveBtn; btnMetro.setAttribute('aria-pressed', String(currentTab === 'metro')); }
-    if (btnSatellite) { btnSatellite.className = currentTab === 'satellite' ? activeBtn : inactiveBtn; btnSatellite.setAttribute('aria-pressed', String(currentTab === 'satellite')); }
+    btnMetro?.setAttribute('aria-pressed', String(currentTab === 'metro'));
+    btnSatellite?.setAttribute('aria-pressed', String(currentTab === 'satellite'));
     if (viewMetro) viewMetro.classList.toggle('hidden', currentTab !== 'metro');
     if (viewSatellite) viewSatellite.classList.toggle('hidden', currentTab !== 'satellite');
 
@@ -643,7 +447,6 @@
   function focusCountryFromAnalytics(countryName) {
     closeModal('modal-analytics', true);
     openGlobal(countryName, 'modal-analytics');
-    showToast(`🗺️ ${countryName} 발자취 노선도를 확인합니다.`);
   }
 
   function backToCaller() {
@@ -674,6 +477,8 @@
 
   const api = Object.freeze({
     paletteOf,
+    watchZoom,
+    whenStill,
     getTripGeoData,
     open,
     openGlobal,

@@ -1,0 +1,174 @@
+/* 일정 탭의 전체 시간표·지도·예약 확인·도시 안내와 거점 상세 화면의 머리·아래 단추(v3.0.1).
+ * 한 줄에 그림·시각·이름·완료만 두고 나머지는 더보기에 넣는다. 카드 안에 또 상자를 넣지 않고 줄로 나눈다.
+ * 완료 동그라미와 더보기 메뉴는 css/trip-day.css, 카드·줄 단추는 css/trip-tabs.css, 알약·막대는 css/travel-spirit.css의 부품이다.
+ * 색은 모두 css/app-theme.css의 변수다. */
+
+/* ── 보기 고르기 ── */
+#tab-content-plan > #companion-plan-nav { margin-bottom: 0; }
+.plan-chips { display: flex; gap: 6px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.plan-chips::-webkit-scrollbar { display: none; }
+.plan-chips > button { flex: none; }
+.trip-panel > .plan-chips { margin-top: 6px; }
+/* 지도·예약·도시 안내는 '지도·가이드' 안의 세 화면이다. 시간표에서는 고를 것이 없다. */
+#tab-content-plan[data-presentation="timeline"] > #plan-subtabs-nav { display: none; }
+
+/* ── 전체 시간표 ── */
+.plan-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.plan-actions > .companion-button { min-width: 0; padding: 8px 6px; gap: 6px; }
+.plan-actions > .companion-button:not(.companion-primary) { border-color: var(--line2); font-weight: 600; }
+.plan-actions > .companion-button:not(.companion-primary) .spirit-icon { color: var(--brass); }
+.timeline-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -6px 0 2px; }
+.timeline-bar > .panel-link { margin-right: -8px; }
+#days-accordion-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.timeline-day { min-width: 0; border: 1px solid var(--line2); border-radius: 18px; background: var(--surface); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.timeline-day p, .timeline-day h4, .timeline-day h5 { margin: 0; }
+.timeline-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 12px 4px 12px 16px; cursor: pointer; }
+.timeline-when { font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--brass); font-variant-numeric: tabular-nums; }
+.timeline-head h4 { font-size: 17px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
+.timeline-route { font-size: 13px; line-height: 1.55; color: var(--ink2); }
+.timeline-flags { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 7px; }
+.timeline-altitude, .timeline-weather, .schedule-overlap-badge { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 1px 8px; border-radius: 11px; background: var(--surface2); color: var(--ink2); font-size: 11px; font-weight: 700; line-height: 1.5; }
+.schedule-overlap-badge { background: var(--soon-bg); color: var(--soon-ink); }
+.plan-day-header-actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink2); font-size: 18px; cursor: pointer; }
+.plan-day-header-actions .spirit-icon { transition: transform .2s ease; }
+.plan-day-header-actions [aria-expanded="true"] > .spirit-icon { transform: rotate(180deg); }
+
+.timeline-body { padding-bottom: 12px; border-top: 1px solid var(--line); }
+.timeline-altitude-care, .timeline-outfit { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: var(--ink2); }
+.timeline-altitude-care h5 { margin-bottom: 4px; font-size: 14px; font-weight: 800; color: var(--ink); }
+.timeline-altitude-care ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.timeline-altitude-care li, .timeline-outfit { display: flex; align-items: flex-start; gap: 8px; }
+.timeline-altitude-care .spirit-icon, .timeline-outfit > .spirit-icon { margin-top: 2px; font-size: 14px; color: var(--brass); }
+.timeline-altitude-care h5 .spirit-icon { margin-top: 0; font-size: 16px; }
+:is(.timeline-altitude-care li, .timeline-outfit) strong { color: var(--ink); }
+.timeline-outfit small { display: block; font-size: 12px; }
+
+/* 한 줄: 그림 · 시각과 이름 · 완료 · 더보기. 아래의 메모·도움말·기록은 이름 자리에 맞춰 선다. */
+.timeline-list { margin: 0; padding: 0; list-style: none; }
+.activity-timeline-spot { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; padding: 6px 4px 6px 14px; }
+.activity-timeline-spot + .activity-timeline-spot { border-top: 1px solid var(--line); }
+.timeline-mark { display: grid; justify-items: center; color: var(--brass); font-size: 18px; }
+.timeline-main { min-width: 0; padding: 4px 0; }
+.timeline-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 12px; line-height: 1.5; color: var(--ink2); }
+.timeline-meta time { font-size: 13px; font-weight: 700; color: var(--brass); font-variant-numeric: tabular-nums; }
+.timeline-cost { font-variant-numeric: tabular-nums; }
+.timeline-spot-title { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--ink); }
+.activity-timeline-spot.is-completed .timeline-spot-title { color: var(--ink3); text-decoration: line-through; }
+.activity-timeline-spot > :is(.schedule-overlap, .timeline-note, .tip-box, .activity-record-card) { grid-column: 2 / -1; margin: 0 12px 8px 0; }
+.activity-timeline-spot > .activity-record-card { width: auto; border: 0; }
+.timeline-note { font-size: 13px; line-height: 1.6; color: var(--ink2); white-space: pre-line; overflow-wrap: anywhere; }
+.schedule-overlap { margin: 6px 0 0; font-size: 12px; line-height: 1.5; font-weight: 700; color: var(--soon-ink); overflow-wrap: anywhere; }
+.tip-box { display: flex; align-items: flex-start; gap: 7px; margin: 0; padding: 8px 11px; border-radius: 10px; background: var(--soon-bg); color: var(--soon-ink); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.tip-box .spirit-icon { margin-top: 2px; font-size: 14px; }
+.tip-box:has(> .hidden) { display: none; }
+/* 줄 안의 도움말은 상자 없이 글로만 보인다. 줄마다 상자가 되풀이되면 일정 이름이 묻힌다. */
+:is(.activity-timeline-spot, .plan-rows li) .tip-box { padding: 0; background: none; color: var(--ink2); }
+:is(.activity-timeline-spot, .plan-rows li) .tip-box .spirit-icon { color: var(--brass); }
+.timeline-empty { margin: 0; padding: 18px 16px; font-size: 14px; line-height: 1.6; color: var(--ink2); text-align: center; }
+.timeline-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 14px 0; border-top: 1px solid var(--line); }
+.timeline-foot > .companion-button { min-width: 0; padding: 8px 6px; gap: 6px; border-color: var(--line2); font-weight: 600; }
+.timeline-foot .spirit-icon { color: var(--brass); }
+.timeline-empty + .timeline-foot { border-top: 0; padding-top: 0; }
+.timeline-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 14px 14px 16px; border: 1px solid var(--brass-line); border-radius: 18px; background: var(--surface); font-size: 13px; line-height: 1.6; color: var(--ink2); }
+.timeline-offer > div { flex: 1 1 220px; }
+.timeline-offer strong { font-size: 15px; font-weight: 800; color: var(--ink); }
+.timeline-offer p { margin: 0; }
+
+/* ── 지도 ── */
+.map-panel { padding: 10px 16px 12px; }
+.map-panel > .plan-chips { margin: 0 -16px; }
+#leaflet-route-map { width: 100%; height: clamp(260px, 42dvh, 420px); margin: 6px 0 0; border: 1px solid var(--line2); border-radius: 14px; background: var(--surface2); z-index: 10; }
+/* 지도에서 도시 위치를 정하는 동안 */
+#leaflet-route-map.is-picking { cursor: crosshair; outline: 2px solid var(--brass); outline-offset: 2px; }
+.map-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--soon-bg); color: var(--soon-ink); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.map-pick > .companion-button { flex: none; }
+.map-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin: 2px -8px 0; }
+.map-panel > .panel-note { font-size: 12px; }
+/* 여행마다 색이 달라 바탕과 테두리는 스크립트가 넣는다(RouteMap.paletteOf). */
+.gold-marker-pin { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 2.5px solid; border-radius: 50%; box-shadow: var(--shadow-pin); color: var(--pin-ink); font-size: 13px; font-weight: 900; cursor: pointer; }
+
+/* ── 도시 카드 ── 지도 아래 카드와 도시 안내가 같은 모양이다. */
+.city-panel { display: grid; align-content: start; gap: 8px; }
+.city-panel > :is(h5, p, ul), .city-panel > div > :is(h5, p) { margin: 0; }
+.city-head { display: flex; align-items: center; gap: 10px; }
+.city-head > div { flex: 1; min-width: 0; }
+.city-head h4 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
+.city-head p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink2); }
+.city-head p > span:not(.hidden, :empty) ~ span:not(.hidden, :empty)::before { content: " · "; }
+.city-flag { flex: none; min-width: 26px; font-size: 22px; line-height: 1.2; color: var(--brass); }
+.city-panel h5 { font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--brass); }
+.city-panel ul { padding: 0 0 0 18px; list-style: disc; }
+.city-panel > p, .city-panel ul, .city-panel > div > p:not(.tip-box) { font-size: 14px; line-height: 1.6; color: var(--ink); }
+.city-panel > .panel-note { font-size: 13px; color: var(--ink2); }
+.city-panel > .panel-actions { margin-top: 4px; }
+.city-foods { display: grid; gap: 8px; }
+.plan-lead .panel-note { margin-top: 2px; }
+#cityguide-cards-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+/* ── 예약 확인·장소 모음 ── */
+#booking-cards-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#booking-cards-container > .panel-head { padding: 0 2px; }
+.booking-dday { flex: none; padding: 3px 11px; border-radius: 13px; background: var(--soon-bg); color: var(--soon-ink); font-size: 12px; font-weight: 700; line-height: 1.6; font-variant-numeric: tabular-nums; }
+#booking-progress-bar { width: 0; transition: width .3s ease; }
+.plan-rows { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line2); border-radius: 16px; background: var(--surface); color: var(--ink); list-style: none; word-break: keep-all; overflow-wrap: anywhere; }
+.plan-rows > li { display: grid; align-items: start; }
+.plan-rows > li + li { border-top: 1px solid var(--line); }
+.plan-rows > li > div { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.plan-rows h4 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.plan-rows p { margin: 0; }
+.plan-rows .panel-link { margin: 0 0 -6px -8px; }
+.booking-check-row > .checklist-detail { min-height: 0; padding: 6px 0; }
+.booking-guide-card { grid-template-columns: 44px minmax(0, 1fr); padding: 6px 14px 10px 4px; }
+.booking-guide-card > div { padding-top: 10px; }
+.booking-guide-card > .booking-check-row { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.booking-guide-card > .booking-check-row input { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+.booking-guide-card[data-done="1"] h4 { color: var(--ink3); text-decoration: line-through; }
+.booking-mark { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 10px; background: var(--surface2); color: var(--ink2); font-size: 11px; font-weight: 700; line-height: 1.8; vertical-align: 1px; }
+.booking-mark[data-urgent="1"] { background: none; box-shadow: inset 0 0 0 1px var(--sos-line); color: var(--sos-ink); }
+.city-spot-card { grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; padding: 10px 6px 12px 16px; }
+.city-spot-card > .ui-icon-btn { color: var(--brass); }
+
+/* ── 거점 상세 화면 ── 화면을 모두 덮는다. 머리와 아래 단추는 그대로 있고 가운데만 움직인다. */
+.plan-detail-page { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); color: var(--ink); overscroll-behavior: contain; }
+.plan-detail-page.hidden { display: none; }
+.plan-detail-header { flex: none; padding: max(6px, var(--safe-top)) max(8px, var(--safe-right)) 6px max(4px, var(--safe-left)); border-bottom: 1px solid var(--line2); background: var(--header-bg); }
+.plan-detail-header > div { display: flex; align-items: center; gap: 4px; max-width: 768px; margin: 0 auto; }
+.plan-detail-name { flex: 1; min-width: 0; }
+.plan-detail-name :is(h2, p) { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-detail-name h2 { font-size: 17px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
+.plan-detail-name p { font-size: 12px; line-height: 1.5; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.plan-detail-header .ui-icon-btn { color: var(--ink); font-size: 18px; }
+.plan-detail-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px max(16px, var(--safe-right)) 24px max(16px, var(--safe-left)); overscroll-behavior: contain; }
+#plan-block-detail-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 768px; margin: 0 auto; }
+#plan-block-detail-container :is(.live-toolbar, .companion-day-heading) { scroll-margin-top: 8px; }
+#plan-block-detail-container .companion-day-heading { padding: 0; }
+#plan-block-detail-container .companion-day-heading > .companion-button { flex: none; border-color: var(--line2); }
+#plan-block-detail-container .live-toolbar { margin: 8px 0 0; }
+#plan-block-detail-container .live-toolbar > [data-live-action="order-mode"] { grid-column: 1 / -1; }
+#plan-block-detail-container .today-tune { margin-top: 8px; }
+#plan-block-detail-container .companion-record { margin-top: 4px; }
+.plan-detail-actions { flex: none; padding: 10px max(16px, var(--safe-right)) max(10px, var(--safe-bottom)) max(16px, var(--safe-left)); border-top: 1px solid var(--line2); background: var(--surface); }
+.plan-detail-actions > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 768px; margin: 0 auto; }
+.plan-detail-actions .companion-button { min-width: 0; min-height: 48px; padding: 8px 6px; }
+.plan-detail-actions .companion-button:not(.companion-primary) { border-color: var(--line2); }
+.plan-detail-actions .companion-button:not(.companion-primary) .spirit-icon { color: var(--brass); }
+
+@media (max-width: 359px) {
+  .plan-actions > .companion-button, .timeline-foot > .companion-button { font-size: 12px; gap: 4px; }
+  .timeline-head { padding-left: 14px; }
+  .activity-timeline-spot { column-gap: 8px; padding-left: 12px; }
+}
+@media (min-width: 640px) {
+  .plan-actions { display: flex; flex-wrap: wrap; }
+  .plan-actions > .companion-button { padding-inline: 16px; }
+  .timeline-foot { justify-content: start; grid-template-columns: repeat(2, auto); }
+  .timeline-foot > .companion-button { padding-inline: 16px; }
+  .plan-chips { flex-wrap: wrap; }
+}
+@media (min-width: 768px) {
+  #cityguide-cards-container:has(> .city-panel) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-rows:has(> li:nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-rows > li:nth-child(2) { border-top: 0; }
+  .plan-rows > li:nth-child(even) { border-left: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { .plan-day-header-actions .spirit-icon, #booking-progress-bar { transition: none; } }

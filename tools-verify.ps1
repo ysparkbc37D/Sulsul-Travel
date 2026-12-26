@@ -408,7 +408,7 @@ new Promise(function(resolve) {
       var dupBtns = document.querySelectorAll('button[onclick*="duplicateTrip"], button[title*="복제"]');
 
       // Check card clipping in list mode
-      var cards = document.querySelectorAll('#trip-cards-grid > div');
+      var cards = document.querySelectorAll('#trip-cards-grid .trip-st-card');
       var overflowCards = 0;
       var clippedBtns = 0;
       var clippingDetails = [];

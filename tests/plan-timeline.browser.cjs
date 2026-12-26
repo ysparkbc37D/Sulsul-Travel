@@ -86,10 +86,10 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
 
     await check("이동 수단: 'Beach'가 든 이동은 항공이 아니고, 항공·열차는 그 낱말로 고른다",async()=>{
       await show('tl-plain');await page.click('#day-chevron-0');
-      const plainKinds=await page.$$eval('#day-body-0 .timeline-transit-kind',els=>{const named=e=>{const d=e.querySelector('.spirit-icon path')?.getAttribute('d'),spirit=SulsulTravel.TravelSpirit;return `${d?spirit.icons.find(name=>spirit.iconHtml(name).includes(`"${d}"`)):''}|${e.textContent.replace(/\s+/g,' ').trim()}`;};return els.map(named);});
+      const plainKinds=await page.$$eval('#day-body-0 .timeline-transit',els=>{const named=e=>{const d=e.querySelector('.timeline-mark path')?.getAttribute('d'),spirit=SulsulTravel.TravelSpirit;return `${d?spirit.icons.find(name=>spirit.iconHtml(name).includes(`"${d}"`)):''}|${e.querySelector('.timeline-transit-kind').textContent.replace(/\s+/g,' ').trim()}`;};return els.map(named);});
       assert.deepEqual(plainKinds,['car|이동 구간']);
       await show('tl-andes');await page.click('#day-chevron-0');
-      const andesKinds=await page.$$eval('#day-body-0 .timeline-transit-kind',els=>{const named=e=>{const d=e.querySelector('.spirit-icon path')?.getAttribute('d'),spirit=SulsulTravel.TravelSpirit;return `${d?spirit.icons.find(name=>spirit.iconHtml(name).includes(`"${d}"`)):''}|${e.textContent.replace(/\s+/g,' ').trim()}`;};return els.map(named);});
+      const andesKinds=await page.$$eval('#day-body-0 .timeline-transit',els=>{const named=e=>{const d=e.querySelector('.timeline-mark path')?.getAttribute('d'),spirit=SulsulTravel.TravelSpirit;return `${d?spirit.icons.find(name=>spirit.iconHtml(name).includes(`"${d}"`)):''}|${e.querySelector('.timeline-transit-kind').textContent.replace(/\s+/g,' ').trim()}`;};return els.map(named);});
       assert.deepEqual(andesKinds,['plane|항공 이동','train|열차 이동']);
       return {plainKinds,andesKinds};
     });
@@ -107,11 +107,15 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.deepEqual([await page.isVisible('#day-body-0'),await page.isVisible('#day-body-1'),await page.getAttribute('#btn-toggle-all-tl','aria-pressed')],[true,true,'true']);
       await page.click('#day-body-0 [data-on-click="timeline.toggleDone"][data-spot="0"]');
       assert.equal((await stored('tl-plain')).days[0].spots[0].completed,true,'완료 저장');
-      await page.click('#day-body-0 [data-on-click="timeline.toggleFixed"][data-spot="0"]');
+      // 기록·지도·수정·고정·삭제는 ⋯ 안에 있다(v3.0.1). 완료만 줄에 바로 보인다.
+      const more=()=>page.click('#day-body-0 .activity-timeline-spot >> nth=0 >> .companion-spot-more summary');
+      assert.equal(await page.isVisible('#day-body-0 [data-on-click="timeline.toggleFixed"][data-spot="0"]'),false,'열기 전에는 안 보인다');
+      await more();await page.click('#day-body-0 [data-on-click="timeline.toggleFixed"][data-spot="0"]');
       assert.equal((await stored('tl-plain')).days[0].spots[0].fixed,true,'고정 저장');
       assert.equal(await page.getAttribute('#day-body-0 [data-on-click="timeline.toggleFixed"][data-spot="0"]','aria-pressed'),'true');
       const opened={};
       for(const [action,modal] of [['edit','modal-spot'],['remove','modal-confirm-delete']]){
+        if(!await page.isVisible(`#day-body-0 [data-on-click="timeline.${action}"][data-spot="0"]`))await more();
         await page.click(`#day-body-0 [data-on-click="timeline.${action}"][data-spot="0"]`);opened[action]=await isOpen(modal);await closeAll();
       }
       await page.click('#days-accordion-container .timeline-day >> nth=1 >> [data-on-click="timeline.tune"]');opened.tune=await isOpen('modal-schedule-tuning');await closeAll();
@@ -125,15 +129,13 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await page.click('#banner-ai-recommend [data-on-click="timeline.aiTrip"]');opened.aiTrip=await isOpen('modal-ai-trip');await closeAll();
       assert.deepEqual(opened,{edit:true,remove:true,tune:true,addSpot:true,tuneAll:true,addSpotTop:true,aiTrip:true});
       await page.evaluate(()=>{State.allTimelinesExpanded=false;});
-      // v2.6.1 모바일 터치 타깃 최소 높이 검증 (툴바 >=38px, 일차 헤더 >=36px)
-      await show('tl-plain');
+      // 손가락으로 누르는 자리는 모두 44px 이상이다(v2.6.1에서는 38px·36px까지 허용했다)
+      await show('tl-plain');await page.click('#btn-toggle-all-tl');await more();
       const touchMetrics=await page.evaluate(()=>{
-        const topBtns=[...document.querySelectorAll('#plan-timeline-actions button')].map(b=>Math.round(b.getBoundingClientRect().height));
-        const dayBtns=[...document.querySelectorAll('.plan-day-header-actions button')].map(b=>Math.round(b.getBoundingClientRect().height));
-        return {topMin:Math.min(...topBtns),dayMin:Math.min(...dayBtns)};
+        const small=[...document.querySelectorAll('#subtab-view-timeline :is(button,a,summary)')].filter(b=>b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {name:(b.getAttribute('aria-label')||b.textContent).trim().slice(0,20),w:Math.round(r.width),h:Math.round(r.height)};});
+        return {count:small.length,small:small.filter(b=>b.w<44||b.h<44)};
       });
-      assert.ok(touchMetrics.topMin>=38,`툴바 버튼 최소 높이 부족: ${touchMetrics.topMin}`);
-      assert.ok(touchMetrics.dayMin>=36,`일차 헤더 버튼 최소 높이 부족: ${touchMetrics.dayMin}`);
+      assert.ok(touchMetrics.count>=8);assert.deepEqual(touchMetrics.small,[]);
       return opened;
     });
 

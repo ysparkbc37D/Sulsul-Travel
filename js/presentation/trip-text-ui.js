@@ -33,20 +33,21 @@
     const optionsHtml = days.map((day, index) => `<option value="${Number(index)}" ${index === chosen ? 'selected' : ''}>${escapeHtml(optionText(day, index))}</option>`).join('');
     const sendHtml = canShare() ? '<button type="button" class="companion-button companion-primary" data-on-click="tripText.send">보내기</button>' : '';
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="trip-text-heading">
-        <header class="activity-sheet-header"><div><p>${escapeHtml(trip.title || '여행')}</p><h3 id="trip-text-heading">일정을 글로 보내기</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}">닫기</button></header>
-        <div class="activity-sheet-body trip-text-body">
-          <p>앱을 쓰지 않는 동행도 메신저에서 바로 읽을 수 있습니다. 보낸 뒤에 고친 일정은 따라가지 않습니다.</p>
-          <label for="trip-text-range">보낼 일정</label>
-          <select id="trip-text-range" data-on-change="tripText.update"><option value="all" ${chosen === null ? 'selected' : ''}>전체 일정 · ${Number(days.length)}일</option>${optionsHtml}</select>
-          <label class="trip-text-check"><input id="trip-text-memo" type="checkbox" data-on-change="tripText.update"> <span>메모·팁·숙소도 넣기<small id="trip-text-memo-help"></small></span></label>
-          <label class="trip-text-check"><input id="trip-text-cost" type="checkbox" data-on-change="tripText.update"> <span>예상 비용도 넣기<small id="trip-text-cost-help"></small></span></label>
-          <label for="trip-text-preview">보낼 글</label>
-          <textarea id="trip-text-preview" rows="9" readonly aria-describedby="trip-text-count"></textarea>
-          <p id="trip-text-count" class="companion-muted"></p>
-          <div class="trip-text-actions">${sendHtml}<button type="button" class="companion-button ${canShare() ? '' : 'companion-primary'}" data-on-click="tripText.copy">글 복사</button></div>
-          <p id="trip-text-feedback" class="transfer-feedback" role="status" aria-live="polite"></p>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="trip-text-heading">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="trip-text-heading">일정을 글로 보내기</h3><p>${escapeHtml(trip.title || '여행')}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="글로 보내기 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">
+          <p class="ui-text">앱을 쓰지 않는 동행도 메신저에서 바로 읽을 수 있습니다. 보낸 뒤에 고친 일정은 따라가지 않습니다.</p>
+          <div class="ui-part"><label for="trip-text-range">보낼 일정</label>
+            <select id="trip-text-range" class="ui-field" data-on-change="tripText.update"><option value="all" ${chosen === null ? 'selected' : ''}>전체 일정 · ${Number(days.length)}일</option>${optionsHtml}</select></div>
+          <div>
+            <label class="ui-check"><input id="trip-text-memo" type="checkbox" data-on-change="tripText.update"> <span>메모·팁·숙소도 넣기<small id="trip-text-memo-help"></small></span></label>
+            <label class="ui-check"><input id="trip-text-cost" type="checkbox" data-on-change="tripText.update"> <span>예상 비용도 넣기<small id="trip-text-cost-help"></small></span></label>
+          </div>
+          <div class="ui-part"><label for="trip-text-preview">보낼 글</label>
+            <textarea id="trip-text-preview" class="ui-field" rows="9" readonly aria-describedby="trip-text-count"></textarea>
+            <p id="trip-text-count" class="ui-note"></p></div>
         </div>
+        <div class="sheet-sticky-actions"><p id="trip-text-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><div class="sheet-row"><button type="button" class="companion-button ${canShare() ? '' : 'companion-primary'}" data-on-click="tripText.copy">글 복사</button>${sendHtml}</div></div>
       </section>`;
     update();
     openModal(MODAL_ID);

@@ -45,7 +45,7 @@ try{
     globals:['guardSharedTravelWrite','mountTravelCollaboration','requireSharedPlanEdit','cancelRemoteTravelReview'].every(n=>typeof window[n]==='function'),
     oldGlobals:['reviewRemoteTravelPlan','applyRemoteTravelPlan'].filter(n=>n in window)}));
   assert.deepEqual(result.shape,{frozen:true,inline:0,actions:['collabReview.apply','collabReview.close','collabReview.close','collabReview.copy'],globals:true,oldGlobals:[]});
-  await modal.getByRole('button',{name:'닫기',exact:true}).click();
+  await modal.locator('.sheet-x').click();
   await page.waitForFunction(()=>window.reviewResult);
   assert.deepEqual(await page.evaluate(()=>({result:window.reviewResult,review:State.collaborationReview,saves:window.__saves})),{result:{applied:false},review:null,saves:0});
   assert.equal(await isClosed(),true);
@@ -73,7 +73,7 @@ try{
   await seed();await start();
   await page.evaluate(()=>{window.__delay=2500;});
   await page.locator('#collaboration-review-apply').click();await page.waitForTimeout(450);
-  await modal.getByRole('button',{name:'닫기',exact:true}).click();
+  await modal.locator('.sheet-x').click();
   assert.equal(await isClosed(),true,'저장 중에도 창은 닫힌다');
   assert.equal(await page.evaluate(()=>window.reviewResult),null,'저장이 끝나기 전에는 결과를 알리지 않는다');
   await page.waitForFunction(()=>window.reviewResult);await page.waitForTimeout(300);
@@ -84,7 +84,7 @@ try{
   await seed();await start();
   await page.evaluate(()=>{window.__delay=2500;window.__fail=true;});
   await page.locator('#collaboration-review-apply').click();await page.waitForTimeout(450);
-  await modal.getByRole('button',{name:'닫기',exact:true}).click();
+  await modal.locator('.sheet-x').click();
   await page.waitForFunction(()=>window.reviewResult);await page.waitForTimeout(300);
   result.failedAfterClose=await page.evaluate(()=>({result:window.reviewResult,title:getActiveTrip().title,review:State.collaborationReview,toast:window.__toasts.some(t=>/^공동 계획을 저장하지 못했습니다/.test(t))}));
   assert.deepEqual(result.failedAfterClose,{result:{applied:false},title:'우리의 여행',review:null,toast:true});

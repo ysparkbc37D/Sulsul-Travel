@@ -213,8 +213,8 @@ async function clearDeviceStorage(page) {
           width: c.width,
           height: c.height,
           nonUniform,
-          dataAppUrl: SulsulTravel.EssayUI.postcardState.data?.appUrl,
-          hasMapPaths: (SulsulTravel.EssayUI.postcardState.data?.map?.bgPaths?.length || 0) > 0
+          dataAppUrl: SulsulTravel.PostcardUI.state.data?.appUrl,
+          hasMapPaths: (SulsulTravel.PostcardUI.state.data?.map?.bgPaths?.length || 0) > 0
         };
       });
       assert.equal(canvasCheck.width, 1080);

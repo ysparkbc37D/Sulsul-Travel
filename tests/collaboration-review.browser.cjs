@@ -52,7 +52,7 @@ const server=http.createServer((req,res)=>{
     await page.evaluate(()=>closeModal('modal-collaboration-review',true));await page.waitForFunction(()=>!history.state?.stCollaborationReview);
 
     await page.evaluate(()=>{startSharedReview('viewer','invite');});
-    await page.locator('#modal-collaboration-review footer button').first().click();
+    await page.locator('#collaboration-review-copy').click();
     await page.waitForFunction(()=>window.reviewResult?.applied===true);
     await page.waitForFunction(()=>!history.state?.stCollaborationReview);
     assert.equal(await page.evaluate(()=>State.trips.length),2,'새 사본이 기존 여행을 대체하지 않는다');

@@ -51,10 +51,15 @@ try{
   // 고르기를 바꾸면 버튼이 따라온다. 닫으면 아무것도 바뀌지 않고, 다시 열면 또 보인다.
   await b.click('[data-on-click="shareUpdate.none"]');assert.deepEqual([await b.isDisabled('#share-update-apply'),await b.textContent('#share-update-apply')],[true,'반영할 곳을 골라 주세요']);
   await b.click('[data-on-click="shareUpdate.all"]');assert.equal(await b.textContent('#share-update-apply'),'고른 6곳 반영하기');await b.uncheck('[data-change="checklist"]');assert.equal(await b.textContent('#share-update-apply'),'고른 5곳 반영하기');
-  await b.waitForTimeout(350);await b.click('#modal-share-update header button');await closed(b,'modal-share-update');assert.deepEqual(await saved(b),before);
+  await b.waitForTimeout(350);await b.click('#modal-share-update .sheet-x');await closed(b,'modal-share-update');assert.deepEqual(await saved(b),before);
   await boot(b,v2);assert.deepEqual((await sheet(b)).rows,result.first.rows);
 
-  // 3) 저장하지 못하면 내 여행은 그대로이고 창이 남는다. 다시 누르면 된다.
+  // 3) 저장하는 동안에는 창 안의 단추와 체크를 모두 잠근다. 저장하지 못하면 내 여행은 그대로이고 창이 남는다. 다시 누르면 된다.
+  await b.evaluate(()=>{window.__save=TripRepository.saveAll;TripRepository.saveAll=()=>new Promise((_,reject)=>{window.__fail=()=>reject(new DOMException('가득 참','QuotaExceededError'));});});
+  await b.click('#share-update-apply');await b.waitForFunction(()=>typeof window.__fail==='function');
+  assert.deepEqual(await b.evaluate(()=>[...document.querySelectorAll('#modal-share-update :is(.sheet-scroll-body,.sheet-sticky-actions) :is(button,input)')].filter(e=>!e.disabled).map(e=>e.id||e.dataset.change||e.textContent)),[],'저장 중에는 모두 잠근다');
+  await b.evaluate(()=>window.__fail());await b.waitForFunction(()=>/내 여행은 그대로/.test(document.getElementById('share-update-feedback').textContent));
+  assert.deepEqual(await b.evaluate(()=>[...document.querySelectorAll('#modal-share-update :is(button,input)')].filter(e=>e.disabled).length),0,'실패하면 다시 풀린다');await b.evaluate(()=>{document.getElementById('share-update-feedback').textContent='';TripRepository.saveAll=window.__save;});
   await b.evaluate(()=>{window.__save=TripRepository.saveAll;TripRepository.saveAll=async()=>{throw new DOMException('가득 참','QuotaExceededError');};});
   await b.click('#share-update-apply');await b.waitForFunction(()=>/내 여행은 그대로/.test(document.getElementById('share-update-feedback').textContent));
   assert.deepEqual(await saved(b),before);assert.equal(await b.isDisabled('#share-update-apply'),false);await b.evaluate(()=>{TripRepository.saveAll=window.__save;});

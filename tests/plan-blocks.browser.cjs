@@ -133,7 +133,7 @@ function makeTrips() {
     await check('1. 보기 방식·4대 서브탭 실클릭 전환과 미지 ID 안전 폴백', async () => {
       await page.locator('#companion-plan-nav [data-plan-presentation="timeline"]').click();
       assert.equal(await page.locator('#tab-content-plan').getAttribute('data-presentation'), 'timeline');
-      assert.equal(await page.locator('#btn-subtab-timeline').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('#companion-plan-nav [data-plan-presentation="timeline"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('#subtab-view-timeline').evaluate(el => !el.classList.contains('hidden')), true);
 
       await page.locator('#companion-plan-nav [data-plan-presentation="map"]').click();
@@ -152,7 +152,7 @@ function makeTrips() {
         return {
           planSubTab: State.planSubTab,
           timelineVisible: !document.getElementById('subtab-view-timeline').classList.contains('hidden'),
-          timelinePressed: document.getElementById('btn-subtab-timeline').getAttribute('aria-pressed')
+          timelinePressed: document.querySelector('#companion-plan-nav [data-plan-presentation="timeline"]').getAttribute('aria-pressed')
         };
       });
       assert.equal(fallback.planSubTab, 'timeline');
@@ -182,10 +182,9 @@ function makeTrips() {
       await page.locator('#plan-block-edit-lodging').fill('그라나다 구시가지 숙소');
       await page.locator('#plan-block-status-chips [data-status="confirmed"]').click();
 
-      const chipStates = await page.evaluate(() => [...document.querySelectorAll('#plan-block-status-chips .plan-status-pill')].map(btn => ({
+      const chipStates = await page.evaluate(() => [...document.querySelectorAll('#plan-block-status-chips [data-status]')].map(btn => ({
         status: btn.dataset.status,
-        pressed: btn.getAttribute('aria-pressed'),
-        active: btn.classList.contains('active')
+        pressed: btn.getAttribute('aria-pressed')
       })));
       assert.equal(chipStates.find(c => c.status === 'confirmed').pressed, 'true');
       assert.equal(chipStates.find(c => c.status === 'draft').pressed, 'false');

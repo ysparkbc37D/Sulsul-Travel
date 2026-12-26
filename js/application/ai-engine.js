@@ -5,7 +5,7 @@
  * SulsulTravel.AiEngine 하나로 모았다.
  * - HTTP 200 응답의 candidates/parts가 비어 있을 때 TypeError가 나던 문제를 안전 조회와 '빈 AI 응답' 폴백으로 고쳤다.
  * - orchestration.mjs 동적 import 주소를 SulsulTravel.version 기반으로 만들고, 일시 실패 시 Promise 캐시를 비워 재시도를 허용한다.
- * - 셸 함수(State·cleanApiKey·getActiveTrip·getCategoryIcon·isStorageWriteFailure·saveJournalOverflowEntry·
+ * - 셸 함수(State·cleanApiKey·getActiveTrip·isStorageWriteFailure·saveJournalOverflowEntry·
  *   TripRepository·CURRENCY_INFO·applyMomentAiDraft·applyActivityAiDraft)와 테스트가 바꿔 끼우는 전역 입구
  *   (callGeminiApiWithFallback·generateAiDraftPayload·validateAiDraftPayload·applyAiDraftPayload)는 부를 때 찾는다. */
 (function (root) {
@@ -405,7 +405,7 @@
             id: `spot_ai_${Date.now()}_${dayNum}_${spotIndex}`,
             time: spot.time,
             cat,
-            typeIcon: getCategoryIcon(cat),
+            typeIcon: root.SulsulTravel.SavedMarks.forCategory(cat),
             title: plainValue(spot.title, 200),
             desc: plainValue(spot.desc, 1000),
             tip: plainValue(spot.tip, 500),
@@ -429,7 +429,7 @@
     if (!validateAiDraftPayload(job.draft, job)) throw new Error('INVALID_OUTPUT');
     if (job.kind === 'moment-journal') return applyMomentAiDraft(job);
     if (job.kind === 'capsule-diary') return T.QuickCapsule.applyDiaryDraft(job);
-    if (job.kind === 'essay-draft' || job.kind === 'essay-polish') return T.EssayUI.applyAiDraft(job);
+    if (job.kind === 'essay-draft' || job.kind === 'essay-polish') return T.EssayEditorUI.applyAiDraft(job);
     if (job.kind === 'activity-journal') return applyActivityAiDraft(job);
     if (job.kind === 'receipt') return T.ReceiptScan.applyDraft(job);
     if (job.kind === 'journal') {

@@ -8,6 +8,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
   let session = null, busy = false;
 
@@ -15,7 +16,25 @@
     if ($('modal-schedule-change')) return;
     const modal = document.createElement('div');
     modal.id = 'modal-schedule-change'; modal.className = 'sheet-container sheet-closed';
-    modal.innerHTML = `<div class="sheet-scrim" data-on-click="scheduleChange.close"></div><div class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="schedule-change-title"><header class="activity-sheet-header"><div><p>현장에서 계획 바꾸기</p><h3 id="schedule-change-title"></h3><p id="schedule-change-meta"></p></div><button type="button" class="companion-button" data-on-click="scheduleChange.close" aria-label="일정 변경 닫기">닫기</button></header><div class="activity-sheet-body schedule-change-body"><p id="schedule-change-note"></p><div class="schedule-direct-actions"><button type="button" class="companion-button" data-on-click="scheduleChange.edit">시간·내용 수정</button><button type="button" id="schedule-replace" class="companion-button" data-on-click="scheduleChange.replace">다른 일정으로 대체</button></div><label id="schedule-fixed-wrap"><input id="schedule-fixed-confirm" type="checkbox"> 고정 일정을 직접 변경하는 것을 확인했습니다.</label><label for="schedule-change-reason">변경 이유 (선택)</label><input id="schedule-change-reason" maxlength="300" placeholder="이동 지연, 휴식, 예약 취소 등"><button type="button" id="schedule-cancel" class="companion-button" data-on-click="scheduleChange.cancel">이 일정 취소</button><section id="schedule-delay-section"><h4>이 일정부터 남은 일정 지연</h4><p>완료·고정·기록·취소 일정은 그대로 둡니다. 변경안을 확인한 뒤 적용하세요.</p><label for="schedule-delay-minutes">지연 시간 (분)</label><input id="schedule-delay-minutes" data-on-input="scheduleChange.invalidate" type="number" inputmode="numeric" enterkeyhint="go" min="1" max="720" step="1" value="30"><button type="button" class="companion-button" id="schedule-delay-preview" data-on-click="scheduleChange.preview">지연 변경안 보기</button><div id="schedule-delay-changes"></div><button type="button" id="schedule-delay-apply" class="companion-button companion-primary" hidden data-on-click="scheduleChange.applyDelay">변경안 적용</button></section><p id="schedule-change-feedback" role="status" aria-live="polite"></p><button type="button" class="companion-button" data-on-click="scheduleChange.remove">일정표에서 삭제</button></div></div>`;
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="scheduleChange.close"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="schedule-change-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="schedule-change-title"></h3><p id="schedule-change-meta"></p></div><button type="button" class="sheet-x" data-on-click="scheduleChange.close" aria-label="일정 변경 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">
+          <p id="schedule-change-note" class="ui-text"></p>
+          <div class="ui-pair"><button type="button" class="companion-button" data-on-click="scheduleChange.edit">시간·내용 수정</button><button type="button" id="schedule-replace" class="companion-button" data-on-click="scheduleChange.replace">다른 일정으로 대체</button></div>
+          <label id="schedule-fixed-wrap" class="ui-check"><input id="schedule-fixed-confirm" type="checkbox"><span>고정 일정을 직접 변경하는 것을 확인했습니다.</span></label>
+          <div class="ui-part"><label for="schedule-change-reason">변경 이유 <small>선택</small></label><input id="schedule-change-reason" class="ui-field" maxlength="300" placeholder="이동 지연, 휴식, 예약 취소 등"></div>
+          <section id="schedule-delay-section" class="ui-card">
+            <h4>이 일정부터 남은 일정 지연</h4>
+            <p class="ui-note">완료·고정·기록·취소 일정은 그대로 둡니다. 변경안을 확인한 뒤 적용하세요.</p>
+            <label class="ui-note" for="schedule-delay-minutes">지연 시간 (분)</label>
+            <div class="ui-line"><input id="schedule-delay-minutes" class="ui-field" data-on-input="scheduleChange.invalidate" type="number" inputmode="numeric" enterkeyhint="go" min="1" max="720" step="1" value="30"><button type="button" class="ui-btn" id="schedule-delay-preview" data-on-click="scheduleChange.preview">지연 변경안 보기</button></div>
+            <div id="schedule-delay-changes" class="ui-text"></div>
+            <button type="button" id="schedule-delay-apply" class="companion-button companion-primary" hidden data-on-click="scheduleChange.applyDelay">변경안 적용</button>
+          </section>
+        </div>
+        <div class="sheet-sticky-actions sheet-pair"><p id="schedule-change-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><button type="button" class="companion-button is-danger" data-on-click="scheduleChange.remove">일정표에서 삭제</button><button type="button" id="schedule-cancel" class="companion-button" data-on-click="scheduleChange.cancel">이 일정 취소</button></div>
+      </section>`;
     document.body.append(modal);
     $('schedule-delay-minutes').addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing) return;
@@ -112,7 +131,7 @@
       session.preview = preview;
       const area = $('schedule-delay-changes'); area.replaceChildren();
       for (const change of preview.changes) { const line = document.createElement('p'); line.textContent = `${change.title}: ${change.before} → ${change.after}`; area.append(line); }
-      for (const warning of preview.warnings) { const line = document.createElement('p'); T.TravelSpirit.writeLabel(line, `⚠️ ${warning}`); area.append(line); }
+      for (const warning of preview.warnings) { const line = document.createElement('p'); line.innerHTML = `${iconHtml('alert')} ${escapeHtml(warning)}`; area.append(line); }
       $('schedule-delay-apply').hidden = !preview.changes.length;
       $('schedule-change-feedback').textContent = preview.changes.length ? `${preview.changes.length}개 변경 · ${preview.preserved}개 보호. 예약·막차·겹치는 시간을 확인한 뒤 적용하세요.` : '변경 가능한 일정이 없습니다. 고정 일정은 직접 수정하거나 고정을 해제하세요.';
     } catch (error) { if (session) session.preview = null; $('schedule-delay-apply').hidden = true; feedback(error); }
@@ -137,7 +156,12 @@
     let modal = $('modal-readable-text');
     if (!modal) {
       modal = document.createElement('div'); modal.id = 'modal-readable-text'; modal.className = 'sheet-container sheet-closed';
-      modal.innerHTML = `<div class="sheet-scrim" data-on-click="scheduleChange.closeReadable"></div><div class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="readable-text-title"><header class="activity-sheet-header"><h3 id="readable-text-title"></h3><button type="button" class="companion-button" data-on-click="scheduleChange.closeReadable" aria-label="상세 내용 닫기">닫기</button></header><div class="activity-sheet-body"><p id="readable-text-meta"></p><p id="readable-text-body"></p></div></div>`;
+      modal.innerHTML = `<div class="sheet-scrim" data-on-click="scheduleChange.closeReadable"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="readable-text-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="readable-text-title"></h3><p id="readable-text-meta"></p></div><button type="button" class="sheet-x" data-on-click="scheduleChange.closeReadable" aria-label="상세 내용 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body"><p id="readable-text-body"></p></div>
+        <div class="sheet-sticky-actions"><button type="button" class="companion-button" data-on-click="scheduleChange.closeReadable">확인</button></div>
+      </section>`;
       document.body.append(modal);
     }
     $('readable-text-title').textContent = title; $('readable-text-body').textContent = text; $('readable-text-meta').textContent = meta; openModal('modal-readable-text');

@@ -63,7 +63,7 @@ const server=http.createServer((req,res)=>{
         inline:document.querySelectorAll('#modal-app-exit [onclick]').length,
         actions:[...document.querySelectorAll('#modal-app-exit [data-on-click]')].map(e=>e.dataset.onClick).sort(),
         api:['start','opened','closed','goBack','requestExit','cancelExit','confirmExit','pendingTravelRecords','replaceUrl'].every(name=>typeof SulsulTravel.MobileNavigation[name]==='function')}));
-      assert.deepEqual(result.shape,{frozen:true,active:true,inline:0,actions:['appExit.cancel','appExit.cancel','appExit.confirm'],api:true});
+      assert.deepEqual(result.shape,{frozen:true,active:true,inline:0,actions:['appExit.cancel','appExit.cancel','appExit.cancel','appExit.confirm'],api:true});
       await page.locator('#modal-app-exit .sheet-scrim').click({position:{x:10,y:10}});await closed(page);
       assert.equal(await active(page),true);
       await askExit(page);

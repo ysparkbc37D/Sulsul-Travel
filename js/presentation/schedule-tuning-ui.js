@@ -38,8 +38,6 @@
     document.querySelectorAll('#modal-schedule-tuning [data-on-click="scheduleTuning.preset"]').forEach(btn => {
       const active = Boolean(activeTuningPreset) && btn.dataset.preset === activeTuningPreset;
       btn.setAttribute('aria-pressed', String(active));
-      btn.classList.toggle('ring-2', active);
-      btn.classList.toggle('ring-amber-400', active);
     });
   }
 
@@ -67,7 +65,7 @@
     const fixedChk = $('spot-form-fixed');
     if (fixedChk) fixedChk.checked = false;
     const notice = $('spot-form-notice');
-    if (notice) notice.textContent = 'AI 고정은 자동 조정에서만 보호합니다. 직접 수정·취소·대체할 수 있습니다.';
+    if (notice) notice.textContent = '';
 
     const daySelect = $('spot-form-day');
     if (daySelect) {
@@ -79,10 +77,8 @@
     if (editIdxInput) editIdxInput.value = '';
     const modalTitle = $('spot-form-modal-title');
     if (modalTitle) modalTitle.innerText = '새 일정 추가';
-    const formIcon = $('spot-form-icon');
-    if (formIcon) formIcon.className = 'fa-solid fa-location-dot text-amber-400';
     const submitBtn = $('spot-form-submit-btn');
-    if (submitBtn) submitBtn.innerText = '스팟 저장';
+    if (submitBtn) submitBtn.innerText = '저장';
     showAddTools(true);
     clearSpotFields();
 
@@ -98,6 +94,7 @@
   function clearSpotFields() {
     for (const [id, value] of [['spot-form-time', ''], ['spot-form-cat', 'tour'], ['spot-form-title', ''], ['spot-form-address', ''], ['spot-form-memo', ''], ['spot-form-tip', ''], ['spot-form-cost', '']]) $(id).value = value;
     $('spot-form-fixed').checked = false;
+    $('spot-form-more').open = false;
     delete $('modal-spot').dataset.savedCat;
     showSpotExamples(getActiveTrip());
   }
@@ -163,7 +160,7 @@
     const fixedChk = $('spot-form-fixed');
     if (fixedChk) fixedChk.checked = Boolean(spot.fixed);
     const notice = $('spot-form-notice');
-    if (notice) notice.textContent = '시간·내용은 직접 수정할 수 있습니다. 연결된 여행 기록의 원문은 유지됩니다.';
+    if (notice) notice.textContent = '일정을 고쳐도 연결된 여행 기록은 바뀌지 않습니다.';
 
     const daySelect = $('spot-form-day');
     if (daySelect) {
@@ -174,11 +171,9 @@
     const editIdxInput = $('spot-form-edit-idx');
     if (editIdxInput) editIdxInput.value = `${dayIdx}:${spotIdx}`;
     const modalTitle = $('spot-form-modal-title');
-    if (modalTitle) modalTitle.innerText = '30분 단위 스팟 수정';
-    const formIcon = $('spot-form-icon');
-    if (formIcon) formIcon.className = 'fa-solid fa-pen-to-square text-amber-400';
+    if (modalTitle) modalTitle.innerText = '일정 고치기';
     const submitBtn = $('spot-form-submit-btn');
-    if (submitBtn) submitBtn.innerText = '수정 내용 저장';
+    if (submitBtn) submitBtn.innerText = '저장';
     showAddTools(false);
 
     // 시간 미정('') 일정을 열었을 때 '09:00'을 임의로 채워 넣지 않고 원문을 보존한다.
@@ -197,6 +192,7 @@
     if (tipInput) tipInput.value = spot.tip || '';
     const costInput = $('spot-form-cost');
     if (costInput) costInput.value = spot.cost ? String(spot.cost) : '';
+    $('spot-form-more').open = Boolean(spot.tip || spot.cost);
 
     syncLiveSpotPosition();
     openModal('modal-spot');
@@ -363,7 +359,7 @@ ${JSON.stringify(snapshotDays)}`;
     const block = T.PlanBlocks.buildBlocks(trip).find(item => item.id === blockId);
     if (!trip || !block) return;
     if (!cleanApiKey(State.geminiKey || localStorage.getItem('st_gemini_key'))) {
-      showToast('⚠️ 큰 계획 편집은 저장했습니다. Gemini 키를 등록한 뒤 카드의 AI 재생성을 다시 눌러 주세요.', 5500);
+      showToast('큰 계획 편집은 저장했습니다. Gemini 키를 등록한 뒤 카드의 AI 재생성을 다시 눌러 주세요.', { mark: 'alert', ms: 5500 });
       return;
     }
     State.replanReturnBlockId = block.id;
@@ -372,7 +368,7 @@ ${JSON.stringify(snapshotDays)}`;
     const targetDayVal = `range:${start}:${end}`;
     const snapshotDays = JSON.parse(JSON.stringify(trip.days));
     const prompt = buildAiReplanPrompt({ trip, targetDayVal, reason, snapshotDays, offsetMinutes: 0 });
-    showToast('🤖 수정한 큰 계획을 기준으로 이 구간의 AI 초안을 만들고 있습니다...', 3500);
+    showToast('수정한 큰 계획을 기준으로 이 구간의 AI 초안을 만들고 있습니다...', { mark: 'spark', ms: 3500 });
     try {
       const result = await startAiDraftJob({
         id: `plan-block-ai:${trip.id}:${block.id}:${trip.revision || 0}:${Date.now()}`,
@@ -383,11 +379,11 @@ ${JSON.stringify(snapshotDays)}`;
         input: { prompt, snapshotDays, reason, targetDayVal, offsetMinutes: 0, planBlockId: block.id }
       });
       if (!result || ['waiting_network', 'failed'].includes(result.state)) {
-        showToast('⚠️ AI 재생성에 실패했습니다. 저장한 큰 계획과 기존 일정은 유지되며 카드에서 다시 시도할 수 있습니다.', 5500);
+        showToast('AI 재생성에 실패했습니다. 저장한 큰 계획과 기존 일정은 유지되며 카드에서 다시 시도할 수 있습니다.', { mark: 'alert', ms: 5500 });
       }
     } catch (error) {
       console.warn('[PlanBlock AI] proposal unavailable:', error?.message);
-      showToast('⚠️ AI 재생성에 실패했습니다. 저장한 큰 계획과 기존 일정은 그대로 유지됩니다.', 5500);
+      showToast('AI 재생성에 실패했습니다. 저장한 큰 계획과 기존 일정은 그대로 유지됩니다.', { mark: 'alert', ms: 5500 });
     }
   }
 
@@ -499,17 +495,12 @@ ${JSON.stringify(snapshotDays)}`;
     const changesEl = $('replan-review-changes');
     if (changesEl) {
       if (proposal.changes.length) {
-        changesEl.innerHTML = proposal.changes.map(change => (
-          `<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-3 rounded-xl bg-[#080b12] border border-[#1a2236] text-xs">` +
-          `<div><strong class="text-slate-200">${escapeHtml(change.title)}</strong><p class="text-slate-500 mt-0.5">Day ${escapeHtml(String(Number(change.dayIndex) + 1))}</p></div>` +
-          `<span class="text-slate-500">→</span>` +
-          `<strong class="text-amber-300 text-right">${escapeHtml(change.before)} → ${escapeHtml(change.after)}</strong></div>`
-        )).join('');
+        changesEl.innerHTML = proposal.changes.map(change => `<div class="replan-change"><div><strong>${escapeHtml(change.title)}</strong><small>Day ${escapeHtml(String(Number(change.dayIndex) + 1))}</small></div><b><s>${escapeHtml(change.before)}</s> → ${escapeHtml(change.after)}</b></div>`).join('');
       } else {
         const emptyText = Number(offsetMinutes) === 0
-          ? '시간 조정이 0분이어서 오프라인 시간 이동 변경 사항이 없습니다. 분 단위를 입력하거나 AI 스마트 재생성을 이용해 주세요.'
+          ? '옮길 시간이 0분이라 바뀌는 일정이 없습니다. 분을 적거나 AI로 다시 짜 보세요.'
           : '바꿀 수 있는 미완료 일정이 없습니다. 완료·고정 일정은 유지됩니다.';
-        changesEl.innerHTML = `<div class="p-4 rounded-xl bg-[#080b12] text-slate-400 text-xs">${escapeHtml(emptyText)}</div>`;
+        changesEl.innerHTML = `<p class="ui-none">${escapeHtml(emptyText)}</p>`;
       }
     }
     const applyBtn = $('btn-apply-replan');
@@ -527,7 +518,7 @@ ${JSON.stringify(snapshotDays)}`;
     if (!useAi) return showHeuristicReplanReview(trip, targetDayVal, offsetMinutes, reason);
 
     closeModal('modal-schedule-tuning', true);
-    showToast('🤖 AI가 현재 계획과 보호 조건을 함께 검토하고 있습니다...', 3000);
+    showToast('AI가 현재 계획과 보호 조건을 함께 검토하고 있습니다...', { mark: 'spark', ms: 3000 });
     const snapshotDays = JSON.parse(JSON.stringify(trip.days));
     const prompt = buildAiReplanPrompt({ trip, targetDayVal, offsetMinutes, reason, snapshotDays });
     try {
@@ -562,7 +553,7 @@ ${JSON.stringify(snapshotDays)}`;
       if (!current || current.revision !== pending.baseRevision || !domain.protectedSpotsMatch(current.days, pending.proposedDays) || !domain.outsideScopeMatches(current.days, pending.proposedDays, pending.targetDayVal || 'all')) {
         closeModal('modal-replan-review', true);
         State.pendingReplan = null;
-        showToast('⚠️ 검토 중 계획이 바뀌어 적용하지 않았습니다. 현재 일정에서 다시 만들어 주세요.', 4500);
+        showToast('검토 중 계획이 바뀌어 적용하지 않았습니다. 현재 일정에서 다시 만들어 주세요.', { mark: 'alert', ms: 4500 });
         return;
       }
       const result = await TripRepository.applyDraft({
@@ -573,7 +564,7 @@ ${JSON.stringify(snapshotDays)}`;
       });
       if (result.status !== 'applied') {
         if (applyBtn) applyBtn.disabled = false;
-        showToast('⚠️ 변경안을 저장하지 못했습니다. 원래 계획은 유지됩니다.', 4500);
+        showToast('변경안을 저장하지 못했습니다. 원래 계획은 유지됩니다.', { mark: 'alert', ms: 4500 });
         return;
       }
       State.pendingReplan = null;
@@ -586,7 +577,7 @@ ${JSON.stringify(snapshotDays)}`;
       } else {
         switchTab('today');
       }
-      showToast('✅ RePlan을 적용했습니다. 완료 기록과 고정 일정은 유지됩니다.');
+      showToast('RePlan을 적용했습니다. 완료 기록과 고정 일정은 유지됩니다.', { mark: 'check' });
     } finally {
       applyingReplan = false;
     }

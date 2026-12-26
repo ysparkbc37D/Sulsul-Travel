@@ -290,7 +290,7 @@ function makeSeedTrip() {
       assert.equal(sosFallbackCheck.expanded, null);
       assert.equal(sosFallbackCheck.allPressed, 'true');
       assert.ok(sosFallbackCheck.copiedCount >= 3);
-      await page.locator('#modal-sos-emergency button[data-on-click="shell.closeModal"]').click();
+      await page.locator('#modal-sos-emergency .sheet-x').click();
       await page.waitForTimeout(400);
       results.push({ name: 'sos_rapid_copy_and_fallback', passed: true });
     }

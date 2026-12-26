@@ -82,7 +82,12 @@
   function ensureExitModal(){
     let modal=document.getElementById(EXIT_MODAL);if(modal)return modal;
     modal=document.createElement('div');modal.id=EXIT_MODAL;modal.className='sheet-container sheet-closed';
-    modal.innerHTML='<div class="sheet-scrim" data-on-click="appExit.cancel"></div><section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="app-exit-title"><header class="activity-sheet-header"><h3 id="app-exit-title">앱을 종료할까요?</h3></header><div class="activity-sheet-body"><p id="app-exit-description">저장된 여행 기록은 이 기기에 남습니다.</p></div><footer class="activity-sheet-footer"><button type="button" class="companion-button" id="app-exit-cancel" data-on-click="appExit.cancel">계속 사용</button><button type="button" class="companion-button companion-primary" id="app-exit-confirm" data-on-click="appExit.confirm">앱 종료</button></footer></section>';
+    modal.innerHTML=`<div class="sheet-scrim" data-on-click="appExit.cancel"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="app-exit-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="app-exit-title">앱을 종료할까요?</h3></div><button type="button" class="sheet-x" data-on-click="appExit.cancel" aria-label="종료 창 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body"><p id="app-exit-description" class="ui-text">저장된 여행 기록은 이 기기에 남습니다.</p></div>
+        <div class="sheet-sticky-actions sheet-row"><button type="button" class="companion-button" id="app-exit-cancel" data-on-click="appExit.cancel">계속 사용</button><button type="button" class="companion-button companion-primary" id="app-exit-confirm" data-on-click="appExit.confirm">앱 종료</button></div>
+      </section>`;
     document.body.append(modal);return modal;
   }
   function requestExit(){

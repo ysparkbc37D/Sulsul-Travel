@@ -93,14 +93,17 @@
     return 'tour';
   }
 
+  // 한 줄에 이어 적은 확인서에서는 날짜나 체크인이 나오기 앞까지가 이름이다. '신주쿠 그랜드 호텔 체크인 2030-05-01 15:00 체크아웃 2030-05-03'
+  const nameOnly = line => line.split(/\s*(?:[|·]|체크인|체크아웃|입실|퇴실|예약\s*번호|확인\s*번호|check-?\s?in|check-?\s?out|booking\s*(?:id|no|ref|code)|confirmation|20\d{2}\s*[-./년])/i)[0].trim() || line;
+
   function extractHotelName(segment) {
     const labeled = segment.match(/(?:숙소명?|호텔명?|Property|Hotel|Accommodation)\s*[:：]\s*([^\n\r]+)/i);
-    if (labeled) return sanitizeText(labeled[1], 70);
+    if (labeled) return nameOnly(sanitizeText(labeled[1], 70));
     const lines = segment.split(/\r?\n/).map(l => sanitizeText(l, 80)).filter(Boolean);
     for (const line of lines) {
       if (/(?:호텔|리조트|료칸|호스텔|게스트하우스|펜션|스테이|hotel|resort|inn|suites?|ryokan|hostel|lodge|villa|palace|marriott|hilton|hyatt|sheraton|ibis|novotel|toyoko|dormy|apa\s)/i.test(line)) {
         if (!/^(?:예약|확인|체크인|체크아웃|booking|confirmation|check-?in|check-?out)/i.test(line)) {
-          return line.slice(0, 70);
+          return nameOnly(line).slice(0, 70);
         }
       }
     }
@@ -109,11 +112,11 @@
 
   function extractTourOrTrainTitle(segment, kind) {
     const labeled = segment.match(/(?:상품명|투어명|티켓명|일정명|노선|열차|Ticket|Tour|Activity|Event|Route)\s*[:：]\s*([^\n\r]+)/i);
-    if (labeled) return sanitizeText(labeled[1], 70);
+    if (labeled) return nameOnly(sanitizeText(labeled[1], 70));
     const lines = segment.split(/\r?\n/).map(l => sanitizeText(l, 70)).filter(l => l.length >= 2);
     for (const line of lines) {
       if (!/^(?:20\d{2}[-./년]|예약\s*번호|확인\s*번호|booking|confirmation|pnr|ref)/i.test(line)) {
-        return line;
+        return nameOnly(line);
       }
     }
     return kind === 'train' ? '열차·교통 예약' : '예약 투어·입장권';
@@ -146,7 +149,7 @@
     } else if (kind === 'lodging') {
       const hotel = extractHotelName(cleanBlock) || '예약 숙소';
       title = sanitizeText(`${hotel} 체크인`, 80);
-      if (secondaryDate) memoParts.push(`체크아웃: ${secondaryDate}`);
+      if (secondaryDate || times[1]) memoParts.push(`체크아웃: ${[secondaryDate, times[1]].filter(Boolean).join(' ')}`);
       if (code) memoParts.push(`예약번호: ${code}`);
     } else {
       title = extractTourOrTrainTitle(cleanBlock, kind);
@@ -164,7 +167,8 @@
       title: title || `${meta.label} 예약`,
       date: primaryDate,
       endDate: secondaryDate,
-      time: timeRange,
+      // 숙소의 두 시각은 다른 날의 들어가고 나가는 시각이다. '15:00 ~ 11:00'처럼 하루 안의 일정으로 적지 않는다.
+      time: kind === 'lodging' ? times[0] || meta.defaultTime : timeRange,
       confirmationCode: code,
       memo: sanitizeText(memoParts.join(' · '), 200),
       selected: true

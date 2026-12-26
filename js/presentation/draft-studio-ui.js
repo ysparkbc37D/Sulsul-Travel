@@ -1,12 +1,6 @@
-/* 여행 설정 & 일정 초안 편집 스튜디오 (v2.2.5, 계획 4단계 16차).
- * index.html의 #modal-ai-trip 제어와
- * draftStudioState·openTripDraftStudio·setDraftStudioRegionFilter·handleDraftStudioSearch·
- * clearDraftStudioSearch·renderDraftStudioCountryChips·addCustomDraftStudioCountry·
- * toggleDraftStudioCountry·renderDraftStudioSelectedBoard·toggleDraftStudioCity·
- * addCustomDraftStudioCity·recalcDraftStudioHubs·renderDraftStudioCountries·
- * handleDraftStudioDatesChange·renderDraftStudioHubSteppers·adjustDraftStudioHubDays·
- * autoBalanceDraftStudioHubs·renderDraftStudioConcepts·toggleDraftStudioConcept·
- * captureDraftStudioSettings·saveDraftStudioSettingsOnly·executeDraftStudioGeneration(약 675줄)을 옮겼다.
+/* 일정 초안 만들기 창 (v2.2.5, 계획 4단계 16차). index.html의 #modal-ai-trip을 다룬다.
+ * 여행의 나라·도시·기간·거점별 일수·취향을 고쳐 저장하거나, 그대로 새 초안을 만든다.
+ * 갈 곳 고르기는 새 여행 만들기와 함께 쓰는 presentation/destination-search.js가 그린다(v2.8.8, v3.0.1).
  * 셸 함수(getActiveTrip·cleanCityName·requireSharedPlanEdit·commitTripCommand·
  * renderActiveTripWorkspace·startAiDraftJob·generateAiItinerary·cancelActiveAiJob·
  * openModal·closeModal·showToast·escapeHtml)와 전역 State·COUNTRY_DATABASE는 부를 때 찾는다.
@@ -15,29 +9,22 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
 
-  const REGION_KEYS = Object.freeze([
-    'all', 'east_asia', 'southeast_asia', 'south_central_asia',
-    'europe', 'americas', 'oceania', 'mideast_africa'
-  ]);
-
   const STUDIO_CONCEPTS = Object.freeze([
-    { id: '배낭', label: '🎒 배낭' },
-    { id: '맛집', label: '🍽️ 미식' },
-    { id: '문화', label: '🏛️ 문화' },
-    { id: '럭셔리', label: '👑 럭셔리' },
-    { id: '자연', label: '🏞️ 자연' },
-    { id: '힐링', label: '🧘 힐링' },
-    { id: '가성비', label: '💰 가성비' },
-    { id: '가족', label: '👨‍👩‍👧 가족' }
+    { id: '배낭', icon: 'backpack', label: '배낭' },
+    { id: '맛집', icon: 'food', label: '미식' },
+    { id: '문화', icon: 'temple', label: '문화' },
+    { id: '럭셔리', icon: 'crown', label: '럭셔리' },
+    { id: '자연', icon: 'mountain', label: '자연' },
+    { id: '힐링', icon: 'leaf', label: '힐링' },
+    { id: '가성비', icon: 'purse', label: '가성비' },
+    { id: '가족', icon: 'people', label: '가족' }
   ]);
 
   const state = {
     tripId: null,
-    selectedRegion: 'all',
-    searchQuery: '',
-    searchRawQuery: '',
     selectedCountries: [],
     selectedCities: {},
     customCities: {},
@@ -53,7 +40,6 @@
     hubs: []
   };
 
-  let customCityKeyBound = false;
   let savingSettings = false;
 
   function utcDateDiffDays(startIso, endIso) {
@@ -66,30 +52,11 @@
     return Number.isFinite(diff) ? diff : null;
   }
 
-  function bindCustomCityEnterKey() {
-    if (customCityKeyBound) return;
-    const board = $('draft-studio-selected-destinations-board');
-    if (!board) return;
-    board.addEventListener('keydown', event => {
-      if (event.key !== 'Enter') return;
-      const target = event.target;
-      if (!target || target.tagName !== 'INPUT') return;
-      const code = target.dataset.draftCustomCityCountry;
-      if (!code) return;
-      event.preventDefault();
-      addCustomDraftStudioCity(code);
-    });
-    customCityKeyBound = true;
-  }
-
   function openTripDraftStudio() {
     const trip = getActiveTrip();
     if (!trip) return;
 
     state.tripId = trip.id;
-    state.selectedRegion = 'all';
-    state.searchQuery = '';
-    state.searchRawQuery = '';
     state.selectedCountries = [];
     state.selectedCities = {};
     state.customCities = {};
@@ -191,15 +158,7 @@
       subtitleEl.textContent = `${trip.title || trip.name || '여행'} · ${cNames.join(', ') || '여행지'}`;
     }
 
-    const searchInput = $('draft-studio-search-input');
-    if (searchInput) searchInput.value = '';
-    const clearBtn = $('btn-clear-draft-search');
-    if (clearBtn) clearBtn.classList.add('hidden');
-
-    bindCustomCityEnterKey();
-    setDraftStudioRegionFilter('all');
-    renderDraftStudioCountryChips();
-    renderDraftStudioSelectedBoard();
+    destinations().reset();
 
     const startEl = $('draft-studio-start-date');
     const endEl = $('draft-studio-end-date');
@@ -213,7 +172,6 @@
     if (arrEl) arrEl.value = state.arrivalTime;
     if (depEl) depEl.value = state.departureTime;
 
-    renderDraftStudioCountries();
     renderDraftStudioHubSteppers();
     renderDraftStudioConcepts();
 
@@ -223,174 +181,13 @@
     openModal('modal-ai-trip');
   }
 
-  function setDraftStudioRegionFilter(regionKey = 'all') {
-    const safeRegion = REGION_KEYS.includes(regionKey) ? regionKey : 'all';
-    state.selectedRegion = safeRegion;
-    REGION_KEYS.forEach(r => {
-      const tab = $(`draft-tab-reg-${r}`);
-      if (!tab) return;
-      const isActive = r === safeRegion;
-      tab.className = isActive ? 'sulsul-chip is-active shrink-0' : 'sulsul-chip shrink-0';
-      tab.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    });
-    renderDraftStudioCountryChips();
-  }
-
-  function handleDraftStudioSearch(val) {
-    const raw = String(val || '').trim();
-    state.searchRawQuery = raw;
-    state.searchQuery = raw.toLowerCase();
-    const clearBtn = $('btn-clear-draft-search');
-    if (clearBtn) {
-      if (state.searchQuery) clearBtn.classList.remove('hidden');
-      else clearBtn.classList.add('hidden');
-    }
-    destinations().typed();
-  }
-
-  function clearDraftStudioSearch() {
-    const searchInput = $('draft-studio-search-input');
-    if (searchInput) searchInput.value = '';
-    handleDraftStudioSearch('');
-  }
-
   let picker = null;
   const destinations = () => picker ||= T.DestinationSearch.create({
-    ns: 'draftStudio', chipsId: 'draft-studio-country-chips', badgeId: 'draft-studio-country-count-badge', inputId: 'draft-studio-search-input',
-    region: () => state.selectedRegion, query: () => state.searchRawQuery || state.searchQuery,
+    ns: 'draftStudio',
+    ids: { input: 'draft-studio-search-input', clear: 'btn-clear-draft-search', chips: 'draft-studio-country-chips', badge: 'draft-studio-country-count-badge', board: 'draft-studio-selected-destinations-board', region: 'draft-tab-reg-', city: 'input-draft-custom-city-' },
     selected: () => state.selectedCountries, cities: () => state.selectedCities, customCities: () => state.customCities,
-    toggleCountry: code => toggleDraftStudioCountry(code), search: value => { const input = $('draft-studio-search-input'); if (input) input.value = value; handleDraftStudioSearch(value); },
-    changed: () => { renderDraftStudioSelectedBoard(); recalcDraftStudioHubs(); }
+    changed: () => recalcDraftStudioHubs()
   });
-  const renderDraftStudioCountryChips = () => destinations().render();
-
-  function toggleDraftStudioCountry(countryCode) {
-    const country = COUNTRY_DATABASE.find(c => c.code === countryCode);
-    if (!country) return;
-
-    const idx = state.selectedCountries.indexOf(countryCode);
-    if (idx >= 0) {
-      state.selectedCountries.splice(idx, 1);
-      delete state.selectedCities[countryCode];
-      delete state.customCities[countryCode];
-    } else {
-      state.selectedCountries.push(countryCode);
-      state.selectedCities[countryCode] = [];
-    }
-
-    renderDraftStudioCountryChips();
-    renderDraftStudioSelectedBoard();
-    recalcDraftStudioHubs();
-  }
-
-  function renderDraftStudioSelectedBoard() {
-    const container = $('draft-studio-selected-destinations-board');
-    if (!container) return;
-
-    if (!state.selectedCountries || state.selectedCountries.length === 0) {
-      container.innerHTML = [
-        '<div class="p-3 rounded-xl bg-white dark:bg-stone-900 border border-dashed border-amber-400/60 dark:border-amber-700/50 text-center space-y-1">',
-        '  <div class="text-amber-600 dark:text-amber-400 font-bold text-xs flex items-center justify-center gap-1.5">',
-        '    <i class="fa-solid fa-map-location-dot"></i>',
-        '    <span>방문할 국가를 위에서 선택해 주세요</span>',
-        '  </div>',
-        '  <p class="text-[10px] text-stone-500 dark:text-stone-400">',
-        '    국가를 선택하면 예상 방문 도시를 복수로 선택하고 일정 거점을 조율할 수 있습니다.',
-        '  </p>',
-        '</div>'
-      ].join('');
-      return;
-    }
-
-    container.innerHTML = state.selectedCountries.map(code => {
-      const country = COUNTRY_DATABASE.find(c => c.code === code);
-      if (!country) return '';
-
-      const selectedCities = state.selectedCities[code] || [];
-      const customCities = state.customCities[code] || [];
-      const allAvailableCities = [...(country.popularCities || []), ...customCities];
-      const uniqueCities = allAvailableCities.filter((city, index, self) => self.indexOf(city) === index);
-
-      const cityButtons = uniqueCities.map(city => {
-        const cityIdx = selectedCities.indexOf(city);
-        const isCitySelected = cityIdx >= 0;
-        const badgeHtml = isCitySelected
-          ? `<span class="sulsul-chip-badge">${Number(cityIdx + 1)}</span>`
-          : '<span class="text-stone-400 text-[10px]">+</span>';
-        return [
-          `<button type="button" data-draft-city-chip="true" data-on-click="draftStudio.toggleCity" data-code="${escapeHtml(country.code)}" data-city="${escapeHtml(city)}" aria-pressed="${isCitySelected ? 'true' : 'false'}" class="${isCitySelected ? 'sulsul-chip is-active' : 'sulsul-chip'}">`,
-          badgeHtml,
-          `  <span>${escapeHtml(city)}</span>`,
-          '</button>'
-        ].join('');
-      }).join('');
-
-      return [
-        '<div class="p-3 rounded-xl bg-white dark:bg-stone-900 border border-[#e8e2d5] dark:border-stone-800 space-y-2.5 shadow-sm w-full max-w-full overflow-hidden">',
-        '  <div class="flex items-center justify-between gap-2 border-b border-[#e8e2d5]/60 dark:border-stone-800 pb-2 flex-wrap sm:flex-nowrap">',
-        '    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">',
-        `      <span class="text-base sm:text-lg shrink-0">${T.TravelSpirit.emblemHtml(country.flag, 'globe')}</span>`,
-        `      <span class="font-black text-xs text-[#1c1917] dark:text-stone-100 truncate">${escapeHtml(country.name)}</span>`,
-        `      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 shrink-0">${country.currency ? `${escapeHtml(country.currency)} (${escapeHtml(country.currName || '')})` : '통화 미정'}</span>`,
-        `      <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">${Number(selectedCities.length)}개 도시 선택됨</span>`,
-        '    </div>',
-        `    <button type="button" data-on-click="draftStudio.toggleCountry" data-code="${escapeHtml(country.code)}" class="text-stone-400 hover:text-rose-500 text-xs px-1.5 py-0.5 rounded transition cursor-pointer shrink-0 ml-auto" title="이 국가 제외">✕ 제외</button>`,
-        '  </div>',
-        '  <div class="space-y-1.5 w-full">',
-        '    <div class="text-[11px] text-[#44403c] dark:text-stone-300 font-bold flex items-center justify-between"><span>예상 방문 도시 (터치하여 선택/해제, 순서대로 거점 반영):</span></div>',
-        '    <div class="flex flex-wrap gap-1.5 pt-0.5 w-full">' + cityButtons + '</div>',
-        '  </div>',
-        '  <div class="flex items-center gap-1.5 pt-1 w-full min-w-0">',
-        '    <div class="relative flex-1 min-w-0">',
-        `      <input type="text" id="input-draft-custom-city-${escapeHtml(country.code)}" data-draft-custom-city-country="${escapeHtml(country.code)}" placeholder="목록 외 소도시/근교 (예: 론다)" class="w-full min-w-0 px-2.5 py-1.5 bg-[#faf8f5] dark:bg-stone-800 border border-[#e8e2d5] dark:border-stone-700 rounded-lg text-xs text-[#1c1917] dark:text-[#ededed] placeholder-stone-400 focus:outline-none focus:border-[#a2601b]">`,
-        '    </div>',
-        `    <button type="button" data-on-click="draftStudio.addCustomCity" data-code="${escapeHtml(country.code)}" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold border border-stone-200 dark:border-stone-700 transition cursor-pointer shrink-0 whitespace-nowrap">+ 도시 추가</button>`,
-        '  </div>',
-        '</div>'
-      ].join('');
-    }).join('');
-  }
-
-  function toggleDraftStudioCity(countryCode, cityName) {
-    if (!countryCode || !cityName) return;
-    if (!state.selectedCities[countryCode]) {
-      state.selectedCities[countryCode] = [];
-    }
-    const list = state.selectedCities[countryCode];
-    const idx = list.indexOf(cityName);
-    if (idx >= 0) {
-      list.splice(idx, 1);
-    } else {
-      list.push(cityName);
-    }
-    renderDraftStudioSelectedBoard();
-    recalcDraftStudioHubs();
-  }
-
-  function addCustomDraftStudioCity(countryCode) {
-    if (!countryCode) return;
-    const input = $(`input-draft-custom-city-${countryCode}`);
-    if (!input) return;
-    const val = input.value.trim();
-    if (!val) return;
-
-    if (!state.customCities[countryCode]) {
-      state.customCities[countryCode] = [];
-    }
-    if (!state.customCities[countryCode].includes(val)) {
-      state.customCities[countryCode].push(val);
-    }
-    if (!state.selectedCities[countryCode]) {
-      state.selectedCities[countryCode] = [];
-    }
-    if (!state.selectedCities[countryCode].includes(val)) {
-      state.selectedCities[countryCode].push(val);
-    }
-
-    input.value = '';
-    renderDraftStudioSelectedBoard();
-    recalcDraftStudioHubs();
-  }
 
   function recalcDraftStudioHubs() {
     const selectedCountryObjs = (state.selectedCountries || [])
@@ -407,42 +204,7 @@
     state.countries = countryNames;
     state.cities = allCities;
     state.hubs = T.CreateTrip.allocateTripHubs(countryNames, allCities, state.durationDays);
-    renderDraftStudioCountries();
     renderDraftStudioHubSteppers();
-  }
-
-  function renderDraftStudioCountries() {
-    const container = $('draft-studio-countries-container');
-    const countEl = $('draft-studio-country-count');
-    const numDest = (state.selectedCountries || []).length;
-    if (countEl) {
-      countEl.textContent = `${numDest}개국 선택됨`;
-    }
-    if (!container) return;
-
-    if (!state.hubs.length) {
-      container.innerHTML = '<p class="text-stone-400">설정된 국가나 거점이 없습니다.</p>';
-      return;
-    }
-
-    container.innerHTML = state.hubs.map(hub => {
-      const cityTags = (hub.cities && hub.cities.length > 0)
-        ? hub.cities.map(c => `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 text-[10px] font-medium">${escapeHtml(c)}</span>`).join(' ')
-        : '<span class="text-[10px] text-stone-400">등록된 세부 도시 없음 (거점 전반)</span>';
-
-      return [
-        '<div class="p-2.5 rounded-lg bg-white dark:bg-[#0f1117] border border-[#e8e2d5] dark:border-stone-700 flex items-center justify-between gap-2 shadow-xs">',
-        '  <div class="flex items-center gap-2 min-w-0">',
-        `    <span class="text-base">${T.TravelSpirit.emblemHtml(hub.flag, 'plane')}</span>`,
-        '    <div class="min-w-0">',
-        `      <div class="font-bold text-[#1c1917] dark:text-stone-200 text-xs">${escapeHtml(hub.name)}</div>`,
-        '      <div class="flex items-center gap-1 flex-wrap mt-0.5">' + cityTags + '</div>',
-        '    </div>',
-        '  </div>',
-        `  <span class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 font-bold text-[10px] shrink-0">${Number(hub.dayCount)}일 체류</span>`,
-        '</div>'
-      ].join('');
-    }).join('');
   }
 
   // 출발일을 종료일 뒤로 옮기면 종료일도 같은 길이만큼 옮긴다. 예전에는 경고만 떠서 종료일을 따로 고쳐야 했다(v2.8.3).
@@ -455,7 +217,7 @@
     }
     if (!start || !end) return;
     if (end < start) {
-      if (typeof showToast === 'function') showToast('⚠️ 종료일은 출발일보다 빠를 수 없습니다.');
+      if (typeof showToast === 'function') showToast('종료일은 출발일보다 빠를 수 없습니다.');
       return;
     }
     const diff = utcDateDiffDays(start, end);
@@ -469,38 +231,17 @@
   }
 
   function renderDraftStudioHubSteppers() {
-    const container = $('draft-studio-hub-steppers');
-    const statusEl = $('draft-studio-balance-status');
+    const container = $('draft-studio-hub-steppers'), statusEl = $('draft-studio-balance-status');
     if (!container) return;
-
-    const sumDays = state.hubs.reduce((a, b) => a + (Number(b.dayCount) || 0), 0);
-    const total = state.durationDays;
-
+    const sum = state.hubs.reduce((days, hub) => days + (Number(hub.dayCount) || 0), 0), left = state.durationDays - sum;
     if (statusEl) {
-      if (sumDays === total) {
-        statusEl.className = 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400 text-right';
-        statusEl.textContent = `배분 합계: ${sumDays}일 / 총 ${total}일 (일치)`;
-      } else {
-        const diff = total - sumDays;
-        statusEl.className = 'text-[10px] font-bold text-rose-600 dark:text-rose-400 text-right';
-        statusEl.textContent = `배분 합계: ${sumDays}일 / 총 ${total}일 (${diff > 0 ? diff + '일 부족' : Math.abs(diff) + '일 초과'})`;
-      }
+      statusEl.dataset.ok = left ? '0' : '1';
+      statusEl.textContent = `나눈 날 ${sum}일 · 여행 ${state.durationDays}일 (${left > 0 ? `${left}일 부족` : left < 0 ? `${-left}일 초과` : '일치'})`;
     }
-
-    container.innerHTML = state.hubs.map((hub, idx) => [
-      '<div class="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#0f1117] border border-[#e8e2d5] dark:border-stone-700 text-xs">',
-      '  <div class="flex items-center gap-2 min-w-0">',
-      `    <span>${T.TravelSpirit.emblemHtml(hub.flag, 'plane')}</span>`,
-      `    <span class="font-bold text-[#1c1917] dark:text-stone-200 truncate">${escapeHtml(hub.name)}</span>`,
-      `    <span class="text-[10px] text-stone-400">(Day ${Number(hub.startDayNum)}~${Number(hub.endDayNum)})</span>`,
-      '  </div>',
-      '  <div class="flex items-center gap-1.5 shrink-0">',
-      `    <button type="button" data-on-click="draftStudio.adjustHubDays" data-hub-index="${Number(idx)}" data-delta="-1" aria-label="${escapeHtml(hub.name)} 체류일 1일 줄이기" class="w-6 h-6 rounded-md bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 font-bold flex items-center justify-center text-xs cursor-pointer">-</button>`,
-      `    <span class="w-8 text-center font-black text-amber-700 dark:text-amber-400 text-xs">${Number(hub.dayCount)}일</span>`,
-      `    <button type="button" data-on-click="draftStudio.adjustHubDays" data-hub-index="${Number(idx)}" data-delta="1" aria-label="${escapeHtml(hub.name)} 체류일 1일 늘리기" class="w-6 h-6 rounded-md bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 font-bold flex items-center justify-center text-xs cursor-pointer">+</button>`,
-      '  </div>',
-      '</div>'
-    ].join('')).join('');
+    const held = container.contains(document.activeElement) ? document.activeElement.dataset : null;
+    const stepHtml = (hub, index, delta, icon, label) => `<button type="button" class="ui-icon-btn" data-on-click="draftStudio.adjustHubDays" data-hub-index="${Number(index)}" data-delta="${Number(delta)}" aria-label="${escapeHtml(`${hub.name} 하루 ${label}`)}">${iconHtml(icon)}</button>`;
+    container.innerHTML = state.hubs.map((hub, index) => `<div class="ui-row is-static"><span class="route-flag">${T.TravelSpirit.emblemHtml(hub.flag, 'pin')}</span><span class="ui-row-main"><strong>${escapeHtml(hub.name)}</strong><small>${escapeHtml([`Day ${Number(hub.startDayNum)}~${Number(hub.endDayNum)}`, (hub.cities || []).join(', ')].filter(Boolean).join(' · '))}</small></span><span class="day-stepper">${stepHtml(hub, index, -1, 'minus', '줄이기')}<b>${Number(hub.dayCount)}일</b>${stepHtml(hub, index, 1, 'plus', '늘리기')}</span></div>`).join('') || '<p class="ui-none">나라나 도시를 고르면 머무는 날을 나눌 수 있습니다.</p>';
+    if (held) container.querySelector(`[data-hub-index="${Number(held.hubIndex)}"][data-delta="${Number(held.delta)}"]`)?.focus({ preventScroll: true });
   }
 
   function adjustDraftStudioHubDays(hubIndex, delta) {
@@ -520,7 +261,6 @@
       cur += h.dayCount;
     });
 
-    renderDraftStudioCountries();
     renderDraftStudioHubSteppers();
   }
 
@@ -531,10 +271,7 @@
   function renderDraftStudioConcepts() {
     const container = $('draft-studio-concept-chips');
     if (!container) return;
-    container.innerHTML = STUDIO_CONCEPTS.map(c => {
-      const isSelected = state.concepts.includes(c.id);
-      return `<button type="button" data-on-click="draftStudio.toggleConcept" data-concept="${escapeHtml(c.id)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="${isSelected ? 'sulsul-chip text-[11px] is-active' : 'sulsul-chip text-[11px]'}">${T.TravelSpirit.labelHtml(c.label)}</button>`;
-    }).join('');
+    container.innerHTML = STUDIO_CONCEPTS.map(c => `<button type="button" class="spirit-chip" data-on-click="draftStudio.toggleConcept" data-concept="${escapeHtml(c.id)}" aria-pressed="${state.concepts.includes(c.id) ? 'true' : 'false'}">${iconHtml(c.icon)} ${escapeHtml(c.label)}</button>`).join('');
   }
 
   function toggleDraftStudioConcept(conceptId) {
@@ -707,12 +444,6 @@
 
   T.UiActions.define('draftStudio', {
     open: () => openTripDraftStudio(),
-    region: el => setDraftStudioRegionFilter(el.dataset.region || 'all'),
-    search: el => handleDraftStudioSearch(el.value),
-    clearSearch: () => clearDraftStudioSearch(),
-    toggleCountry: el => toggleDraftStudioCountry(el.dataset.code),
-    toggleCity: el => toggleDraftStudioCity(el.dataset.code, el.dataset.city),
-    addCustomCity: el => addCustomDraftStudioCity(el.dataset.code),
     datesChange: element => handleDraftStudioDatesChange(element),
     autoBalance: () => autoBalanceDraftStudioHubs(),
     adjustHubDays: el => adjustDraftStudioHubDays(Number(el.dataset.hubIndex), Number(el.dataset.delta)),
@@ -725,17 +456,11 @@
   T.DraftStudio = {
     state,
     open: openTripDraftStudio,
-    setRegionFilter: setDraftStudioRegionFilter,
-    handleSearch: handleDraftStudioSearch,
-    clearSearch: clearDraftStudioSearch,
-    renderCountryChips: renderDraftStudioCountryChips,
+    setRegionFilter: key => destinations().setRegion(key),
     addCustomCountry: name => destinations().addCustomCountry(name),
-    toggleCountry: toggleDraftStudioCountry,
-    renderSelectedBoard: renderDraftStudioSelectedBoard,
-    toggleCity: toggleDraftStudioCity,
-    addCustomCity: addCustomDraftStudioCity,
+    toggleCountry: code => destinations().toggleCountry(code),
+    toggleCity: (code, city) => destinations().toggleCity(code, city),
     recalcHubs: recalcDraftStudioHubs,
-    renderCountries: renderDraftStudioCountries,
     handleDatesChange: handleDraftStudioDatesChange,
     renderHubSteppers: renderDraftStudioHubSteppers,
     adjustHubDays: adjustDraftStudioHubDays,

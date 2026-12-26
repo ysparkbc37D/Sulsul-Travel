@@ -9,6 +9,9 @@
  * UI02     눌러도 아무 일이 없는 버튼을 막는다. 인라인 처리기가 부르는 함수가 어디에도 없거나, data-on-* 이름이
  *          등록되지 않았거나(이름은 문자열 그대로 적는다), openModal('id')의 창이 어디에도 없으면 실패한다.
  *          (v1.1.7·v1.8.4부터 준비물 보기 전환·예약 가이드 체크·준비물 추가가 이렇게 죽어 있었다.)
+ * ICON01   화면 코드(index.html·js/app/·js/presentation/)에는 그림 글자(이모지)를 적지 않는다. 기기마다 모양과 색이 달라
+ *          선 아이콘(TravelSpirit.iconHtml, data-spirit-icon)만 쓴다. 국기는 예외고 주석은 세지 않는다(v3.0.1).
+ *          저장된 자료의 표시와 아이콘의 짝은 js/domain/saved-marks.js 한 곳에 있다.
  * 허용 목록: tools/boundary-allowlist.json. 수치는 손으로 고치고 사유를 남긴다. */
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
@@ -237,6 +240,11 @@ function withoutComments(file, text) {
   for (const region of codeRegions(file, out)) out = out.slice(0, region.offset) + scan(region.text).code + out.slice(region.offset + region.text.length);
   return out;
 }
+// 그림 글자(ICON01). 국기를 이루는 지역 표시 글자는 이 갈래에 들지 않는다. 저작권·상표 기호와 화살표는 글자로 쓴다.
+const PICTOGRAPH = /(?![\u00A9\u00AE\u2122\u2194-\u21AA])\p{Extended_Pictographic}/gu;
+function pictographs(file, text) {
+  return [...text.matchAll(PICTOGRAPH)].map(m => `${file}:${lineOf(text, m.index)} ${m[0]} — ${text.slice(Math.max(0, m.index - 24), m.index + 30).replace(/\s+/g, ' ').trim()}`);
+}
 function inlineHandlers(text) {
   const found = []; let m; INLINE_HANDLER.lastIndex = 0;
   while ((m = INLINE_HANDLER.exec(text))) {
@@ -394,6 +402,10 @@ function lint({ rootDir = root, allowlist } = {}) {
     if (actual > allowed) violations.push({ rule: 'UI01', message: `${file}: 인라인 이벤트 처리기 ${actual}곳(기준 ${allowed}). 새 동작은 data-on-click 등과 SulsulTravel.UiActions.define으로 잇는다`, places: [] });
     else if (actual < allowed) violations.push({ rule: 'UI01', message: `${file}: 인라인 이벤트 처리기가 ${allowed}곳에서 ${actual}곳으로 줄었다. 기준값을 ${actual}로 낮춘다`, places: [] });
   }
+
+  // ICON01: 화면 코드에 직접 적은 그림 글자
+  const written = uiFiles.filter(({ file }) => writeScope(file)).flatMap(({ file, text }) => pictographs(file, text));
+  if (written.length) violations.push({ rule: 'ICON01', message: `그림 글자 ${written.length}곳. 선 아이콘 이름(iconHtml·data-spirit-icon·showToast의 mark)을 쓴다`, places: written });
 
   // UI02: 눌러도 아무 일이 없는 버튼
   if (deadCalls.length) violations.push({ rule: 'UI02', message: '인라인 처리기가 없는 함수를 부른다', places: deadCalls });

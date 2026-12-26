@@ -1,5 +1,5 @@
 /* 여행정령과 첫 화면(v2.9.1): 정령이 먼저 보이고, 짙은 단추는 하나뿐이고, 말풍선이 실제로 예제를 연다.
- * 움직임은 정한 만큼만 있고 움직임 줄이기에서는 멈춘다. 레벨·방문 지도·10초 기록·빈 화면의 그림이 모두 떠야 한다. */
+ * 움직임은 정한 만큼만 있고 움직임 줄이기에서는 멈춘다. 홈 머리 그림·10초 기록·빈 화면의 정령이 모두 떠야 한다. */
 const {chromium}=require('./helpers/playwright.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(process.env.SULSUL_TEST_ROOT||path.join(__dirname,'..'));
@@ -50,12 +50,11 @@ const HERO='#demo-onboarding-offer';
     const move=async()=>{const shift=()=>page.evaluate(()=>{const x=element=>new DOMMatrix(getComputedStyle(...element).transform).e;return {guide:x([document.querySelector('.spirit-guide')]),scene:x([document.querySelector('.spirit-scene'),'::before'])};});
       const box=await page.locator(HERO).boundingBox();await page.mouse.move(box.x+box.width-4,box.y+150);await page.waitForTimeout(450);return shift();};
     const moved=await move();assert.ok(moved.guide>3&&moved.guide<=6,JSON.stringify(moved));assert.ok(moved.scene<-2&&moved.scene>=-4,JSON.stringify(moved));
-    // 4. 카드마다 맞는 포즈가 뜨고, 그 자리의 단추가 제 창을 연다.
-    await page.evaluate(()=>document.querySelector('#hub-visit-map-banner').scrollIntoView());
-    for(const selector of ['#hub-level-banner .spirit-pose-sprout','#hub-visit-map-banner .spirit-pose-pin','#btn-hub-quick-visit .spirit-pose-pencil'])await drawn(page,selector);
+    // 4. 여행이 없으면 홈의 정령 무대는 비켜 있고 상태 독만 보인다. 하단 독의 가운데 단추가 10초 기록 창을 연다.
+    assert.deepEqual(await page.evaluate(()=>[document.querySelector('#hub-hero-stage').hidden,document.querySelector('#btn-hub-travel-level').getClientRects().length>0]),[true,true]);
     await page.locator('#btn-hub-quick-visit').click();await drawn(page,'#modal-quick-visit .spirit-pose-pencil');await page.waitForTimeout(400);await page.evaluate(()=>closeModal('modal-quick-visit',true));
     // 5. 나중에 → 빈 화면에는 지도를 펼친 정령이 남는다.
-    await page.locator(HERO+' [data-on-click="demo.dismiss"]').click();await page.evaluate(()=>{SulsulTravel.HubView.render();scrollTo(0,0);});await drawn(page,'.hub-empty-spirit .spirit-pose-map');
+    await page.locator(HERO+' [data-on-click="demo.dismiss"]').click();await drawn(page,'.hub-empty-spirit .spirit-pose-map');
     assert.notEqual(await page.evaluate(()=>getComputedStyle(document.querySelector('#header-btn-create-trip')).backgroundColor),'rgba(0, 0, 0, 0)');
     // 6. 첫 화면·레벨·지도에 기기마다 모양이 다른 이모지가 남아 있지 않다.
     const emoji=async selector=>page.evaluate(selector=>(document.querySelector(selector).textContent.match(/(?!©)\p{Extended_Pictographic}/gu)||[]).join(''),selector);

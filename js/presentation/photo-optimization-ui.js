@@ -27,7 +27,7 @@
     $('photo-opt-cleanup').disabled = busy || state.cleaning;
     $('photo-opt-apply').disabled = busy || !state.items.some(item => item.include);
     $('modal-photo-optimization').setAttribute('aria-busy', String(busy));
-    $('photo-opt-close').textContent = phase === 'preview' ? '준비 취소' : '닫기';
+    $('photo-opt-close').setAttribute('aria-label', phase === 'preview' ? '준비 취소' : '닫기');
   }
   // 후보·기준 원문·목록·요약 줄을 함께 지운다. 요약 줄만 남으면 이미 적용한 선택이 남은 것처럼 보인다.
   function clearPreview() {
@@ -38,13 +38,18 @@
   function ensureModal() {
     let modal = $('modal-photo-optimization'); if (modal) return modal;
     modal = document.createElement('div'); modal.id = 'modal-photo-optimization'; modal.className = 'sheet-container sheet-closed';
-    modal.innerHTML = `<div class="sheet-scrim" data-on-click="photoOptimization.close"></div><section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="photo-opt-title">
-    <header class="activity-sheet-header"><div><p>사진 보관 용량</p><h3 id="photo-opt-title">사진 용량 최적화</h3></div><button type="button" class="companion-button" id="photo-opt-close" data-on-click="photoOptimization.close">닫기</button></header>
-    <div class="activity-sheet-body"><p class="companion-muted">확대해서 내용을 확인한 뒤 적용하세요. 압축한 사진에서 원래 화질을 복원할 수 없으므로 필요한 원본은 먼저 백업하세요.</p>
-      <div class="photo-opt-controls"><label>대상 여행<select id="photo-opt-scope" data-on-change="photoOptimization.invalidate"></select></label><label>읽기 기준<select id="photo-opt-policy" data-on-change="photoOptimization.invalidate"><option value="auto">용도별 · 지출은 글자 우선</option><option value="document">모두 글자·영수증 우선</option></select></label></div>
-      <div class="photo-opt-actions"><button type="button" class="companion-button" id="photo-opt-preview" data-on-click="photoOptimization.preview">절감 용량 미리보기</button><button type="button" class="companion-button" data-on-click="photoOptimization.backup">현재 원본 백업</button></div>
-      <p id="photo-opt-summary" role="status"></p><div id="photo-opt-list"></div>
-    </div><footer class="activity-sheet-footer"><p id="photo-opt-feedback" role="status" aria-live="polite">미리보기에서 예상 용량과 확대 이미지를 확인하세요.</p><button type="button" class="companion-button" id="photo-opt-cleanup" data-on-click="photoOptimization.cleanup" hidden>이전 보관본 정리 다시 시도</button><button type="button" class="companion-button companion-primary" id="photo-opt-apply" disabled data-on-click="photoOptimization.apply">선택 사진 최적화 적용</button></footer></section>`;
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="photoOptimization.close"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="photo-opt-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="photo-opt-title">사진 용량 최적화</h3><p>확대해서 내용을 확인한 뒤 적용하세요.</p></div><button type="button" class="sheet-x" id="photo-opt-close" data-on-click="photoOptimization.close" aria-label="닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">
+          <p class="ui-text">압축한 사진에서 원래 화질을 복원할 수 없으므로 필요한 원본은 먼저 백업하세요.</p>
+          <div class="ui-part"><label for="photo-opt-scope">대상 여행</label><select id="photo-opt-scope" class="ui-field" data-on-change="photoOptimization.invalidate"></select></div>
+          <div class="ui-part"><label for="photo-opt-policy">읽기 기준</label><select id="photo-opt-policy" class="ui-field" data-on-change="photoOptimization.invalidate"><option value="auto">용도별 · 지출은 글자 우선</option><option value="document">모두 글자·영수증 우선</option></select></div>
+          <div class="ui-pair"><button type="button" class="companion-button" id="photo-opt-preview" data-on-click="photoOptimization.preview">절감 용량 미리보기</button><button type="button" class="companion-button" data-on-click="photoOptimization.backup">현재 원본 백업</button></div>
+          <p id="photo-opt-summary" class="ui-text" role="status"></p><div id="photo-opt-list"></div>
+        </div>
+        <div class="sheet-sticky-actions sheet-column"><p id="photo-opt-feedback" class="sheet-feedback" role="status" aria-live="polite">미리보기에서 예상 용량과 확대 이미지를 확인하세요.</p><button type="button" class="companion-button" id="photo-opt-cleanup" data-on-click="photoOptimization.cleanup" hidden>이전 보관본 정리 다시 시도</button><button type="button" class="companion-button companion-primary" id="photo-opt-apply" disabled data-on-click="photoOptimization.apply">선택 사진 최적화 적용</button></div>
+      </section>`;
     document.body.append(modal); return modal;
   }
 
@@ -130,7 +135,12 @@
     const item = state.items[index]; if (!item) return;
     if (!$('modal-photo-comparison')) {
       const modal = document.createElement('div'); modal.id = 'modal-photo-comparison'; modal.className = 'sheet-container sheet-closed';
-      modal.innerHTML = `<div class="sheet-scrim" data-on-click="photoOptimization.closeComparison"></div><section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="photo-compare-title"><header class="activity-sheet-header"><h3 id="photo-compare-title">사진 확대 비교</h3><button type="button" class="companion-button" data-on-click="photoOptimization.closeComparison">닫기</button></header><div class="activity-sheet-body"><div class="photo-opt-actions"><button type="button" id="photo-compare-before" class="companion-button">기존 사진</button><button type="button" id="photo-compare-after" class="companion-button">압축 후</button><button type="button" id="photo-compare-size" class="companion-button">실제 크기 보기</button></div><p id="photo-compare-info" role="status"></p><div class="photo-compare-scroll"><img id="photo-compare-image" alt="선택한 사진 확대 비교"></div></div></section>`;
+      modal.innerHTML = `<div class="sheet-scrim" data-on-click="photoOptimization.closeComparison"></div>
+      <section class="sheet-box sheet-scroll-layout" role="dialog" aria-modal="true" aria-labelledby="photo-compare-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="photo-compare-title">사진 확대 비교</h3><p id="photo-compare-info" role="status"></p></div><button type="button" class="sheet-x" data-on-click="photoOptimization.closeComparison" aria-label="확대 비교 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body"><div class="photo-compare-scroll"><img id="photo-compare-image" alt="선택한 사진 확대 비교"></div></div>
+        <div class="sheet-sticky-actions sheet-row"><button type="button" id="photo-compare-before" class="companion-button">기존 사진</button><button type="button" id="photo-compare-after" class="companion-button">압축 후</button><button type="button" id="photo-compare-size" class="companion-button">실제 크기 보기</button></div>
+      </section>`;
       document.body.append(modal);
     }
     const image = $('photo-compare-image'), info = $('photo-compare-info');

@@ -45,22 +45,21 @@
       modal.className = 'sheet-container sheet-closed';
       root.document.body.append(modal);
     }
-    const rowsHtml = draft.days.map((day, index) => `<li><label for="trip-cities-day-${Number(index)}"><b>${escapeHtml(day.label)}</b> <span>${escapeHtml(day.date)}</span></label><select id="trip-cities-day-${Number(index)}" data-on-change="tripCities.pick" data-day="${Number(index)}"></select></li>`).join('');
+    const rowsHtml = draft.days.map((day, index) => `<li><label for="trip-cities-day-${Number(index)}"><b>${escapeHtml(day.label)}</b> <span>${escapeHtml(day.date)}</span></label><select id="trip-cities-day-${Number(index)}" class="ui-field" data-on-change="tripCities.pick" data-day="${Number(index)}"></select></li>`).join('');
     const known = [...new Set(draft.countries.flatMap(country => T.PlaceCoords.names(T.CountryCatalog.resolveCountryInfo(country)?.code)))].filter(city => !draft.cities.includes(city));
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="trip-cities-title">
-        <header class="activity-sheet-header"><div><p>${escapeHtml(trip.title || '여행')}</p><h3 id="trip-cities-title">어느 날 어느 도시에 있나요?</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="닫기">✕</button></header>
-        <div class="activity-sheet-body trip-cities-body">
-          <p>도시를 옮기는 날만 바꾸면 그다음 날도 따라갑니다.${filled ? ' <strong>정하지 않은 날은 고른 순서대로 나눠 놓았으니</strong> 맞게 바꿔 주세요.' : ''}</p>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="trip-cities-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="trip-cities-title">어느 날 어느 도시에 있나요?</h3><p>${escapeHtml(trip.title || '여행')}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">
+          <p class="ui-text">도시를 옮기는 날만 바꾸면 그다음 날도 따라갑니다.${filled ? ' <strong>정하지 않은 날은 고른 순서대로 나눠 놓았으니</strong> 맞게 바꿔 주세요.' : ''}</p>
           <ol class="trip-cities-days">${rowsHtml}</ol>
           <div id="trip-cities-waiting"></div>
-          <label for="trip-cities-new">다른 도시 추가</label>
-          <div class="trip-cities-add"><input id="trip-cities-new" type="text" maxlength="${Number(NAME_LIMIT)}" list="trip-cities-known" autocomplete="off" placeholder="도시 이름"><button type="button" class="companion-button" data-on-click="tripCities.add">추가</button></div>
-          <datalist id="trip-cities-known">${known.map(city => `<option value="${escapeHtml(city)}"></option>`).join('')}</datalist>
-          <p id="trip-cities-feedback" class="companion-muted" role="status"></p>
-          <button type="button" id="trip-cities-save" class="companion-button companion-primary" data-on-click="tripCities.save">저장</button>
-          <p class="companion-muted">일정과 기록, 지출은 그 날에 그대로 있습니다.</p>
+          <div class="ui-part"><label for="trip-cities-new">다른 도시 추가</label>
+            <div class="trip-cities-add"><input id="trip-cities-new" class="ui-field" type="text" maxlength="${Number(NAME_LIMIT)}" list="trip-cities-known" autocomplete="off" placeholder="도시 이름"><button type="button" class="ui-btn" data-on-click="tripCities.add">추가</button></div>
+            <datalist id="trip-cities-known">${known.map(city => `<option value="${escapeHtml(city)}"></option>`).join('')}</datalist></div>
+          <p class="ui-note">일정과 기록, 지출은 그 날에 그대로 있습니다.</p>
         </div>
+        <div class="sheet-sticky-actions"><p id="trip-cities-feedback" class="sheet-feedback" role="status"></p><button type="button" id="trip-cities-save" class="companion-button companion-primary" data-on-click="tripCities.save">저장</button></div>
       </section>`;
     $('trip-cities-new').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); add(); } });
     sync();

@@ -31,7 +31,8 @@ try{
   const stored=()=>page.evaluate(()=>({ids:getActiveTrip().days[0].spots.map(s=>s.id).join(''),times:getActiveTrip().days[0].spots.map(s=>s.time).join(' '),revision:getActiveTrip().revision,toasts:window.__toasts}));
   const settle=()=>page.waitForFunction(()=>!SulsulTravel.SpotRealignmentUI.state.saving).then(()=>page.evaluate(()=>TripRepository.idle())).then(()=>page.waitForTimeout(300));
 
-  // 1) 순서 편집: 셋째를 위로 두 번 눌러도 한 칸만 옮긴다.
+  // 1) 순서 편집: 셋째를 위로 두 번 눌러도 한 칸만 옮긴다. 순서 도구는 '순서·위치 편집'을 켜야 보인다(v3.0.1).
+  await detail('[data-live-action="order-mode"]').click();
   await detail('.spot-reorder-toolbar [data-on-click="spotCard.toggleReorder"]').click();
   await page.evaluate(()=>{window.__toasts=[];});
   await detail('.companion-spot:has(h4:text-is("가상 c")) .companion-spot-reorder-ctrls [data-dir="-1"]').first().dblclick();await settle();

@@ -38,7 +38,7 @@ const otherTrip={id:'other_trip',title:'다른 가상 여행',startDate:'2030-06
     await check('허브 누적 통계와 상세 목록이 같은 기록 수를 보이고 날짜·종류로 표시한다',async() => {
       await page.evaluate(() => {switchView('hub');SulsulTravel.LifetimeAnalytics.render();SulsulTravel.LifetimeAnalytics.renderDrilldown('diaries');});
       assert.equal(await page.locator('#stat-lt-diaries').innerText(),'6편','기록 5편 + 다른 여행 1편, 빈 회고 제외');
-      assert.equal(await page.locator('#stat-drilldown-badge').innerText(),'총 6편');
+      assert.equal(await page.locator('#stat-drilldown-badge').innerText(),'모두 6편');
       const detail=await page.locator('#stat-drilldown-content').innerText();
       // 여행마다 날짜순 앞의 3개를 보인다: 11:30 순간 → 시각 미상 일정 기록·순간 기록.
       assert.match(detail,/2030-05-01 · 순간 기록: 점심 전 산책/);assert.match(detail,/2030-05-01 · 일정 기록: 전시에서 본 그림/);assert.match(detail,/2030-06-01 · 순간 기록: 다른 여행의 순간/);

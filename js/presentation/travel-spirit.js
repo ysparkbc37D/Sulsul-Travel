@@ -1,7 +1,7 @@
 /* 여행정령(v2.9.1). 지도 가방을 멘 곰이 첫 화면·레벨·방문 지도·10초 기록에서 다음에 할 일을 알려 준다.
- * 이 파일이 정하는 것은 셋이다: 정령 그림의 포즈, 기기마다 모양이 다른 이모지를 대신하는 선 아이콘, 첫 화면의 작은 움직임.
+ * 이 파일이 정하는 것은 셋이다: 정령 그림의 포즈, 기기마다 모양이 다른 이모지를 대신하는 선 아이콘, 첫 화면과 홈 머리 그림의 작은 움직임.
  * 그림과 아이콘은 여기 적힌 이름만 그린다. 모르는 이름은 빈 문자열이라 화면이 깨지지 않는다.
- * 저장된 값과 알림 문구의 이모지는 그대로 두고 화면에 그릴 때만 선 아이콘으로 바꾼다(v2.9.2). 짝은 아래 MARKS 한 곳에서 정한다.
+ * 여행 자료에 저장된 표시는 그대로 두고 화면에 그릴 때만 선 아이콘으로 바꾼다(v2.9.2). 짝은 domain/saved-marks.js 한 곳에서 정한다.
  * 나라 국기와 여행자가 적은 글 속의 이모지는 바꾸지 않는다.
  * 움직임은 배경 4px, 정령 6px을 넘지 않고, 움직임 줄이기를 켠 기기에서는 아예 걸지 않는다. */
 (function (root) {
@@ -102,7 +102,48 @@
     plug: 'M9 3.5V8M15 3.5V8M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4',
     backpack: 'M6 20.5V11a6 6 0 0 1 12 0v9.5zM9.5 5.5v-2h5v2M9 20.5V15h6v5.5M9 11h6',
     tired: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 10h2M14 10h2M10 15.5a2 1.8 0 1 0 4 0a2 1.8 0 1 0-4 0',
-    skip: 'M4 6l7.5 6L4 18zM12.5 6l7.5 6-7.5 6z'
+    skip: 'M4 6l7.5 6L4 18zM12.5 6l7.5 6-7.5 6z',
+    copy: 'M8.5 8h11v12.5h-11zM5 16V3.8h10.5',
+    // 화면 틀의 단추(v3.0.1)
+    chart: 'M4 20.5v-7h4v7zM10 20.5V9h4v11.5zM16 20.5v-17h4v17z',
+    gear: 'M10.3 5.2L10.6 2.7L13.4 2.7L13.7 5.2L15.6 6L17.6 4.4L19.6 6.4L18 8.4L18.8 10.3L21.3 10.6L21.3 13.4L18.8 13.7L18 15.6L19.6 17.6L17.6 19.6L15.6 18L13.7 18.8L13.4 21.3L10.6 21.3L10.3 18.8L8.4 18L6.4 19.6L4.4 17.6L6 15.6L5.2 13.7L2.7 13.4L2.7 10.6L5.2 10.3L6 8.4L4.4 6.4L6.4 4.4L8.4 6zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+    plus: 'M12 5v14M5 12h14',
+    minus: 'M5 12h14',
+    back: 'M14.5 5L7.5 12l7 7',
+    next: 'M9.5 5l7 7-7 7',
+    up: 'M5 14.5l7-7 7 7',
+    close: 'M6 6l12 12M18 6L6 18',
+    done: 'M5 12.5l4.7 4.7L19.5 7',
+    more: 'M4.7 12a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0M11.2 12a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0M17.7 12a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0',
+    search: 'M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.3 15.3l5.2 5.2',
+    route: 'M4 18.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0M15.6 5.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0M8.4 18.5h7.1a3.3 3.3 0 0 0 0-6.6h-7a3.2 3.2 0 0 1 0-6.4h7.1',
+    fix: 'M9 4h6M10 4v5.5l-3 4h10l-3-4V4M12 13.5V21',
+    sos: 'M5 4h3.6l1.7 4.4-2.2 1.6a11.5 11.5 0 0 0 5.9 5.9l1.6-2.2 4.4 1.7V19a1.8 1.8 0 0 1-1.8 1.8C10.7 20.8 3.2 13.3 3.2 5.8A1.8 1.8 0 0 1 5 4zM17.5 3v6M14.5 6h6',
+    download: 'M12 4v11.5M7.5 11l4.5 4.5 4.5-4.5M4.5 16v4.5h15V16',
+    down: 'M5 9.5l7 7 7-7',
+    updown: 'M8 8l4-4 4 4M8 16l4 4 4-4M12 4.5v15',
+    external: 'M13.5 4H20v6.5M20 4l-9 9M18 14v6H4V6h6.5',
+    expand: 'M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5',
+    shrink: 'M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20',
+    eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9.3 12a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0-5.4 0',
+    hide: 'M4 4l16 16M9.6 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.2 7.6A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.2-1M10 10.3a2.7 2.7 0 0 0 3.7 3.7',
+    photo: 'M3.5 5h17v14.5h-17zM3.5 16l5-5 4.5 4.5 2.5-2.5 5 4.5M14.5 9.3h.01',
+    print: 'M7 9V3.5h10V9M7 17H3.5V9h17v8H17M7 14.5h10v6H7z',
+    clip: 'M8.5 5H5v15.5h14V5h-3.5M8.5 3.5h7V7h-7zM8.5 13l2.5 2.5 4.5-4.5',
+    calc: 'M5.5 3h13v18h-13zM8.5 6.5h7V10h-7zM8.7 13.5h.01M12 13.5h.01M15.3 13.5h.01M8.7 17.2h.01M12 17.2h.01M15.3 17.2h.01',
+    wallet: 'M17.5 7.5V4H6a2 2 0 0 0 0 4h14.5v12H6a2 2 0 0 1-2-2V6M16.5 13.8h.01',
+    speaker: 'M4 9.5v5h3.5l5 4v-13l-5 4zM16 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+    shield: 'M12 3l7.5 2.8v5.7c0 4.6-3 7.7-7.5 9.5-4.5-1.8-7.5-4.9-7.5-9.5V5.8zM8.8 11.8l2.3 2.3 4.2-4.4',
+    aid: 'M3.5 8h17v12h-17zM9 8V4.5h6V8M12 11v6M9 14h6',
+    thermo: 'M10 14V5.5a2 2 0 0 1 4 0V14a4 4 0 1 1-4 0zM12 9.5V17',
+    fire: 'M12 21c-4 0-6.5-2.6-6.5-6.2 0-3.2 2-5 3.2-7.3.6 1.2 1.3 1.9 2.2 2.4 0-2.8.8-5.2 2.6-6.9.3 3.3 5 6.3 5 11.7 0 3.7-2.6 6.3-6.5 6.3z',
+    call: 'M5 4h3.6l1.7 4.4-2.2 1.6a11.5 11.5 0 0 0 5.9 5.9l1.6-2.2 4.4 1.7V19a1.8 1.8 0 0 1-1.8 1.8C10.7 20.8 3.2 13.3 3.2 5.8A1.8 1.8 0 0 1 5 4z',
+    square: 'M4.5 4.5h15v15h-15z',
+    spinner: 'M12 3a9 9 0 1 0 9 9',
+    share: 'M15.3 5.8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M3.7 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M15.3 18.2a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8.4 10.8l7.2-3.8M8.4 13.2l7.2 3.8',
+    square: 'M5.5 4.5h13a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z',
+    briefcase: 'M4.5 8h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8.5 8V5.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1V8M3.5 13h17M12 12v2.5',
+    notebook: 'M7 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM4 7.5h4M4 12h4M4 16.5h4M11.5 7.5h4.5v3h-4.5z'
   });
 
   // 지출·일정의 종류 → 아이콘. 저장되는 값은 종류 이름이다.
@@ -110,22 +151,6 @@
     meal: 'food', food: 'food', snack: 'cake', drink: 'glass', beverage: 'cup', cafe: 'cup', lodging: 'bed', hotel: 'bed', transport: 'bus', transit: 'bus',
     flight: 'plane', rental: 'car', tour: 'ticket', shopping: 'bag', etc: 'box'
   });
-
-  // 저장된 일정의 표시(typeIcon)·여행 표지(coverEmoji)·이름표·알림 문구에 쓰인 이모지 → 아이콘.
-  // 여기 없는 이모지는 여행자가 고른 것으로 보고 그대로 보여 준다.
-  const MARK_TABLE = {
-    food: '🍽 🍜 🍲 🍗 🥩 🥟 🍞 🍄', cake: '🍰', glass: '🍸 🍷', cup: '☕ 🍵', bed: '🏨', bus: '🚌 🚐', car: '🚗 🚕 🛵 🚲 🛞', train: '🚄 🚆', boat: '🚢',
-    plane: '✈ 🛫 🛬', bag: '🛍', box: '📦', card: '💳', cash: '💵', purse: '💰', swap: '💱', spend: '🔴', income: '🟢', scale: '⚖', receipt: '🧾', ticket: '🎟 🎫 🎭 🎸 💃 🎬',
-    alert: '⚠', siren: '🚨', check: '✅ 🎉', cross: '❌', info: 'ℹ', bulb: '💡', target: '🎯', star: '⭐ 🌟', medal: '🥇 🥈 🥉', key: '🔑', trash: '🗑', save: '💾', cloud: '☁',
-    send: '📤', undo: '↩', repeat: '🔄', doc: '📄 📜', list: '📋', mic: '🎙 🗣', megaphone: '📢', sliders: '⚙', palette: '🎨', phone: '📲', device: '📱', signal: '📡 🛰', spark: '✨ 🤖 🪄 ⚡',
-    pencil: '✏ ✍ 📝', letter: '📮', lock: '🔒', people: '🤝 👥 👨‍👩‍👧', camera: '📷 📸', book: '📖', calendar: '📅 🗓', clock: '🕒 ⏱ ⏳', heart: '💖', crown: '👑', tag: '🏷',
-    globe: '🌎 🌍 🌏 🌐', map: '🗺', pin: '📍 📌', compass: '🧭', suitcase: '🧳', flag: '🏁', sprout: '🌱',
-    sun: '☀ 🌅 🏜 🪐', moon: '🌙 🌃 🏮', rain: '🌧 🌦', snow: '❄ 🧂', wind: '💨 🫁', drop: '💧', coat: '🧥', boots: '🥾 🧗', pill: '💊', plug: '🔌', backpack: '🎒', tired: '🥱', skip: '⏩',
-    wave: '🌊', mountain: '⛰ 🏔 🏞 🪨 🚠 🦙 🐯', city: '🏙 🗽', temple: '🏛 🏯 🛕', house: '🏘', tree: '🌲 🌾', leaf: '🧘 🌿 🌸 🍁', spa: '♨', island: '🏝'
-  };
-  const bare = mark => String(mark || '').replace(/\uFE0F/g, '').trim();
-  const MARKS = new Map(Object.entries(MARK_TABLE).flatMap(([name, marks]) => marks.split(' ').map(mark => [bare(mark), name])));
-  const LEAD = /^((?:\p{Extended_Pictographic}\uFE0F?)(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s*/u;
 
   // 방문 지도에서 고르는 종류 → 아이콘. 저장된 값은 종류 이름뿐이라 그림을 바꿔도 기록은 그대로다.
   const TAGS = Object.freeze({ 바다: 'wave', 산: 'mountain', 도시: 'city', 음식: 'food', 온천: 'spa', 섬: 'island', 역사: 'temple', 자연: 'tree', 골목: 'house', 야경: 'moon', 힐링: 'leaf', 카페: 'cup' });
@@ -142,13 +167,14 @@
     return pathHtml ? `<svg class="spirit-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${pathHtml}"/></svg>` : '';
   }
 
-  const markName = mark => MARKS.get(bare(mark)) || '';
+  // 여행 자료에 저장된 표시의 아이콘 이름은 domain/saved-marks.js가 안다.
+  const markName = mark => T.SavedMarks.nameOf(mark);
   const markIconHtml = mark => iconHtml(markName(mark));
   // 종류를 모르면 부르는 쪽이 정한 아이콘을 그린다.
   const catIconHtml = (cat, fallback = 'card') => iconHtml(own(CATS, cat) || fallback);
 
-  // 일정 한 곳의 아이콘. 저장된 표시가 더 자세하므로 먼저 보고, '💳'는 종류를 모를 때 적히던 값이라 종류로 다시 고른다.
-  // '이동/교통'(flight)은 비행기만이 아니다. 적힌 글로 가리고(domain/transit-kind.js), 저장된 '🚕'는 앱이 붙인 값이라 맨 뒤에 본다.
+  // 일정 한 곳의 아이콘. 저장된 표시가 더 자세하므로 먼저 보고, 카드 표시는 종류를 모를 때 적히던 값이라 종류로 다시 고른다.
+  // '이동/교통'(flight)은 비행기만이 아니다. 적힌 글로 가리고(domain/transit-kind.js), 저장된 택시 표시는 앱이 붙인 값이라 맨 뒤에 본다.
   function spotIconHtml(spot) {
     const name = markName(spot?.typeIcon);
     if (spot?.cat !== 'flight') return name && name !== 'card' ? iconHtml(name) : catIconHtml(spot?.cat, 'pin');
@@ -156,30 +182,26 @@
     return iconHtml(T.TransitKind.of(title) || saved || (T.TransitKind.airport(title) ? 'plane' : 'car'));
   }
 
-  // 문구 맨 앞의 표시를 떼어 낸다. 모르는 이모지는 글로 남긴다.
-  function splitMark(value) {
-    const text = String(value ?? ''), lead = LEAD.exec(text), name = lead ? markName(lead[1]) : '';
-    return name ? { name, text: text.slice(lead[0].length) } : { name: '', text };
-  }
-
-  // '📄 서류'처럼 표시가 붙은 이름표. 글은 이스케이프한다.
+  // 여행 자료의 이름표: 맨 앞에 저장된 표시가 붙어 있으면 아이콘으로 바꾼다. 글은 이스케이프한다.
   function labelHtml(value) {
-    const { name, text } = splitMark(value);
+    const { name, text } = T.SavedMarks.split(value);
     return name ? `${iconHtml(name)} ${escapeHtml(text)}` : escapeHtml(text);
   }
 
   // 국기나 여행 표지처럼 표시 하나만 놓는 자리. 국기는 그대로, 비어 있으면 fallback 아이콘이다.
-  const emblemHtml = (value, fallback = 'pin') => bare(value) ? (markIconHtml(value) || escapeHtml(value)) : iconHtml(fallback);
-
-  function writeLabel(element, value) {
-    if (!element) return false;
-    element.innerHTML = labelHtml(value);
-    return true;
-  }
+  const emblemHtml = (value, fallback = 'pin') => String(value || '').trim() ? (markIconHtml(value) || escapeHtml(value)) : iconHtml(fallback);
 
   // 마크업에 <span data-spirit-icon="이름">으로 적은 자리를 채운다.
   function fillIcons(scope) {
     for (const slot of scope.querySelectorAll('[data-spirit-icon]')) if (!slot.firstElementChild) slot.innerHTML = iconHtml(slot.dataset.spiritIcon);
+  }
+
+  // 마크업의 아이콘 자리 하나를 다른 아이콘으로 바꾼다.
+  function setIcon(element, name) {
+    if (!element) return false;
+    element.dataset.spiritIcon = name;
+    element.innerHTML = iconHtml(name);
+    return true;
   }
 
   const tagIconHtml = tag => iconHtml(own(TAGS, tag) || 'tag');
@@ -193,7 +215,7 @@
     return `<img class="spirit-pose spirit-pose-${nameHtml}" src="icons/spirit/${nameHtml}.webp" width="${Number(size[0])}" height="${Number(size[1])}" alt="" loading="lazy" decoding="async">`;
   }
 
-  // 첫 화면: 손가락이나 마우스, 스크롤을 따라 배경과 정령이 서로 다르게 조금 움직인다.
+  // 첫 화면과 홈 머리 그림: 손가락이나 마우스, 스크롤을 따라 배경과 정령이 서로 다르게 조금 움직인다.
   function bindHero(hero) {
     if (!hero || hero.dataset.spiritBound) return false;
     hero.dataset.spiritBound = '1';
@@ -219,12 +241,12 @@
   }
 
   T.TravelSpirit = Object.freeze({
-    iconHtml, tagIconHtml, visibilityIconHtml, markIconHtml, catIconHtml, spotIconHtml, splitMark, labelHtml, emblemHtml, writeLabel, fillIcons, poseHtml, bindHero,
-    icons: Object.freeze(Object.keys(ICONS)), poses: Object.freeze(Object.keys(POSES)), marks: Object.freeze([...MARKS.keys()])
+    iconHtml, tagIconHtml, visibilityIconHtml, markIconHtml, catIconHtml, spotIconHtml, labelHtml, emblemHtml, fillIcons, setIcon, poseHtml, bindHero,
+    icons: Object.freeze(Object.keys(ICONS)), poses: Object.freeze(Object.keys(POSES))
   });
 
   if (root.document) {
-    const start = () => { fillIcons(root.document); bindHero(root.document.getElementById('demo-onboarding-offer')); };
+    const start = () => { fillIcons(root.document); for (const id of ['demo-onboarding-offer', 'hub-spirit-hero']) bindHero(root.document.getElementById(id)); };
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start, { once: true });
     else start();
   }

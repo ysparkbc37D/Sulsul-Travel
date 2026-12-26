@@ -41,12 +41,16 @@ const server = http.createServer((req, res) => {
     for (const width of [320,360,390,430,768,1280]) {
       await page.setViewportSize({width,height:844});
       const bounds = await page.evaluate(() => {
-        const nav = document.getElementById('companion-main-nav').getBoundingClientRect();
-        return {overflow:document.documentElement.scrollWidth>innerWidth, navBottom:nav.bottom, height:innerHeight, targets:[...document.querySelectorAll('#companion-main-nav button')].map(b=>b.getBoundingClientRect().height)};
+        window.scrollTo({top:0,behavior:'instant'});
+        const nav = document.getElementById('companion-main-nav').getBoundingClientRect(), bar = document.querySelector('.companion-trip-bar').getBoundingClientRect();
+        return {overflow:document.documentElement.scrollWidth>innerWidth, gap:nav.top-bar.bottom, height:innerHeight, targets:[...document.querySelectorAll('#companion-main-nav button')].map(b=>b.getBoundingClientRect().height)};
       });
       assert.equal(bounds.overflow,false,`overflow at ${width}`);
       assert.ok(bounds.targets.every(h=>h>=44),`nav targets at ${width}`);
-      if(width<768) assert.ok(Math.abs(bounds.navBottom-bounds.height)<2,`bottom nav at ${width}`);
+      // 5탭은 여행 바 바로 아래에 있고, 내려도 앱 헤더 밑에 붙어 있다(v3.0.1. 그전에는 폰 화면 맨 아래였다).
+      assert.ok(bounds.gap>=0&&bounds.gap<=16,`nav under the trip bar at ${width}: ${bounds.gap}`);
+      const stuck = await page.evaluate(async() => { window.scrollTo({top:600,behavior:'instant'}); await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))); const nav=document.getElementById('companion-main-nav').getBoundingClientRect(),head=document.querySelector('.companion-app-header').getBoundingClientRect(),y=scrollY; window.scrollTo({top:0,behavior:'instant'}); return {y,gap:nav.top-head.bottom,shown:nav.bottom<=innerHeight}; });
+      assert.ok(stuck.y>100&&Math.abs(stuck.gap)<=1&&stuck.shown,`sticky nav at ${width}: ${JSON.stringify(stuck)}`);
     }
     await page.setViewportSize({width:390,height:844});
     await page.locator('.companion-block-open').first().click();
@@ -72,7 +76,7 @@ const server = http.createServer((req, res) => {
     await page.evaluate(()=>SulsulTravel.SettingsUI.setTheme('dark'));
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='deepblack');
     await page.waitForTimeout(400);
-    console.log('dark colors', await page.evaluate(()=>['.companion-next h3','.companion-next .companion-eyebrow','.companion-next > p:not(.companion-eyebrow)','.companion-spot > p','.companion-button'].map(selector=>{const el=document.querySelector('#today-overview-container '+selector);const s=getComputedStyle(el);return {selector,color:s.color,background:s.backgroundColor,opacity:s.opacity}})));
+    console.log('dark colors', await page.evaluate(()=>['.companion-next h3','.companion-next .companion-eyebrow','.companion-next-where','.companion-spot > p','.companion-button'].map(selector=>{const el=document.querySelector('#today-overview-container '+selector);const s=getComputedStyle(el);return {selector,color:s.color,background:s.backgroundColor,opacity:s.opacity}})));
     await page.screenshot({path:path.join(output,'mobile-dark.png'),fullPage:true});
     await page.locator('#nav-tab-plan').click();
     await page.locator('[data-plan-presentation="timeline"]').click();

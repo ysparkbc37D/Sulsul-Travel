@@ -26,20 +26,21 @@
       document.body.append(modal);
     }
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-heading">
-        <header class="activity-sheet-header"><div><p>${escapeHtml(trip.title || '여행')}</p><h3 id="calendar-heading">달력에 넣기</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="달력에 넣기 닫기">✕</button></header>
-        <div class="activity-sheet-body trip-text-body">
-          <p>휴대폰 달력이 읽는 파일(.ics)을 만듭니다. 받은 파일을 열어 달력에 추가하세요. 알림은 달력 앱에서 정한 대로 울립니다.</p>
-          <label for="calendar-zone">시각 기준</label>
-          <select id="calendar-zone" data-on-change="tripCalendar.update"><option value="place" selected>여행지 시각으로 맞추기</option><option value="plain">적힌 시각 그대로 (시간대 없음)</option></select>
-          <ul id="calendar-zones" class="calendar-zones"></ul>
-          <label class="trip-text-check"><input id="calendar-untimed" type="checkbox" checked data-on-change="tripCalendar.update"> <span>시각이 없는 일정도 넣기<small id="calendar-untimed-help"></small></span></label>
-          <label class="trip-text-check"><input id="calendar-notes" type="checkbox" data-on-change="tripCalendar.update"> <span>메모·팁도 넣기<small>예약 번호나 방 번호가 적혀 있는지 확인하세요.</small></span></label>
-          <details class="companion-context"><summary id="calendar-count"></summary><ul id="calendar-list" class="calendar-list"></ul></details>
-          <div class="trip-text-actions"><button type="button" id="calendar-send" class="companion-button" data-on-click="tripCalendar.send" hidden>다른 앱으로 보내기</button><button type="button" id="calendar-download" class="companion-button companion-primary" data-on-click="tripCalendar.download">달력 파일 내려받기</button></div>
-          <p id="calendar-feedback" class="transfer-feedback" role="status" aria-live="polite"></p>
-          <p class="companion-muted">일정을 고친 뒤 다시 넣으면 달력 앱에 따라 예전 일정이 남을 수 있습니다.</p>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="calendar-heading">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="calendar-heading">달력에 넣기</h3><p>${escapeHtml(trip.title || '여행')}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="달력에 넣기 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">
+          <p class="ui-text">휴대폰 달력이 읽는 파일(.ics)을 만듭니다. 받은 파일을 열어 달력에 추가하세요. 알림은 달력 앱에서 정한 대로 울립니다.</p>
+          <div class="ui-part"><label for="calendar-zone">시각 기준</label>
+            <select id="calendar-zone" class="ui-field" data-on-change="tripCalendar.update"><option value="place" selected>여행지 시각으로 맞추기</option><option value="plain">적힌 시각 그대로 (시간대 없음)</option></select>
+            <ul id="calendar-zones" class="calendar-zones"></ul></div>
+          <div>
+            <label class="ui-check"><input id="calendar-untimed" type="checkbox" checked data-on-change="tripCalendar.update"> <span>시각이 없는 일정도 넣기<small id="calendar-untimed-help"></small></span></label>
+            <label class="ui-check"><input id="calendar-notes" type="checkbox" data-on-change="tripCalendar.update"> <span>메모·팁도 넣기<small>예약 번호나 방 번호가 적혀 있는지 확인하세요.</small></span></label>
+          </div>
+          <details class="ui-more"><summary>${T.TravelSpirit.iconHtml('plus')} <span id="calendar-count"></span></summary><ul id="calendar-list" class="calendar-list"></ul></details>
+          <p class="ui-note">일정을 고친 뒤 다시 넣으면 달력 앱에 따라 예전 일정이 남을 수 있습니다.</p>
         </div>
+        <div class="sheet-sticky-actions"><p id="calendar-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><div class="sheet-row"><button type="button" id="calendar-send" class="companion-button" data-on-click="tripCalendar.send" hidden>다른 앱으로 보내기</button><button type="button" id="calendar-download" class="companion-button companion-primary" data-on-click="tripCalendar.download">달력 파일 내려받기</button></div></div>
       </section>`;
     update();
     openModal(MODAL_ID);

@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const NO_DECIMALS = ['KRW', 'JPY', 'VND', 'CLP'];
   const value = id => document.getElementById(id)?.value;
   const number = id => parseFloat(value(id));
@@ -29,9 +30,9 @@
       const w = walletData.wallets[c];
       const isDec = c !== 'KRW' && c !== 'JPY' && c !== 'VND';
       const balance = w ? `${w.symbol}${w.balance.toLocaleString(undefined, { minimumFractionDigits: isDec ? 2 : 0, maximumFractionDigits: 2 })}` : '0';
-      return `<option value="${escapeHtml(c)}">${escapeHtml(w?.flag || '')} ${escapeHtml(c)} (보유 잔액: ${escapeHtml(balance)})</option>`;
+      return `<option value="${escapeHtml(c)}">${escapeHtml(w?.flag || '')} ${escapeHtml(c)} · 잔액 ${escapeHtml(balance)}</option>`;
     }).join('');
-    toSel.innerHTML = Object.keys(CURRENCY_INFO).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(info(c).flag)} ${escapeHtml(c)} (${escapeHtml(info(c).name)})</option>`).join('');
+    toSel.innerHTML = Object.keys(CURRENCY_INFO).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(info(c).flag)} ${escapeHtml(c)} · ${escapeHtml(info(c).name)}</option>`).join('');
     fromSel.value = 'KRW';
     const foreign = walletData.activeCurrencies.filter(c => c !== 'KRW');
     toSel.value = foreign.length > 0 ? foreign[0] : 'USD';
@@ -47,9 +48,9 @@
     const rateLabel = document.getElementById('exch-form-rate-label'), rateInput = document.getElementById('exch-form-rate');
     if (rateInput) rateInput.value = recommendedRate(fromCurr, toCurr);
     if (rateLabel) {
-      if (fromCurr === 'KRW') rateLabel.innerText = `적용 환율 (1 ${toCurr} 당 원화)`;
-      else if (toCurr === 'KRW') rateLabel.innerText = `적용 환율 (1 ${fromCurr} 당 원화)`;
-      else rateLabel.innerText = `적용 환율 (1 ${fromCurr} 당 ${toCurr})`;
+      if (fromCurr === 'KRW') rateLabel.innerText = `적용 환율 (1 ${toCurr}에 몇 원)`;
+      else if (toCurr === 'KRW') rateLabel.innerText = `적용 환율 (1 ${fromCurr}에 몇 원)`;
+      else rateLabel.innerText = `적용 환율 (1 ${fromCurr}에 몇 ${toCurr})`;
     }
     fromAmountChanged();
   }
@@ -91,17 +92,12 @@
     const summary = document.getElementById('exch-form-summary-text');
     if (!summary) return;
     if (fromAmt <= 0 || toAmt <= 0) {
-      summary.innerHTML = '<span class="text-slate-400">출금 금액과 환율을 입력하시면 실시간 환전 계산이 표시됩니다.</span>';
+      summary.textContent = '';
       return;
     }
     const from = info(fromCurr), to = info(toCurr);
-    summary.innerHTML = `
-      <div class="flex items-center justify-center gap-2 font-bold text-xs">
-        <span class="text-rose-400 font-black">${T.TravelSpirit.emblemHtml(from.flag, 'globe')} -${escapeHtml(from.symbol || fromCurr)}${fromAmt.toLocaleString()} ${escapeHtml(fromCurr)}</span>
-        <span class="text-slate-400">➔</span>
-        <span class="text-emerald-400 font-black">${T.TravelSpirit.emblemHtml(to.flag, 'globe')} +${escapeHtml(to.symbol || toCurr)}${toAmt.toLocaleString()} ${escapeHtml(toCurr)}</span>
-      </div>
-      <div class="text-[10px] text-amber-400 mt-1">적용 환율: ${rate.toLocaleString()} · 총 여행 자산 유지</div>`;
+    summary.innerHTML = `<span>${T.TravelSpirit.emblemHtml(from.flag, 'globe')} -${escapeHtml(from.symbol || fromCurr)}${escapeHtml(fromAmt.toLocaleString())} ${escapeHtml(fromCurr)}</span>
+      ${iconHtml('next')}<strong>${T.TravelSpirit.emblemHtml(to.flag, 'globe')} +${escapeHtml(to.symbol || toCurr)}${escapeHtml(toAmt.toLocaleString())} ${escapeHtml(toCurr)}</strong>`;
   }
 
   async function submit() {
@@ -127,13 +123,13 @@
     if (!exchanged) return false;
     closeModal('modal-exchange', true);
     renderActiveTripWorkspace();
-    showToast(`💱 [환전 완료] ${fromCurr} ${fromAmt.toLocaleString()} ➔ ${toCurr} ${toAmt.toLocaleString()}`);
+    showToast(`[환전 완료] ${fromCurr} ${fromAmt.toLocaleString()} ➔ ${toCurr} ${toAmt.toLocaleString()}`, { mark: 'swap' });
     return true;
   }
 
   function syncRate() {
     updateRate();
-    showToast('🔄 현재 적용 중인 최신 환율을 환전 입력창에 즉시 반영했습니다.');
+    showToast('현재 적용 중인 최신 환율을 환전 입력창에 즉시 반영했습니다.', { mark: 'repeat' });
   }
 
   // ---- 아르헨티나 페소의 카드 환율(R-6) ----
@@ -162,14 +158,14 @@
     const saved = State.customRates?.ARS_MEP, gap = pesoGap(trip);
     document.getElementById('chk-mep-rate').checked = State.isMepEnabled !== false;
     detail.innerHTML = `
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <label for="custom-rate-input-ARS_MEP" class="text-[11px] text-slate-300">카드 환율 · 1 ARS = ₩</label>
-        <input type="number" step="any" inputmode="decimal" id="custom-rate-input-ARS_MEP" value="${saved == null ? '' : Number(saved)}" placeholder="${Number(T.CurrencyWallets.getRate('ARS', { ...State, isMepEnabled: false }))}" class="w-24 px-2 py-1 bg-[#0f1422] border border-[#1e263c] rounded-lg text-xs text-white text-right focus:outline-none focus:border-amber-500 font-mono font-bold">
-        <button type="button" class="companion-button" data-on-click="exchange.saveRate" data-curr="ARS_MEP">적용</button>
-        ${saved == null ? '' : '<button type="button" class="companion-button" data-on-click="exchange.resetRate" data-curr="ARS_MEP">해제</button>'}
+      <label for="custom-rate-input-ARS_MEP">카드 환율 <small>1 ARS = ₩</small></label>
+      <div class="sheet-row">
+        <input type="number" step="any" inputmode="decimal" id="custom-rate-input-ARS_MEP" class="ui-field" value="${saved == null ? '' : Number(saved)}" placeholder="${Number(T.CurrencyWallets.getRate('ARS', { ...State, isMepEnabled: false }))}">
+        <button type="button" class="ui-btn" data-on-click="exchange.saveRate" data-curr="ARS_MEP">적용</button>
+        ${saved == null ? '' : '<button type="button" class="ui-btn" data-on-click="exchange.resetRate" data-curr="ARS_MEP">해제</button>'}
       </div>
-      ${gap.differs ? `<p id="rates-peso-gap" class="text-[11px] text-slate-300">저장된 페소 지출 ${Number(gap.count)}건은 ₩${escapeHtml(gap.before.toLocaleString())}인데, 지금 환율로는 ₩${escapeHtml(gap.after.toLocaleString())}입니다.</p>
-      <button type="button" class="companion-button" data-on-click="exchange.recountPeso">지금 환율로 다시 계산</button>` : ''}`;
+      ${gap.differs ? `<p id="rates-peso-gap" class="ui-note">저장된 페소 지출 ${Number(gap.count)}건은 ₩${escapeHtml(gap.before.toLocaleString())}인데, 지금 환율로는 ₩${escapeHtml(gap.after.toLocaleString())}입니다.</p>
+      <button type="button" class="ui-btn" data-on-click="exchange.recountPeso">지금 환율로 다시 계산</button>` : ''}`;
   }
 
   // 저장된 원화를 바꾸는 일이라 얼마에서 얼마로 바뀌는지 보이고 묻는다.
@@ -187,13 +183,12 @@
 
   // ---- 환율 갱신·관리 ----
   function updateTimestamp() {
-    const el = document.getElementById('exp-rates-timestamp');
-    if (!el) return;
-    if (!State.ratesLastUpdated) { el.innerHTML = '<i class="fa-solid fa-circle-info text-slate-500 mr-1"></i>기본 환율'; return; }
+    const write = html => { for (const id of ['exp-rates-timestamp', 'rates-manager-time']) { const el = document.getElementById(id); if (el) el.innerHTML = html; } };
+    if (!State.ratesLastUpdated) { write(`${iconHtml('info')} 기본 환율`); return; }
     const dt = new Date(State.ratesLastUpdated);
     const timeText = `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
     const custom = State.customRates && Object.keys(State.customRates).length > 0;
-    el.innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span><span>${escapeHtml(timeText)} 갱신</span>${custom ? '<span class="text-[9px] text-amber-400 font-bold ml-1">(맞춤)</span>' : ''}`;
+    write(`${iconHtml('clock')} ${escapeHtml(timeText)} 갱신${custom ? ' (맞춤)' : ''}`);
   }
 
   // 환율은 하루에 한 번 바뀌는 값이라 12시간이 지나면 다시 받는다(v2.7.3). 예전에는 처음 한 번만 받고 그 뒤로는
@@ -220,7 +215,7 @@
 
   async function refreshLiveRates(manual = false) {
     const refreshBtn = document.getElementById('btn-refresh-rates'), refreshIcon = document.getElementById('icon-refresh-rates'), refreshText = document.getElementById('text-refresh-rates');
-    if (refreshIcon) refreshIcon.classList.add('fa-spin');
+    if (refreshIcon) refreshIcon.classList.add('is-spinning');
     if (refreshText) refreshText.innerText = '갱신 중...';
     if (refreshBtn) refreshBtn.disabled = true;
     let timeoutId = null;
@@ -252,13 +247,13 @@
       }
       const manager = document.getElementById('modal-rates-manager');
       if (manager && !manager.classList.contains('sheet-closed')) renderRatesManager();
-      if (manual) showToast(`🎉 실시간 시장 환율 갱신 완료! (1 USD = ₩${(State.liveRates.USD || CURRENCY_INFO.USD.rate).toLocaleString()})`);
+      if (manual) showToast(`실시간 시장 환율 갱신 완료! (1 USD = ₩${(State.liveRates.USD || CURRENCY_INFO.USD.rate).toLocaleString()})`, { mark: 'check' });
     } catch (err) {
       console.warn('[Rates] Live exchange rate refresh failed:', err);
-      if (manual) showToast('⚠️ 실시간 환율 서버 연결 실패: 기존 캐시(또는 기본 환율)를 유지합니다.');
+      if (manual) showToast('실시간 환율 서버 연결 실패: 기존 캐시(또는 기본 환율)를 유지합니다.', { mark: 'alert' });
     } finally {
       clearTimeout(timeoutId);
-      if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+      if (refreshIcon) refreshIcon.classList.remove('is-spinning');
       if (refreshText) refreshText.innerText = '환율 갱신';
       if (refreshBtn) refreshBtn.disabled = false;
       updateTimestamp();
@@ -267,49 +262,21 @@
 
   function rateRowHtml(c) {
     const currency = info(c), codeHtml = escapeHtml(c);
-    if (c === 'KRW') {
-      return `
-        <div class="p-3 bg-[#080b12] border border-[#1e263c] rounded-xl flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">${T.TravelSpirit.emblemHtml(currency.flag, 'globe')}</span>
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-black text-white">${codeHtml}</span>
-                <span class="text-[10px] text-slate-400">${escapeHtml(currency.name)}</span>
-                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">기준 통화</span>
-              </div>
-              <div class="text-xs text-slate-300 font-bold mt-0.5">1 KRW = ₩1 (기본 기준)</div>
-            </div>
-          </div>
-        </div>`;
-    }
     // 페소 줄은 시장 환율이다. 카드 환율은 위의 칸에서 따로 정한다.
     const appliedRate = T.CurrencyWallets.getRate(c, { ...State, isMepEnabled: false });
     const custom = State.customRates && State.customRates[c] != null;
     const live = !custom && State.liveRates && State.liveRates[c] != null;
-    const sourceHtml = custom
-      ? '<span class="sulsul-badge-amber text-[9px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">직접 설정</span>'
-      : live
-        ? '<span class="sulsul-badge-emerald text-[9px] px-1.5 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">실시간 API</span>'
-        : '<span class="text-[9px] px-1.5 py-0.5 rounded font-bold bg-stone-100 text-stone-700 border border-stone-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">기본 환율</span>';
     return `
-      <div class="p-2.5 bg-[#080b12] border ${custom ? 'border-amber-500/40' : 'border-[#1e263c]'} rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="text-2xl shrink-0">${T.TravelSpirit.emblemHtml(currency.flag, 'globe')}</span>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs font-black text-white">${codeHtml}</span>
-              <span class="text-[10px] text-slate-400 truncate">${escapeHtml(currency.name)}</span>
-              ${sourceHtml}
-            </div>
-            <div class="text-xs text-amber-400 font-black mt-0.5 font-mono">1 ${codeHtml} = ₩${appliedRate.toLocaleString()}</div>
-          </div>
+      <div class="rate-row${custom ? ' is-custom' : ''}">
+        <span class="rate-flag">${T.TravelSpirit.emblemHtml(currency.flag, 'globe')}</span>
+        <div class="ui-row-main">
+          <strong>${codeHtml} <span class="rate-from">${custom ? '직접 설정' : live ? '실시간' : '기본값'}</span></strong>
+          <small>${escapeHtml(currency.name)}</small>
         </div>
-        <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
-          <input type="number" step="any" id="custom-rate-input-${codeHtml}" value="${Number(appliedRate)}" aria-label="${codeHtml} 환율(원)" class="w-24 px-2 py-1 bg-[#0f1422] border border-[#1e263c] rounded-lg text-xs text-white text-right focus:outline-none focus:border-amber-500 font-mono font-bold">
-          <span class="text-[11px] text-slate-400">원</span>
-          <button type="button" data-on-click="exchange.saveRate" data-curr="${codeHtml}" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition border border-amber-500/30 cursor-pointer">적용</button>
-          ${custom ? `<button type="button" data-on-click="exchange.resetRate" data-curr="${codeHtml}" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 dark:text-rose-300 text-xs font-bold transition border border-rose-300 dark:border-rose-800 cursor-pointer" title="직접 맞춤 환율 해제">해제</button>` : ''}
+        <div class="rate-in">
+          <label><span class="rate-won">₩</span><input type="number" step="any" inputmode="decimal" id="custom-rate-input-${codeHtml}" class="ui-field" value="${Number(appliedRate)}" aria-label="${codeHtml} 환율(원)"></label>
+          <button type="button" class="ui-btn" data-on-click="exchange.saveRate" data-curr="${codeHtml}">적용</button>
+          ${custom ? `<button type="button" class="ui-icon-btn" data-on-click="exchange.resetRate" data-curr="${codeHtml}" aria-label="${codeHtml} 맞춤 환율 해제">${iconHtml('undo')}</button>` : ''}
         </div>
       </div>`;
   }
@@ -319,19 +286,15 @@
     if (!container) return;
     const trip = getActiveTrip();
     const active = trip && Array.isArray(trip.activeCurrencies) ? trip.activeCurrencies : ['KRW', 'USD'];
-    const all = Object.keys(CURRENCY_INFO).sort((a, b) => {
-      if (a === 'KRW') return -1;
-      if (b === 'KRW') return 1;
-      const aActive = active.includes(a), bActive = active.includes(b);
-      if (aActive && !bActive) return -1;
-      if (!aActive && bActive) return 1;
-      return a.localeCompare(b);
-    });
-    container.innerHTML = all.map(rateRowHtml).join('');
+    // 원화는 셈의 기준이라 줄을 두지 않는다.
+    const all = Object.keys(CURRENCY_INFO).filter(c => c !== 'KRW').sort((a, b) => a.localeCompare(b));
+    const mine = all.filter(c => active.includes(c)), rest = all.filter(c => !active.includes(c));
+    container.innerHTML = `${mine.length ? `<h4>이 여행에서 쓰는 통화</h4>${mine.map(rateRowHtml).join('')}` : ''}<h4>${mine.length ? '다른 통화' : '통화'}</h4>${rest.map(rateRowHtml).join('')}`;
     renderCardRate();
   }
 
   function openRatesManager() {
+    updateTimestamp();
     renderRatesManager();
     openModal('modal-rates-manager');
   }
@@ -343,14 +306,14 @@
     const input = document.getElementById(`custom-rate-input-${curr}`);
     if (!input) return false;
     const rate = parseFloat(input.value);
-    if (isNaN(rate) || rate <= 0) { showToast('⚠️ 0보다 큰 올바른 환율 숫자를 입력하세요.'); return false; }
+    if (isNaN(rate) || rate <= 0) { showToast('0보다 큰 올바른 환율 숫자를 입력하세요.', { mark: 'alert' }); return false; }
     if (!State.customRates) State.customRates = {};
     State.customRates[curr] = rate;
     if (card) State.isMepEnabled = true;
     localStorage.setItem('st_custom_rates', JSON.stringify(State.customRates));
     renderRatesManager();
     renderActiveTripWorkspace();
-    showToast(`✅ [${name}] 환율이 ₩${rate.toLocaleString()} (사용자 맞춤)으로 설정되었습니다.`);
+    showToast(`[${name}] 환율이 ₩${rate.toLocaleString()} (사용자 맞춤)으로 설정되었습니다.`, { mark: 'check' });
     return true;
   }
 
@@ -362,7 +325,7 @@
     renderRatesManager();
     renderActiveTripWorkspace();
     const code = curr === 'ARS_MEP' ? 'ARS' : curr;
-    showToast(`↩️ [${curr === 'ARS_MEP' ? 'ARS 카드' : curr}] 맞춤 설정을 해제하고 ${State.liveRates && State.liveRates[code] ? '실시간' : '기본'} 환율로 복원했습니다.`);
+    showToast(`[${curr === 'ARS_MEP' ? 'ARS 카드' : curr}] 맞춤 설정을 해제하고 ${State.liveRates && State.liveRates[code] ? '실시간' : '기본'} 환율로 복원했습니다.`, { mark: 'undo' });
   }
 
   function resetAllRates() {
@@ -371,7 +334,7 @@
     localStorage.removeItem('st_custom_rates');
     renderRatesManager();
     renderActiveTripWorkspace();
-    showToast('↩️ 모든 통화의 맞춤 환율이 초기화되었습니다.');
+    showToast('모든 통화의 맞춤 환율이 초기화되었습니다.', { mark: 'undo' });
     return true;
   }
 

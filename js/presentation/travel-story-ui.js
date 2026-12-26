@@ -35,7 +35,7 @@
   }
   function controlsHtml(selection = {}, essays = []) {
     const approved = selection.textMode === 'approved';
-    return `<div class="travel-story-controls"><label>출력할 글 <select data-story-text-mode aria-label="여행 이야기 원문 또는 승인문 선택"><option value="original"${approved ? '' : ' selected'}>원문</option><option value="approved"${approved ? ' selected' : ''}>사용자가 승인한 AI 문장 우선</option></select></label><label><input type="checkbox" data-story-photos${selection.includePhotos === false ? '' : ' checked'}> 사진 포함</label>${essayPickHtml(essays,selection)}<div class="travel-story-downloads"><button type="button" data-story-download="markdown">블로그용 Markdown 저장</button><button type="button" data-story-download="text">글 파일 저장</button></div><p data-story-feedback role="status" aria-live="polite">승인문이 없는 기록은 원문으로 출력합니다.</p></div>`;
+    return `<div class="travel-story-controls"><label class="travel-story-mode">출력할 글 <select class="ui-field" data-story-text-mode aria-label="여행 이야기 원문 또는 승인문 선택"><option value="original"${approved ? '' : ' selected'}>내가 쓴 원문</option><option value="approved"${approved ? ' selected' : ''}>내가 승인한 AI 문장 먼저</option></select></label><label class="ui-check"><input type="checkbox" data-story-photos${selection.includePhotos === false ? '' : ' checked'}> <span>사진 포함</span></label>${essayPickHtml(essays,selection)}<div class="ui-pair"><button type="button" class="ui-btn" data-story-download="markdown">블로그용 파일(.md)</button><button type="button" class="ui-btn" data-story-download="text">글만 저장(.txt)</button></div><p class="ui-note" data-story-feedback role="status" aria-live="polite">승인문이 없는 기록은 원문으로 출력합니다.</p></div>`;
   }
   function mountControls(container,tripOrGetter,options = {}) {
     if (!container) return null;

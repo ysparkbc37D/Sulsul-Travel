@@ -8,6 +8,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
 
   const VALID_TAXI_LANGS = Object.freeze(['local', 'en', 'ko']);
@@ -86,32 +87,30 @@
     }
   }
 
+  // 기사님께 내미는 화면이라 문장과 주소가 가장 크다. 고른 말과 크기는 카드를 다시 그려도 남는다.
   function renderTaxiCardContent(dayIndex, spotIndex, selectedLang = 'local', isHuge = false) {
-    const container = $('taxi-card-content');
+    const container = $('taxi-card-content'), actions = $('taxi-card-actions');
     if (!container) return;
 
     const dIdx = Number.isInteger(Number(dayIndex)) ? Number(dayIndex) : -1;
     const sIdx = Number.isInteger(Number(spotIndex)) ? Number(spotIndex) : -1;
     const langKey = VALID_TAXI_LANGS.includes(selectedLang) ? selectedLang : 'local';
     const huge = Boolean(isHuge);
+    const closeHtml = '<button type="button" class="companion-button is-narrow" data-on-click="shell.closeModal" data-modal="modal-taxi-card">닫기</button>';
 
     const trip = typeof root.getActiveTrip === 'function' ? root.getActiveTrip() : null;
     const day = dIdx >= 0 ? trip?.days?.[dIdx] : null;
     const spot = sIdx >= 0 ? day?.spots?.[sIdx] : null;
 
     if (!spot) {
-      container.innerHTML = [
-        '<div class="p-4 rounded-2xl bg-[#141c2e] border border-[#23304c] text-center space-y-3">',
-        '<p class="text-sm font-bold text-slate-200">선택한 일정을 찾을 수 없어요.</p>',
-        '<p class="text-xs text-slate-400">오늘 일정에 목적지를 추가한 뒤 기사님 카드를 다시 열어 주세요.</p>',
-        '<button type="button" data-on-click="shell.closeModal" data-modal="modal-taxi-card" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black cursor-pointer">닫기</button>',
-        '</div>'
-      ].join('');
+      container.innerHTML = `<div class="ui-tip">${iconHtml('info')}<div><strong>선택한 일정을 찾을 수 없어요.</strong>오늘 일정에 목적지를 추가한 뒤 기사님 카드를 다시 열어 주세요.</div></div>`;
+      if (actions) actions.innerHTML = closeHtml;
       return;
     }
 
     const phrases = detectTaxiLanguagePhrases(trip, spot, day, dIdx);
     const activePhrase = (phrases[langKey] || phrases.local).phrase;
+    const home = phrases.lang === 'ko';
 
     const title = spot.title || spot.name || '목적지 미정';
     const city = spot.city || day?.city || day?.loc || (trip?.cities && trip.cities[0]) || '';
@@ -128,42 +127,34 @@
     const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
     const uberUrl = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=${encodeURIComponent(address)}&dropoff[nickname]=${encodeURIComponent(title)}${coordsQuery}`;
 
-    const langButtonsHtml = [
-      { key: 'local', labelHtml: `<i class="fa-solid fa-language mr-1" aria-hidden="true"></i> ${safeHtml(phrases.local.name)}` },
-      { key: 'en', labelHtml: 'English' },
-      { key: 'ko', labelHtml: '한국어' }
-    ].filter(btn => btn.key !== phrases.lang).map(btn => {
-      const labelHtml = btn.labelHtml;
-      return `<button type="button" data-on-click="companionModals.taxiLang" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}" data-lang="${safeHtml(btn.key)}" data-huge="${huge ? 'true' : 'false'}" aria-pressed="${langKey === btn.key ? 'true' : 'false'}" class="flex-1 py-1.5 px-2 rounded-lg font-bold transition ${langKey === btn.key ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'}">${labelHtml}</button>`;
-    }).join('');
+    // 이 카드를 다시 그리는 단추가 함께 들고 다니는 값
+    const cardHtml = (lang, big) => `data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}" data-lang="${safeHtml(lang)}" data-huge="${big ? 'true' : 'false'}"`;
+    const langButtonsHtml = home ? '' : [['local', phrases.local.name], ['en', 'English'], ['ko', '한국어']].filter(([key]) => key !== phrases.lang)
+      .map(([key, name]) => `<button type="button" data-on-click="companionModals.taxiLang" ${cardHtml(key, huge)} aria-pressed="${langKey === key ? 'true' : 'false'}">${safeHtml(name)}</button>`).join('');
 
     // 내 메모는 기사님께 보이는 판 밖에 접어 둔다(v2.8.8). 예약 번호나 숙소 비밀번호를 적어 두는 자리다.
     const hintHtml = hint
-      ? `<details class="taxi-card-note"><summary>내 메모 보기 (기사님께는 보이지 않아요)</summary><p>${safeHtml(hint)}</p></details>`
+      ? `<details class="ui-more taxi-card-note"><summary>${iconHtml('plus')} 내 메모 보기 (기사님께는 보이지 않아요)</summary><p>${safeHtml(hint)}</p></details>`
       : '';
-    const home = phrases.lang === 'ko';
-    const missingHtml = written ? '' : `<div class="taxi-card-note"><p>기사님이 읽을 ${home ? '' : '현지어 '}주소가 없어요. 예약 확인서나 지도에서 복사해 넣으면 크게 보여 드려요.</p><button type="button" class="companion-button" data-on-click="companionModals.taxiAddress" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> 주소 넣기</button></div>`;
+    const missingHtml = written ? '' : `<div class="ui-tip">${iconHtml('info')}<div>기사님이 읽을 ${home ? '' : '현지어 '}주소가 없어요. 예약 확인서나 지도에서 복사해 넣으면 크게 보여 드려요.<button type="button" class="ui-btn" data-on-click="companionModals.taxiAddress" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}">${iconHtml('pencil')} 주소 넣기</button></div></div>`;
 
     container.innerHTML = [
-      ...(home ? [] : ['<div class="flex items-center justify-between gap-1.5 p-1 bg-[#141c2e] border border-[#23304c] rounded-xl text-xs">', langButtonsHtml, '</div>']),
-      `<div class="taxi-card-driver-banner"><div class="taxi-card-phrase">${safeHtml(activePhrase)}</div><div class="taxi-card-phrase-sub">기사님께 이 화면을 직접 보여주세요${home ? '' : ' (Show this screen to the driver)'}</div></div>`,
+      langButtonsHtml ? `<div class="spirit-seg" role="group" aria-label="보여 줄 말">${langButtonsHtml}</div>` : '',
       `<div class="taxi-card-display ${huge ? 'is-huge' : ''}">`,
-      '<div class="flex items-center justify-between gap-2 mb-2">',
-      `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${safeHtml(city || '목적지')}</span>`,
-      `<button type="button" data-on-click="companionModals.taxiHuge" data-day="${Number(dIdx)}" data-spot="${Number(sIdx)}" data-lang="${safeHtml(langKey)}" data-huge="${huge ? 'false' : 'true'}" aria-pressed="${huge ? 'true' : 'false'}" class="px-2.5 py-1 rounded-lg bg-[#1e293b] hover:bg-[#334155] border border-[#475569] text-xs font-bold text-slate-200 flex items-center gap-1 transition cursor-pointer" title="글자 크기 토글"><i class="fa-solid ${huge ? 'fa-compress' : 'fa-magnifying-glass-plus'} text-amber-400" aria-hidden="true"></i><span>${huge ? '보통 글자' : '대형 확대 (AAA)'}</span></button>`,
+      `<p class="taxi-card-phrase">${safeHtml(activePhrase)}</p>`,
+      `<p class="taxi-card-title">${safeHtml(written || title)}</p>`,
+      `<p class="taxi-card-address">${iconHtml('pin')}<span>${safeHtml(written ? title : address)}</span></p>`,
+      home ? '' : '<p class="taxi-card-phrase-sub">Show this screen to the driver</p>',
       '</div>',
-      `<div class="taxi-card-title">${safeHtml(written || title)}</div>`,
-      `<div class="taxi-card-address"><i class="fa-solid fa-map-pin mr-1 text-amber-400" aria-hidden="true"></i> ${safeHtml(written ? title : address)}</div>`,
+      '<div class="taxi-card-actions">',
+      `<button type="button" class="ui-btn" data-on-click="companionModals.copyTaxi" data-address="${safeHtml(address)}">${iconHtml('copy')} 주소 복사</button>`,
+      `<a class="ui-btn" href="${safeHtml(googleMapsUrl)}" target="_blank" rel="noopener noreferrer">${iconHtml('map')} 구글 지도</a>`,
+      `<a class="ui-btn" href="${safeHtml(uberUrl)}" target="_blank" rel="noopener noreferrer">${iconHtml('car')} 우버 부르기</a>`,
       '</div>',
       missingHtml,
-      '<div class="taxi-card-actions">',
-      `<button type="button" data-on-click="companionModals.copyTaxi" data-address="${safeHtml(address)}" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-white flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"><i class="fa-solid fa-copy text-amber-400" aria-hidden="true"></i><span>주소 복사</span></button>`,
-      `<a href="${safeHtml(googleMapsUrl)}" target="_blank" rel="noopener noreferrer" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-white flex items-center justify-center gap-2 rounded-xl text-xs font-bold transition active:scale-95 no-underline cursor-pointer"><i class="fa-solid fa-map-location-dot text-emerald-400" aria-hidden="true"></i><span>구글 지도</span></a>`,
-      `<a href="${safeHtml(uberUrl)}" target="_blank" rel="noopener noreferrer" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-white flex items-center justify-center gap-2 rounded-xl text-xs font-bold transition active:scale-95 no-underline cursor-pointer"><i class="fa-solid fa-car text-sky-400" aria-hidden="true"></i><span>우버(Uber) 호출</span></a>`,
-      '<button type="button" data-on-click="shell.closeModal" data-modal="modal-taxi-card" class="bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-slate-300 flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>닫기</span></button>',
-      '</div>',
       hintHtml
     ].join('');
+    if (actions) actions.innerHTML = `${closeHtml}<button type="button" class="companion-button companion-primary" data-on-click="companionModals.taxiHuge" ${cardHtml(langKey, !huge)} aria-pressed="${huge ? 'true' : 'false'}">${iconHtml(huge ? 'shrink' : 'expand')} ${huge ? '보통 크기로' : '글자 크게 보기'}</button>`;
   }
 
   function openTaxiCardModal(dayIndex, spotIndex, evt) {
@@ -219,7 +210,7 @@
         id: 'stomach',
         cat: 'pharmacy',
         title: '배·위통 / 경련 / 위장약',
-        icon: 'fa-solid fa-pills',
+        icon: 'pill',
         ko: '배가 너무 아프고 경련이 있어요. 위장약/진경제 있나요?',
         es: { phrase: '¿Tiene pastillas para el dolor de estómago y cólicos?', pron: '띠에네 빠스띠야스 빠라 엘 돌로르 데 에스또마고 이 꼴리꼬스?' },
         en: { phrase: 'My stomach hurts severely with cramps. Do you have stomach medication?', pron: '마이 스터먹 헐츠 시비얼리 위드 크램프스. 두 유 해브 스터먹 메디케이션?' },
@@ -233,7 +224,7 @@
         id: 'diarrhea',
         cat: 'pharmacy',
         title: '설사 / 장염 / 지사제',
-        icon: 'fa-solid fa-kit-medical',
+        icon: 'aid',
         ko: '설사와 탈수가 심해요. 지사제(설사 멈추는 약)와 전해질 수액가루 주세요.',
         es: { phrase: 'Tengo diarrea fuerte. ¿Tiene pastillas antidiarreicas y suero oral?', pron: '뗑고 디아레아 푸에르떼. 띠에네 빠스띠야스 안띠디아레이까스?' },
         en: { phrase: 'I have severe diarrhea. Please give me antidiarrheal medication and hydration salts.', pron: '아이 해브 시비어 다이어리어. 플리즈 기브 미 안티다이어리얼 메디케이션.' },
@@ -247,7 +238,7 @@
         id: 'fever',
         cat: 'pharmacy',
         title: '고열 / 두통 / 해열진통제',
-        icon: 'fa-solid fa-temperature-arrow-up',
+        icon: 'thermo',
         ko: '열이 많이 나고 두통이 심합니다. 타이레놀(아세트아미노펜)이나 해열제 주세요.',
         es: { phrase: 'Tengo fiebre alta y fuerte dolor de cabeza. ¿Tiene paracetamol o ibuprofeno?', pron: '뗑고 피에브레 알따 이 푸에르떼 돌로르 데 까베사. 띠에네 빠라세따몰?' },
         en: { phrase: 'I have a high fever and headache. Do you have Paracetamol (Tylenol) or Ibuprofen?', pron: '아이 해브 어 하이 피버 앤 헤덱. 두 유 해브 파라세타몰?' },
@@ -261,7 +252,7 @@
         id: 'soroche',
         cat: 'pharmacy',
         title: '고산병 / 숨참 / 소로체',
-        icon: 'fa-solid fa-mountain',
+        icon: 'mountain',
         ko: '고산병 증상(어지럼증, 숨참, 두통)이 심해요. 고산병 약(소로체/다이아목스) 있나요?',
         es: { phrase: 'Sufro de mal de altura (soroche). ¿Tiene pastillas para el soroche o Acetazolamida (Diamox)?', pron: '수프로 데 말 데 알뚜라(소로체). 띠에네 빠스띠야스 빠라 엘 소로체?' },
         en: { phrase: 'I have severe altitude sickness. Do you have Diamox (Acetazolamide)?', pron: '아이 해브 시비어 알티튜드 식니스. 두 유 해브 다이아목스?' },
@@ -275,7 +266,7 @@
         id: 'allergy',
         cat: 'emergency',
         title: '땅콩/갑각류 심한 알레르기 (응급)',
-        icon: 'fa-solid fa-triangle-exclamation text-rose-500',
+        icon: 'alert',
         ko: '긴급! 땅콩/갑각류 심한 알레르기입니다! 숨쉬기 힘들고 목이 붓습니다. 응급 처치가 필요합니다!',
         es: { phrase: '¡EMERGENCIA! ¡Tengo una reacción alérgica grave! No puedo respirar bien, necesito atención médica urgente.', pron: '¡에메르헨시아! ¡뗑고 우나 레악시온 알레르히까 그라베! 노 뿌에도 레스삐라르 비엔!' },
         en: { phrase: 'EMERGENCY! Severe allergic reaction! Trouble breathing and throat swelling. Need urgent hospital help!', pron: '이머전시! 시비어 알러직 리액션! 트러블 브리딩. 니드 어전트 헬프!' },
@@ -289,7 +280,7 @@
         id: 'theft',
         cat: 'safety',
         title: '소매치기 / 도난 / 경찰 리포트',
-        icon: 'fa-solid fa-shield-halved',
+        icon: 'shield',
         ko: '여권과 지갑을 소매치기(도난)당했습니다. 보험 청구용 경찰 신고서(Police Report)가 필요합니다.',
         es: { phrase: 'He sufrido un robo. Me robaron el pasaporte y la cartera. Necesito hacer una denuncia policial.', pron: '에 수프리도 운 로보. 메 로바론 엘 빠사뽀르떼. 네세시또 우나 데눈시아 뽈리시알.' },
         en: { phrase: 'My passport and wallet were stolen. I need to make a police report for insurance.', pron: '마이 패스포트 앤 월렛 워 스톨른. 아이 니드 투 메이크 어 폴리스 리포트.' },
@@ -303,7 +294,7 @@
         id: 'wound',
         cat: 'pharmacy',
         title: '상처 / 출혈 / 소독약·붕대',
-        icon: 'fa-solid fa-bandage',
+        icon: 'aid',
         ko: '넘어져서 상처가 나고 피가 납니다. 소독약(포비돈)과 멸균 거즈, 밴드 주세요.',
         es: { phrase: 'Me lastimé y estoy sangrando. ¿Tiene antiséptico, gasas y apósitos (tiritas)?', pron: '메 라스띠메 이 에스또이 상그란도. 띠에네 안띠셉띠꼬, 가사스 이 띠리따스?' },
         en: { phrase: 'I got injured and am bleeding. Do you have antiseptic, sterile gauze, and bandages?', pron: '아이 갓 인저드 앤 앰 블리딩. 두 유 해브 안티셉틱, 거즈 앤 밴디지스?' },
@@ -317,7 +308,7 @@
         id: 'emergency',
         cat: 'emergency',
         title: '종합병원 응급실 (ER) 안내 요청',
-        icon: 'fa-solid fa-truck-medical text-rose-500',
+        icon: 'siren',
         ko: '의료 응급 상황입니다! 가장 가까운 종합병원 응급실(Hospital Emergency)로 데려다주세요!',
         es: { phrase: '¡Es una emergencia médica! Por favor, lléveme al servicio de urgencias del hospital más cercano.', pron: '¡에스 우나 에메르헨시아 메디까! 뽀르 파보르, 예베메 알 오스삐딸 마스 세르까노.' },
         en: { phrase: 'This is a medical emergency! Please take me to the nearest hospital Emergency Room (ER)!', pron: '디스 이즈 어 메디컬 이머전시! 플리즈 테이크 미 투 더 니어리스트 ER!' },
@@ -351,108 +342,85 @@
       { code: 'en', label: 'English' }, { code: 'es', label: 'Español' }, { code: 'ja', label: '日本語' }, { code: 'zh', label: '中文' },
       { code: 'fr', label: 'Français' }, { code: 'th', label: 'ไทย' }, { code: 'vi', label: 'Tiếng Việt' }, { code: 'ko', label: '한국어' }
     ];
-    const dialIcon = { police: 'fa-shield-halved text-sky-400', ambulance: 'fa-truck-medical text-rose-400', fire: 'fa-fire-extinguisher text-orange-400', general: 'fa-phone text-emerald-400', extra: 'fa-user-shield text-sky-300' };
-    const numColor = { police: 'text-sky-300', ambulance: 'text-rose-400', fire: 'text-orange-400', general: 'text-emerald-400', extra: 'text-sky-300' };
+    const dialIcon = { police: 'shield', ambulance: 'aid', fire: 'fire', general: 'call', extra: 'shield' };
 
-    const dialCardsHtml = (info.entry?.lines || []).map(line => {
-      const iconClass = dialIcon[line.kind] || 'fa-phone text-slate-300';
-      const colorClass = numColor[line.kind] || 'text-slate-200';
-      return `
-      <a href="tel:${safeHtml(line.tel)}" class="sos-dial-card ${line.kind === 'ambulance' || line.kind === 'fire' ? 'is-ambulance' : 'is-police'}" aria-label="${safeHtml(`${line.label} ${line.tel}에 전화`)}">
-        <i class="fa-solid ${safeHtml(iconClass)} text-sm mb-0.5" aria-hidden="true"></i>
-        <span class="sos-dial-name">${safeHtml(line.label)}</span>
-        <span class="sos-dial-num ${safeHtml(colorClass)}">${safeHtml(line.tel)}</span>
-      </a>`;
-    }).join('');
-
-    // 공관마다 대표전화와 근무시간 밖 긴급전화를 한 줄씩 보인다. 번호가 길어 세 칸 격자에 넣으면 잘린다.
-    const missionsHtml = (info.entry?.missions || []).flatMap(mission => [[mission.name, mission.tel], [`${mission.name} 긴급 (근무시간 외)`, mission.night]])
-      .filter(([, tel]) => tel).map(([label, tel]) => `
-      <a href="tel:${safeHtml(tel.replace(/-/g, ''))}" class="sos-dial-card is-embassy is-wide" aria-label="${safeHtml(`${label} ${tel}에 전화`)}">
-        <span class="sos-dial-name">${safeHtml(label)}</span>
-        <span class="sos-dial-num text-amber-400 text-xs">${safeHtml(tel)}</span>
+    const dialCardsHtml = (info.entry?.lines || []).map(line => `
+      <a href="tel:${safeHtml(line.tel)}" class="sos-dial-card" data-kind="${safeHtml(line.kind)}" aria-label="${safeHtml(`${line.label} ${line.tel}에 전화`)}">
+        ${iconHtml(dialIcon[line.kind] || 'call')}
+        <span>${safeHtml(line.label)}</span>
+        <strong>${safeHtml(line.tel)}</strong>
       </a>`).join('');
+
+    // 공관마다 대표전화와 근무시간 밖 긴급전화를 한 줄씩 보인다. 번호가 길어 칸에 넣으면 잘린다.
+    const callRowHtml = (label, tel, href) => `
+      <a href="tel:${safeHtml(href)}" class="sos-dial-card is-wide" aria-label="${safeHtml(`${label} ${tel}에 전화`)}"><span>${safeHtml(label)}</span><strong>${safeHtml(tel)}</strong></a>`;
+    const missionsHtml = (info.entry?.missions || []).flatMap(mission => [[mission.name, mission.tel], [`${mission.name} 긴급 (근무시간 외)`, mission.night]])
+      .filter(([, tel]) => tel).map(([label, tel]) => callRowHtml(label, tel, tel.replace(/-/g, ''))).join('');
 
     // 나라를 직접 골랐으면 오늘 일정의 도시를 붙이지 않는다(v2.9.7까지는 '아르헨티나 · 산티아고'가 나왔다).
     const countryLabel = info.entry ? `${info.entry.name}${info.basis === 'day' && info.day?.city ? ` · ${info.day.city}` : ''}` : '국가를 확인하지 못했어요';
     const basisLabel = info.basis === 'day' ? '오늘 일정의 도시 기준' : info.basis === 'trip' ? '여행 국가 기준' : info.basis === 'manual' ? '직접 고른 국가' : '';
     const choices = (info.candidates?.length > 1 || info.basis === 'manual') ? (info.candidates || []) : [];
 
-    const choicesHtml = choices.length
-      ? [
-        '<div class="flex flex-wrap items-center gap-1.5 text-[11px]" aria-label="지금 있는 나라 고르기">',
-        '<span class="text-slate-400 font-bold">지금 있는 나라:</span>',
-        choices.map(code => `<button type="button" data-on-click="companionModals.selectSosCountry" data-code="${safeHtml(code)}" class="min-h-[44px] px-2.5 rounded-lg font-bold ${info.code === code ? 'bg-rose-500 text-slate-950' : 'bg-[#1e293b] text-slate-300'}" aria-pressed="${info.code === code ? 'true' : 'false'}">${safeHtml(contacts.DATA[code]?.name || code)}</button>`).join(''),
-        '</div>'
-      ].join('')
-      : '';
+    const choicesHtml = choices.length ? `
+      <div class="ui-part"><h4>지금 있는 나라</h4><div class="ui-line" role="group" aria-label="지금 있는 나라 고르기">${choices.map(code => `<button type="button" class="spirit-chip" data-on-click="companionModals.selectSosCountry" data-code="${safeHtml(code)}" aria-pressed="${info.code === code ? 'true' : 'false'}">${safeHtml(contacts.DATA[code].name)}</button>`).join('')}</div></div>` : '';
 
-    const categoryButtonsHtml = [['all', '전체'], ['pharmacy', '약국/약품'], ['emergency', '응급/병원'], ['safety', '도난/안전']]
-      .map(([key, label]) => `<button type="button" data-on-click="companionModals.sosCategory" data-category="${safeHtml(key)}" class="px-2 py-0.5 rounded-lg font-bold transition ${state.category === key ? 'bg-rose-500 text-slate-950' : 'text-slate-400 bg-[#1e293b]'}" aria-pressed="${state.category === key ? 'true' : 'false'}">${safeHtml(label)}</button>`).join('');
+    const categoryButtonsHtml = [['all', '전체'], ['pharmacy', '약국·약품'], ['emergency', '응급·병원'], ['safety', '도난·안전']]
+      .map(([key, label]) => `<button type="button" class="spirit-chip" data-on-click="companionModals.sosCategory" data-category="${safeHtml(key)}" aria-pressed="${state.category === key ? 'true' : 'false'}">${safeHtml(label)}</button>`).join('');
 
     const langButtonsHtml = langButtons
-      .map(b => `<button type="button" data-on-click="companionModals.sosLang" data-lang="${safeHtml(b.code)}" class="px-2.5 py-1 rounded-lg font-bold whitespace-nowrap transition cursor-pointer shrink-0 ${state.lang === b.code ? 'bg-amber-500 text-slate-950 shadow' : 'bg-[#141c2e] border border-[#23304c] text-slate-300'}" aria-pressed="${state.lang === b.code ? 'true' : 'false'}">${safeHtml(b.label)}</button>`).join('');
+      .map(b => `<button type="button" class="spirit-chip" data-on-click="companionModals.sosLang" data-lang="${safeHtml(b.code)}" aria-pressed="${state.lang === b.code ? 'true' : 'false'}">${safeHtml(b.label)}</button>`).join('');
 
     renderedSosPhraseTexts.clear();
     const phraseCardsHtml = filteredPhrases.map(p => {
       const phraseData = p[lang] || p.en || { phrase: p.ko, pron: '' };
       renderedSosPhraseTexts.set(p.id, phraseData.phrase || p.ko);
       const isHuge = state.expanded === p.id;
-      const pronHtml = phraseData.pron
-        ? `<div class="sos-phrase-phonetic"><i class="fa-solid fa-volume-high mr-1 text-[10px] opacity-70" aria-hidden="true"></i>${safeHtml(phraseData.pron)}</div>`
-        : '';
+      const pronHtml = phraseData.pron ? `<p class="sos-phrase-phonetic">${iconHtml('speaker')}<span>${safeHtml(phraseData.pron)}</span></p>` : '';
       return `
         <div class="sos-phrase-card ${isHuge ? 'is-huge' : ''}" id="sos-card-${safeHtml(p.id)}">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="text-xs font-black text-rose-400 flex items-center gap-1.5"><i class="${safeHtml(p.icon)}" aria-hidden="true"></i><span>${safeHtml(p.title)}</span></span>
-            <div class="flex items-center gap-1">
-              <button type="button" data-on-click="companionModals.sosHuge" data-id="${safeHtml(p.id)}" aria-pressed="${isHuge ? 'true' : 'false'}" class="px-2 py-0.5 rounded bg-[#1e293b] hover:bg-[#334155] border border-[#334155] text-[10px] font-bold text-slate-200 transition cursor-pointer">
-                <i class="fa-solid ${isHuge ? 'fa-compress' : 'fa-magnifying-glass-plus'} text-amber-400" aria-hidden="true"></i><span>${isHuge ? '보통 크기' : '크게 보여주기'}</span>
-              </button>
-              <button type="button" data-on-click="companionModals.sosCopy" data-phrase-id="${safeHtml(p.id)}" class="px-2 py-0.5 rounded bg-[#1e293b] hover:bg-[#334155] border border-[#334155] text-[10px] font-bold text-slate-200 transition cursor-pointer">
-                <i class="fa-solid fa-copy text-sky-400" aria-hidden="true"></i> <span>복사</span>
-              </button>
-            </div>
-          </div>
-          <div class="sos-phrase-main">${safeHtml(phraseData.phrase)}</div>
+          <h5>${iconHtml(p.icon)}<span>${safeHtml(p.title)}</span></h5>
+          <p class="sos-phrase-main">${safeHtml(phraseData.phrase)}</p>
           ${pronHtml}
-          <div class="sos-phrase-meaning">의미: ${safeHtml(p.ko)}</div>
+          <p class="sos-phrase-meaning">${safeHtml(p.ko)}</p>
+          <div class="ui-line">
+            <button type="button" class="ui-btn" data-on-click="companionModals.sosHuge" data-id="${safeHtml(p.id)}" aria-pressed="${isHuge ? 'true' : 'false'}">${iconHtml(isHuge ? 'shrink' : 'expand')} ${isHuge ? '보통 크기' : '크게 보여주기'}</button>
+            <button type="button" class="ui-btn" data-on-click="companionModals.sosCopy" data-phrase-id="${safeHtml(p.id)}">${iconHtml('copy')} 복사</button>
+          </div>
         </div>`;
     }).join('');
 
     const home = info.code === 'KR', heading = $('sos-title');
-    if (heading) heading.textContent = home ? '긴급 SOS' : '오프라인 긴급 SOS & 약국·병원 카드';
+    if (heading) heading.textContent = home ? '긴급 SOS' : '긴급 SOS와 약국·병원 카드';
     const sourceText = home ? '아프거나 다쳤으면 119에 전화해 지금 있는 곳과 상태를 말하세요. 범죄 신고는 112입니다.' : info.entry
       ? [info.entry.note, `출처: ${contacts.SOURCE.label} · ${contacts.SOURCE.checkedAt} 확인.`, contacts.SOURCE.advice, info.entry.missions.length ? `공관 번호 출처: ${contacts.MISSIONS_SOURCE.label} · ${contacts.MISSIONS_SOURCE.checkedAt} 확인.` : ''].filter(Boolean).join(' ')
       : '이 여행지의 현지 긴급 번호는 앱에 확인된 자료가 없습니다. 영사콜센터(해외 사건·사고 24시간 한국어 지원)로 연락하거나 외교부 해외안전여행(0404.go.kr)에서 번호를 확인하세요.';
 
     container.innerHTML = [
-      '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25">',
-      '<div class="flex items-center gap-2 min-w-0">',
-      '<span class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span>',
-      `<div class="min-w-0"><div class="text-xs font-black text-rose-400 truncate">${safeHtml(countryLabel)}</div><div class="text-[10px] text-slate-400">${safeHtml(basisLabel || '긴급 번호 대신 영사콜센터를 먼저 안내합니다')}</div></div>`,
-      '</div>',
-      '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold shrink-0 border border-rose-500/30">오프라인 사용 가능</span>',
-      '</div>',
+      `<div class="sos-place">${iconHtml('pin')}<div><strong>${safeHtml(countryLabel)}</strong><small>${safeHtml(basisLabel || '긴급 번호 대신 영사콜센터를 먼저 안내합니다')}</small></div></div>`,
       choicesHtml,
-      '<div>',
-      `<div class="text-[11px] font-bold text-slate-400 mb-1.5">${home ? '' : '현지 '}긴급 전화 (누르면 전화 앱이 열립니다)</div>`,
-      '<div class="sos-dial-grid">',
-      dialCardsHtml,
-      home ? '' : `<a href="tel:${safeHtml(contacts.CONSULAR.tel)}" class="sos-dial-card is-embassy is-wide" aria-label="외교부 영사콜센터 ${safeHtml(contacts.CONSULAR.display)}에 전화"><span class="sos-dial-name">영사콜센터 (한국어 · 24시간)</span><span class="sos-dial-num text-amber-400 text-xs">${safeHtml(contacts.CONSULAR.display)}</span></a>`,
-      missionsHtml,
-      '</div>',
-      `<p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">${safeHtml(sourceText)}</p>`,
-      '</div>',
-      ...(home ? [] : ['<div class="pt-1">',
-      '<div class="flex items-center justify-between gap-2 mb-2 flex-wrap">',
-      '<div class="text-xs font-black text-white flex items-center gap-1.5"><i class="fa-solid fa-notes-medical text-rose-400" aria-hidden="true"></i><span>약국·병원·응급 증상 소통 카드</span></div>',
-      `<div class="flex items-center gap-1 text-[11px]">${categoryButtonsHtml}</div>`,
-      '</div>',
-      `<div class="flex items-center gap-1 overflow-x-auto pb-1.5 no-scrollbar mb-2 text-xs">${langButtonsHtml}</div>`,
-      `<div class="sos-phrase-list custom-scrollbar">${phraseCardsHtml}</div>`,
-      '</div>'])
+      `<div class="ui-part"><h4>${home ? '' : '현지 '}긴급 전화 <small>누르면 전화 앱이 열립니다</small></h4>`,
+      dialCardsHtml ? `<div class="sos-dial-grid">${dialCardsHtml}</div>` : '',
+      home ? '' : `<div class="sos-dial-rows">${callRowHtml('영사콜센터 (한국어 · 24시간)', contacts.CONSULAR.display, contacts.CONSULAR.tel)}${missionsHtml}</div>`,
+      `<p class="ui-note">${safeHtml(sourceText)}</p></div>`,
+      home ? '' : `<div class="ui-part">
+        <h4>약국·병원에서 보여 줄 문장</h4>
+        <div class="ui-scroller" role="group" aria-label="상황">${categoryButtonsHtml}</div>
+        <div class="ui-scroller" role="group" aria-label="보여 줄 말">${langButtonsHtml}</div>
+        <div class="sos-phrase-list">${phraseCardsHtml}</div>
+      </div>`
     ].join('');
+    renderSosCall(info);
+  }
+
+  // 아래 동작 줄: 문장을 고르느라 내려가 있어도 전화 한 통은 늘 손 닿는 곳에 있다. 구급이 먼저고, 모르는 나라면 영사콜센터다.
+  function renderSosCall(info) {
+    const actions = $('sos-actions');
+    if (!actions) return;
+    const lines = info.entry?.lines || [], consular = T.EmergencyContacts.CONSULAR;
+    const line = lines.find(item => item.kind === 'ambulance') || lines.find(item => item.kind === 'general') || lines[0];
+    const label = line ? `${line.label} ${line.tel}` : '영사콜센터', tel = line ? line.tel : consular.tel;
+    actions.innerHTML = `<button type="button" class="companion-button is-narrow" data-on-click="shell.closeModal" data-modal="modal-sos-emergency">닫기</button><a class="companion-button companion-danger" href="tel:${safeHtml(tel)}">${iconHtml('call')} ${safeHtml(label)}에 전화</a>`;
   }
 
   function toggleSosPhraseHuge(symptomId) {
@@ -475,14 +443,14 @@
     if (!btnEl) return;
     if (!copyButtonTimers) {
       const orig = btnEl.innerHTML;
-      btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-400" aria-hidden="true"></i> 복사됨';
+      btnEl.innerHTML = iconHtml('done') + ' 복사됨';
       setTimeout(() => { btnEl.innerHTML = orig; }, 1500);
       return;
     }
     const existing = copyButtonTimers.get(btnEl);
     const origHtml = existing ? existing.origHtml : btnEl.innerHTML;
     if (existing) clearTimeout(existing.timerId);
-    btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-400" aria-hidden="true"></i> 복사됨';
+    btnEl.innerHTML = iconHtml('done') + ' 복사됨';
     const timerId = setTimeout(() => {
       if (btnEl.isConnected) btnEl.innerHTML = origHtml;
       copyButtonTimers.delete(btnEl);
@@ -538,7 +506,7 @@
     if (!container) return;
     const trip = typeof root.getActiveTrip === 'function' ? root.getActiveTrip() : null;
     if (!trip) {
-      container.innerHTML = '<div class="text-center py-8 text-slate-400">선택된 여행이 없습니다.</div>';
+      container.innerHTML = '<p class="ui-none">선택된 여행이 없습니다.</p>';
       return;
     }
 
@@ -557,13 +525,11 @@
     const spentOn = date => story.expenses.records.filter(record => date && record.date === date).reduce((sum, record) => sum + (record.krw || 0), 0);
     const recordMeta = record => [record.time ? `기록 ${record.time}` : '', record.locationTitle, magazineMoodLabel(record.mood), record.textOrigin === 'approved' ? '승인한 AI 문장' : ''].filter(Boolean).join(' · ');
 
-    const heroHtml = heroPhoto
-      ? `<div class="w-full aspect-video rounded-2xl overflow-hidden border border-[#334155] shadow-2xl mb-4"><img src="${safeHtml(heroPhoto)}" class="w-full h-full object-cover" alt="대표 여행 사진"></div>`
-      : '';
-
+    const heroHtml = heroPhoto ? `<img class="magazine-hero" src="${safeHtml(heroPhoto)}" alt="대표 여행 사진">` : '';
     const unconvertedNoticeHtml = story.expenses.unconvertedCount
-      ? `<p class="text-[11px] text-slate-400 text-center mt-2">원화 환산액이 없는 지출 ${Number(story.expenses.unconvertedCount)}건은 합계에 넣지 않았어요.</p>`
-      : '';
+      ? `<p class="magazine-small">원화 환산액이 없는 지출 ${Number(story.expenses.unconvertedCount)}건은 합계에 넣지 않았어요.</p>` : '';
+    const factsHtml = [['다녀온 곳', `${Number(completedSpots)} / ${Number(itinerary.length)}`], ['남긴 기록', `${Number(records.length)}편`], ['사진', `${Number(photos.length)}장`], ['쓴 돈', money(story.expenses.totalSpentKrw)]]
+      .map(([name, value]) => `<div><dt>${safeHtml(name)}</dt><dd>${safeHtml(value)}</dd></div>`).join('');
 
     const daySpreadsHtml = story.days.map(day => {
       const dayRecords = [...day.records, ...day.reflections];
@@ -575,30 +541,28 @@
       if (!dayItinerary.length && !dayRecords.length && !daySpent) return '';
 
       const itineraryHtml = dayItinerary.length
-        ? `<div class="magazine-spot-flow"><span class="text-[10px] font-bold text-amber-400 mr-1"><i class="fa-solid fa-shoe-prints mr-1" aria-hidden="true"></i> 동선:</span>${dayItinerary.map((item, index) => `<span class="magazine-spot-pill ${item.status === 'completed' ? 'border-amber-500/50 text-amber-300' : ''}">${index + 1}. ${safeHtml(item.title)}${item.scheduledTime ? ` <span class="text-slate-400 font-normal">(${safeHtml(item.scheduledTime)})</span>` : ''}${['skipped', 'cancelled', 'deferred'].includes(item.status) ? ` <span class="text-slate-400 font-normal">· ${safeHtml(item.statusLabel)}</span>` : ''}</span>${index < dayItinerary.length - 1 ? '<i class="fa-solid fa-arrow-right text-[9px] text-slate-500" aria-hidden="true"></i>' : ''}`).join('')}</div>`
+        ? `<ol class="magazine-spots">${dayItinerary.map(item => {
+            const meta = [item.scheduledTime, ['skipped', 'cancelled', 'deferred'].includes(item.status) ? item.statusLabel : ''].filter(Boolean).join(' · ');
+            return `<li${item.status === 'completed' ? ' class="is-done"' : ''}><span>${safeHtml(item.title)}</span>${meta ? `<small>${safeHtml(meta)}</small>` : ''}</li>`;
+          }).join('')}</ol>`
         : '';
 
       const recordsHtml = dayRecords.map(record => {
         const meta = recordMeta(record);
-        return `<div class="magazine-journal-quote"><div class="font-bold text-xs text-amber-400 mb-1 flex items-center gap-1.5"><i class="fa-solid fa-pen-fancy text-[10px]" aria-hidden="true"></i><span>${safeHtml(record.title)}</span></div>${meta ? `<div class="text-[10px] text-slate-400 mb-1">${safeHtml(meta)}</div>` : ''}${record.text ? `<div class="leading-relaxed whitespace-pre-wrap">${safeHtml(record.text)}</div>` : ''}</div>`;
+        return `<div class="magazine-journal-quote"><h5>${safeHtml(record.title)}</h5>${record.text ? `<p>${safeHtml(record.text)}</p>` : ''}${meta ? `<small>${safeHtml(meta)}</small>` : ''}</div>`;
       }).join('');
 
       const photosHtml = dayPhotos.length
-        ? `<div class="magazine-photo-grid">${dayPhotos.slice(0, 6).map(photo => `<div class="magazine-photo-tile"><img src="${safeHtml(photo.src)}" alt="${safeHtml(photo.alt)}" loading="lazy"></div>`).join('')}</div>`
+        ? `<div class="magazine-photo-grid">${dayPhotos.slice(0, 6).map(photo => `<img src="${safeHtml(photo.src)}" alt="${safeHtml(photo.alt)}" loading="lazy">`).join('')}</div>`
         : '';
 
-      const spentHtml = daySpent > 0
-        ? `<div class="flex items-center justify-between text-[11px] pt-3 mt-3 border-t border-[#1e293b] text-slate-400"><span>이날의 원화 환산 지출</span><span class="font-bold font-mono text-emerald-400">${safeHtml(money(daySpent))}</span></div>`
-        : '';
+      const spentHtml = daySpent > 0 ? `<p class="magazine-small">이날 쓴 돈 <b>${safeHtml(money(daySpent))}</b></p>` : '';
 
       return `
         <article class="magazine-day-spread">
           <div class="magazine-day-header">
-            <div>
-              <span class="magazine-day-num">${day.dayNum ? `DAY ${safeHtml(String(day.dayNum).padStart(2, '0'))}` : '기록'}</span>
-              <span class="magazine-day-city ml-2">${safeHtml(day.city || day.title || '도시 미정')}</span>
-            </div>
-            <div class="text-xs text-slate-400 font-mono">${safeHtml(day.date || day.dateLabel || '')}</div>
+            <h4><span>${day.dayNum ? `Day ${Number(day.dayNum)}` : '기록'}</span> ${safeHtml(day.city || day.title || '도시 미정')}</h4>
+            <small>${safeHtml(day.date || day.dateLabel || '')}</small>
           </div>
           ${itineraryHtml}
           ${recordsHtml}
@@ -607,28 +571,21 @@
         </article>`;
     }).join('');
 
-    container.innerHTML = [
-      '<div id="story-magazine-container">',
-      '<div class="magazine-cover-card">',
-      `<div class="magazine-masthead"><div class="magazine-masthead-title">THE SULSUL CHRONICLE</div><div class="magazine-masthead-meta">VOYAGE MEMOIR · ${safeHtml(story.cover.startDate || '')}</div></div>`,
-      '<div class="text-center space-y-3 mb-4">',
-      `<h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-snug">${safeHtml(story.cover.title)}</h1>`,
-      `<div class="text-xs sm:text-sm font-bold text-amber-400 font-mono tracking-wide"><i class="fa-solid fa-route mr-1.5" aria-hidden="true"></i> ${safeHtml(cities.join(' ➔ ') || '여행 여정')}</div>`,
-      `<div class="text-[11px] text-slate-400 font-medium">일정: ${safeHtml(story.cover.startDate || '일정 미정')} ~ ${safeHtml(story.cover.endDate || '')} · 총 ${Number(story.cover.dayCount) || 0}일간의 여정</div>`,
-      '</div>',
-      heroHtml,
-      '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center pt-2 border-t border-[#1e293b]">',
-      `<div class="p-2 rounded-xl bg-[#080b12] border border-[#1e263c]"><div class="text-[10px] text-slate-400">방문 일정</div><div class="text-sm font-black text-white mt-0.5">${Number(completedSpots)} / ${Number(itinerary.length)} 완료</div></div>`,
-      `<div class="p-2 rounded-xl bg-[#080b12] border border-[#1e263c]"><div class="text-[10px] text-slate-400">남긴 기록</div><div class="text-sm font-black text-amber-400 mt-0.5">${Number(records.length)}편</div></div>`,
-      `<div class="p-2 rounded-xl bg-[#080b12] border border-[#1e263c]"><div class="text-[10px] text-slate-400">사진</div><div class="text-sm font-black text-sky-400 mt-0.5">${Number(photos.length)}장</div></div>`,
-      `<div class="p-2 rounded-xl bg-[#080b12] border border-[#1e263c]"><div class="text-[10px] text-slate-400">원화 환산 지출</div><div class="text-sm font-black text-emerald-400 mt-0.5">${safeHtml(money(story.expenses.totalSpentKrw))}</div></div>`,
-      '</div>',
-      unconvertedNoticeHtml,
-      '</div>',
-      `<div class="space-y-4">${daySpreadsHtml}</div>`,
-      '<div class="magazine-epilogue-card"><div class="text-base font-black text-white">JOURNEY ARCHIVE</div><div class="magazine-stamp">★ SULSUL OFFICIAL EXPEDITION ★</div><p class="text-xs text-slate-400 mt-1 max-w-md mx-auto leading-relaxed">이 기록은 이 기기에 저장되어 있어요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 설정의 JSON 백업을 만들어 두세요. 상단의 [A4 PDF / 인쇄]로 책자처럼 보관할 수 있습니다.</p></div>',
-      '</div>'
-    ].join('');
+    const period = [story.cover.startDate, story.cover.endDate].filter(Boolean).join(' ~ ') || '날짜 미정';
+    container.innerHTML = `
+      <div id="story-magazine-container">
+        <div class="magazine-cover-card">
+          <div class="magazine-masthead"><span class="font-brand-script">Sulsul Travel</span><small>여행 매거진</small></div>
+          ${heroHtml}
+          <h4>${safeHtml(story.cover.title)}</h4>
+          <p class="magazine-route">${safeHtml(cities.join(' → ') || '여행 여정')}</p>
+          <p class="magazine-small">${safeHtml(period)} · ${Number(story.cover.dayCount) || 0}일</p>
+          <dl class="magazine-facts">${factsHtml}</dl>
+          ${unconvertedNoticeHtml}
+        </div>
+        ${daySpreadsHtml}
+        <p class="magazine-epilogue-card">이 기록은 이 기기에 저장되어 있어요. 기기를 바꾸거나 브라우저 자료를 지우기 전에 백업해 두세요.</p>
+      </div>`;
   }
 
   T.UiActions.define('companionModals', {

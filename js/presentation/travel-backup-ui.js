@@ -19,22 +19,23 @@
     let modal = $('modal-travel-backup'); if (modal) return modal;
     modal = document.createElement('div'); modal.id = 'modal-travel-backup'; modal.className = 'sheet-container sheet-closed';
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="travelBackup.close"></div>
-    <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="backup-dialog-title">
-      <header class="activity-sheet-header"><div><h3 id="backup-dialog-title">여행 백업·불러오기</h3><p>일정·지출·글·사진을 이 기기의 파일로 보관합니다.</p></div><button type="button" class="companion-button" data-on-click="travelBackup.close" aria-label="백업 창 닫기">닫기</button></header>
-      <div class="activity-sheet-body">
-        <section id="backup-create-panel" class="companion-context"><h4>백업 파일 만들기</h4><p id="backup-file-feedback" role="status" aria-live="polite">파일을 준비한 뒤 저장 버튼을 눌러 주세요.</p><p id="backup-file-summary"></p>
-          <div class="demo-actions"><a id="backup-file-save" class="companion-button companion-primary" hidden data-on-click="travelBackup.downloaded">파일 저장</a><button id="backup-file-share" type="button" class="companion-button" hidden data-on-click="travelBackup.share">휴대폰 저장·공유</button></div>
-          <button id="backup-file-rebuild" type="button" class="companion-button" data-on-click="travelBackup.prepare">백업 다시 만들기</button>
-          <small>API 키·인증 정보는 포함하지 않습니다. 공유 버튼을 누르면 기기의 저장·공유 대상을 직접 선택합니다.</small>
-        </section>
-        <section id="backup-restore-panel" class="companion-context"><h4>백업 파일 불러오기</h4><button type="button" class="companion-button" data-on-click="travelBackup.pick">JSON 파일 선택</button>
-          <input id="backup-json-input" type="file" accept=".json,application/json,text/plain" hidden data-on-change="travelBackup.read">
-          <p id="backup-restore-feedback" role="status" aria-live="polite">전체 백업은 50MB 이하입니다. 먼저 내용을 확인하고 복원을 적용하세요.</p><div id="backup-restore-summary"></div>
-          <button id="backup-restore-apply" type="button" class="companion-button companion-primary" disabled data-on-click="travelBackup.apply">확인한 백업으로 복원</button>
-          <small>복원을 적용하면 현재 여행 목록이 교체됩니다. 필요한 여행은 먼저 백업하세요. 기기의 API 키와 설정은 유지됩니다.</small>
-        </section>
-      </div>
-    </section>`;
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="backup-dialog-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="backup-dialog-title">여행 백업·불러오기</h3><p>일정·지출·글·사진을 이 기기의 파일로 보관합니다.</p></div><button type="button" class="sheet-x" data-on-click="travelBackup.close" aria-label="백업 창 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body">
+          <section id="backup-create-panel" class="ui-stack"><h4>백업 파일 만들기</h4><p id="backup-file-feedback" class="ui-text" role="status" aria-live="polite">파일을 준비한 뒤 저장 버튼을 눌러 주세요.</p><p id="backup-file-summary" class="ui-note"></p>
+            <p class="ui-note">API 키·인증 정보는 포함하지 않습니다. 공유 버튼을 누르면 기기의 저장·공유 대상을 직접 선택합니다.</p>
+          </section>
+          <section id="backup-restore-panel" class="ui-stack"><h4>백업 파일 불러오기</h4><button type="button" class="companion-button" data-on-click="travelBackup.pick">${T.TravelSpirit.iconHtml('doc')} JSON 파일 선택</button>
+            <input id="backup-json-input" type="file" accept=".json,application/json,text/plain" hidden data-on-change="travelBackup.read">
+            <p id="backup-restore-feedback" class="ui-text" role="status" aria-live="polite">전체 백업은 50MB 이하입니다. 먼저 내용을 확인하고 복원을 적용하세요.</p><div id="backup-restore-summary"></div>
+            <p class="ui-note">복원을 적용하면 현재 여행 목록이 교체됩니다. 필요한 여행은 먼저 백업하세요. 기기의 API 키와 설정은 유지됩니다.</p>
+          </section>
+        </div>
+        <div class="sheet-sticky-actions">
+          <div id="backup-create-actions" class="sheet-column"><a id="backup-file-save" class="companion-button companion-primary" hidden data-on-click="travelBackup.downloaded">파일 저장</a><div class="sheet-row"><button id="backup-file-share" type="button" class="companion-button" hidden data-on-click="travelBackup.share">휴대폰 저장·공유</button><button id="backup-file-rebuild" type="button" class="companion-button" data-on-click="travelBackup.prepare">백업 다시 만들기</button></div></div>
+          <div id="backup-restore-actions" class="sheet-column"><button id="backup-restore-apply" type="button" class="companion-button companion-primary" disabled data-on-click="travelBackup.apply">확인한 백업으로 복원</button></div>
+        </div>
+      </section>`;
     document.body.append(modal); return modal;
   }
 

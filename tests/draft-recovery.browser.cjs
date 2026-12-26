@@ -53,8 +53,8 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       {kind:'moment',label:'순간 기록',open:()=>{openTripWorkspace('b');switchTab('journal');document.querySelector('[data-moment-add]').click();},field:'moment-record-text'},
       {kind:'activity',label:'일정 기록',open:()=>{openTripWorkspace('b');SulsulTravel.ActivityJournal.open(1,0);},field:'activity-record-text'},
       {kind:'expense',label:'지출·수입',open:()=>{openTripWorkspace('b');switchTab('expenses');SulsulTravel.ExpenseEditor.openAdd();SulsulTravel.ExpenseEditor.setMode('detailed');SulsulTravel.ExpenseEditor.setPayMethod('cash');},field:'exp-form-memo'},
-      {kind:'essay',label:'여행 에세이',open:()=>SulsulTravel.EssayUI.openEditor(),field:'essay-body-input'},
-      {kind:'visit',label:'방문 기록',open:()=>SulsulTravel.VisitMapUI.openQuickVisit(),field:'qv-one-line'},
+      {kind:'essay',label:'여행 에세이',open:()=>SulsulTravel.EssayEditorUI.open(),field:'essay-body-input'},
+      {kind:'visit',label:'방문 기록',open:()=>SulsulTravel.QuickVisitUI.open(),field:'qv-one-line'},
       {kind:'capsule',label:'퀵 캡슐',open:()=>{openTripWorkspace('b');SulsulTravel.QuickCapsule.open();},field:'capsule-text-input'}];
   const recover=items=>async({kill,bar,asked,slots,trips,value,getPage})=>{
     let page=getPage();

@@ -33,7 +33,7 @@ try{
   const plain=(await expenses())[0];assert.deepEqual(['paidBy','sharedWith'].filter(k=>k in plain),[]);assert.equal(await page.evaluate(()=>'splitPeople' in getActiveTrip()),false);
 
   // 2) 켜면 내가 낸 것으로 시작한다. 동행이 없으면 저장하지 않고 까닭을 알린다. 적어 둔 이름은 저장할 때 함께 들어간다.
-  await add('가상 저녁',30000);await page.click('#exp-split .trip-text-check');assert.deepEqual([await pressed('payer'),await pressed('member'),await page.evaluate(()=>document.activeElement.id)],[['나'],['나'],'exp-split-name']);
+  await add('가상 저녁',30000);await page.click('#exp-split .ui-check');assert.deepEqual([await pressed('payer'),await pressed('member'),await page.evaluate(()=>document.activeElement.id)],[['나'],['나'],'exp-split-name']);
   await page.click('#exp-form-submit-btn');await page.waitForFunction(()=>/한 명 더 골라/.test(document.getElementById('exp-split-message')?.textContent));assert.equal((await expenses()).length,1);
   await page.fill('#exp-split-name','  민지 ');await page.keyboard.press('Enter');assert.deepEqual([await pressed('member'),await page.textContent('#exp-split-each')],[['나','민지'],'한 사람 ₩15,000']);
   await page.fill('#exp-split-name','민지');await page.click('[data-on-click="split.formAdd"]');assert.match(await page.textContent('#exp-split-message'),/이미 있습니다/);
@@ -43,7 +43,7 @@ try{
 
   // 3) 다음 지출은 지난번 사람들로 시작한다. 동행이 낸 돈은 내 지갑에서 빼지 않는다.
   const wallet=await krw();assert.equal(wallet,960000);
-  await add('가상 택시',9001);await page.click('#exp-split .trip-text-check');assert.equal((await pressed('member')).length,3);assert.equal(await page.textContent('#exp-split-each'),'한 사람 약 ₩3,000');assert.equal(await walletShown(),true);
+  await add('가상 택시',9001);await page.click('#exp-split .ui-check');assert.equal((await pressed('member')).length,3);assert.equal(await page.textContent('#exp-split-each'),'한 사람 약 ₩3,000');assert.equal(await walletShown(),true);
   await chip('payer','민지').click();assert.deepEqual([await walletShown(),await page.isVisible('#exp-split-wallet-note'),await page.evaluate(()=>document.activeElement.textContent)],[false,true,'민지']);
   await chip('member','준호 <3 &amp; J').click();assert.deepEqual(await pressed('member'),['나','민지']);await save();
   assert.equal(await krw(),wallet);assert.match(await page.textContent('.expense-entry'),/민지 냄 · 2명/);assert.equal(await page.locator('.expense-entry').first().locator('text=한국 카드').count(),0);
@@ -51,19 +51,19 @@ try{
   // 4) 다시 열면 그대로이고, 그냥 닫으면 묻지 않는다. 끄고 저장하면 나눈 표시가 사라진다.
   await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(0));await page.waitForTimeout(360);assert.deepEqual([await pressed('payer'),await pressed('member')],[['민지'],['나','민지']]);
   await page.evaluate(()=>closeModal('modal-expense'));assert.deepEqual([dialogs,await page.evaluate(()=>document.getElementById('modal-expense').classList.contains('sheet-closed'))],[[],true]);
-  await page.waitForTimeout(360);await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(2));await page.waitForTimeout(360);await page.click('#exp-split .trip-text-check');await save();
+  await page.waitForTimeout(360);await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(2));await page.waitForTimeout(360);await page.click('#exp-split .ui-check');await save();
   assert.deepEqual([(await expenses())[2].sharedWith.length,(await expenses())[2].title],[2,'가상 혼자 점심']); // 가장 최근에 나눈 사람들로 시작한다
-  await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(2));await page.waitForTimeout(360);await page.click('#exp-split .trip-text-check');await save();assert.equal('sharedWith' in (await expenses())[2],false);
+  await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(2));await page.waitForTimeout(360);await page.click('#exp-split .ui-check');await save();assert.equal('sharedWith' in (await expenses())[2],false);
   // 수입에는 나누기가 없다.
-  await add('가상 환급',5000);await page.click('#exp-split .trip-text-check');await page.click('#exp-form-type-income');assert.equal(await page.isVisible('#exp-split'),false);await save();assert.equal('paidBy' in (await expenses())[0],false);
+  await add('가상 환급',5000);await page.click('#exp-split .ui-check');await page.click('#exp-form-type-income');assert.equal(await page.isVisible('#exp-split'),false);await save();assert.equal('paidBy' in (await expenses())[0],false);
 
   // 5) 외화 지출을 쓰다가 앱이 닫혀도 고른 사람과 새 이름을 되살린다.
-  await add('가상 입장권',3000,'JPY');await page.click('#exp-split .trip-text-check');await chip('payer','민지').click();await page.fill('#exp-split-name','서연');await page.click('[data-on-click="split.formAdd"]');await page.waitForTimeout(700);
+  await add('가상 입장권',3000,'JPY');await page.click('#exp-split .ui-check');await chip('payer','민지').click();await page.fill('#exp-split-name','서연');await page.click('[data-on-click="split.formAdd"]');await page.waitForTimeout(700);
   await page.close();page=await start();await page.click('#draft-bar-resume');await page.waitForFunction(()=>!document.getElementById('modal-expense').classList.contains('sheet-closed'));
   assert.deepEqual([await pressed('payer'),await pressed('member'),await page.inputValue('#exp-form-amount')],[['민지'],['나','민지','서연'],'3000']);await page.waitForTimeout(360);await save();
   assert.deepEqual((await people())[0],['나','민지','준호 <3 &amp; J','서연']);
   // '함께 쓴 돈'을 끄고 앱이 닫혔으면 이어 써도 꺼져 있다(v2.8.8).
-  await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(0));await page.waitForTimeout(360);assert.equal(await page.isVisible('#exp-split-body'),true);await page.click('#exp-split .trip-text-check');await page.fill('#exp-form-memo','가상 메모');await page.waitForTimeout(700);
+  await page.evaluate(()=>SulsulTravel.ExpenseEditor.openEdit(0));await page.waitForTimeout(360);assert.equal(await page.isVisible('#exp-split-body'),true);await page.click('#exp-split .ui-check');await page.fill('#exp-form-memo','가상 메모');await page.waitForTimeout(700);
   await page.close();page=await start();await page.click('#draft-bar-resume');await page.waitForFunction(()=>!document.getElementById('modal-expense').classList.contains('sheet-closed'));
   assert.deepEqual([await page.inputValue('#exp-form-memo'),await page.isVisible('#exp-split-body')],['가상 메모',false]);await page.evaluate(()=>closeModal('modal-expense',true));await page.waitForTimeout(360);
 
@@ -91,15 +91,15 @@ try{
   const file=await page.evaluate(()=>JSON.stringify(SulsulTravel.TripTransfer.create(getActiveTrip(),{finances:'shared'},APP_VER)));assert.doesNotMatch(file,/가상 혼자 점심|splitSelfId|initialBalances/);
   await page.evaluate(()=>closeModal('modal-expense-split',true));await page.evaluate(async()=>{State.trips=await TripRepository.saveAll(State.trips.filter(t=>t.id!=='a'));State.activeTripId='b';});
   await page.evaluate(f=>SulsulTravel.TripShare.accept(JSON.parse(f)),file);await page.evaluate(()=>{switchTab('expenses');SulsulTravel.ExpenseSplitUI.open();});
-  assert.equal(await page.locator('#split-result .split-self [data-on-click="split.self"]').count(),3);await page.locator('#split-result .split-self .split-chip').first().click();await page.waitForFunction(()=>!!getActiveTrip().splitSelfId);assert.equal(await page.locator('#split-result .split-self').count(),0);
+  assert.equal(await page.locator('#split-result .split-self [data-on-click="split.self"]').count(),3);await page.locator('#split-result .split-self .spirit-chip').first().click();await page.waitForFunction(()=>!!getActiveTrip().splitSelfId);assert.equal(await page.locator('#split-result .split-self').count(),0);
 
   // 9) 함께 쓴 지출이 없으면 어떻게 시작하는지 알린다. 좁은 화면에서도 넘치지 않고 누를 만한 크기다.
   const small=selector=>page.evaluate(sel=>[...document.querySelectorAll(sel)].filter(e=>{const r=e.getBoundingClientRect();return e.offsetParent&&(r.height<43.5||r.width<43.5||r.right>innerWidth+0.5||r.left<-0.5);}).map(e=>e.id||e.className||e.tagName),selector);
   result.narrow=[];await page.evaluate(()=>{document.getElementById('split-people').open=true;});
   for(const width of [320,390]){await page.setViewportSize({width,height:740});await page.waitForTimeout(100);result.narrow.push(await small('#modal-expense-split :is(button,summary,input),.expense-toolbar button'));}
   await page.evaluate(()=>{closeModal('modal-expense-split',true);State.activeTripId='b';switchView('workspace');switchTab('expenses');SulsulTravel.ExpenseSplitUI.open();});assert.match(await page.textContent('#split-result'),/아직 함께 쓴 지출이 없습니다/);
-  await page.click('[data-on-click="split.addExpense"]');await page.waitForFunction(()=>!document.getElementById('modal-expense').classList.contains('sheet-closed'));await page.click('#exp-split .trip-text-check');
-  for(const width of [320,390]){await page.setViewportSize({width,height:740});await page.waitForTimeout(100);result.narrow.push(await small('#exp-split :is(button,label.trip-text-check,input[type=text])'));}
+  await page.click('[data-on-click="split.addExpense"]');await page.waitForFunction(()=>!document.getElementById('modal-expense').classList.contains('sheet-closed'));await page.click('#exp-split .ui-check');
+  for(const width of [320,390]){await page.setViewportSize({width,height:740});await page.waitForTimeout(100);result.narrow.push(await small('#exp-split :is(button,label.ui-check,input[type=text])'));}
   assert.deepEqual(result.narrow,[[],[],[],[]]);
   assert.deepEqual(errors,[]);console.log(JSON.stringify(result));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

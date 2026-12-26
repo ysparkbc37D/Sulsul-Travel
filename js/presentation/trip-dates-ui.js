@@ -46,15 +46,13 @@
       keptText(recordCounts(trip)),
       plan.over ? `새 기간보다 ${plan.over}일 깁니다. 넘는 날의 일정도 지우지 않습니다.` : ''
     ].filter(Boolean);
-    const linesHtml = lines.map(line => `<p>${escapeHtml(line)}</p>`).join('');
-    const keepHintHtml = plan.keepsMismatch ? '<p class="companion-muted">그대로 두면 여행 중 오늘 탭이 다른 날의 일정을 보여 줄 수 있어요.</p>' : '';
+    const linesHtml = lines.map(line => `<p class="ui-text">${escapeHtml(line)}</p>`).join('');
+    const keepHintHtml = plan.keepsMismatch ? '<p class="ui-note">그대로 두면 여행 중 오늘 탭이 다른 날의 일정을 보여 줄 수 있어요.</p>' : '';
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="trip-dates-title">
-        <header class="activity-sheet-header"><div><p>여행 기간 ${escapeHtml(rangeText(plan.start, plan.end))}</p><h3 id="trip-dates-title">하루 일정도 함께 옮길까요?</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}">돌아가기</button></header>
-        <div class="activity-sheet-body trip-dates-body">${linesHtml}
-          <button type="button" id="trip-dates-move" class="companion-button companion-primary" data-on-click="tripDates.answerMove">하루 일정도 옮기기</button>
-          <button type="button" id="trip-dates-keep" class="companion-button" data-on-click="tripDates.answerKeep">하루 날짜는 그대로 두기</button>${keepHintHtml}
-        </div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="trip-dates-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="trip-dates-title">하루 일정도 함께 옮길까요?</h3><p>여행 기간 ${escapeHtml(rangeText(plan.start, plan.end))}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="돌아가기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">${linesHtml}${keepHintHtml}</div>
+        <div class="sheet-sticky-actions sheet-column"><button type="button" id="trip-dates-move" class="companion-button companion-primary" data-on-click="tripDates.answerMove">하루 일정도 옮기기</button><button type="button" id="trip-dates-keep" class="companion-button" data-on-click="tripDates.answerKeep">하루 날짜는 그대로 두기</button></div>
       </section>`;
     return new Promise(resolve => { pending = resolve; openModal(MODAL_ID); });
   }

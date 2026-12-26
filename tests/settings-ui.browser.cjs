@@ -243,7 +243,7 @@ async function openPage(browser, url, options = {}) {
         // 배너 클릭 → 설치 안내 모달 + 인앱 크롬 인텐트 프로토콜(http) 및 쿼리 보존 확인
         await page.locator('#smart-welcome-banner button[data-on-click="settings.installBanner"]').click();
         const installCheck = await page.evaluate(() => {
-          const a = document.querySelector('#install-guide-dynamic-box a');
+          const a = document.querySelector('#install-guide-actions a');
           const href = a ? a.getAttribute('href') : '';
           const hasInlineOnclick = document.querySelectorAll('#modal-install-guide [onclick], #smart-welcome-banner [onclick]').length;
           return {

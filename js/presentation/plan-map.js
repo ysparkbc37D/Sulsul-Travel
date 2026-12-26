@@ -15,24 +15,18 @@
   let shown = null;   // 카드에 보이는 도시 {tripId, name, pinned}
   let picking = null; // 위치를 정하는 중인 도시 {tripId, name}
 
-  const ALL_TRIPS_BTN_ON = 'px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition shadow-sm';
-  const ALL_TRIPS_BTN_OFF = 'px-2.5 py-1 bg-[#141c2e] hover:bg-[#1a263e] border border-[#23304c] text-amber-400 hover:text-amber-300 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition';
-
   const everyTrip = () => (State.trips && State.trips.length > 0) ? State.trips : [getActiveTrip()].filter(Boolean);
   const destinationsOf = trip => root.SulsulGeo.destinationsOf(trip, resolveTripPack(trip));
   const placed = dests => dests.filter(dest => dest.lat != null);
   const pointsOf = dests => placed(dests).map(dest => [dest.lat, dest.lng]);
 
+  // 단추에는 누르면 보일 것을 적고, 지도 아래에는 지금 보이는 것과 쓰는 법을 적는다. 지도 자료의 출처도 여기서 밝힌다.
   function syncAllTripsButton() {
-    const btn = $('btn-toggle-all-trips-map');
-    const label = $('btn-toggle-all-trips-label');
-    if (btn) {
-      btn.className = allTripsActive ? ALL_TRIPS_BTN_ON : ALL_TRIPS_BTN_OFF;
-      btn.setAttribute('aria-pressed', allTripsActive ? 'true' : 'false');
-    }
-    if (label) {
-      T.TravelSpirit.writeLabel(label, allTripsActive ? '🎯 현재 여정만 보기' : '🌐 전체 여행 궤적');
-    }
+    const label = $('btn-toggle-all-trips-label'), note = $('map-view-note');
+    $('btn-toggle-all-trips-map')?.setAttribute('aria-pressed', allTripsActive ? 'true' : 'false');
+    if (label) label.textContent = allTripsActive ? '현재 여정만 보기' : '전체 여행 궤적';
+    T.TravelSpirit.setIcon($('icon-all-trips'), allTripsActive ? 'target' : 'globe');
+    if (note) note.textContent = `${allTripsActive ? `여행 ${everyTrip().length}개의 도시를 함께 보여 줍니다. 여행마다 색이 다릅니다.` : '지도를 끌어 옮기고 두 손가락으로 키웁니다. 화면은 지도 밖을 밀어 내립니다.'} 지도 © OpenStreetMap`;
   }
 
   function clearLayers() {
@@ -51,22 +45,26 @@
     State.extraPolylines = [];
   }
 
-  /* 점들이 모두 들어오게 맞춘다. 지도가 숨어 있으면(크기 0) Leaflet이 확대를 잴 수 없어, 휴대전화 지도 크기로 어림잡아 자리만 맞춘다. */
-  function frame(points, { maxZoom = 12, fly = false } = {}) {
+  // 움직임 줄이기를 켠 기기에서는 날아가지 않고 바로 옮긴다.
+  const canFly = (fly, size) => Boolean(fly && size.x && size.y && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* 점들이 모두 들어오게 맞춘다. 지도가 숨어 있으면(크기 0) Leaflet이 확대를 잴 수 없어, 휴대전화 지도 크기로 어림잡아 자리만 맞춘다.
+   * 날아가는 때가 아니면 확대 움직임을 쓰지 않고, 이미 움직이는 중이면 끝난 뒤에 옮긴다(까닭은 RouteMap.whenStill에 있다). */
+  function frameNow(points, { maxZoom = 12, fly = false } = {}) {
     const bounds = L.latLngBounds(points), size = State.map.getSize();
     if (size.x && size.y) {
-      if (fly) State.map.flyToBounds(bounds, { padding: [40, 40], duration: 1.2, maxZoom });
-      else State.map.fitBounds(bounds, { padding: [40, 40], maxZoom });
+      if (canFly(fly, size)) State.map.flyToBounds(bounds, { padding: [40, 40], duration: 1.2, maxZoom });
+      else State.map.fitBounds(bounds, { padding: [40, 40], maxZoom, animate: false });
       return;
     }
     const spread = Math.max(bounds.getEast() - bounds.getWest(), (bounds.getNorth() - bounds.getSouth()) * 1.6, 0.01);
     State.map.setView(bounds.getCenter(), Math.max(1, Math.min(maxZoom, Math.floor(Math.log2(360 * 280 / (256 * spread))))), { animate: false });
   }
-  function moveTo(center, zoom, fly) {
-    const size = State.map.getSize();
-    if (fly && size.x && size.y) State.map.flyTo(center, zoom, { animate: true, duration: 1.2 });
+  function moveNow(center, zoom, fly) {
+    if (canFly(fly, State.map.getSize())) State.map.flyTo(center, zoom, { animate: true, duration: 1.2 });
     else State.map.setView(center, zoom, { animate: false });
   }
+  const frame = (points, options) => T.RouteMap.whenStill(State.map, () => frameNow(points, options));
+  const moveTo = (center, zoom, fly) => T.RouteMap.whenStill(State.map, () => moveNow(center, zoom, fly));
   function showTrip(trip, dests, fly = false) {
     const points = pointsOf(dests);
     if (points.length > 1) return frame(points, { fly });
@@ -76,15 +74,13 @@
   }
 
   function chipHtml(dest, trip) {
-    const missingHtml = dest.lat == null && !dest.wide ? ' <span class="font-normal opacity-80">· 위치 모름</span>' : '';
-    return `<button type="button" data-on-click="planMap.focusCity" data-city="${escapeHtml(dest.id)}" data-trip="${escapeHtml(trip.id)}" class="px-2.5 py-1 rounded-lg bg-[#141c2e] hover:bg-[#1e2a44] border font-bold shrink-0 cursor-pointer">${T.TravelSpirit.emblemHtml(dest.flag || trip.coverEmoji)} ${escapeHtml(dest.name)}${missingHtml}</button>`;
+    const missingHtml = dest.lat == null && !dest.wide ? ' · 위치 모름' : '';
+    return `<button type="button" class="spirit-chip" data-on-click="planMap.focusCity" data-city="${escapeHtml(dest.id)}" data-trip="${escapeHtml(trip.id)}">${T.TravelSpirit.emblemHtml(dest.flag || trip.coverEmoji)} <span>${escapeHtml(dest.name)}${missingHtml}</span></button>`;
   }
   // 카드에 보이는 도시의 칩을 표시한다. 칩을 새로 만들지 않아 누른 칩의 초점이 남는다.
   function markChips() {
     document.querySelectorAll('#map-quick-cities button').forEach(chip => {
-      const on = chip.dataset.trip === shown?.tripId && chip.dataset.city === shown?.name;
-      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
-      for (const [name, active] of [['border-amber-500/50', on], ['text-amber-300', on], ['border-[#23304c]', !on], ['text-slate-200', !on]]) chip.classList.toggle(name, active);
+      chip.setAttribute('aria-pressed', String(chip.dataset.trip === shown?.tripId && chip.dataset.city === shown?.name));
     });
   }
   function renderChips() {
@@ -97,15 +93,7 @@
   }
 
   function markerPopupHtml(title, subtitle, query) {
-    return `
-      <div class="text-xs p-1">
-        <div class="font-black text-amber-400 text-sm">${escapeHtml(title)}</div>
-        <div class="text-slate-300 text-[11px] mt-0.5">${escapeHtml(subtitle || '')}</div>
-        <div class="mt-2 flex items-center gap-1">
-          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" class="sulsul-badge-sky px-2 py-1 bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-800 dark:bg-sky-950/50 dark:hover:bg-sky-900/50 dark:border-sky-800 dark:text-sky-300 rounded text-[10px] font-bold">구글 지도 길찾기</a>
-        </div>
-      </div>
-    `;
+    return `<div class="map-popup"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(subtitle || '')}</span><div><a class="ui-btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">구글 지도 길찾기</a></div></div>`;
   }
 
   function addPin(dest, trip, number, colors, subtitle) {
@@ -136,7 +124,7 @@
     text('map-city-note', noteFor(dest));
     const guided = dest.highlights.length > 0, lines = guided ? dest.highlights : ownSpots(trip, dest.name);
     text('map-city-spots-title', guided ? '가 볼 만한 곳' : dest.wide ? '이 여행에 넣은 일정' : '이 도시에 넣은 일정');
-    if ($('map-city-spots')) $('map-city-spots').innerHTML = lines.length ? lines.map(line => `<li>• ${escapeHtml(line)}</li>`).join('') : '<li>아직 없습니다. 일정 탭에서 더할 수 있습니다.</li>';
+    if ($('map-city-spots')) $('map-city-spots').innerHTML = lines.length ? lines.map(line => `<li>${escapeHtml(line)}</li>`).join('') : '<li>아직 없습니다. 일정 탭에서 더할 수 있습니다.</li>';
     text('map-city-foods', dest.foods.join(', '));
     text('map-city-tips', dest.tips);
     $('map-city-foods-box')?.classList.toggle('hidden', !dest.foods.length && !dest.tips);
@@ -190,12 +178,9 @@
     setPicking(null);
 
     const dests = destinationsOf(trip);
-    if ($('map-view-header-flag')) $('map-view-header-flag').innerHTML = T.TravelSpirit.emblemHtml(dests[0]?.flag || trip.coverEmoji, 'map');
-    if ($('map-view-header-title')) $('map-view-header-title').textContent = `${trip.title || '여행'} 지도`;
-    if ($('map-view-header-desc')) $('map-view-header-desc').textContent = '도시를 누르면 그 자리로 이동하고 안내를 보여 줍니다.';
 
     if (!State.map) {
-      State.map = L.map('leaflet-route-map', { zoomControl: true, attributionControl: false, scrollWheelZoom: false }).setView([20, 0], 2);
+      State.map = T.RouteMap.watchZoom(L.map('leaflet-route-map', { zoomControl: true, attributionControl: false, scrollWheelZoom: false })).setView([20, 0], 2);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(State.map);
       State.map.on('click', event => placeHere(event.latlng));
     } else {
@@ -251,7 +236,6 @@
     });
     renderChips();
     if (all.length) frame(all, { maxZoom: 6 });
-    if ($('map-view-header-desc')) $('map-view-header-desc').textContent = `여행 ${trips.length}개의 도시를 함께 보여 줍니다. 여행마다 색이 다릅니다.`;
   }
 
   function toggleAllTrips() {

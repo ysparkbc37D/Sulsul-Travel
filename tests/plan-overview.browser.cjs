@@ -73,7 +73,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.deepEqual(first,{pending:1,completed:'완료한 일정 1개 보기',retired:'보관·취소·나중에 갈 곳 1개 보기'});
       await detail('.companion-day-picker button[data-day="1"]').click();
       assert.equal(await page.evaluate(()=>document.activeElement?.dataset.day),'1','고른 날짜에 포커스');
-      assert.match(await detail('.companion-bento-empty h4').textContent(),/아직 일정이 비어있는 하루예요/);
+      assert.match(await detail('.companion-bento-empty h4').textContent(),/아직 일정이 비어 있는 하루예요/);
       await detail('.companion-bento-empty [data-on-click="scheduleTuning.openAddSpot"]').click();
       assert.equal(await isOpen('modal-spot'),true,'일정 추가 창');await closeAll();
       await page.evaluate(()=>SulsulTravel.PlanBlocks.closeDetail());await page.waitForTimeout(100);

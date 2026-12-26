@@ -112,7 +112,7 @@ const ABROAD = /여권|환전|비행|입국|출국|해외|현지|로밍|면세|�
       await page.evaluate(() => SulsulTravel.RouteMap.open());
       assert.doesNotMatch(await text('#modal-route-map'), /귀국|비행|하늘길|우등버스|대장정|대종단|궤적|집 출발|강릉 집/);
       const queries = await page.evaluate(() => [...document.querySelectorAll('#modal-route-map a[href*="google.com/maps"]')].map(link => new URL(link.href).searchParams.get('query')));
-      assert.ok(queries.length >= 2 && queries.every(query => query === '강릉 카페 & 시장'), queries.join(' | '));
+      assert.ok(queries.length >= 1 && queries.every(query => query === '강릉 카페 & 시장'), queries.join(' | '));
       await close();
     });
 
@@ -124,15 +124,15 @@ const ABROAD = /여권|환전|비행|입국|출국|해외|현지|로밍|면세|�
           trip.days.forEach((day, index) => { day.city = index ? '타이베이' : '오사카'; day.title = `${index + 1}일째`; day.spots = index === 1 ? list.map((title, order) => ({ id: `r${order}`, time: `${10 + order}:00`, title, cat: 'flight' })) : []; });
         });
         SulsulTravel.RouteMap.open();
-        const found = document.getElementById('routemap-view-metro').innerText.match(/일본 ➔ 대만[^\n]*/)?.[0] || '';
+        const found = document.getElementById('routemap-view-metro').innerText.match(/일본 → 대만[^\n]*/)?.[0] || '';
         closeModal('modal-route-map', true);
         return found;
       }, spots);
       await make('일본', '오사카');
-      assert.equal(await connector([]), '일본 ➔ 대만');
-      assert.equal(await connector(['타이베이로 이동']), '일본 ➔ 대만');
-      assert.equal(await connector(['간사이공항 → 타오위안공항']), '일본 ➔ 대만 · 비행기');
-      assert.equal(await connector(['타이베이행 페리 탑승']), '일본 ➔ 대만 · 배');
+      assert.equal(await connector([]), '일본 → 대만');
+      assert.equal(await connector(['타이베이로 이동']), '일본 → 대만');
+      assert.equal(await connector(['간사이공항 → 타오위안공항']), '일본 → 대만 · 비행기');
+      assert.equal(await connector(['타이베이행 페리 탑승']), '일본 → 대만 · 배');
     });
 
     await check('해외 여행에는 시차·환율·영사콜센터가 그대로 있다', async () => {

@@ -8,6 +8,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
   const MODAL = 'modal-quick-capsule';
 
@@ -59,6 +60,7 @@
     stopVoice({ discard: true });
     State.capsuleEditor = { tripId: trip.id, dayIndex: defaultDayIndex(trip), mood: 'wonder', photo: null, busy: false, usedVoice: false, recognition: null, recording: false, voiceDiscarded: false, feedback: '' };
     render(false);
+    setFeedback('');
     openModal(MODAL);
   }
 
@@ -131,16 +133,13 @@
 
   function renderPhotoPreview() {
     const editor = State.capsuleEditor, preview = $('capsule-photo-preview');
-    const input = $('capsule-photo-input'), save = $('capsule-save-btn');
-    if (input) input.disabled = !!editor?.busy;
+    const save = $('capsule-save-btn');
+    for (const id of ['capsule-photo-input', 'capsule-photo-pick']) if ($(id)) $(id).disabled = !!editor?.busy;
     if (save) save.disabled = !!editor?.busy;
     if (!preview) return;
     const source = editor?.photo ? T.MediaRepository.photoSource({ photos: [editor.photo.source], photoThumbnails: [editor.photo.thumbnail] }, 0, { thumbnail: true }) : '';
-    preview.innerHTML = editor?.busy ? '<span class="text-[11px] text-slate-400">사진 준비 중…</span>' : source ? `
-      <div class="relative w-16 h-12 rounded-xl overflow-hidden border border-amber-500/40">
-        <img src="${escapeHtml(source)}" class="w-full h-full object-cover" alt="첨부할 사진 미리보기">
-        <button type="button" data-on-click="capsule.removePhoto" class="absolute top-0.5 right-0.5 w-6 h-6 rounded-full capsule-photo-remove text-white text-[11px] flex items-center justify-center" aria-label="첨부한 사진 빼기">✕</button>
-      </div>` : '';
+    preview.innerHTML = editor?.busy ? '<span class="ui-note">사진 준비 중…</span>' : source ? `
+      <div class="capsule-photo"><img src="${escapeHtml(source)}" alt="첨부할 사진 미리보기"><button type="button" class="ui-icon-btn" data-on-click="capsule.removePhoto" aria-label="첨부한 사진 빼기">${iconHtml('close')}</button></div>` : '';
   }
 
   async function onPhotoInput(event) {
@@ -304,12 +303,9 @@ ${sourceText}`;
     const photo = T.MediaRepository.photoSource(entry, entry.coverIndex || 0, { thumbnail: true });
     const label = [entry.time || '시각 미상', entry.speaker || '', entry.activityLink?.title || '길거리', moodLabel(entry.mood)].filter(Boolean).join(' · ');
     return `<div class="capsule-list-item">
-        <div class="flex items-center justify-between gap-1">
-          <span class="text-[10px] text-amber-400 font-mono font-bold">${escapeHtml(label)}</span>
-          <button type="button" data-on-click="capsule.remove" data-entry="${escapeHtml(entry.id)}" class="w-8 h-8 text-slate-500 hover:text-rose-400 text-[11px] cursor-pointer" aria-label="${escapeHtml(label)} 캡슐 삭제">✕</button>
-        </div>
-        ${entry.text ? `<div class="text-xs text-white leading-relaxed">${escapeHtml(entry.text)}</div>` : ''}
-        ${photo ? `<img src="${escapeHtml(photo)}" class="w-16 h-12 object-cover rounded-lg mt-1 border border-[#334155]" alt="캡슐 사진">` : ''}
+        ${photo ? `<img src="${escapeHtml(photo)}" alt="캡슐 사진">` : ''}
+        <div><small>${escapeHtml(label)}</small>${entry.text ? `<p>${escapeHtml(entry.text)}</p>` : ''}</div>
+        <button type="button" class="ui-icon-btn" data-on-click="capsule.remove" data-entry="${escapeHtml(entry.id)}" aria-label="${escapeHtml(label)} 캡슐 삭제">${iconHtml('trash')}</button>
       </div>`;
   }
 
@@ -317,7 +313,7 @@ ${sourceText}`;
     const container = $('quick-capsule-content');
     const editor = State.capsuleEditor, trip = currentTrip();
     if (!container) return;
-    if (!editor || !trip?.days?.length) { container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">여행을 선택한 뒤 다시 열어 주세요.</p>'; return; }
+    if (!editor || !trip?.days?.length) { container.innerHTML = '<p class="ui-none">여행을 선택한 뒤 다시 열어 주세요.</p>'; return; }
     const day = trip.days[editor.dayIndex] || trip.days[0];
     const spots = (day.spots || []).filter(spot => T.LiveItinerary.active(spot));
     const existingText = preserveText ? ($('capsule-text-input')?.value || '') : '';
@@ -327,74 +323,34 @@ ${sourceText}`;
     const today = T.TripAdapter.localDateKey(new Date(), trip.timeZone);
     const dayOptionsHtml = trip.days.map((item, index) => `<option value="${Number(index)}" ${index === editor.dayIndex ? 'selected' : ''}>Day ${Number(index + 1)} · ${escapeHtml(item.date || '날짜 미정')}${item.city ? ` · ${escapeHtml(item.city)}` : ''}${item.date === today ? ' (오늘)' : ''}</option>`).join('');
     const spotOptionsHtml = spots.map((spot, index) => `<option value="${escapeHtml(spot.id)}" ${spot.id === selectedSpot ? 'selected' : ''}>${Number(index + 1)}. ${escapeHtml(spot.title || spot.name || '일정')}</option>`).join('');
-    const moodsHtml = MOODS.map(mood => `<button type="button" data-on-click="capsule.mood" data-mood="${escapeHtml(mood.key)}" class="capsule-mood-chip ${editor.mood === mood.key ? 'is-active' : ''}" aria-pressed="${editor.mood === mood.key ? 'true' : 'false'}">${T.TravelSpirit.iconHtml(mood.icon)} ${escapeHtml(mood.label)}</button>`).join('');
+    const moodsHtml = MOODS.map(mood => `<button type="button" class="spirit-chip" data-on-click="capsule.mood" data-mood="${escapeHtml(mood.key)}" aria-pressed="${editor.mood === mood.key ? 'true' : 'false'}">${iconHtml(mood.icon)} ${escapeHtml(mood.label)}</button>`).join('');
+    const listHtml = dayCapsules.length ? `<div class="capsule-list">${dayCapsules.map(capsuleItemHtml).join('')}</div>` : '<p class="ui-none">아직 이 날의 캡슐이 없습니다. 첫 감상을 남겨 보세요.</p>';
+    const diaryHtml = dayCapsules.some(entry => (entry.text || '').trim()) ? `<button type="button" class="ui-link" id="btn-ai-synthesize-diary" data-on-click="capsule.diary">${iconHtml('spark')} AI 일기 초안</button>` : '';
 
     container.innerHTML = `
-      <div class="space-y-1.5">
-        <label for="capsule-day-select" class="text-[11px] font-bold text-slate-400">기록할 날짜</label>
-        <select id="capsule-day-select" data-on-change="capsule.day" class="w-full p-2 rounded-xl bg-[#141c2e] border border-[#23304c] text-slate-200 text-xs focus:outline-none focus:border-amber-500">${dayOptionsHtml}</select>
-        ${day.date !== today ? '<p class="text-[11px] text-slate-400">오늘이 아닌 날짜를 골랐어요. 기록 시각은 비워 두고 저장합니다.</p>' : ''}
+      <div class="capsule-talk">
+        <button type="button" id="capsule-mic-btn" data-on-click="capsule.voice" aria-pressed="${editor.recording ? 'true' : 'false'}" class="capsule-mic-btn ${editor.recording ? 'is-recording' : ''}" aria-label="음성으로 메모 말하기">${iconHtml('mic')}</button>
+        <p id="capsule-mic-status" role="status">마이크를 누르고 말하거나 아래에 적어 주세요.</p>
       </div>
-
-      <div class="text-center p-3.5 rounded-2xl bg-[#080b12] border border-[#1a2236] space-y-2.5">
-        <button type="button" id="capsule-mic-btn" data-on-click="capsule.voice" aria-pressed="${editor.recording ? 'true' : 'false'}" class="capsule-mic-btn shadow-lg ${editor.recording ? 'is-recording' : ''}" aria-label="음성으로 메모 말하기">
-          <i class="fa-solid fa-microphone" aria-hidden="true"></i>
-        </button>
-        <div id="capsule-mic-status" class="text-xs text-slate-400 font-medium" role="status">마이크를 눌러 현장 감상을 말하거나 아래에 적어 주세요</div>
+      <div class="ui-part">
+        <label for="capsule-text-input">메모</label>
+        <textarea id="capsule-text-input" class="ui-field" rows="3" placeholder="걷거나 구경하며 느낀 감상, 꿀팁, 가게 이름">${escapeHtml(existingText)}</textarea>
       </div>
-
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between gap-2">
-          <label for="capsule-text-input" class="text-xs font-bold text-slate-300">현장 메모 / 음성 변환 내용</label>
-          <input type="text" id="capsule-speaker-input" maxlength="24" value="${escapeHtml(existingSpeaker)}" placeholder="화자 (선택: 나·동행자)" aria-label="동행자 화자 이름" class="w-36 sm:w-40 px-2.5 py-1 rounded-lg bg-[#141c2e] border border-[#23304c] text-white text-[11px] placeholder-slate-500 focus:outline-none focus:border-amber-500">
-        </div>
-        <textarea id="capsule-text-input" rows="3" placeholder="걷거나 구경하며 느낀 감상, 꿀팁, 가게 이름을 남겨보세요..." class="w-full p-3 rounded-xl bg-[#141c2e] border border-[#23304c] text-white text-base sm:text-xs placeholder-slate-500 focus:outline-none focus:border-amber-500 leading-relaxed">${escapeHtml(existingText)}</textarea>
+      <div class="ui-line" role="group" aria-label="느낌">${moodsHtml}</div>
+      <div class="ui-line">
+        <label for="capsule-photo-input" class="ui-btn">${iconHtml('camera')} 사진 찍기</label><input type="file" id="capsule-photo-input" accept="image/*" capture="environment" data-on-change="capsule.photo" class="hidden">
+        <label for="capsule-photo-pick" class="ui-btn">${iconHtml('photo')} 고르기</label><input type="file" id="capsule-photo-pick" accept="image/*" data-on-change="capsule.photo" class="hidden">
+        <div id="capsule-photo-preview"></div>
       </div>
-
-      <div class="space-y-1.5">
-        <div class="text-[11px] font-bold text-slate-400">감성 무드</div>
-        <div class="capsule-mood-grid">${moodsHtml}</div>
+      <div class="ui-pair">
+        <div class="ui-part"><label for="capsule-day-select">날짜</label><select id="capsule-day-select" class="ui-field" data-on-change="capsule.day">${dayOptionsHtml}</select></div>
+        <div class="ui-part"><label for="capsule-spot-select">관련 일정 <small>선택</small></label><select id="capsule-spot-select" class="ui-field"><option value="">일정 없이 기록</option>${spotOptionsHtml}</select></div>
+        <div class="ui-part"><label for="capsule-speaker-input">말한 사람 <small>선택</small></label><input type="text" id="capsule-speaker-input" class="ui-field" maxlength="24" value="${escapeHtml(existingSpeaker)}" placeholder="나 또는 동행자 이름"></div>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-        <div class="space-y-1">
-          <label for="capsule-spot-select" class="text-[11px] font-bold text-slate-400">관련 일정 (선택)</label>
-          <select id="capsule-spot-select" class="w-full p-2 rounded-xl bg-[#141c2e] border border-[#23304c] text-slate-200 text-xs focus:outline-none focus:border-amber-500">
-            <option value="">일정 없이 기록</option>
-            ${spotOptionsHtml}
-          </select>
-        </div>
-        <div class="space-y-1">
-          <div class="text-[11px] font-bold text-slate-400">사진 1장 (선택)</div>
-          <div class="flex items-center gap-2">
-            <label for="capsule-photo-input" class="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-[#141c2e] hover:bg-[#1e293b] border border-[#23304c] text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer transition">
-              <i class="fa-solid fa-camera text-amber-400" aria-hidden="true"></i> <span>사진 촬영/선택</span>
-            </label>
-            <input type="file" id="capsule-photo-input" accept="image/*" capture="environment" data-on-change="capsule.photo" class="hidden">
-            <div id="capsule-photo-preview"></div>
-          </div>
-        </div>
-      </div>
-
-      <p id="capsule-feedback" class="text-[11px] text-amber-300 capsule-feedback" role="status">${escapeHtml(editor.feedback || '')}</p>
-      <button type="button" id="capsule-save-btn" data-on-click="capsule.save" class="w-full min-h-[44px] py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow-md cursor-pointer flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <span>퀵 캡슐 보관하기</span>
-      </button>
-
-      <div class="pt-3 border-t border-[#1a2236] space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black text-white flex items-center gap-1.5">
-            <i class="fa-solid fa-boxes-packing text-amber-400" aria-hidden="true"></i>
-            <span>이 날의 캡슐 (${dayCapsules.length}개)</span>
-          </span>
-          ${dayCapsules.some(entry => (entry.text || '').trim()) ? `
-            <button type="button" id="btn-ai-synthesize-diary" data-on-click="capsule.diary" class="min-h-[44px] text-[11px] font-black text-amber-400 hover:text-amber-300 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 transition flex items-center gap-1 cursor-pointer">
-              <i class="fa-solid fa-wand-magic-sparkles text-[10px]" aria-hidden="true"></i> <span>AI 일기 초안</span>
-            </button>` : ''}
-        </div>
-        ${dayCapsules.length === 0
-          ? '<div class="text-[11px] text-slate-500 text-center py-4 bg-[#080b12] rounded-xl border border-[#141c2e]">아직 이 날의 캡슐이 없습니다. 첫 감상을 남겨 보세요.</div>'
-          : `<div class="space-y-2 capsule-list custom-scrollbar">${dayCapsules.map(capsuleItemHtml).join('')}</div>`}
+      ${day.date !== today ? '<p class="ui-note">오늘이 아닌 날짜를 골랐어요. 기록 시각은 비워 두고 저장합니다.</p>' : ''}
+      <div class="ui-part">
+        <div class="ui-line"><h4>이 날의 캡슐 ${dayCapsules.length}개</h4>${diaryHtml}</div>
+        ${listHtml}
       </div>`;
     renderPhotoPreview();
   }

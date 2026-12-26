@@ -41,7 +41,7 @@ try{
     globals:['openPhotoOptimization','closePhotoOptimization'].every(n=>typeof window[n]==='function'),
     oldInternals:['PhotoOptimizeUI','previewPhotoOptimization','applyPhotoOptimization','retryPhotoOptimizationCleanup','invalidatePhotoOptimizationPreview','showPhotoOptimizationComparison','photoOptimizeBusy'].filter(n=>n in window)}));
   assert.deepEqual(result.shape,{frozen:true,inline:0,actions:10,globals:true,oldInternals:[]});
-  await page.locator('#modal-photo-comparison').getByRole('button',{name:'닫기',exact:true}).click();
+  await page.locator('#modal-photo-comparison .sheet-x').click();
   assert.equal(await page.evaluate(()=>document.getElementById('modal-photo-comparison').classList.contains('sheet-closed')),true);
   // 읽기 기준을 바꾸면(실제 change) 후보와 요약을 지운다.
   await page.locator('#photo-opt-policy').selectOption('document');

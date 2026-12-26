@@ -42,7 +42,7 @@ const server=http.createServer((req,res) => {
     assert.deepEqual(await content.locator('.travel-story-itinerary h4 span').allTextContents(),['방문 완료','건너뜀','예정','예정']);
     assert.match(await content.textContent(),/AI 전 원문 문장/);assert.doesNotMatch(await content.textContent(),/승인 완료 광장 문장/);
     assert.match(await content.textContent(),/실제 기록 시각 미상/);
-    const expenseCards=await content.locator('.grid-cols-3 > div').allTextContents();
+    const expenseCards=await content.locator('.report-cats > div').allTextContents();
     assert.match(expenseCards[0],/식비\s*₩1,500/);assert.match(expenseCards[2],/교통\/항공\s*₩5,000/);
     assert.equal(await content.locator('img').count(),2);
     await page.locator('#pdf-story-controls [data-story-text-mode]').selectOption('approved');

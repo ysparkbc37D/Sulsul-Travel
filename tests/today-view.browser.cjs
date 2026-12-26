@@ -44,7 +44,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
   const stored=()=>page.evaluate(async id=>JSON.parse(await TripRepository.readRaw()).find(t=>t.id===id),TRIP_ID);
   const today=sel=>page.locator(`#today-overview-container ${sel}`);
   const hud=()=>page.evaluate(()=>{const c=document.getElementById('today-overview-container');const text=s=>c.querySelector(s)?.textContent.trim();
-    return {clock:text('[data-today-clock]'),offset:text('[data-today-offset]'),badge:text('.companion-next-header .companion-countdown-badge'),active:c.querySelector('.companion-next').classList.contains('is-active'),
+    return {clock:text('[data-today-clock]'),offset:text('[data-today-offset]'),badge:text('.today-smart-hud .companion-countdown-badge'),active:c.querySelector('.companion-next').classList.contains('is-active'),
       expenseLabel:text('.hud-card-expense .hud-card-label'),expense:text('.hud-card-expense .hud-card-val'),expenseSub:text('.hud-card-expense .hud-card-sub'),progress:text('.hud-progress-label'),next:text('.companion-next h3'),
       pressed:[...c.querySelectorAll('.companion-day-picker button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')};});
   const closeAll=()=>page.evaluate(()=>document.querySelectorAll('.sheet-container').forEach(e=>{if(!e.classList.contains('sheet-closed'))closeModal(e.id,true);}));
@@ -94,7 +94,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     await check('시간대를 적지 않은 여행도 그날 도시의 시각과 시차를 보이고, 모르는 도시는 지어내지 않는다',async()=>{
       const out=await page.evaluate(()=>{const trip=getActiveTrip(),keep={timeZone:trip.timeZone,countries:trip.countries,city:trip.days[0].city};
         const see=(countries,city)=>{delete trip.timeZone;trip.countries=countries;trip.days[0].city=city;SulsulTravel.TodayView.selectDay(0);const box=document.getElementById('today-overview-container');
-          return [box.querySelector('[data-today-offset]').textContent.replace(/ \(서울 .*\)$/,''),box.querySelector('[data-today-clock]').textContent!==SulsulTravel.TripAdapter.localTimeKey(new Date(),'Asia/Seoul'),box.querySelector('.companion-next-header .companion-countdown-badge').textContent.trim()];};
+          return [box.querySelector('[data-today-offset]').textContent.replace(/ \(서울 .*\)$/,''),box.querySelector('[data-today-clock]').textContent!==SulsulTravel.TripAdapter.localTimeKey(new Date(),'Asia/Seoul'),box.querySelector('.today-smart-hud .companion-countdown-badge').textContent.trim()];};
         const seen={paris:see(['프랑스'],'파리'),osaka:see(['일본'],'오사카'),unknown:see(['미국'],'가상시')};Object.assign(trip,{timeZone:keep.timeZone,countries:keep.countries});trip.days[0].city=keep.city;SulsulTravel.TodayView.render();return seen;});
       assert.deepEqual(out.paris.slice(0,2),['한국보다 7시간 느림',true]);assert.deepEqual(out.osaka.slice(0,2),['한국과 시차 없음',false]);assert.equal(out.unknown[0],'시차를 몰라 휴대폰 시각이에요');
       assert.notEqual(out.paris[2],out.osaka[2],'남은 시간도 여행지의 시계로 센다');
@@ -149,7 +149,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.deepEqual(await page.evaluate(()=>({tab:State.activeTab,day:State.activeJournalDay})),{tab:'journal',day:2});
       await page.evaluate(()=>switchTab('today'));
       await today('.companion-day-picker button').nth(1).click();
-      assert.match(await today('.companion-next > p').textContent(),/<b id="xss-time">저녁<\/b>/);
+      assert.match(await today('.companion-next').textContent(),/<b id="xss-time">저녁<\/b>/);
       assert.equal(await page.evaluate(()=>document.getElementById('xss-time')),null);
       return {second:second.expenseLabel,first:first.expenseLabel};
     });

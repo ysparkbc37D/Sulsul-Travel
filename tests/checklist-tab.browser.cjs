@@ -48,8 +48,8 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     await check('보기 전환(카테고리별·D-Day 시점별)이 실제 클릭으로 동작한다',async()=>{
       assert.deepEqual(await rows(),['여권 유효기간 확인','보조배터리 챙기기','가상 우산']);
       await page.click('#btn-chk-mode-dday');
-      const dday=await page.evaluate(()=>({mode:State.checklistViewMode,groups:[...document.querySelectorAll('#checklist-container h4 > span:first-child')].map(e=>e.textContent.trim()),pressed:document.getElementById('btn-chk-mode-dday').getAttribute('aria-pressed'),active:document.getElementById('btn-chk-mode-dday').classList.contains('subtab-active')}));
-      assert.deepEqual(dday,{mode:'dday',groups:['D-30 이전','D-1','여행 중 휴대'],pressed:'true',active:true});
+      const dday=await page.evaluate(()=>({mode:State.checklistViewMode,groups:[...document.querySelectorAll('#checklist-container h4 > span:first-child')].map(e=>e.textContent.trim()),pressed:document.getElementById('btn-chk-mode-dday').getAttribute('aria-pressed'),other:document.getElementById('btn-chk-mode-cat').getAttribute('aria-pressed')}));
+      assert.deepEqual(dday,{mode:'dday',groups:['D-30 이전','D-1','여행 중 휴대'],pressed:'true',other:'false'});
       // 시점 이름은 갈라지지 않고, 설명에 특정 여행의 준비물이 없다. 준비물 이름은 두 줄까지 보인다(v2.9.8).
       const heads=await page.evaluate(()=>({text:SulsulTravel.ChecklistTab.DDAY_BUCKETS.map(bucket=>bucket.desc).join(' '),lines:[...document.querySelectorAll('#checklist-container h4 > span:first-child')].map(e=>Math.round(e.getBoundingClientRect().height/parseFloat(getComputedStyle(e).lineHeight))),clamp:getComputedStyle(document.querySelector('.checklist-detail > span')).webkitLineClamp,over:document.documentElement.scrollWidth-innerWidth}));
       assert.doesNotMatch(heads.text,/고산병|등산화|고어텍스|eTA/);assert.ok(heads.lines.every(n=>n===1),JSON.stringify(heads));assert.equal(heads.clamp,'2');assert.ok(heads.over<=0);
@@ -59,7 +59,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     });
 
     await check('분류 칩·미완료만 보기·체크·전체 완료가 저장소에 남는다',async()=>{
-      await page.click('#checklist-category-chips [data-category="📄 서류"]');
+      await page.click('#checklist-category-chips [data-category="서류"]');
       assert.deepEqual(await rows(),['여권 유효기간 확인'],'서류 분류');
       await page.click('#checklist-category-chips [data-category="전체"]');
       await page.click('#btn-chk-uncompleted');
@@ -103,7 +103,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       const added=(await stored())[3];
       assert.equal(added.text,'가상 멀티 어댑터');assert.equal(added.cat,'전자기기');assert.equal(added.urgent,true);assert.equal(added.checked,false);assert.match(added.id,/^chk_/);
       assert.equal(await page.evaluate(()=>document.getElementById('modal-checklist-add').classList.contains('sheet-closed')),true,'저장 뒤 닫힌다');
-      await page.click('#checklist-category-chips [data-category="🔌 전자기기"]');
+      await page.click('#checklist-category-chips [data-category="전자기기"]');
       assert.ok((await rows()).includes('가상 멀티 어댑터'),'분류 필터에 보인다');
       await page.click('#checklist-category-chips [data-category="전체"]');
       await page.click('#checklist-container [data-on-click="checklist.details"][data-index="3"]');

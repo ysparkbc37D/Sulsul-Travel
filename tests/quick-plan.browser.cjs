@@ -64,8 +64,8 @@ try{
   assert.equal(await page.evaluate(async()=>{const all=await TripRepository.loadAll();return (Array.isArray(all)?all:all.trips).find(t=>t.id==='a').days[3].spots.filter(SulsulTravel.LiveItinerary.active).length;}),0);
 
   // 5) 쓰던 글이 있으면 닫기 전에 묻는다.
-  await page.click('#btn-open-itinerary-paste');await page.waitForTimeout(400);await page.fill('#paste-text','09:00 어딘가');answer=false;await paste.locator('header button').click();
-  assert.equal(dialogs.length,1);assert.equal(await closed('modal-itinerary-paste'),false);assert.equal(await page.inputValue('#paste-text'),'09:00 어딘가');answer=true;await paste.locator('header button').click();assert.equal(await closed('modal-itinerary-paste'),true);
+  await page.click('#btn-open-itinerary-paste');await page.waitForTimeout(400);await page.fill('#paste-text','09:00 어딘가');answer=false;await paste.locator('.sheet-x').click();
+  assert.equal(dialogs.length,1);assert.equal(await closed('modal-itinerary-paste'),false);assert.equal(await page.inputValue('#paste-text'),'09:00 어딘가');answer=true;await paste.locator('.sheet-x').click();assert.equal(await closed('modal-itinerary-paste'),true);
 
   // 6) 저장하고 계속 추가: 창이 닫히지 않고 적던 칸만 비운다. 날과 위치는 이어 간다.
   dialogs.length=0;await page.evaluate(()=>SulsulTravel.ScheduleTuning.openAddSpotToDay(2));await page.waitForTimeout(400);
@@ -85,7 +85,7 @@ try{
   // 7) 빈 여행: 큰 계획에서 바로 붙여넣는다. '새 일정 추가' 창에서는 고른 날을 이어받는다.
   await page.evaluate(()=>{State.activeTripId='empty';switchView('workspace');switchTab('plan');});
   await page.getByRole('button',{name:'거점별 여정'}).click();
-  await page.locator('.companion-intro-actions [data-on-click="itineraryPaste.open"]').click();await page.waitForTimeout(400);assert.equal(await page.inputValue('#paste-day'),'empty-d0');await paste.locator('header button').click();
+  await page.locator('.companion-intro-actions [data-on-click="itineraryPaste.open"]').click();await page.waitForTimeout(400);assert.equal(await page.inputValue('#paste-day'),'empty-d0');await paste.locator('.sheet-x').click();
   await page.evaluate(()=>SulsulTravel.ScheduleTuning.openAddSpotToDay(1));await page.waitForTimeout(400);await page.click('#spot-form-paste');await page.waitForTimeout(400);
   assert.deepEqual([await closed('modal-spot'),await closed('modal-itinerary-paste'),await page.inputValue('#paste-day')],[true,false,'empty-d1']);
 

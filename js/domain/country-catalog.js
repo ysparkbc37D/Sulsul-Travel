@@ -10,14 +10,14 @@
   'use strict';
 
   const TRAVEL_CONCEPTS = Object.freeze([
-    Object.freeze({ id: '배낭', label: '🎒 배낭여행' }),
-    Object.freeze({ id: '럭셔리', label: '👑 럭셔리' }),
-    Object.freeze({ id: '가족', label: '👨‍👩‍👧 가족여행' }),
-    Object.freeze({ id: '맛집', label: '🍽️ 맛집/미식' }),
-    Object.freeze({ id: '가성비', label: '💰 가성비' }),
-    Object.freeze({ id: '자연', label: '🏞️ 대자연/트레킹' }),
-    Object.freeze({ id: '문화', label: '🏛️ 역사/문화' }),
-    Object.freeze({ id: '힐링', label: '🧘 힐링/휴양' })
+    Object.freeze({ id: '배낭', icon: 'backpack', label: '배낭여행' }),
+    Object.freeze({ id: '럭셔리', icon: 'crown', label: '럭셔리' }),
+    Object.freeze({ id: '가족', icon: 'people', label: '가족여행' }),
+    Object.freeze({ id: '맛집', icon: 'food', label: '맛집/미식' }),
+    Object.freeze({ id: '가성비', icon: 'purse', label: '가성비' }),
+    Object.freeze({ id: '자연', icon: 'mountain', label: '대자연/트레킹' }),
+    Object.freeze({ id: '문화', icon: 'temple', label: '역사/문화' }),
+    Object.freeze({ id: '힐링', icon: 'leaf', label: '힐링/휴양' })
   ]);
 
   // 전 세계 주요 여행지 국가·국기·통화·도시 마스터 데이터베이스 (ISO 4217 & ISO 3166 기반, 140개국+)
@@ -182,11 +182,26 @@
 
   const escapeRegex = text => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+  // 목록에 없는 나라. 이름 안에 다른 나라의 도시가 들어 있어도(아프가니스탄 속 '니스') 그 나라로 읽지 않는다. 긴급번호·통화·지도가 모두 이 답을 쓴다(v3.0.1).
+  // '이란'은 대만의 도시 이름이기도 해서 넣지 않는다.
+  const UNLISTED = new Set(('가봉 가이아나 감비아 그레나다 기니 기니비사우 나우루 나이지리아 남수단 니제르 도미니카연방 라이베리아 러시아 레소토 리비아 마셜제도 말라위 말리 모리타니 '
+    + '모잠비크 몰도바 미크로네시아 바베이도스 베냉 베네수엘라 벨라루스 보스니아헤르체고비나 부룬디 부르키나파소 북한 상투메프린시페 세인트루시아 세인트빈센트그레나딘 세인트키츠네비스 '
+    + '소말리아 솔로몬제도 수단 수리남 시리아 시에라리온 아이티 아프가니스탄 앙골라 앤티가바부다 에리트레아 에스와티니 예멘 우크라이나 이라크 적도기니 중앙아프리카공화국 지부티 차드 카메룬 '
+    + '카보베르데 코모로 코트디부아르 콩고공화국 콩고민주공화국 키리바시 토고 통가 투르크메니스탄 투발루 트리니다드토바고 팔레스타인 코소보 서사하라').split(' '));
+
+  // 글에 도시 이름이 들어 있는지. 두 글자 이하의 이름은 다른 낱말 속에 우연히 들기 쉬워 낱말의 앞에서만 찾는다('파리 근교', '전주한옥마을', '강릉시').
+  const DISTRICT = new Set(['시', '도', '군', '구', '역', '항', '섬', '성']);
+  function mentions(text, city) {
+    const name = city.toLowerCase();
+    if (name.length > 2) return text.includes(name);
+    return text.split(/[^\p{L}\p{N}]+/u).some(word => word === name || (name.length === 2 && word.startsWith(name) && (word.length > 3 || DISTRICT.has(word.slice(2)))));
+  }
+
   // 표준 국가 변환 엔진 (도시/별칭/복합지명 -> 표준 국가 + 소속 도시 분리)
   function resolveCanonicalCountry(query) {
     if (!query || typeof query !== 'string') return null;
     const q = query.trim().toLowerCase();
-    if (!q) return null;
+    if (!q || UNLISTED.has(q.replace(/\s+/g, ''))) return null;
 
     // 1. 정확한 국가명 일치 (예: '중국', '미국')
     let match = COUNTRY_DATABASE.find(c => c.name.toLowerCase() === q);
@@ -224,9 +239,9 @@
     }
 
     // 6. 부분 일치 검색 (문자열 내에 대표 도시명이 포함된 경우)
-    match = COUNTRY_DATABASE.find(c => (c.popularCities || []).some(city => q.includes(city.toLowerCase())));
+    match = COUNTRY_DATABASE.find(c => (c.popularCities || []).some(city => mentions(q, city)));
     if (match) {
-      const foundCity = (match.popularCities || []).find(city => q.includes(city.toLowerCase()));
+      const foundCity = (match.popularCities || []).find(city => mentions(q, city));
       return { country: match, canonicalName: match.name, extractedCity: foundCity || query.trim() };
     }
 

@@ -1,0 +1,201 @@
+/* 여행 화면의 지출·기록·준비·동행 탭(v3.0.1).
+ * 카드 하나에 한 가지 일만 두고, 카드 안에 또 상자를 넣지 않는다. 처음 연 화면에서 짙은 단추는 탭마다 하나다(지출 기록·순간 기록·여행 사본 보내기).
+ * 색은 모두 css/app-theme.css의 변수다. 알약·막대·한 줄 고르기는 css/travel-spirit.css, 날짜 줄은 css/trip-day.css,
+ * 지출을 적는 창은 css/expense-mobile.css, 순간을 적는 창은 css/moment-journal.css에 있다. */
+
+/* ── 공통 카드 ── */
+.trip-stack > * + * { margin-top: 14px; }
+/* 숨김(.hidden)은 먼저 읽는 utilities.css에 있어 아래의 display가 이긴다. 이 화면 안에서는 숨김이 이기게 한다. */
+.trip-stack .hidden { display: none; }
+.trip-panel { min-width: 0; padding: 14px 16px 16px; border: 1px solid var(--line2); border-radius: 18px; background: var(--surface); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.panel-title { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; margin: 0; font-size: 16px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
+.panel-title .spirit-icon { font-size: 17px; color: var(--brass); }
+.panel-subtitle { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink2); }
+.panel-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink2); }
+.panel-note strong { color: var(--ink); }
+.panel-title + .panel-note { margin-top: 4px; }
+.panel-part { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.panel-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--brass); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.panel-link:active { background: var(--surface2); }
+.panel-head > .panel-link { margin: -6px -8px -6px 0; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.trip-panel > .panel-actions { margin-top: 14px; }
+.panel-actions > .companion-button { flex: 1 1 auto; border-color: var(--line2); }
+.panel-actions .companion-button:not(.companion-primary) .spirit-icon { color: var(--brass); }
+.panel-empty { display: grid; justify-items: center; gap: 6px; padding: 26px 18px 20px; text-align: center; }
+.panel-empty h4 { margin: 0; font-size: 15px; font-weight: 800; }
+.panel-empty p { max-width: 34em; margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink2); }
+.panel-empty .panel-actions { justify-content: center; }
+.panel-empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface2); color: var(--brass); font-size: 20px; }
+
+/* ── 지출: 오늘 쓴 금액 ── */
+.expense-quick { display: grid; gap: 12px; padding: 14px 16px 16px; border: 1px solid var(--line2); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-bento); word-break: keep-all; }
+.expense-quick-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.expense-quick-spent { display: grid; gap: 1px; min-width: 0; min-height: 56px; padding: 0; border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer; }
+.expense-quick-spent span { font-size: 13px; font-weight: 700; color: var(--ink2); }
+.expense-quick-spent strong { font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.expense-quick-spent small { font-size: 12px; color: var(--ink2); overflow-wrap: anywhere; }
+.expense-add-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 56px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--tab-active-bg); color: var(--tab-active-text); font-size: 15px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.expense-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.expense-toolbar button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 48px; padding: 0 4px; border: 1px solid var(--line2); border-radius: 12px; background: none; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.expense-toolbar .spirit-icon { font-size: 15px; color: var(--brass); }
+
+/* ── 지출: 예산 ── */
+.expense-metrics { margin: 6px 0 0; }
+.expense-metrics > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 8px 0; }
+.expense-metrics > div + div { border-top: 1px solid var(--line); }
+.expense-metrics > div:last-child { padding-bottom: 0; }
+.expense-metrics dt { font-size: 13px; color: var(--ink2); }
+.expense-metrics dd { margin: 0 0 0 auto; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.expense-metrics small { font-size: 12px; font-weight: 500; color: var(--ink2); }
+#budget-pacing-hud > * + * { margin-top: 8px; }
+.pacing-progress-bar { transition: width .4s ease; }
+.pacing-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 12px; background: var(--day-bg); color: var(--day-ink); font-size: 12px; font-weight: 700; }
+.pacing-badge:is(.status-good, .status-warning) { background: var(--soon-bg); color: var(--soon-ink); }
+.pacing-badge.status-danger { background: none; box-shadow: inset 0 0 0 1px var(--sos-line); color: var(--sos-ink); }
+.pacing-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 0; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.pacing-line b { font-size: 14px; font-weight: 800; color: var(--ink); }
+
+/* ── 지출: 환율 계산기 ── */
+.quick-calc-row { display: grid; gap: 8px; margin-top: 8px; }
+.quick-calc-field { position: relative; min-width: 0; }
+#quick-calc-input { width: 100%; min-width: 0; height: 48px; padding: 0 106px 0 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--surface2); color: var(--ink); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#quick-calc-input::placeholder { color: var(--ink2); font-weight: 500; opacity: 1; }
+#quick-calc-curr { position: absolute; top: 2px; right: 2px; width: 98px; height: 44px; padding: 0 4px 0 10px; border: 0; border-left: 1px solid var(--line2); border-radius: 0 10px 10px 0; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 800; cursor: pointer; }
+.quick-calc-out { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 0 6px 0 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 12px; color: var(--ink2); }
+.quick-calc-out strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.quick-calc-amounts { display: flex; gap: 6px; margin-top: 4px; }
+.quick-calc-amounts > button { flex: 1; min-width: 44px; padding: 0 4px; }
+.quick-calc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 4px; margin: 4px -8px -10px; }
+.quick-calc-foot > .panel-note { padding-left: 8px; }
+
+/* ── 지출: 지갑 ── 한 줄에 통화·잔액, 그 아래 환율·원화 값. 외화는 오른쪽 끝에서 바로 환전한다. */
+.wallet-list { display: grid; margin-top: 2px; }
+.wallet-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; padding: 9px 0; }
+.wallet-card + .wallet-card { border-top: 1px solid var(--line); }
+.wallet-card p { margin: 0; }
+.wallet-name { font-size: 12px; color: var(--ink2); }
+.wallet-name strong { font-size: 14px; font-weight: 800; color: var(--ink); }
+.wallet-balance { font-size: 16px; font-weight: 800; line-height: 1.4; text-align: right; font-variant-numeric: tabular-nums; }
+.wallet-balance small { font-size: 12px; font-weight: 600; color: var(--ink2); }
+.wallet-card[data-low="1"] .wallet-balance { color: var(--sos-ink); }
+.wallet-rate, .exp-wallet-krw { font-size: 12px; line-height: 1.5; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.wallet-rate b { font-weight: 700; color: var(--day-ink); }
+.exp-wallet-krw { text-align: right; }
+.wallet-card:has(> .panel-link) { grid-template-columns: minmax(0, 1fr) auto auto; }
+.wallet-card > .panel-link { grid-area: 1 / 3 / 3 / 4; align-self: center; padding: 0 0 0 8px; }
+
+/* ── 지출: 내역 ── */
+#exp-list-head { scroll-margin-top: calc(var(--app-header-height, 52px) + 64px); }
+#exp-list-head > .panel-note { display: none; }
+.expense-list { display: grid; gap: 8px; }
+.expense-list.hidden { display: none; }
+.expense-entry, .exchange-entry { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; padding: 10px 4px 10px 12px; border: 1px solid var(--line2); border-radius: 16px; background: var(--surface); color: var(--ink); word-break: keep-all; }
+.expense-entry-open { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.expense-entry-thumb { position: relative; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 14px; background: var(--surface2); color: var(--brass); }
+.expense-entry-thumb img { width: 56px; height: 56px; object-fit: cover; }
+.expense-entry-kind { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 8px 0 0; background: var(--surface); font-size: 11px; }
+.expense-entry-count { position: absolute; top: 3px; left: 3px; padding: 0 5px; border-radius: 7px; background: var(--over-photo-bg); color: var(--over-photo-ink); font-size: 11px; font-weight: 700; line-height: 1.5; }
+.expense-entry-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-width: 0; }
+.expense-entry-copy { flex: 1 1 128px; display: grid; gap: 3px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.expense-entry-copy strong { font-weight: 700; line-height: 1.4; }
+.expense-entry-copy small { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.expense-entry-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+.expense-entry-memo { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink2); }
+.expense-entry-amount { display: grid; margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+.expense-entry-amount strong { font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.expense-entry-amount small { font-size: 12px; color: var(--ink2); }
+.pay-badge, .split-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 20px; padding: 0 7px; border-radius: 10px; background: var(--surface2); color: var(--ink2); font-size: 11px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.pay-badge[data-tone="in"] { background: var(--day-bg); color: var(--day-ink); }
+.expense-entry-remove { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink3); font-size: 15px; cursor: pointer; }
+.expense-entry-remove:hover { background: var(--surface2); color: var(--sos-ink); }
+.exchange-entry { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 0 10px; }
+.exchange-entry-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface2); color: var(--brass); font-size: 17px; }
+.exchange-entry b { color: var(--day-ink); }
+.expense-more { width: 100%; min-height: 52px; }
+
+/* ── 기록 ── */
+#journal-day-pills + * { margin-top: 2px; }
+.journal-reflection-day { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.journal-reflection-day strong { margin-right: 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.journal-write { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; margin-top: 6px; }
+.journal-write label { font-size: 13px; font-weight: 700; color: var(--ink2); }
+.journal-write .panel-link { margin-right: -8px; }
+#journal-text-input { grid-column: 1 / -1; width: 100%; min-height: 112px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--surface2); color: var(--ink); font-size: 16px; line-height: 1.7; resize: vertical; }
+#journal-text-input::placeholder { color: var(--ink2); opacity: 1; }
+#journal-text-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.journal-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 10px; }
+.journal-photo { position: relative; overflow: hidden; aspect-ratio: 3 / 4; border-radius: 12px; background: var(--surface2); }
+.journal-photo > button:first-child { width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+.journal-photo img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+.journal-photo-remove { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; border: 6px solid transparent; border-radius: 50%; background: var(--over-photo-bg) padding-box; color: var(--over-photo-ink); cursor: pointer; }
+.journal-photo-pending { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--soon-bg); color: var(--soon-ink); font-size: 13px; }
+/* 글을 적기 시작하면 '일기 저장'이 짙어진다. 비어 있을 때는 맨 위의 '순간 기록'만 짙다. */
+.journal-reflection:has(#journal-text-input:not(:placeholder-shown)) [data-on-click="journal.saveText"] { border-color: var(--tab-active-bg); background: var(--tab-active-bg); color: var(--tab-active-text); }
+.journal-reflection-actions > .companion-button { min-height: 48px; }
+.journal-reflection-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin: 4px -8px 0; }
+
+/* ── 준비 ── */
+.checklist-progress { display: flex; align-items: center; gap: 12px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.checklist-progress .spirit-bar { flex: 1; }
+#checklist-progress-bar { transition: width .3s ease; }
+#checklist-category-chips { position: relative; display: flex; gap: 6px; margin: 6px -16px 0; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+#checklist-category-chips::-webkit-scrollbar { display: none; }
+#checklist-category-chips > button { flex: none; }
+.checklist-views { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: 2px 0 -8px; }
+.checklist-views > .spirit-seg { flex: 1 1 150px; max-width: 220px; }
+.checklist-list { display: grid; gap: 14px; }
+.checklist-rows { overflow: hidden; border: 1px solid var(--line2); border-radius: 16px; background: var(--surface); }
+.checklist-row { display: flex; align-items: center; gap: 2px; min-width: 0; padding: 4px 12px 4px 4px; color: var(--ink); }
+.checklist-row + .checklist-row { border-top: 1px solid var(--line); }
+.checklist-check { flex: none; display: grid; place-items: center; width: 44px; height: 48px; cursor: pointer; }
+.checklist-check input { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+.checklist-detail { flex: 1; min-width: 0; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 600; line-height: 1.45; text-align: left; cursor: pointer; }
+/* 이름은 두 줄까지 보인다. 한 줄로 자르면 작은 화면에서 무엇을 챙길지 눌러 보아야 안다(v2.9.8). */
+.checklist-detail > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.checklist-row[data-done="1"] .checklist-detail { color: var(--ink3); text-decoration: line-through; }
+.checklist-badges { flex: none; display: flex; gap: 4px; }
+.checklist-badges > span { padding: 1px 8px; border-radius: 10px; background: var(--surface2); color: var(--ink2); font-size: 11px; font-weight: 700; line-height: 1.6; }
+.checklist-badges > .checklist-urgent { background: none; box-shadow: inset 0 0 0 1px var(--sos-line); color: var(--sos-ink); }
+.checklist-bucket h4 { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0 0 8px; font-size: 12px; font-weight: 500; color: var(--ink2); }
+.checklist-bucket h4 > span:first-child { font-size: 15px; font-weight: 800; line-height: 1.6; color: var(--ink); white-space: nowrap; }
+.checklist-bucket h4 .spirit-icon { color: var(--brass); }
+.checklist-count { flex: none; min-width: 44px; padding: 1px 9px; border-radius: 11px; background: var(--soon-bg); color: var(--soon-ink); font-size: 12px; font-weight: 700; line-height: 1.6; text-align: center; }
+.checklist-count[data-done="1"] { background: var(--day-bg); color: var(--day-ink); }
+
+/* ── 동행·백업 ── */
+#sync-active-room-code { margin-left: 6px; }
+.sync-key { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+.sync-key input { min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--surface2); color: var(--ink); font-size: 16px; }
+
+@media (max-width: 389px) {
+  .expense-toolbar button { flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.35; }
+}
+@media (max-width: 359px) {
+  .trip-panel, .expense-quick { padding-left: 14px; padding-right: 14px; }
+  .expense-add-action { padding: 0 14px; }
+  .expense-quick-spent strong { font-size: 21px; }
+  .quick-calc-amounts { gap: 4px; }
+  .expense-entry-open { gap: 8px; }
+  .expense-entry-main { gap: 2px 4px; }
+  .expense-entry-copy { flex-basis: 80px; }
+}
+@media (min-width: 640px) {
+  #exp-list-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  #exp-list-head > .spirit-seg { width: 320px; }
+  #exp-list-head > .panel-note { display: block; }
+  .expense-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; }
+  .expense-metrics > div { display: block; }
+  .expense-metrics > div + div { border-top: 0; }
+  .expense-metrics dd { margin-top: 2px; font-size: 18px; }
+  .quick-calc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-actions > .companion-button { flex: 0 1 auto; }
+  .wallet-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+  .wallet-card:nth-child(2) { border-top: 0; }
+}
+@media (min-width: 768px) {
+  .checklist-list > .checklist-rows, .checklist-bucket > .checklist-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .checklist-row:nth-child(2) { border-top: 0; }
+  .checklist-row:nth-child(even) { border-left: 1px solid var(--line); }
+}

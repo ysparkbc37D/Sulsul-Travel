@@ -103,16 +103,12 @@
     modal = root.document.createElement('div');
     modal.id = modalId;
     modal.className = 'sheet-container sheet-closed';
-    modal.innerHTML =
-      '<div class=\"sheet-scrim\" data-on-click=\"spotRealign.cancel\"></div>' +
-      '<section class=\"sheet-box activity-sheet\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"spot-realignment-title\">' +
-        '<header class=\"activity-sheet-header\"><div><p>PLAN · TIME PREVIEW</p><h3 id=\"spot-realignment-title\">일정 시간 조정</h3><p id=\"spot-realignment-summary\"></p></div>' +
-          '<button class=\"companion-button\" type=\"button\" data-on-click=\"spotRealign.cancel\" aria-label=\"미리보기 닫기\">닫기</button></header>' +
-        '<div class=\"activity-sheet-body\"><p id=\"spot-realignment-guidance\" class=\"companion-context\" role=\"status\" aria-live=\"polite\"></p>' +
-          '<ol id=\"spot-realignment-list\" class=\"spot-realignment-list\"></ol></div>' +
-        '<footer class=\"activity-sheet-footer\"><button class=\"companion-button\" type=\"button\" data-on-click=\"spotRealign.cancel\">취소</button>' +
-          '<button id=\"spot-realignment-apply\" class=\"companion-button companion-primary\" type=\"button\" data-on-click=\"spotRealign.apply\">변경 적용</button></footer>' +
-      '</section>';
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="spotRealign.cancel"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="spot-realignment-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="spot-realignment-title">일정 시간 조정</h3><p id="spot-realignment-summary"></p></div><button type="button" class="sheet-x" data-on-click="spotRealign.cancel" aria-label="미리보기 닫기">${root.SulsulTravel.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack"><p id="spot-realignment-guidance" class="ui-text" role="status" aria-live="polite"></p><ol id="spot-realignment-list" class="spot-realignment-list"></ol></div>
+        <div class="sheet-sticky-actions sheet-pair"><button type="button" class="companion-button" data-on-click="spotRealign.cancel">취소</button><button id="spot-realignment-apply" type="button" class="companion-button companion-primary" data-on-click="spotRealign.apply">변경 적용</button></div>
+      </section>`;
     root.document.body.appendChild(modal);
     return modal;
   }

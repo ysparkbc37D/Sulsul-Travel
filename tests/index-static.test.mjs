@@ -16,6 +16,8 @@ const spotCards = readFileSync(new URL('../js/presentation/spot-cards.js', impor
 const spotRealignmentUi = readFileSync(new URL('../js/presentation/spot-realignment-ui.js', import.meta.url), 'utf8');
 const companionCss = readFileSync(new URL('../css/companion.css', import.meta.url), 'utf8');
 const appThemeCss = readFileSync(new URL('../css/app-theme.css', import.meta.url), 'utf8');
+const homeCss = readFileSync(new URL('../css/home.css', import.meta.url), 'utf8');
+const tripDayCss = readFileSync(new URL('../css/trip-day.css', import.meta.url), 'utf8');
 const utilitiesCss = readFileSync(new URL('../css/utilities.css', import.meta.url), 'utf8');
 const kbTravel = readFileSync(new URL('../kb-travel.js', import.meta.url), 'utf8');
 const checklistTab = readFileSync(new URL('../js/presentation/checklist-tab.js', import.meta.url), 'utf8');
@@ -29,6 +31,7 @@ const settingsUi = readFileSync(new URL('../js/presentation/settings-ui.js', imp
 const scheduleTuningUi = readFileSync(new URL('../js/presentation/schedule-tuning-ui.js', import.meta.url), 'utf8');
 const createTripUi = readFileSync(new URL('../js/presentation/create-trip-ui.js', import.meta.url), 'utf8');
 const draftStudioUi = readFileSync(new URL('../js/presentation/draft-studio-ui.js', import.meta.url), 'utf8');
+const destinationSearch = readFileSync(new URL('../js/presentation/destination-search.js', import.meta.url), 'utf8');
 const aiEngine = readFileSync(new URL('../js/application/ai-engine.js', import.meta.url), 'utf8');
 const aiDraftUi = readFileSync(new URL('../js/presentation/ai-draft-ui.js', import.meta.url), 'utf8');
 const fieldToolsUi = readFileSync(new URL('../js/presentation/field-tools-ui.js', import.meta.url), 'utf8');
@@ -179,7 +182,9 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
   assert.doesNotMatch(companion + todayView, /function companionSpot\(|function companionTimeline\(|companionDayPicker\(|openCompanionDirections\(/);
   assert.doesNotMatch(spotRealignmentUi, /renderPlanDetail\(/);
   assert.match(spotRealignmentUi, /refreshScheduleViews\(\)/);
-  assert.match(companionCss, /#companion-main-nav[\s\S]*position:fixed/);
+  // 5탭은 여행 바 아래에 있고 내리면 헤더 밑에 붙는다(v3.0.1). 화면 아래의 독은 홈에만 있다.
+  assert.match(tripDayCss, /#companion-main-nav \{[^}]*position: sticky/);
+  assert.doesNotMatch(companionCss, /#companion-main-nav[^}]*position:fixed/);
   assert.match(companionCss, /min-height:44px/);
   assert.match(utilitiesCss, /\.flex/);
   for (const asset of [
@@ -187,7 +192,6 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
     `css/app-theme.css?v=${appVersion}`,
     `css/companion.css?v=${appVersion}`,
     `js/presentation/companion-ui.js?v=${appVersion}`,
-    'vendor/fontawesome/css/all.min.css',
     'vendor/leaflet/leaflet.js',
     'vendor/leaflet/images/marker-icon-2x.png',
     'vendor/lz-string/lz-string.min.js'
@@ -196,7 +200,8 @@ test('mobile travel notebook presentation is bundled and protected from CDN regr
 
 test('hub filter has 3-column single row and rare card actions live in the trip menu (R-16, v2.6.8)', () => {
   // 3-column single row filter setup: country, city, concept
-  assert.match(html, /grid grid-cols-3 gap-1\.5 sm:gap-2/);
+  assert.match(html, /<div class="hub-advanced-filters">\s*<select id="hub-filter-country"/);
+  assert.match(homeCss, /\.hub-advanced-filters \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(html, /id=["']hub-filter-country["']/);
   assert.match(html, /id=["']hub-filter-city["']/);
   assert.match(html, /id=["']hub-filter-concept["']/);
@@ -226,32 +231,32 @@ test('pwa manifest and safe-zone icon assets are wired with cache-busting', () =
   assert.match(html, new RegExp(`favicon\\.png\\?v=${appVersion}`));
 });
 
-test('modern theme yellow/amber text has high-contrast override and theme buttons have explicit active styles (v1.7.1)', () => {
+test('색은 css/app-theme.css의 테마 변수로만 정하고, 고른 테마 단추는 aria-pressed로 구별한다 (v1.7.1, v3.0.1)', () => {
   // WCAG AAA contrast overrides for non-dark / modern / light themes (moved to css/app-theme.css in v2.5.7)
   assert.doesNotMatch(html, /<style\b/i);
   assert.match(html, new RegExp(`css/app-theme\\.css\\?v=${appVersion.replace(/\./g, '\\.')}`));
   // 3-Way design tokens consolidated in css/app-theme.css (v2.5.8 single source of truth)
   assert.match(appThemeCss, /--bg:\s*#F5EFEB/);
   assert.doesNotMatch(companionCss, /--bg:\s*#F5EFEB/);
-  assert.match(appThemeCss, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)\s*\.text-amber-400/);
-  assert.match(appThemeCss, /color:\s*var\(--tone-(?:amber|gold), #854d0e\)\s*!important/);
-  assert.match(appThemeCss, /color:\s*var\(--tone-(?:amber|gold), #92400e\)\s*!important/);
+  // 옛 색 이름표(text-amber-400 등)를 밝은 테마에서 덮어쓰던 규칙은 그 이름표를 쓰는 곳이 없어 지웠다. 다시 생기면 안 된다.
+  assert.doesNotMatch(appThemeCss, /\.(?:text|bg|border|from|to|via)-(?:amber|yellow|slate|rose|emerald|sky|indigo|violet)-\d/);
+  const screens = html + readdirSync(new URL('../js/presentation/', import.meta.url)).map(name => readFileSync(new URL(`../js/presentation/${name}`, import.meta.url), 'utf8')).join('\n');
+  assert.doesNotMatch(screens, /class="[^"]*\b(?:text|bg|border)-(?:amber|yellow|slate|rose|emerald|sky|indigo|violet)-\d/);
 
-  // Modern theme selection button active styling
-  assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active/);
   // 고른 단추만 칠한다. 화면 테마로 칠하면 '기기 설정'을 고를 때 두 개가 선택된 것처럼 보인다(v2.8.1).
-  assert.doesNotMatch(appThemeCss, /^:root\S* #btn-theme-/m);
-  assert.match(appThemeCss, /#btn-theme-modern\.is-theme-active\s*\*\s*\{\s*color:\s*#ffffff\s*!important/);
+  assert.doesNotMatch(appThemeCss, /#btn-theme-/);
+  assert.match(settingsUi, /setAttribute\('aria-pressed'/);
 });
 
 test('sulsul-diary card status gradients and bottom progress bar are wired (v1.7.2)', () => {
   assert.match(appThemeCss, /\.trip-st-card/);
   assert.match(appThemeCss, /\.trip-st-ongoing/);
-  assert.match(appThemeCss, /\.trip-st-planned/);
   assert.match(appThemeCss, /\.trip-st-completed/);
   assert.match(appThemeCss, /\.trip-st-bucket/);
   assert.match(appThemeCss, /\.trip-bottom-bar/);
   assert.match(hubView, /class="trip-bottom-bar"/);
+  // 상태 네 가지의 색은 변수로 정한다(v3.0.1). '준비 중'은 카드의 기본 모양이라 따로 규칙이 없다.
+  for (const status of ['planned', 'ongoing', 'completed', 'bucket']) for (const part of ['bg', 'ink', 'line']) assert.equal(appThemeCss.split(`--st-${status}-${part}:`).length - 1, 2, `--st-${status}-${part}는 밝은 테마와 어두운 테마에 하나씩 있어야 한다`);
 });
 
 test('editorial footer, donation modal, guides, and copyright are complete (v1.7.2)', () => {
@@ -294,8 +299,9 @@ test('global country database expanded to 140+ countries and custom destination 
 });
 
 test('footer nav gap spacing, multi-country hub allocation & trip draft studio supported (v1.7.4)', () => {
-  // 1. Sulsul diary style editorial footer gap spacing (moved to css/app-theme.css in v2.5.7)
-  assert.match(appThemeCss, /#hub-sulsul-footer nav\s*\{[^}]*gap:\s*8px 18px !important;/);
+  // 1. 푸터 안내 단추는 서로 붙지 않고 44px로 누른다 (v3.0.1에 css/home.css로 옮겼다)
+  assert.match(homeCss, /#hub-sulsul-footer nav \{[^}]*gap: 0 8px;/);
+  assert.match(homeCss, /#hub-sulsul-footer nav button \{ min-height: 44px;/);
 
   // 2. Macro hub allocation engine
   assert.match(createTripUi, /function allocateTripHubs\(/);
@@ -307,22 +313,16 @@ test('footer nav gap spacing, multi-country hub allocation & trip draft studio s
   assert.match(draftStudioUi, /function executeDraftStudioGeneration\(/);
 });
 
-test('unified sulsul-chip design system & high contrast WCAG AAA compliance supported (v1.7.5)', () => {
-  // 1. Unified .sulsul-chip CSS consolidated in companion.css (v2.5.7 single source of truth)
-  assert.match(companionCss, /\.sulsul-chip\s*\{/);
-  assert.doesNotMatch(appThemeCss, /\.sulsul-chip\s*\{/);
-
-  // 2. Wildcard selector properly scoped to prevent dark/hover hijacking in light mode
-  assert.match(appThemeCss, /\[class\*="bg-amber-"\]:not\(\[class\*="dark:"\]\):not\(\[class\*="hover:"\]\)/);
-
-  // 3. Region filter tabs use sulsul-chip
-  assert.match(html, /id=["']tab-reg-east_asia["'][^>]*class=["']sulsul-chip/);
-  assert.match(createTripUi, /function setCreateTripRegionFilter\(/);
-
-  // 4. Country chips, city chips, and concept chips adopt sulsul-chip & is-active
-  assert.match(createTripUi, /isSelected \? 'sulsul-chip is-active' : 'sulsul-chip'/);
-  assert.match(createTripUi, /isCitySelected \? 'sulsul-chip is-active' : 'sulsul-chip'/);
-  assert.match(createTripUi, /sulsul-chip-badge/);
+// v3.0.1: 고르는 알약은 .spirit-chip 하나뿐이다. 고른 상태는 클래스가 아니라 aria-pressed가 정한다.
+test('every selection chip shares one style and shows its state through aria-pressed', () => {
+  const css = ['app-theme', 'companion', 'companion-refresh', 'home', 'trip-day', 'trip-tabs', 'windows', 'sheets'].map(name => readFileSync(new URL(`../css/${name}.css`, import.meta.url), 'utf8')).join('\n');
+  assert.match(readFileSync(new URL('../css/travel-spirit.css', import.meta.url), 'utf8'), /\.spirit-chip\[aria-pressed="true"\] \{/);
+  assert.doesNotMatch(css, /\.sulsul-chip[\w-]*(?:\.[\w-]+)*\s*[,{]/);
+  assert.doesNotMatch(html + createTripUi + draftStudioUi + destinationSearch, /sulsul-chip/);
+  for (const prefix of ['tab-reg-', 'draft-tab-reg-']) {
+    const tabs = [...html.matchAll(new RegExp(`id="${prefix}[a-z_]+" class="spirit-chip"[^>]*aria-pressed="(true|false)"`, 'g'))].map(match => match[1]);
+    assert.deepEqual(tabs, ['true', ...Array(7).fill('false')], prefix);
+  }
 });
 
 test('draft studio destination editor & receipt camera capture supported (v1.7.6)', () => {
@@ -343,38 +343,22 @@ test('draft studio destination editor & receipt camera capture supported (v1.7.6
   assert.match(html, /id=["']draft-studio-search-input["']/);
   assert.match(html, /id=["']draft-studio-country-chips["']/);
   assert.match(html, /id=["']draft-studio-selected-destinations-board["']/);
-  assert.match(html, /id=["']draft-studio-countries-container["']/);
 
-  // 4. Draft Studio destination editor JS engine
-  assert.match(draftStudioUi, /function setDraftStudioRegionFilter\(/);
-  assert.match(draftStudioUi, /function handleDraftStudioSearch\(/);
-  assert.match(draftStudioUi, /renderDraftStudioCountryChips = \(\) => destinations\(\)\.render\(\)/);
-  assert.match(draftStudioUi, /function renderDraftStudioSelectedBoard\(/);
-  assert.match(draftStudioUi, /function toggleDraftStudioCountry\(/);
-  assert.match(draftStudioUi, /function toggleDraftStudioCity\(/);
-  assert.match(draftStudioUi, /function addCustomDraftStudioCity\(/);
+  // 4. 새 여행 만들기와 일정 초안 창이 같은 고르기를 쓴다(v2.8.8, v3.0.1)
+  assert.match(draftStudioUi, /DestinationSearch\.create\(/);
   assert.match(draftStudioUi, /function recalcDraftStudioHubs\(/);
-
-  // 5. Companion UI button renamed to '초안 편집'
-  assert.match(planBlocks, /초안 편집/);
+  for (const name of ['setRegion', 'typed', 'render', 'renderBoard', 'toggleCountry', 'toggleCity', 'addOwnCity']) assert.match(destinationSearch, new RegExp(`function ${name}\\(`), name);
 });
 
-test('semantic badges & high-contrast safeguards supported (v1.7.7)', () => {
-  // 1. Semantic badge classes defined in companion.css (v2.5.7 single source of truth)
-  assert.match(companionCss, /\.sulsul-badge-rose/);
-  assert.match(companionCss, /\.sulsul-badge-emerald/);
-  assert.match(companionCss, /\.sulsul-badge-amber/);
-  assert.match(companionCss, /\.sulsul-badge-indigo/);
-  assert.match(companionCss, /\.sulsul-badge-sky/);
-  assert.doesNotMatch(appThemeCss, /\.sulsul-badge-rose/);
-
-  // 2. Checklist urgent [필수] badge uses high-contrast tokens
-  assert.match(readFileSync(new URL('../js/presentation/checklist-tab.js', import.meta.url), 'utf8') + readFileSync(new URL('../js/presentation/plan-guides.js', import.meta.url), 'utf8'), /item\.urgent \? 'sulsul-badge-rose'/);
+test("준비물의 '필수' 표시는 한 가지 모양이고 색은 테마 변수로 정한다 (v1.7.7, v3.0.1)", () => {
+  const tripTabsCss = readFileSync(new URL('../css/trip-tabs.css', import.meta.url), 'utf8');
+  for (const source of [checklistTab, planGuides]) assert.match(source, /checklist-urgent/);
+  const rule = /\.checklist-urgent\s*\{([^}]*)\}/.exec(tripTabsCss)?.[1] || '';
+  assert.match(rule, /var\(--/);
+  assert.doesNotMatch(rule, /#[0-9a-f]{3,8}|rgba?\(/i);
   assert.match(html, /checklist-progress-badge/);
-
-  // 3. CSS safety guard prevents pastel washed-out text in light mode
-  assert.match(appThemeCss, /System-wide High Contrast Safety Guard/);
-  assert.match(appThemeCss, /:root:not\(\.dark\):not\(\[data-theme="deepblack"\]\):not\(\[data-theme="dark"\]\)/);
+  // 색마다 따로 있던 배지 다섯 가지는 쓰는 곳이 없어 지웠다.
+  assert.doesNotMatch(companionCss + appThemeCss + checklistTab + planGuides, /sulsul-badge-/);
 });
 
 test('우리가 고치는 js·css는 모두 주소에 버전이 붙는다. 없으면 업데이트한 첫 화면이 예전 캐시의 파일을 꺼내다 무결성 검사에 막힌다 (v2.8.9)', () => {
@@ -400,9 +384,8 @@ test('iOS Safari PWA installation guide and standalone crash guards are wired (v
   assert.match(html, /<meta name="apple-mobile-web-app-title" content="술술트래블">/);
   assert.match(html, /<link rel="apple-touch-icon" sizes="180x180"/);
 
-  // 2. Share button location clarity (top-right or bottom)
-  assert.match(html, /오른쪽 상단/);
-  assert.match(html, /하단 중앙/);
+  // 2. 공유 단추가 있는 자리를 알려 준다(아이폰은 아래 가운데, 아이패드·새 사파리는 오른쪽 위)
+  assert.match(html, /화면 오른쪽 위나 아래 가운데/);
 
   // 3. 실행 중인 앱은 워커 교체만으로 편집 내용을 새로고침하지 않는다.
   assert.match(html, /shell\.recovering && !shell\.started/);
@@ -456,7 +439,9 @@ test('v1.8.4 6 key UI/UX convenience features remain available', () => {
   assert.doesNotMatch(dayConditions + planTimeline + companion + todayView, /쾌청 18~24°C|쾌청 온화|해발 0~50m/);
 
   // 4. Quick currency calculator remains available from the workspace action
-  assert.match(html, /data-on-click="fieldTools\.openCurrency"[\s\S]{0,500}<i class="fa-solid fa-calculator/);
+  assert.match(html, /data-on-click="fieldTools\.openCurrency"[\s\S]{0,500}data-spirit-icon="calc"/);
+  // v3.0.1: 아이콘은 정령 선 아이콘 하나로 그린다. 글꼴 아이콘은 싣지도 내려받지도 않는다.
+  assert.doesNotMatch(html + sw, /fontawesome|class="fa-/);
   assert.doesNotMatch(html, /btn-floating-quick-calc/);
   assert.match(html, /modal-quick-currency/);
   assert.match(fieldToolsUi, /function openQuickCurrencyCalc\(/);
@@ -510,7 +495,9 @@ test('privacy notice matches the current local storage and optional network flow
   assert.match(html, /실시간 공동편집은 아닙니다/);
   assert.doesNotMatch(html, /sulsul_travel_trips|sulsul_travel_theme|sulsul_gemini_api_key/);
   assert.doesNotMatch(html + settingsUi, /100% 오프라인 동작|100% 무료|무제한 사용|기기 보안 저장소 보관 중|Gemini 3\.1 Flash-Lite 연동됨/);
-  assert.match(settingsUi, /키 등록됨 · 입력 가림/);
+  assert.match(settingsUi, /'API 키 등록됨'/);
+  // 키가 어디로 가는지 숨기지 않는다. '외부 서버로 전송되지 않는다'고 적혀 있었지만 AI 요청마다 Google로 간다(v3.0.1).
+  assert.doesNotMatch(html + settingsUi, /외부 서버로 전송되지 않/);
   assert.match(settingsUi, /브라우저 저장소에는 암호화되지 않습니다/);
   assert.match(html, /기기 간 백업·이동 안내/);
   assert.match(html, /여행 사본입니다\. 각자 수정한 내용은 자동으로 합쳐지지 않습니다/);
@@ -543,7 +530,7 @@ test('latest travel itinerary is placed at the top and compareTripsLatestFirst w
   assert.match(html, /State\.trips\.sort\(compareTripsLatestFirst\)/);
   assert.match(hubView, /filtered\.sort\(compareTripsLatestFirst\)/);
   assert.match(html, /compareTripsLatestFirst: compareTripsLatestFirst/);
-  assert.match(hubView, /filtered\.unshift\(heroItem\)/);
+  assert.match(hubView, /const lead = leadTrip\(filtered, now\);\s*if \(lead\) filtered\.unshift\(\.\.\.filtered\.splice\(filtered\.indexOf\(lead\), 1\)\);/);
 });
 
 
@@ -560,10 +547,26 @@ test('첫 화면은 스크립트와 외부 글꼴을 기다리지 않는다 (v2.
   assert.ok(inlineBytes < 20000, `머리말 스크립트가 ${inlineBytes}자다. 앱 코드는 js/에 둔다`);
 });
 
+test('색은 테마 변수(app-theme.css)와 지도 변수(visit-map.css)에만 적는다 (v3.0.1)', () => {
+  // utilities.css는 예전에 만들어 둔 유틸리티 모음, leaflet은 외부 라이브러리다.
+  const folder = new URL('../css/', import.meta.url), found = [];
+  for (const file of readdirSync(folder).filter(name => name.endsWith('.css') && !['app-theme.css', 'visit-map.css', 'utilities.css'].includes(name))) {
+    // 가림막(mask)의 검은색은 색이 아니라 '보인다'는 뜻이다.
+    const css = readFileSync(new URL(file, folder), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?:-webkit-)?mask-image:[^;}]*/g, '');
+    for (const [, property, value] of css.matchAll(/([\w-]+)\s*:\s*([^;{}]*(?:#[0-9a-f]{3,8}\b|rgba?\(|hsla?\()[^;{}]*)/gi)) found.push(`${file} ${property}: ${value.slice(0, 80)}`);
+  }
+  assert.deepEqual(found, []);
+  // 세 테마가 같은 이름을 쓴다. 밝은 회색은 모던에서 바뀌는 것만 다시 정한다.
+  const block = selector => { const start = appThemeCss.indexOf(selector); return new Set([...appThemeCss.slice(start, appThemeCss.indexOf('\n}', start)).matchAll(/^\s*(--[\w-]+):/gm)].map(match => match[1])); };
+  const base = block(':root, :root[data-theme="light"]'), dark = block(':root[data-theme="dark"],');
+  assert.ok(base.size > 60 && dark.size > 40, `${base.size} ${dark.size}`);
+  assert.deepEqual([...dark].filter(name => !base.has(name)), [], '어두운 테마에만 있는 이름은 밝은 테마에서 비어 버린다');
+});
+
 test('알림은 글자로만 넣고 부르는 쪽은 이스케이프하지 않는다 (v2.6.7)', () => {
-  assert.match(appScript, /textSpan\.textContent = mark\.text;/);
-  // 표시 자리에는 아이콘 표에 있는 그림만 들어간다(v2.9.2).
-  assert.match(appScript, /markSpan\.innerHTML = mark\.name \? spirit\.iconHtml\(mark\.name\) : '';/);
+  assert.match(appScript, /textSpan\.textContent = msg;/);
+  // 표시 자리에는 아이콘 표에 있는 그림만 들어간다(v2.9.2). 부르는 쪽은 아이콘 이름만 넘긴다(v3.0.1).
+  assert.match(appScript, /markSpan\.innerHTML = SulsulTravel\.TravelSpirit\?\.iconHtml\(mark\) \|\| '';/);
   for (const file of readdirSync(new URL('../js/presentation/', import.meta.url)).filter(name => name.endsWith('.js'))) {
     assert.doesNotMatch(readFileSync(new URL(`../js/presentation/${file}`, import.meta.url), 'utf8'), /showToast\([^;\n]*escapeHtml\(/, file);
   }
@@ -610,7 +613,7 @@ test('앱 스크립트는 화면과 스타일 뒤에서 받는다 (v2.7.5)', () 
 
 test('저장 명령과 창 제어는 main.js 바로 앞에서 실행한다 (v2.7.1)', () => {
   const page = html.slice(0, html.length - appScript.length);
-  const order = [...page.matchAll(/<script[^>]*\bsrc="(js\/[^"?]+)/g)].map(match => match[1]).filter(src => !/korea-map-paths|content\/version-history/.test(src));
+  const order = [...page.matchAll(/<script[^>]*\bsrc="(js\/[^"?]+)/g)].map(match => match[1]).filter(src => !/korea-map-paths|domain\/world-map\.js|content\/version-history/.test(src));
   // popstate·keydown 처리기는 순간 기록·뒤로가기 가드보다 뒤에 등록되어야 한다.
   assert.deepEqual(order.slice(-3), ['js/app/trip-commands.js', 'js/app/modal-control.js', 'js/app/main.js']);
   const names = ['trip-commands', 'modal-control', 'main'].flatMap(name => [...readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8').matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(match => match[1]));
@@ -644,7 +647,7 @@ test('창 제어는 창 이름을 모르고, 등록부는 틀린 규칙을 거�
 test('공개 개인정보 문서는 앱 안의 안내와 같은 저장 키와 외부 통신을 적는다(v2.9.9)', () => {
   const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'), page = read('privacy.html');
   const notice = html.slice(html.indexOf('id="modal-privacy"'), html.indexOf('4. 데이터의 파기')), items = text => [...text.matchAll(/<li>(.*?)<\/li>/g)].map(match => match[1]);
-  const inApp = [...notice.matchAll(/<tr><td class="p-2 font-mono">(.*?)<\/td><td class="p-2">(.*?)<\/td><\/tr>/g)].map(match => [match[1], match[2]]);
+  const inApp = [...notice.matchAll(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map(match => [match[1], match[2]]);
   assert.ok(inApp.length >= 15);
   assert.deepEqual([...page.matchAll(/<tr><td><code>(.*?)<\/code><\/td><td>(.*?)<\/td><\/tr>/g)].map(match => [match[1], match[2]]), inApp);
   assert.deepEqual(items(page), items(notice));

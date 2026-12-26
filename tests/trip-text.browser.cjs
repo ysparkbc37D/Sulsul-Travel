@@ -34,7 +34,7 @@ try{
   await page.evaluate(async list=>{list[0].days[1].spots[1].cancelled=true;list[0].days[1].spots[0].cost='약 1,500엔';State.trips=await TripRepository.saveAll(list);State.activeTripId='a';switchView('workspace');},[trip('a',3,3),trip('b',5,4),trip('c',7,8,true)]);
   const modal=page.locator('#modal-trip-text'),preview=()=>page.inputValue('#trip-text-preview'),note=()=>page.textContent('#trip-text-feedback');
   const act=name=>modal.locator(`[data-on-click="tripText.${name}"]`);
-  const closeText=async()=>{await page.waitForTimeout(400);await modal.locator('header [data-on-click="shell.closeModal"]').click();await page.waitForFunction(()=>document.getElementById('modal-trip-text').classList.contains('sheet-closed'));};
+  const closeText=async()=>{await page.waitForTimeout(400);await modal.locator('.sheet-x').click();await page.waitForFunction(()=>document.getElementById('modal-trip-text').classList.contains('sheet-closed'));};
 
   // 1) 오늘 화면: 보고 있는 하루가 글로 나온다.
   await page.evaluate(()=>switchTab('today'));await page.locator('#today-overview-container .companion-day-picker button, #today-overview-container [data-on-click*="ay"]',{hasText:'DAY 2'}).first().click();
@@ -112,7 +112,7 @@ try{
   await boot('https://travel.test/');result.narrow=[];
   for(const width of [320,390]){await page.setViewportSize({width,height:740});await page.evaluate(()=>{State.activeTripId='a';switchView('workspace');switchTab('today');SulsulTravel.TripTextUI.open(0);});await page.waitForTimeout(150);
     result.narrow.push(await page.evaluate(()=>{const m=document.getElementById('modal-trip-text'),box=m.querySelector('.sheet-box').getBoundingClientRect();
-      const small=[...m.querySelectorAll('button,select,label.trip-text-check')].filter(e=>{const r=e.getBoundingClientRect();return r.height<44||r.right>innerWidth+0.5||r.left<-0.5;}).map(e=>e.textContent.trim().slice(0,20));
+      const small=[...m.querySelectorAll('button,select,label.ui-check')].filter(e=>{const r=e.getBoundingClientRect();return r.height<44||r.right>innerWidth+0.5||r.left<-0.5;}).map(e=>e.textContent.trim().slice(0,20));
       const title=document.querySelector('#today-overview-container [data-on-click="tripText.open"]').closest('.companion-section-title');return {small,over:box.right>innerWidth+0.5,title:title.scrollWidth<=title.clientWidth+1,page:document.documentElement.scrollWidth<=innerWidth};}));
     await closeText();}
   assert.deepEqual(result.narrow,[{small:[],over:false,title:true,page:true},{small:[],over:false,title:true,page:true}]);

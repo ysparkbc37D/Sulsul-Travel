@@ -1,34 +1,36 @@
-/* 사용내역 통계 창 (v2.1.2, 계획 4단계 세 번째 화면 분리의 2차).
- * index.html 인라인 스크립트의 [11-B] 사용내역 통계(지출 구분·카테고리·수지)와 SVG 도넛 차트를 옮겼다.
+/* 사용내역 통계 창 (v2.1.2, 계획 4단계 세 번째 화면 분리의 2차. 모양은 v3.0.1).
+ * index.html 인라인 스크립트의 [11-B] 사용내역 통계(카드·현금, 종류, 지출·수입)와 SVG 고리 차트를 옮겼다.
  * 셸 함수(getActiveTrip·openModal·showToast·escapeHtml)는 부를 때 찾는다. 통계는 읽기만 하고 여행 자료를 바꾸지 않는다.
+ * 고리와 막대는 고른 몫 하나만 진하고 나머지는 같은 옅은 색이다. 종류가 열 가지라 색으로 가르면 서로 헷갈리고, 이름은 줄에 적혀 있다.
  * 동작은 data-on-click="analytics.*"로 잇는다. 불러올 때는 등록만 하고 문서를 건드리지 않는다. */
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
-  // 지출 입력창의 카테고리와 같은 목록이다. 통계는 이름·색만 쓰고, 그림은 종류 이름으로 TravelSpirit이 고른다.
+  // 지출 입력창의 카테고리와 같은 목록이다. 그림은 종류 이름으로 TravelSpirit이 고른다.
   const CATEGORIES = Object.freeze([
-    { key: 'meal', label: '식사', color: '#f59e0b' },
-    { key: 'snack', label: '간식', color: '#fbbf24' },
-    { key: 'drink', label: '술', color: '#a855f7' },
-    { key: 'beverage', label: '음료', color: '#06b6d4' },
-    { key: 'lodging', label: '숙소', color: '#3b82f6' },
-    { key: 'transport', label: '교통', color: '#10b981' },
-    { key: 'rental', label: '렌터카', color: '#14b8a6' },
-    { key: 'tour', label: '관광', color: '#ec4899' },
-    { key: 'shopping', label: '쇼핑', color: '#8b5cf6' },
-    { key: 'etc', label: '기타', color: '#64748b' }
+    { key: 'meal', label: '식사' },
+    { key: 'snack', label: '간식' },
+    { key: 'drink', label: '술' },
+    { key: 'beverage', label: '음료' },
+    { key: 'lodging', label: '숙소' },
+    { key: 'transport', label: '교통' },
+    { key: 'rental', label: '렌터카' },
+    { key: 'tour', label: '관광' },
+    { key: 'shopping', label: '쇼핑' },
+    { key: 'etc', label: '기타' }
   ].map(Object.freeze));
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const TABS = ['method', 'cat', 'type'];
   const TAB_IDS = { method: 'exp-stat-tab-method', cat: 'exp-stat-tab-cat', type: 'exp-stat-tab-type' };
-  const HEX = /^#[0-9a-f]{3,8}$/i;
   // 공유 사본에서 들어온 금액이 글자여도 더하기가 문자열 잇기로 바뀌지 않게 숫자로 읽는다.
   const krwOf = expense => { const value = Number(expense?.krw); return Number.isFinite(value) ? value : 0; };
   const won = value => `₩${Math.round(value).toLocaleString()}`;
-  let activeTab = 'method';
+  const pctOf = (part, whole) => whole > 0 ? Math.round((part / whole) * 100) : 0;
+  let activeTab = 'method', rows = [], picked = '';
 
   function open() {
     if (!getActiveTrip()) {
-      showToast('⚠️ 선택된 여행이 없습니다.');
+      showToast('선택된 여행이 없습니다.', { mark: 'alert' });
       return;
     }
     openModal('modal-expense-analytics');
@@ -37,12 +39,8 @@
 
   function switchTab(tab) {
     activeTab = TABS.includes(tab) ? tab : 'method';
-    for (const [key, id] of Object.entries(TAB_IDS)) {
-      const button = document.getElementById(id);
-      if (!button) continue;
-      button.className = key === activeTab ? 'flex-1 py-1.5 exp-pill-btn active-card' : 'flex-1 py-1.5 exp-pill-btn';
-      button.setAttribute('aria-pressed', String(key === activeTab));
-    }
+    picked = '';
+    for (const [key, id] of Object.entries(TAB_IDS)) document.getElementById(id)?.setAttribute('aria-pressed', String(key === activeTab));
     render(activeTab);
   }
 
@@ -52,17 +50,11 @@
       if (expense.payMethod === 'cash') { cash += krwOf(expense); cashCount++; }
       else { card += krwOf(expense); cardCount++; }
     }
-    const total = card + cash || 1, cardPct = Math.round((card / total) * 100), cashPct = 100 - cardPct;
-    const slices = [];
-    if (card > 0) slices.push({ label: '카드', value: card, color: '#0284c7' });
-    if (cash > 0) slices.push({ label: '현금', value: cash, color: '#10b981' });
-    return {
-      slices, title: '지출 구분', sub: `${cardPct} : ${cashPct}`,
-      rows: [
-        { icon: 'card', label: '카드 지출', count: cardCount, pct: cardPct, amountKrw: card, barClass: 'bg-sky-500' },
-        { icon: 'cash', label: '현금 지출', count: cashCount, pct: cashPct, amountKrw: cash, barClass: 'bg-emerald-500' }
-      ]
-    };
+    const total = card + cash, cardPct = pctOf(card, total);
+    return [
+      { key: 'card', icon: 'card', name: '카드', label: '카드 지출', count: cardCount, pct: cardPct, amountKrw: card },
+      { key: 'cash', icon: 'cash', name: '현금', label: '현금 지출', count: cashCount, pct: total > 0 ? 100 - cardPct : 0, amountKrw: cash }
+    ];
   }
 
   function categoryView(expenseItems, totalExpense) {
@@ -76,51 +68,30 @@
       entry.amountKrw += krwOf(expense);
       entry.count++;
     }
-    const used = [...map.values()].filter(cat => cat.amountKrw > 0).sort((a, b) => b.amountKrw - a.amountKrw);
-    const denom = totalExpense || 1;
-    return {
-      slices: used.map(cat => ({ label: cat.label, value: cat.amountKrw, color: cat.color })),
-      title: '카테고리', sub: `${used.length}가지 항목`,
-      rows: used.map(cat => ({ cat: cat.key, label: cat.label, count: cat.count, pct: Math.round((cat.amountKrw / denom) * 100), amountKrw: cat.amountKrw, color: cat.color }))
-    };
+    return [...map.values()].filter(cat => cat.amountKrw > 0).sort((a, b) => b.amountKrw - a.amountKrw)
+      .map(cat => ({ key: cat.key, cat: cat.key, name: cat.label, label: cat.label, count: cat.count, pct: pctOf(cat.amountKrw, totalExpense), amountKrw: cat.amountKrw }));
   }
 
-  function flowView(expenses, expenseItems, incomeItems, totalExpense, totalIncome) {
-    const total = totalExpense + totalIncome || 1, expPct = Math.round((totalExpense / total) * 100), incPct = 100 - expPct;
-    const slices = [];
-    if (totalExpense > 0) slices.push({ label: '지출', value: totalExpense, color: '#f43f5e' });
-    if (totalIncome > 0) slices.push({ label: '수입', value: totalIncome, color: '#10b981' });
-    return {
-      slices, title: '수지 현황', sub: `지출 ${expPct}%`,
-      rows: [
-        { icon: 'spend', label: '총 지출', count: expenseItems.length, pct: expPct, amountKrw: totalExpense, barClass: 'bg-rose-500' },
-        { icon: 'income', label: '총 수입', count: incomeItems.length, pct: incPct, amountKrw: totalIncome, barClass: 'bg-emerald-500' },
-        { icon: 'scale', label: '순 지출 (지출 - 수입)', count: expenses.length, pct: 100, amountKrw: totalExpense - totalIncome, barClass: 'bg-amber-500', summary: true }
-      ]
-    };
+  function flowView(expenseItems, incomeItems, totalExpense, totalIncome) {
+    const total = totalExpense + totalIncome, expPct = pctOf(totalExpense, total);
+    return [
+      { key: 'expense', icon: 'spend', name: '지출', label: '총 지출', count: expenseItems.length, pct: expPct, amountKrw: totalExpense },
+      { key: 'income', icon: 'income', name: '수입', label: '총 수입', count: incomeItems.length, pct: total > 0 ? 100 - expPct : 0, amountKrw: totalIncome },
+      { icon: 'scale', label: '순 지출 (지출 - 수입)', amountKrw: totalExpense - totalIncome, summary: true }
+    ];
   }
 
-  // 막대의 색과 너비는 한 style 속성에 함께 둔다. 예전에는 style이 두 번 붙어 카테고리 막대의 너비가 무시되고 모두 가득 찼다.
+  const isSlice = row => !row.summary && row.amountKrw > 0;
   function rowHtml(row) {
-    const widthPct = Math.min(100, Math.max(3, Number(row.pct) || 0));
-    const color = row.color && HEX.test(row.color) ? `background-color:${escapeHtml(row.color)};` : '';
-    return `
-      <div class="exp-stat-row p-3 bg-[#0f1422] rounded-xl border border-[#1e263c] space-y-1.5 hover:border-[#2a3650] transition">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="text-sm" aria-hidden="true">${row.cat ? T.TravelSpirit.catIconHtml(row.cat) : T.TravelSpirit.iconHtml(row.icon)}</span>
-            <span class="text-xs font-bold text-white">${escapeHtml(row.label)}</span>
-            <span class="text-[10px] text-slate-400">(${Number(row.count)}건)</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#141c2e] text-slate-300 border border-[#23304c]">${Number(row.pct)}%</span>
-            <span class="text-xs font-black ${row.summary ? 'text-amber-400' : 'text-white'}">${escapeHtml(won(row.amountKrw))}</span>
-          </div>
-        </div>
-        <div class="w-full bg-[#080b12] rounded-full h-1.5 overflow-hidden">
-          <div class="exp-stat-bar h-1.5 rounded-full ${escapeHtml(row.barClass || '')}" style="${escapeHtml(color)}width:${widthPct}%;"></div>
-        </div>
-      </div>`;
+    const markHtml = row.cat ? T.TravelSpirit.catIconHtml(row.cat) : iconHtml(row.icon), sumHtml = `<strong>${escapeHtml(won(row.amountKrw))}</strong>`;
+    if (row.summary) return `<div class="exp-stat-row share-row is-sum">${markHtml}<span class="share-row-name">${escapeHtml(row.label)}</span>${sumHtml}</div>`;
+    const widthPct = row.amountKrw > 0 ? Math.min(100, Math.max(3, Number(row.pct) || 0)) : 0;
+    const bodyHtml = `${markHtml}<span class="share-row-name">${escapeHtml(row.label)} <small>(${Number(row.count)}건)</small></span>
+        <span class="share-row-pct">${Number(row.pct)}%</span>
+        ${sumHtml}<span class="share-bar"><i class="exp-stat-bar" style="width:${Number(widthPct)}%"></i></span>`;
+    return isSlice(row)
+      ? `<button type="button" class="exp-stat-row share-row" data-on-click="analytics.slice" data-key="${escapeHtml(row.key)}" aria-pressed="false">${bodyHtml}</button>`
+      : `<div class="exp-stat-row share-row">${bodyHtml}</div>`;
   }
 
   function render(tab = activeTab) {
@@ -136,53 +107,49 @@
     const listEl = document.getElementById('exp-stat-breakdown-list');
     if (totalEl) totalEl.textContent = `${Math.round(totalExpense).toLocaleString()} KRW`;
     if (subEl) subEl.textContent = `총 ${expenses.length}건의 내역 (지출 ${expenseItems.length}건 · 수입 ${incomeItems.length}건)`;
-    if (!expenses.length) {
-      donut([], '기록 없음', '0건');
-      if (listEl) listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">등록된 지출 또는 수입 내역이 없습니다.</div>';
-      return;
-    }
-    const view = tab === 'cat' ? categoryView(expenseItems, totalExpense)
-      : tab === 'type' ? flowView(expenses, expenseItems, incomeItems, totalExpense, totalIncome)
+    rows = tab === 'cat' ? categoryView(expenseItems, totalExpense)
+      : tab === 'type' ? flowView(expenseItems, incomeItems, totalExpense, totalIncome)
       : methodView(expenseItems);
-    donut(view.slices, view.title, view.sub);
-    if (listEl) listEl.innerHTML = view.rows.map(rowHtml).join('');
+    drawRing();
+    if (listEl) listEl.innerHTML = expenses.length ? rows.map(rowHtml).join('') : '<p class="ui-none">아직 적은 지출이나 수입이 없습니다.</p>';
+    mark();
   }
 
-  function donut(slices, centerTitle, centerSub) {
+  // 고리: 몫마다 한 조각이고 조각 사이는 2.5만큼 띈다. 색은 css/windows.css의 --chart-main·--chart-rest.
+  function drawRing() {
     const container = document.getElementById('exp-donut-chart-box');
-    const centerText = document.getElementById('exp-donut-center-text');
     if (!container) return;
-    const total = slices.reduce((sum, slice) => sum + slice.value, 0);
-    if (total <= 0) {
-      container.innerHTML = '<svg viewBox="0 0 200 200" class="w-full h-full" role="img" aria-label="기록 없음"><circle cx="100" cy="100" r="70" fill="transparent" stroke="#1e263c" stroke-width="26" /><text x="100" y="105" text-anchor="middle" class="text-xs font-bold" style="fill:var(--ink2)">기록 없음</text></svg>';
-      if (centerText) centerText.textContent = '';
-      return;
-    }
-    const r = 70, circumference = 2 * Math.PI * r;
+    const slices = rows.filter(isSlice), total = slices.reduce((sum, row) => sum + row.amountKrw, 0);
+    const around = 2 * Math.PI * 78, gap = slices.length > 1 ? 2.5 : 0;
     let offset = 0;
-    const slicesSvg = slices.map(slice => {
-      const length = (slice.value / total) * circumference;
-      const detail = `${slice.label}: ${won(slice.value)} (${Math.round((slice.value / total) * 100)}%)`;
-      const color = HEX.test(slice.color) ? slice.color : '#64748b';
-      const circle = `<circle cx="100" cy="100" r="70" fill="transparent" stroke="${escapeHtml(color)}" stroke-width="26" stroke-dasharray="${Number(length)} ${Number(circumference - length)}" stroke-dashoffset="${Number(-offset)}" transform="rotate(-90 100 100)" class="donut-slice" data-on-click="analytics.slice" data-detail="${escapeHtml(detail)}"><title>${escapeHtml(detail)}</title></circle>`;
+    const slicesHtml = slices.map(row => {
+      const length = (row.amountKrw / total) * around, seen = Math.max(1, length - gap);
+      const sliceHtml = `<circle cx="100" cy="100" r="78" class="donut-slice" stroke-dasharray="${Number(seen)} ${Number(around - seen)}" stroke-dashoffset="${Number(-offset)}" transform="rotate(-90 100 100)" data-on-click="analytics.slice" data-key="${escapeHtml(row.key)}"><title>${escapeHtml(`${row.name}: ${won(row.amountKrw)} (${row.pct}%)`)}</title></circle>`;
       offset += length;
-      return circle;
+      return sliceHtml;
     }).join('');
-    container.innerHTML = `
-      <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow" role="img" aria-label="${escapeHtml(`${centerTitle} ${centerSub}`)}">
-        <circle cx="100" cy="100" r="70" fill="transparent" stroke="#080b12" stroke-width="26" />
-        ${slicesSvg}
-        <text x="100" y="94" text-anchor="middle" style="fill:var(--ink2)" font-size="11" font-weight="700">${escapeHtml(centerTitle)}</text>
-        <text x="100" y="114" text-anchor="middle" style="fill:var(--ink)" font-size="14" font-weight="900">${escapeHtml(centerSub)}</text>
+    const label = slices.length ? slices.map(row => `${row.name} ${row.pct}%`).join(', ') : '기록 없음';
+    container.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${escapeHtml(label)}">
+        ${slices.length ? slicesHtml : '<circle cx="100" cy="100" r="78"></circle>'}
+        <text x="100" y="${slices.length ? 80 : 104}" class="share-ring-name">기록 없음</text><text x="100" y="110" class="share-ring-pct"></text><text x="100" y="131" class="share-ring-sum"></text>
       </svg>`;
-    if (centerText) centerText.innerHTML = '<span class="text-[11px] text-slate-400">도넛 섹션을 탭하여 세부 금액을 확인하세요</span>';
   }
 
-  const api = Object.freeze({ CATEGORIES, open, switchTab, render, donut, activeTab: () => activeTab });
+  // 고른 몫(처음에는 가장 큰 몫)을 진하게 하고 고리 가운데에 적는다. 다시 그리지 않아 초점이 그대로다.
+  function mark() {
+    const slices = rows.filter(isSlice), row = slices.find(item => item.key === picked) || slices.reduce((best, item) => !best || item.amountKrw > best.amountKrw ? item : best, null);
+    document.querySelectorAll('#exp-donut-chart-box .donut-slice').forEach(slice => slice.classList.toggle('is-on', slice.dataset.key === row?.key));
+    document.querySelectorAll('#exp-stat-breakdown-list [data-key]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.key === row?.key)));
+    if (!row) return;
+    const write = (name, text) => { const node = document.querySelector(`#exp-donut-chart-box .share-ring-${name}`); if (node) node.textContent = text; };
+    write('name', row.name); write('pct', `${row.pct}%`); write('sum', won(row.amountKrw));
+  }
+
+  const api = Object.freeze({ CATEGORIES, open, switchTab, render, activeTab: () => activeTab });
   T.ExpenseAnalytics = api;
 
   T.UiActions.define('analytics', {
     tab: element => api.switchTab(element.dataset.tab),
-    slice: element => showToast(element.dataset.detail || '')
+    slice: element => { picked = element.dataset.key; mark(); }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

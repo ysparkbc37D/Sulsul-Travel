@@ -63,17 +63,15 @@
     modal.id = 'modal-live-move';
     modal.className = 'sheet-container sheet-closed';
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="liveEdit.closeMove"></div>
-    <div class="sheet-box activity-sheet live-sheet" role="dialog" aria-modal="true" aria-labelledby="live-move-title">
-      <header class="activity-sheet-header"><div><p>일정 직접 편집</p><h3 id="live-move-title">다른 날짜·위치로 이동</h3></div><button class="companion-button" data-on-click="liveEdit.closeMove" aria-label="일정 이동 닫기">닫기</button></header>
-      <div class="activity-sheet-body live-sheet-body">
-        <p id="live-move-item" class="live-item-summary"></p>
-        <p class="live-help">순서와 날짜를 바꿔도 기존 시각은 유지됩니다. 글과 사진도 그대로 보존합니다. 시각은 이동 후 시간·내용 수정에서 바꿀 수 있습니다.</p>
-        <label for="live-move-day">옮길 날짜</label><select id="live-move-day" data-on-change="liveEdit.positions"></select>
-        <label for="live-move-position">목록에 넣을 위치</label><select id="live-move-position"></select>
-        <p id="live-move-feedback" role="status" aria-live="polite"></p>
-        <div class="live-sheet-actions"><button class="companion-button" data-on-click="liveEdit.closeMove">취소</button><button id="live-move-save" class="companion-button companion-primary" data-on-click="liveEdit.saveMove">이 위치로 이동</button></div>
-      </div>
-    </div>`;
+      <section class="sheet-box sheet-scroll-layout sheet-fit live-sheet" role="dialog" aria-modal="true" aria-labelledby="live-move-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="live-move-title">다른 날짜·위치로 이동</h3><p id="live-move-item"></p></div><button type="button" class="sheet-x" data-on-click="liveEdit.closeMove" aria-label="일정 이동 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">
+          <p class="ui-note">순서와 날짜를 바꿔도 기존 시각은 유지됩니다. 글과 사진도 그대로 보존합니다. 시각은 이동 후 시간·내용 수정에서 바꿀 수 있습니다.</p>
+          <div class="ui-part"><label for="live-move-day">옮길 날짜</label><select id="live-move-day" class="ui-field" data-on-change="liveEdit.positions"></select></div>
+          <div class="ui-part"><label for="live-move-position">목록에 넣을 위치</label><select id="live-move-position" class="ui-field"></select></div>
+        </div>
+        <div class="sheet-sticky-actions sheet-pair"><p id="live-move-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><button type="button" class="companion-button" data-on-click="liveEdit.closeMove">취소</button><button type="button" id="live-move-save" class="companion-button companion-primary" data-on-click="liveEdit.saveMove">이 위치로 이동</button></div>
+      </section>`;
     document.body.append(modal);
   }
 
@@ -212,6 +210,17 @@
     return `${editing ? '카드에서 앞뒤 추가·이동·보류·제거를 선택하세요.' : '순서·위치 편집을 열면 사이에 추가·이동·보류·제거를 할 수 있어요.'} 순서·날짜 이동은 시각을 바꾸지 않습니다.`;
   }
 
+  // 고치는 동안에는 도구를 일정 줄 바로 위로 올린다. 다시 그린 뒤 같은 단추로 초점을 돌려주고 일정 줄이 보이게 한다(v3.0.1).
+  function moveToolbar() {
+    const page = $('plan-block-detail-page'), inDetail = Boolean(page) && !page.classList.contains('hidden');
+    const view = inDetail ? $('plan-block-detail-container') : State.activeTab === 'today' ? $('today-overview-container') : null;
+    if (!view?.querySelector('[data-live-action="order-mode"]')) return;
+    if (inDetail) T.PlanBlocks.renderDetail(); else T.TodayView.render();
+    const button = view.querySelector('[data-live-action="order-mode"]');
+    button?.focus({ preventScroll: true });
+    (State.liveOrderEditing ? button?.closest('.live-toolbar') : view.querySelector(inDetail ? '.companion-day-heading' : '.companion-section-title'))?.scrollIntoView({ block: 'start' });
+  }
+
   function toggleEditing() {
     State.liveOrderEditing = !Boolean(State.liveOrderEditing);
     document.body.classList.toggle('live-order-editing', State.liveOrderEditing);
@@ -220,10 +229,12 @@
       button.textContent = State.liveOrderEditing ? '순서·위치 편집 마치기' : '순서·위치 편집';
     });
     document.querySelectorAll('[data-live-order-help]').forEach(note => { note.textContent = orderEditingHelp(State.liveOrderEditing); });
+    moveToolbar();
     return State.liveOrderEditing;
   }
 
-  function renderToolbar(dayIndex) {
+  // 거점 상세는 아래에 늘 떠 있는 '일정 추가'가 있어 insert를 끄고 부른다.
+  function renderToolbar(dayIndex, { insert = true } = {}) {
     const trip = getActiveTrip();
     if (!trip?.days?.[dayIndex]) return '';
     const issue = metadataError(trip), last = latestChange(trip), editing = Boolean(State.liveOrderEditing);
@@ -231,7 +242,8 @@
     const pressed = editing ? 'true' : 'false', orderLabel = editing ? '순서·위치 편집 마치기' : '순서·위치 편집';
     const undoStateHtml = last ? '' : 'disabled';
     const issueHtml = issue ? `<p class="live-help" role="status">${escapeHtml(issue)}</p>` : '';
-    return `<div class="live-toolbar" aria-label="현장 일정 편집"><button class="companion-button companion-primary" data-live-toolbar="insert" data-on-click="liveEdit.insert" data-day="${Number(dayIndex)}">+ 일정 추가</button><button class="companion-button" data-live-action="order-mode" aria-pressed="${escapeHtml(pressed)}" data-on-click="liveEdit.orderMode">${escapeHtml(orderLabel)}</button><button class="companion-button" data-live-toolbar="undo" data-on-click="liveEdit.undo" ${undoStateHtml}>변경 되돌리기</button><button class="companion-button" data-live-toolbar="history" data-on-click="liveEdit.history">변경 이력·기준 계획</button><p class="live-help" data-live-order-help>${escapeHtml(orderEditingHelp(editing))}</p>${issueHtml}</div>`;
+    const insertHtml = insert ? `<button class="companion-button companion-primary" data-live-toolbar="insert" data-on-click="liveEdit.insert" data-day="${Number(dayIndex)}">+ 일정 추가</button>` : '';
+    return `<div class="live-toolbar" aria-label="현장 일정 편집">${insertHtml}<button class="companion-button" data-live-action="order-mode" aria-pressed="${escapeHtml(pressed)}" data-on-click="liveEdit.orderMode">${escapeHtml(orderLabel)}</button><button class="companion-button" data-live-toolbar="undo" data-on-click="liveEdit.undo" ${undoStateHtml}>변경 되돌리기</button><button class="companion-button" data-live-toolbar="history" data-on-click="liveEdit.history">변경 이력·기준 계획</button><p class="live-help" data-live-order-help>${escapeHtml(orderEditingHelp(editing))}</p>${issueHtml}</div>`;
   }
 
   function ensureHistoryModal() {
@@ -239,7 +251,12 @@
     const modal = document.createElement('div');
     modal.id = 'modal-live-history';
     modal.className = 'sheet-container sheet-closed';
-    modal.innerHTML = `<div class="sheet-scrim" data-on-click="liveEdit.closeHistory"></div><div class="sheet-box activity-sheet live-sheet" role="dialog" aria-modal="true" aria-labelledby="live-history-title"><header class="activity-sheet-header"><div><p>현장에서 바꾼 계획</p><h3 id="live-history-title">변경 이력·기준 계획</h3></div><button class="companion-button" data-on-click="liveEdit.closeHistory" aria-label="변경 이력 닫기">닫기</button></header><div class="activity-sheet-body live-sheet-body" id="live-history-body"></div></div>`;
+    modal.innerHTML = `<div class="sheet-scrim" data-on-click="liveEdit.closeHistory"></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit live-sheet" role="dialog" aria-modal="true" aria-labelledby="live-history-title">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="live-history-title">변경 이력·기준 계획</h3><p>현장에서 바꾼 계획</p></div><button type="button" class="sheet-x" data-on-click="liveEdit.closeHistory" aria-label="변경 이력 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack" id="live-history-body"></div>
+        <div class="sheet-sticky-actions"><button type="button" id="live-history-undo" class="companion-button" data-live-toolbar="undo" data-on-click="liveEdit.undo">마지막 변경 되돌리기</button></div>
+      </section>`;
     document.body.append(modal);
   }
 
@@ -267,6 +284,8 @@
     const trip = getActiveTrip(), body = $('live-history-body');
     if (!body || !trip) return;
     body.replaceChildren();
+    const undoButton = $('live-history-undo');
+    undoButton.disabled = true;
     const intro = document.createElement('p');
     intro.className = 'live-help';
     intro.textContent = '직접 편집한 계획의 변경 이력입니다. 글과 사진의 원문은 일정 변경과 별도로 보존됩니다.';
@@ -281,13 +300,7 @@
       return;
     }
     const changes = trip.planHistory || [], last = latestChange(trip);
-    const undoButton = document.createElement('button');
-    undoButton.className = 'companion-button';
-    undoButton.dataset.liveToolbar = 'undo';
-    undoButton.setAttribute('data-on-click', 'liveEdit.undo');
-    undoButton.textContent = '마지막 변경 되돌리기';
     undoButton.disabled = !last;
-    body.append(undoButton);
     const list = document.createElement('ol');
     list.className = 'live-history-list';
     const names = { insert: '일정 추가', update: '시간·내용 수정', move: '날짜·순서 이동', remove: '일정 제거', defer: '일정 보류', restore: '일정 복구', replace: '일정 대체', undo: '변경 되돌리기', batch: '일정 묶음' };

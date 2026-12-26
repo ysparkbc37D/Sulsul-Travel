@@ -49,6 +49,15 @@ test('숙소 바우처(체크인·체크아웃·영문 날짜·확인번호)와 
   assert.equal(items[1].confirmationCode, 'JR7741');
 });
 
+test('한 줄로 이어 적은 확인서에서 이름과 들어가는 시각만 뽑는다 (v3.0.1)', () => {
+  // 창의 보기 글 그대로다. 예전에는 줄 전체가 일정 이름이 되고 시각이 '15:00 ~ 11:00'으로 적혔다.
+  const [flight, hotel, tour] = VoucherParser.parseText('KE703 ICN -> NRT 2030-05-01 09:00 ~ 11:20 예약번호: ABC123\n\n신주쿠 그랜드 호텔 체크인 2030-05-01 15:00 체크아웃 2030-05-03 11:00 예약번호 H-991\n\n가상 시티 투어 2030-05-02 10:00');
+  assert.equal(flight.time, '09:00 ~ 11:20');
+  assert.deepEqual([hotel.title, hotel.date, hotel.endDate, hotel.time], ['신주쿠 그랜드 호텔 체크인', '2030-05-01', '2030-05-03', '15:00']);
+  assert.match(hotel.memo, /체크아웃: 2030-05-03 11:00/);
+  assert.deepEqual([tour.title, tour.time], ['가상 시티 투어', '10:00']);
+});
+
 test('mapToTripDays는 날짜 일치 일차를 찾고 기간 밖 날짜는 Day 1로 안전하게 폴백하며 원본을 변형하지 않는다', () => {
   const trip = {
     startDate: '2030-05-01',

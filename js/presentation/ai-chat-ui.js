@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
 
   let sendingChat = false;
@@ -58,7 +59,7 @@
     const box = $('ai-chat-suggestions');
     if (!box) return;
     const items = turns.length ? [] : T.ChatPrompt.suggestions(getActiveTrip());
-    box.innerHTML = items.map(text => `<button type="button" class="sulsul-chip" data-on-click="aiChat.ask" data-question="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join('');
+    box.innerHTML = items.map(text => `<button type="button" class="ui-btn" data-on-click="aiChat.ask" data-question="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join('');
     box.hidden = !items.length;
   }
 
@@ -67,43 +68,21 @@
     if (el) el.textContent = buildWelcomeText();
   }
 
+  // 대화 한 줄. 내 말은 오른쪽에 둔다.
+  const lineHtml = (contentHtml, mine) => `<div class="chat-line${mine ? ' is-me' : ''}"><div class="chat-bubble">${contentHtml}</div></div>`;
+
   function buildErrorHtml(err) {
-    if (err?.code === 'GEMINI_KEY_MISSING' || err?.message === 'GEMINI_KEY_MISSING') {
-      return [
-        '<div class="space-y-2">',
-        '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-key"></i> Gemini API 키가 아직 설정되지 않았습니다</div>',
-        `  <p class="text-slate-300 leading-relaxed">실시간 맞춤형 AI 여행 비서를 사용하시려면 상단 [설정]에서 개인 Google Gemini API 키를 등록해 주세요.</p>`,
-        '  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1 transition shadow cursor-pointer"><i class="fa-solid fa-gear text-[10px]"></i> API 키 등록하러 가기</button></div>',
-        `  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">${T.TravelSpirit.iconHtml('bulb')} <strong>키 없이도 되는 기능:</strong> 일정 수동 편집, 오프라인 환율 계산, 바우처 텍스트 파싱, 퀵 캡슐 기록은 API 키 없이 바로 사용할 수 있습니다.</div>`,
-        '</div>'
-      ].join('');
-    }
-    if (err?.code === 'INVALID_API_KEY') {
-      return [
-        '<div class="space-y-2">',
-        '  <div class="font-bold text-rose-400 flex items-center gap-1.5"><i class="fa-solid fa-circle-exclamation"></i> 등록된 API 키 오류 (400)</div>',
-        '  <p class="text-slate-300 leading-relaxed">입력하신 Gemini API 키가 올바르지 않습니다. Google AI Studio에서 발급받은 정확한 키(AIzaSy...)를 다시 확인해 주세요.</p>',
-        '  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1 transition shadow cursor-pointer"><i class="fa-solid fa-pen-to-square text-[10px]"></i> 키 다시 입력하기</button></div>',
-        '</div>'
-      ].join('');
-    }
-    if (err?.code === 'QUOTA_EXCEEDED') {
-      return [
-        '<div class="space-y-2">',
-        '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-hourglass-half"></i> 일일 무료 할당량 초과 (429)</div>',
-        '  <p class="text-slate-300 leading-relaxed">구글 Gemini API의 무료 일일 호출 한도가 일시적으로 초과되었습니다. 잠시 후 다시 질문해 주세요.</p>',
-        `  <div class="text-[11px] text-slate-400 pt-1 border-t border-[#23304c]">${T.TravelSpirit.iconHtml('bulb')} <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크와 무관하게 계속 이용할 수 있습니다.</div>`,
-        '</div>'
-      ].join('');
-    }
-    return [
-      '<div class="space-y-2">',
-      '  <div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-wifi"></i> 일시적 연결 오류 / 오프라인 전환</div>',
-      `  <p class="text-slate-300 leading-relaxed">${escapeHtml(err?.userMessage || '네트워크 연결이 불안정하여 오프라인 모드로 자동 전환되었습니다.')}</p>`,
-      `  <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#23304c]">${T.TravelSpirit.iconHtml('bulb')} <strong>오프라인 안내:</strong> 저장된 일정·환율·긴급 SOS·기사님 카드는 네트워크 없이 바로 확인할 수 있습니다.</div>`,
-      `  <div class="pt-1 flex items-center gap-2"><button type="button" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1 transition shadow cursor-pointer">${T.TravelSpirit.iconHtml('sliders')} API 키 연결 상태 점검</button></div>`,
-      '</div>'
-    ].join('');
+    const code = err?.code || err?.message;
+    const [icon, title, text, tip, button] = code === 'GEMINI_KEY_MISSING'
+      ? ['key', 'Gemini API 키가 필요합니다', '설정에서 본인의 Google Gemini API 키를 등록하면 물어볼 수 있습니다.', '일정 고치기, 환율 계산, 예약 글 읽기, 퀵 캡슐 기록은 키가 없어도 됩니다.', 'API 키 등록하기']
+      : code === 'INVALID_API_KEY'
+        ? ['alert', '등록한 API 키가 맞지 않습니다', 'Google AI Studio에서 받은 키(AIzaSy…)를 다시 확인해 주세요.', '', '키 다시 적기']
+        : code === 'QUOTA_EXCEEDED'
+          ? ['clock', '오늘 쓸 수 있는 만큼 다 썼습니다', 'Gemini API의 무료 한도를 넘었습니다. 잠시 후 다시 물어봐 주세요.', '저장된 일정·환율·SOS·기사님 카드는 그대로 쓸 수 있습니다.', '']
+          : ['signal', '답을 받지 못했습니다', err?.userMessage || '인터넷 연결이 불안정합니다. 잠시 후 다시 물어봐 주세요.', '저장된 일정·환율·SOS·기사님 카드는 인터넷이 없어도 열립니다.', 'API 키 확인하기'];
+    const tipHtml = tip ? `<p class="ui-note">${escapeHtml(tip)}</p>` : '';
+    const buttonHtml = button ? `<button type="button" class="ui-btn" data-on-click="settings.openFromModal" data-close-modal="modal-ai-chat" data-tab="ai">${iconHtml('sliders')} ${escapeHtml(button)}</button>` : '';
+    return `<strong class="chat-fail">${iconHtml(icon)} ${escapeHtml(title)}</strong><p>${escapeHtml(text)}</p>${tipHtml}${buttonHtml}`;
   }
 
   async function sendAiChatMessage() {
@@ -119,26 +98,13 @@
     sendingChat = true;
     if (sendBtn) sendBtn.disabled = true;
 
-    container.insertAdjacentHTML('beforeend', [
-      '<div class="flex items-start justify-end gap-2">',
-      `  <div class="p-3 rounded-xl bg-amber-500 text-slate-950 font-medium max-w-[85%]">${escapeHtml(text)}</div>`,
-      '  <span class="w-6 h-6 rounded-full ai-chat-me font-bold flex items-center justify-center text-[10px] shrink-0">나</span>',
-      '</div>'
-    ].join(''));
+    container.insertAdjacentHTML('beforeend', lineHtml(escapeHtml(text), true));
     input.value = '';
     container.scrollTop = container.scrollHeight;
 
     loadingSeq += 1;
     const loadingId = `ai-chat-thinking-${Number(loadingSeq)}`;
-    container.insertAdjacentHTML('beforeend', [
-      `<div id="${escapeHtml(loadingId)}" class="flex items-start gap-2">`,
-      '  <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-[10px] shrink-0">AI</span>',
-      '  <div class="p-3 rounded-xl bg-[#141c2e] border border-[#23304c] text-slate-400 text-xs flex items-center gap-2 max-w-[85%] animate-pulse">',
-      '    <i class="fa-solid fa-spinner fa-spin text-amber-400 text-xs"></i>',
-      '    <span>AI 비서가 답변을 생각하고 있습니다...</span>',
-      '  </div>',
-      '</div>'
-    ].join(''));
+    container.insertAdjacentHTML('beforeend', `<div id="${escapeHtml(loadingId)}" class="chat-line"><div class="chat-bubble is-waiting"><span class="icon-brass is-spinning">${iconHtml('spinner')}</span> 답을 생각하고 있어요…</div></div>`);
     const loaderElem = $(loadingId);
     const askedTripId = chatTripId;
     container.scrollTop = container.scrollHeight;
@@ -151,28 +117,14 @@
 
       turns.push({ role: 'me', text }, { role: 'ai', text: reply });
       renderSuggestions();
-      const formattedReply = reply.split('\n').map(line => escapeHtml(line)).join('<br>');
-      container.insertAdjacentHTML(
-        'beforeend',
-        '<div class="flex items-start gap-2">' +
-          '<span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-[10px] shrink-0">AI</span>' +
-          '<div class="p-3 rounded-xl bg-[#141c2e] border border-[#23304c] text-slate-200 leading-relaxed max-w-[85%]">' + formattedReply + '</div>' +
-        '</div>'
-      );
+      container.insertAdjacentHTML('beforeend', lineHtml(reply.split('\n').map(line => escapeHtml(line)).join('<br>'), false));
       container.scrollTop = container.scrollHeight;
       return true;
     } catch (err) {
       if (loaderElem) loaderElem.remove();
       if (askedTripId !== chatTripId) return false;
       if (!input.value) input.value = text; // 다시 적지 않게 질문을 돌려준다(v2.9.9). 그새 새로 적은 글은 건드리지 않는다.
-      const errorHtml = buildErrorHtml(err);
-      container.insertAdjacentHTML(
-        'beforeend',
-        '<div class="flex items-start gap-2">' +
-          '<span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-[10px] shrink-0">AI</span>' +
-          '<div class="p-3 rounded-xl bg-[#141c2e] border border-[#23304c] text-slate-200 leading-relaxed max-w-[85%]">' + errorHtml + '</div>' +
-        '</div>'
-      );
+      container.insertAdjacentHTML('beforeend', lineHtml(buildErrorHtml(err), false));
       container.scrollTop = container.scrollHeight;
       return false;
     } finally {

@@ -5,6 +5,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const MODAL = 'modal-phrasebook';
   const $ = id => root.document.getElementById(id);
   const view = { key: '', lang: 'en', langs: ['en'], big: '' };
@@ -20,20 +21,20 @@
   function render() {
     const { LANGS } = T.Phrasebook, canSpeak = !!root.speechSynthesis && typeof root.SpeechSynthesisUtterance === 'function';
     const near = view.langs.includes(view.lang) ? view.langs : [view.lang, ...view.langs];
-    const chipsHtml = near.map(lang => `<button type="button" data-on-click="phrasebook.pick" data-lang="${escapeHtml(lang)}" aria-pressed="${lang === view.lang ? 'true' : 'false'}" class="sulsul-chip ${lang === view.lang ? 'is-active' : ''}">${escapeHtml(LANGS[lang].label)}</button>`).join('');
+    const chipsHtml = near.map(lang => `<button type="button" data-on-click="phrasebook.pick" data-lang="${escapeHtml(lang)}" aria-pressed="${lang === view.lang ? 'true' : 'false'}" class="spirit-chip">${escapeHtml(LANGS[lang].label)}</button>`).join('');
     const optionsHtml = Object.keys(LANGS).filter(lang => !near.includes(lang)).map(lang => `<option value="${escapeHtml(lang)}">${escapeHtml(LANGS[lang].label)}</option>`).join('');
     $('phrasebook-langs').innerHTML = `${chipsHtml}<select data-on-change="phrasebook.pickOther" aria-label="다른 말 고르기"><option value="">다른 말</option>${optionsHtml}</select>`;
     $('phrasebook-cards').innerHTML = T.Phrasebook.cards(view.lang).map(card => {
       const big = view.big === card.id;
       const tipHtml = card.tip ? `<span class="phrase-card-tip">${escapeHtml(card.tip)}</span>` : '';
-      const speakHtml = canSpeak ? `<button type="button" data-on-click="phrasebook.speak" data-id="${escapeHtml(card.id)}" aria-label="${escapeHtml(card.meaning)} 소리로 듣기"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></button>` : '';
+      const speakHtml = canSpeak ? `<button type="button" data-on-click="phrasebook.speak" data-id="${escapeHtml(card.id)}" aria-label="${escapeHtml(card.meaning)} 소리로 듣기">${iconHtml('speaker')}</button>` : '';
       return `<article class="phrase-card ${big ? 'is-big' : ''}">
         <button type="button" class="phrase-card-text" data-on-click="phrasebook.enlarge" data-id="${escapeHtml(card.id)}" aria-pressed="${big ? 'true' : 'false'}" title="${big ? '보통 크기로' : '크게 보여 주기'}">
           <span class="phrase-card-meaning">${escapeHtml(card.meaning)}</span>
           <strong lang="${escapeHtml(LANGS[view.lang].voice)}">${escapeHtml(card.phrase)}</strong>
           <span class="phrase-card-read">${escapeHtml(card.read)}</span>${tipHtml}
         </button>
-        <div class="phrase-card-actions">${speakHtml}<button type="button" data-on-click="phrasebook.copy" data-id="${escapeHtml(card.id)}" aria-label="${escapeHtml(card.meaning)} 현지어 복사"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></div>
+        <div class="phrase-card-actions">${speakHtml}<button type="button" data-on-click="phrasebook.copy" data-id="${escapeHtml(card.id)}" aria-label="${escapeHtml(card.meaning)} 현지어 복사">${iconHtml('copy')}</button></div>
       </article>`;
     }).join('');
   }

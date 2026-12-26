@@ -109,7 +109,7 @@
       }
       if (result.state === 'awaiting_review') await renderReview(result.id);
       else if (result.state === 'waiting_network') showToast('오프라인 상태입니다. 기록은 유지되며 연결 후 다시 생성할 수 있습니다.', 4500);
-      else if (result.state === 'failed') showToast(`⚠️ ${FAILURES[result.errorCode] || 'AI 초안을 만들지 못했습니다. 원본은 그대로 보관되어 있습니다.'}`, 5000);
+      else if (result.state === 'failed') showToast(`${FAILURES[result.errorCode] || 'AI 초안을 만들지 못했습니다. 원본은 그대로 보관되어 있습니다.'}`, { mark: 'alert', ms: 5000 });
       else if (result.state === 'cancelled') flow.forget(result.id);
       return result;
     } finally {
@@ -124,12 +124,12 @@
   }
 
   function appliedMessage(kind) {
-    if (kind === 'replan') return '✅ AI RePlan을 적용했습니다. 완료·고정·기록 연결 일정은 유지됩니다.';
-    if (kind === 'itinerary') return '✅ 기존 일정을 보존하고 AI 제안을 추가했습니다.';
-    if (kind === 'capsule-diary') return '✅ 승인한 AI 일기를 순간 기록으로 저장했습니다. 캡슐 메모는 그대로입니다.';
-    if (kind === 'essay-draft' || kind === 'essay-polish') return '✅ 승인한 문장을 에세이 본문에 채웠습니다. 저장 버튼을 누르면 기기에 보관됩니다.';
-    if (TEXT_KINDS.includes(kind)) return '✅ 원문을 보존하고 여행기 초안을 적용했습니다.';
-    return '✅ 판독값을 입력 폼에 적용했습니다.';
+    if (kind === 'replan') return 'AI RePlan을 적용했습니다. 완료·고정·기록 연결 일정은 유지됩니다.';
+    if (kind === 'itinerary') return '기존 일정을 보존하고 AI 제안을 추가했습니다.';
+    if (kind === 'capsule-diary') return '승인한 AI 일기를 순간 기록으로 저장했습니다. 캡슐 메모는 그대로입니다.';
+    if (kind === 'essay-draft' || kind === 'essay-polish') return '승인한 문장을 에세이 본문에 채웠습니다. 저장 버튼을 누르면 기기에 보관됩니다.';
+    if (TEXT_KINDS.includes(kind)) return '원문을 보존하고 여행기 초안을 적용했습니다.';
+    return '판독값을 입력 폼에 적용했습니다.';
   }
 
   async function approve() {
@@ -156,18 +156,18 @@
         }
       }
       if (!refreshed) { showToast('AI 제안은 저장되었습니다. 일부 화면을 갱신하지 못해 다시 열어 확인해 주세요.', 5000); return; }
-      showToast(appliedMessage(result.kind));
+      showToast(appliedMessage(result.kind), { mark: 'check' });
     } else if (result.state === 'conflict') {
       $('ai-draft-review-status').textContent = '초안 생성 후 원본이 변경되었습니다. 현재 내용을 보호하기 위해 적용을 중단했습니다. 새로 생성해 주세요.';
-      showToast('⚠️ 원본 변경이 감지되어 AI 초안을 적용하지 않았습니다.', 4500);
+      showToast('원본 변경이 감지되어 AI 초안을 적용하지 않았습니다.', { mark: 'alert', ms: 4500 });
       flow.forget(jobId);
       clearJob(jobId);
     } else {
       button.disabled = false;
       if (result.errorCode === 'INVALID_OUTPUT') {
         $('ai-draft-review-status').textContent = '초안의 범위·보호 조건을 다시 확인하지 못했습니다. 원본은 변경되지 않았습니다. 초안을 버리고 다시 생성해 주세요.';
-        showToast('⚠️ 검증 조건에 맞지 않는 AI 초안은 적용하지 않았습니다.', 4500);
-      } else showToast('⚠️ 저장하지 못했습니다. 초안은 검토 화면에 남아 있습니다.', 4500);
+        showToast('검증 조건에 맞지 않는 AI 초안은 적용하지 않았습니다.', { mark: 'alert', ms: 4500 });
+      } else showToast('저장하지 못했습니다. 초안은 검토 화면에 남아 있습니다.', { mark: 'alert', ms: 4500 });
     }
   }
 
@@ -268,7 +268,7 @@ JSON 배열만 출력하세요. 각 day는 dayNum, title, city, date, spots를 �
       if (result.state === 'awaiting_review') closeModal('modal-ai-trip', true);
     } catch (error) {
       console.warn('[AI 초안] 일정 초안 실패:', error?.message);
-      showToast('⚠️ 일정 초안을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      showToast('일정 초안을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.', { mark: 'alert' });
     } finally {
       loader.classList.add('hidden');
       if (button) button.disabled = false;
@@ -283,7 +283,7 @@ JSON 배열만 출력하세요. 각 day는 dayNum, title, city, date, spots를 �
     const currentText = input.value;
     if (!currentText.trim()) { alert('일기장에 몇 가지 단어나 문장을 먼저 적어주세요.'); return; }
     const dayIndex = State.activeJournalDay;
-    if (!await T.JournalTab.saveText()) { showToast('⚠️ 원문을 먼저 저장하지 못해 AI 윤문을 시작하지 않았습니다.', 4500); return; }
+    if (!await T.JournalTab.saveText()) { showToast('원문을 먼저 저장하지 못해 AI 윤문을 시작하지 않았습니다.', { mark: 'alert', ms: 4500 }); return; }
     trip = State.trips.find(item => item.id === trip.id);
     const prompt = `당신은 여행 에세이 편집자입니다. 제공된 원문에 없는 방문 장소, 인물, 사건, 감정, 금액을 새로 만들지 마세요.
 원문의 사실과 말투를 보존하면서 자연스러운 1인칭 한국어 여행기 1~2문단으로 다듬으세요.
@@ -296,7 +296,7 @@ JSON 배열만 출력하세요. 각 day는 dayNum, title, city, date, spots를 �
       });
     } catch (error) {
       console.warn('[AI 초안] 여행기 초안 실패:', error?.message);
-      showToast('⚠️ 여행기 초안을 시작하지 못했습니다. 저장된 원문은 그대로입니다.', 4500);
+      showToast('여행기 초안을 시작하지 못했습니다. 저장된 원문은 그대로입니다.', { mark: 'alert', ms: 4500 });
     }
   }
 

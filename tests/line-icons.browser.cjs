@@ -57,7 +57,7 @@ const trip={id:'icons-trip',title:'가상 아이콘 여행',startDate:'2031-05-0
 
     // 2. 시간표: 저장된 표시가 먼저고, 모르는 표시와 '💳'는 종류로 고른다. 제목의 이모지는 그대로다.
     await page.evaluate(()=>{switchTab('plan');document.querySelector('[data-plan-presentation="timeline"]').click();if(document.getElementById('day-body-0').classList.contains('hidden'))document.getElementById('day-chevron-0').click();});
-    const spots=await page.$$eval('#day-body-0 .activity-timeline-spot',rows=>rows.map(row=>[iconOf(row),row.querySelector('.timeline-spot-title').textContent]));
+    const spots=await page.$$eval('#day-body-0 .activity-timeline-spot',rows=>rows.map(row=>[iconOf([...row.querySelectorAll('.spirit-icon')].find(icon=>!icon.closest('button')).parentElement),row.querySelector('.timeline-spot-title').textContent]));
     assert.deepEqual(spots,[['train','가상 급행 타기'],['food','가상 점심'],['bag','🎂 생일 저녁'],['bed','가상 숙소']]);
     assert.equal(await page.evaluate(()=>iconOf(document.querySelector('#day-body-0 .tip-box'))),'bulb');
     assert.equal(await page.evaluate(()=>iconOf(document.getElementById('ws-trip-emoji').parentElement)),'compass');
@@ -81,17 +81,17 @@ const trip={id:'icons-trip',title:'가상 아이콘 여행',startDate:'2031-05-0
     }
     await page.evaluate(()=>SulsulTravel.SettingsUI.setTheme('modern'));
 
-    // 4. 알림: 맨 앞의 표시만 그림이 되고, 나머지는 글자로만 들어간다.
-    const toast=async text=>page.evaluate(text=>{showToast(text);const mark=document.getElementById('sulsul-global-toast-mark');return {icon:iconOf(mark.parentElement),shown:mark.getClientRects().length>0,text:document.getElementById('sulsul-global-toast-text').textContent,elements:document.getElementById('sulsul-global-toast-text').childElementCount,color:getComputedStyle(mark).color};},text);
-    const warn=await toast('⚠️ 저장하지 못했습니다.'),done=await toast('✅ 저장했습니다.');
+    // 4. 알림: 넘긴 이름의 아이콘만 그림이 되고, 문구는 글자로만 들어간다(v3.0.1).
+    const toast=async (text,name='')=>page.evaluate(([text,name])=>{showToast(text,{mark:name});const mark=document.getElementById('sulsul-global-toast-mark');return {icon:iconOf(mark),shown:mark.getClientRects().length>0,text:document.getElementById('sulsul-global-toast-text').textContent,elements:document.getElementById('sulsul-global-toast-text').childElementCount,color:getComputedStyle(mark).color};},[text,name]);
+    const warn=await toast('저장하지 못했습니다.','alert'),done=await toast('저장했습니다.','check');
     assert.deepEqual([warn.icon,warn.text,done.icon,done.text],['alert','저장하지 못했습니다.','check','저장했습니다.']);assert.notEqual(warn.color,done.color,'경고와 완료는 색도 다르다');
     assert.deepEqual(await toast('🦖 공룡 박물관을 담았어요'),{icon:'',shown:false,text:'🦖 공룡 박물관을 담았어요',elements:0,color:warn.color===done.color?warn.color:(await toast('안내')).color});
-    assert.deepEqual((({text,elements})=>({text,elements}))(await toast('⚠️ <img src=x onerror=1>')),{text:'<img src=x onerror=1>',elements:0});
+    assert.deepEqual((({text,elements})=>({text,elements}))(await toast('<img src=x onerror=1>','alert')),{text:'<img src=x onerror=1>',elements:0});
 
-    // 5. 준비물 분류는 그림과 함께 보이고, 고르면 예전 값으로 걸러진다.
+    // 5. 준비물 분류는 그림과 함께 보이고, 고르면 그 분류로 걸러진다.
     await page.evaluate(()=>switchTab('checklist'));
-    assert.equal(await page.evaluate(()=>iconOf(document.querySelector('[data-category="📄 서류"]'))),'doc');
-    await page.click('[data-category="📄 서류"]');assert.equal(await page.evaluate(()=>State.checklistCategoryFilter),'📄 서류');
+    assert.equal(await page.evaluate(()=>iconOf(document.querySelector('[data-category="서류"]'))),'doc');
+    await page.click('[data-category="서류"]');assert.equal(await page.evaluate(()=>State.checklistCategoryFilter),'서류');
 
     // 6. 화면을 다 돌아도 저장된 여행은 한 글자도 바뀌지 않았다.
     assert.equal(await page.evaluate(()=>JSON.stringify(getActiveTrip())),saved);

@@ -160,7 +160,7 @@ function makeTrips() {
       assert.equal(await page.locator('#stat-card-expenses').getAttribute('aria-expanded'), 'true');
       assert.equal(await page.locator('#stat-drilldown-container').evaluate(el => !el.classList.contains('hidden')), true);
       const expText = await page.locator('#stat-drilldown-content').innerText();
-      assert.match(expText, /목표 ₩200만원/);
+      assert.match(expText, /예산 ₩200만 · 소진율 50%/);
       assert.match(expText, /소진율 50%/);
 
       for (const metric of ['trips', 'countries', 'cities', 'days', 'diaries']) {
@@ -179,7 +179,7 @@ function makeTrips() {
       await page.waitForFunction(() => document.getElementById('modal-analytics').classList.contains('sheet-closed'));
       assert.equal(await page.evaluate(() => State.activeTripId), "la'quote");
 
-      // 다시 열고 지출 드릴다운의 '가계부 ➔' 버튼 클릭
+      // 다시 열고 지출 드릴다운의 가계부로 가는 줄 클릭
       await page.evaluate(() => SulsulTravel.LifetimeAnalytics.open('lifetime'));
       await page.locator('#stat-card-expenses').click();
       await page.locator('#stat-drilldown-content [data-on-click="lifetimeAnalytics.openTrip"][data-tab="expenses"]').first().click();

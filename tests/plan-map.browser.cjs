@@ -269,6 +269,29 @@ async function check(name, run) {
       return { saved };
     });
 
+    await check('지도를 키우는 동안 다른 여행을 열어도 그 여행의 자리로 간다', async () => {
+      const place = await page.evaluate(async () => {
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+        const go = id => { openTripWorkspace(id); switchTab('plan'); SulsulTravel.PlanBlocks.switchSubTab('map'); };
+        const where = () => { const center = State.map.getCenter(); return [center.lat, center.lng, State.map.getZoom()].map(value => Math.round(value * 100) / 100); };
+        go('pm-spain'); await wait(500);
+        const want = where();
+        go('pm-japan'); await wait(500);
+        const before = where();
+        // 확대가 막 움직이기 시작한 때에 옮긴다. Leaflet은 이때 온 이동 명령을 버린다.
+        const moving = new Promise(resolve => State.map.once('zoomanim', resolve));
+        document.querySelector('#leaflet-route-map .leaflet-control-zoom-in').click();
+        await moving;
+        go('pm-spain'); await wait(800);
+        return { want, before, got: where() };
+      });
+      // 화면 한 칸(1px)만큼은 어긋날 수 있다.
+      const near = other => other.every((value, index) => Math.abs(value - place.want[index]) < 0.05);
+      assert.equal(near(place.before), false);
+      assert.ok(near(place.got), JSON.stringify(place));
+      return place;
+    });
+
     await check('지도가 숨어 있는 동안 다시 그려도 제자리를 지킨다', async () => {
       await openMap('pm-spain');
       await page.evaluate(() => { switchTab('today'); State.activeTripId = 'pm-peru'; SulsulTravel.PlanMap.render(); });

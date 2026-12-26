@@ -12,7 +12,7 @@
   const packedIn = text => /#share=([A-Za-z0-9+\-$%=/._]+)/.exec(String(text || ''))?.[1] || '';
   const feedback = message => { $('received-link-feedback').textContent = message; };
 
-  function show(titleText, bodyHtml) {
+  function show(titleText, lineText, bodyHtml, actionsHtml) {
     let modal = $(MODAL_ID);
     if (!modal) {
       modal = document.createElement('div');
@@ -21,20 +21,20 @@
       document.body.append(modal);
     }
     modal.innerHTML = `<div class="sheet-scrim" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}"></div>
-      <section class="sheet-box activity-sheet" role="dialog" aria-modal="true" aria-labelledby="received-link-heading">
-        <header class="activity-sheet-header"><div><p>받은 여행</p><h3 id="received-link-heading">${escapeHtml(titleText)}</h3></div><button type="button" class="companion-button" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="받은 링크 창 닫기">✕</button></header>
-        <div class="activity-sheet-body trip-text-body">${bodyHtml}<p id="received-link-feedback" class="transfer-feedback" role="status" aria-live="polite"></p></div>
+      <section class="sheet-box sheet-scroll-layout sheet-fit" role="dialog" aria-modal="true" aria-labelledby="received-link-heading">
+        <div class="sheet-sticky-header sheet-head"><div><h3 id="received-link-heading">${escapeHtml(titleText)}</h3><p>${escapeHtml(lineText)}</p></div><button type="button" class="sheet-x" data-on-click="shell.closeModal" data-modal="${escapeHtml(MODAL_ID)}" aria-label="받은 링크 창 닫기">${T.TravelSpirit.iconHtml('close')}</button></div>
+        <div class="sheet-scroll-body ui-stack">${bodyHtml}</div>
+        <div class="sheet-sticky-actions"><p id="received-link-feedback" class="sheet-feedback" role="status" aria-live="polite"></p>${actionsHtml}</div>
       </section>`;
     openModal(MODAL_ID);
   }
 
   function open() {
-    show('받은 링크로 열기', `<p>동행자가 보낸 여행 링크를 붙여 넣으세요. 저장하기 전에 무엇이 들어 있는지 먼저 보여 줍니다.</p>
-      <label for="received-link-text">받은 링크</label>
-      <textarea id="received-link-text" rows="3" placeholder="https://…#share=…" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
-      <div class="trip-text-actions"><button type="button" class="companion-button" data-on-click="receivedLink.paste" ${navigator.clipboard?.readText ? '' : 'hidden'}>붙여넣기</button><button type="button" class="companion-button companion-primary" data-on-click="receivedLink.submit">여행 열기</button></div>
-      <p class="companion-muted">파일로 받았으면</p>
-      <label class="companion-button" for="trip-share-file">여행 파일 가져오기</label>`);
+    show('받은 링크로 열기', '동행자가 보낸 여행 링크를 붙여 넣으세요.', `<p class="ui-text">저장하기 전에 무엇이 들어 있는지 먼저 보여 줍니다.</p>
+      <div class="ui-part"><label for="received-link-text">받은 링크</label>
+        <textarea id="received-link-text" class="ui-field" rows="3" placeholder="https://…#share=…" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div>
+      <div class="ui-line"><button type="button" class="ui-btn" data-on-click="receivedLink.paste" ${navigator.clipboard?.readText ? '' : 'hidden'}>${T.TravelSpirit.iconHtml('clip')} 붙여넣기</button><label class="ui-btn" for="trip-share-file">${T.TravelSpirit.iconHtml('doc')} 파일로 받았으면 여행 파일 가져오기</label></div>`,
+      '<button type="button" class="companion-button companion-primary" data-on-click="receivedLink.submit">여행 열기</button>');
     // 주소에 받은 링크가 남아 있으면(저장하지 않고 닫은 경우) 미리 채운다.
     if (packedIn(location.hash)) $('received-link-text').value = location.href;
   }
@@ -66,11 +66,11 @@
     const app = T.SettingsUI.inApp();
     if (!app) return false;
     const kakao = /KAKAOTALK/i.test(navigator.userAgent);
-    show(`${app} 안에서 열렸어요`, `<p>여기에 저장하면 <b>${escapeHtml(app)} 안에만</b> 남습니다. 평소 쓰는 브라우저나 설치한 앱에서는 보이지 않고, ${escapeHtml(app)}의 저장 자료를 지우면 함께 사라질 수 있습니다.</p>
-      <div class="received-link-choices">${kakao ? '<button type="button" class="companion-button companion-primary" data-on-click="receivedLink.outside">기본 브라우저로 열기</button>' : ''}
+    show(`${app} 안에서 열렸어요`, '저장하기 전에 확인해 주세요.', `<p class="ui-text">여기에 저장하면 <b>${escapeHtml(app)} 안에만</b> 남습니다. 평소 쓰는 브라우저나 설치한 앱에서는 보이지 않고, ${escapeHtml(app)}의 저장 자료를 지우면 함께 사라질 수 있습니다.</p>
+      <p class="ui-note">설치한 앱에서 열려면 링크를 복사한 뒤, 앱의 <b>받은 링크로 열기</b>에 붙여 넣으세요. 첫 화면이나 여행의 ‘동행·백업’에 있습니다.</p>`,
+      `<div class="sheet-column">${kakao ? '<button type="button" class="companion-button companion-primary" data-on-click="receivedLink.outside">기본 브라우저로 열기</button>' : ''}
       <button type="button" class="companion-button${kakao ? '' : ' companion-primary'}" data-on-click="receivedLink.copy">링크 복사</button>
-      <button type="button" class="companion-button" data-on-click="receivedLink.here">여기에서 그냥 열기</button></div>
-      <p class="companion-muted">설치한 앱에서 열려면 링크를 복사한 뒤, 앱의 <b>받은 링크로 열기</b>에 붙여 넣으세요. 첫 화면이나 여행의 ‘동행·백업’에 있습니다.</p>`);
+      <button type="button" class="companion-button" data-on-click="receivedLink.here">여기에서 그냥 열기</button></div>`);
     return true;
   }
   const outside = () => { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`; };

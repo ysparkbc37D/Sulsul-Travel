@@ -22,46 +22,41 @@ function hideToast() {
   toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
   if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
 }
-function showToast(msg, duration = 2500) {
+// 두 번째 값은 보이는 시간(ms)이나 { ms, mark }다. mark는 맨 앞에 그릴 선 아이콘 이름이고 문구에는 그림 글자를 넣지 않는다(v3.0.1).
+function showToast(msg, options) {
   if (!msg) return;
+  const { ms = 2500, mark = '' } = typeof options === 'object' && options ? options : { ms: options };
   let toast = document.getElementById('sulsul-global-toast');
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'sulsul-global-toast';
     toast.setAttribute('role', 'status');
-    toast.className = 'fixed left-1/2 -translate-x-1/2 z-[9999] px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-2xl border border-amber-400/50 backdrop-blur-md transition-all duration-300 flex items-center gap-2.5 max-w-[92vw] opacity-0 translate-y-4 pointer-events-none';
-    toast.style.backgroundColor = '#1e293b';
-    toast.style.color = '#f8fafc';
+    toast.className = 'opacity-0 translate-y-4 pointer-events-none';
     const markSpan = document.createElement('span');
     markSpan.id = 'sulsul-global-toast-mark';
     markSpan.className = 'toast-mark';
     const textSpan = document.createElement('span');
     textSpan.id = 'sulsul-global-toast-text';
-    textSpan.className = 'flex-1 text-left leading-snug';
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', '알림 닫기');
-    closeBtn.textContent = '✕';
-    closeBtn.className = 'toast-close rounded-full flex items-center justify-center shrink-0 text-xs cursor-pointer pointer-events-auto';
-    closeBtn.style.color = '#f8fafc';
-    closeBtn.style.backgroundColor = 'rgba(255,255,255,0.14)';
+    closeBtn.className = 'toast-close';
+    closeBtn.innerHTML = SulsulTravel.TravelSpirit?.iconHtml('close') || '✕';
     closeBtn.addEventListener('click', hideToast);
     toast.append(markSpan, textSpan, closeBtn);
     document.body.appendChild(toast);
   }
   const textSpan = document.getElementById('sulsul-global-toast-text');
   // 글자로만 넣는다(v2.6.7). 지역·에세이 이름처럼 사용자가 적은 글이 알림에 그대로 들어온다. 부르는 쪽은 이스케이프하지 않는다.
-  // 문구 맨 앞의 표시(⚠️·✅ 등)만 선 아이콘으로 그린다(v2.9.2). 앱을 여는 도중이라 아이콘이 아직 없으면 글자 그대로 보여 준다.
-  const spirit = SulsulTravel.TravelSpirit, mark = spirit ? spirit.splitMark(msg) : { name: '', text: msg };
   const markSpan = document.getElementById('sulsul-global-toast-mark');
-  markSpan.dataset.mark = mark.name;
-  markSpan.innerHTML = mark.name ? spirit.iconHtml(mark.name) : '';
-  textSpan.textContent = mark.text;
+  markSpan.dataset.mark = mark;
+  markSpan.innerHTML = SulsulTravel.TravelSpirit?.iconHtml(mark) || '';
+  textSpan.textContent = msg;
   placeToast();
   toast.classList.remove('opacity-0', 'translate-y-4');
   toast.classList.add('opacity-100', 'translate-y-0');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, Math.min(Number(duration) || 2500, 8000));
+  toastTimer = setTimeout(hideToast, Math.min(Number(ms) || 2500, 8000));
 }
 window.showToast = showToast;
 
@@ -83,7 +78,7 @@ function placeToast() {
 
 // 앱 버전(APP_VER)은 index.html 머리말에 있다. 서비스 워커가 HTML에서 읽어 셸과 자산의 버전을 맞춘다.
 
-// 3-Way 테마 엔진(setTheme·toggleTheme·updateThemeUi)은 js/presentation/settings-ui.js(SulsulTravel.SettingsUI)로 옮겼다(v2.2.1, 4단계).
+// 3-Way 테마 엔진(setTheme·updateThemeUi)은 js/presentation/settings-ui.js(SulsulTravel.SettingsUI)로 옮겼다(v2.2.1, 4단계).
 
 // 여행 컨셉·140+국가 데이터베이스·표준 국가 변환·목적지 정규화(약 318줄)는 js/domain/country-catalog.js(SulsulTravel.CountryCatalog)로 옮겼다(v2.5.1, 5단계 2차).
 const TRAVEL_CONCEPTS = SulsulTravel.CountryCatalog.TRAVEL_CONCEPTS;
@@ -135,8 +130,6 @@ const State = {
     sort: 'latest'    // 'latest' | 'date-asc' | 'budget-desc' | 'budget-asc'
   },
   createTripSelectedConcepts: [],
-  createTripSelectedRegion: 'all',
-  createTripSearchQuery: '',
   createTripSelectedCountries: [], // array of country codes, e.g. ['ES', 'PT']
   createTripSelectedCities: {},    // { 'ES': ['마드리드', '세비야', '바르셀로나'] }
   createTripCustomCities: {},      // { 'ES': ['론다'] }
@@ -348,9 +341,9 @@ async function initApp() {
   SulsulTravel.UndoDelete.sweep();
   void SulsulTravel.DraftRecovery.offerSaved();
   if (State.storageRecovery?.storageUnavailable) {
-    showToast('⚠️ 여행 저장소(IndexedDB)를 열지 못했습니다. 이 상태에서는 저장하지 않습니다. 다른 창을 닫고 앱을 다시 열어 주세요. '+(State.storageRecovery.message||''), 10000);
+    showToast('여행 저장소(IndexedDB)를 열지 못했습니다. 이 상태에서는 저장하지 않습니다. 다른 창을 닫고 앱을 다시 열어 주세요. '+(State.storageRecovery.message||''), { mark: 'alert', ms: 10000 });
   } else if (State.storageRecovery) {
-    showToast('⚠️ 손상된 여행 데이터를 별도 백업하고 복구 모드로 시작했습니다.', 5000);
+    showToast('손상된 여행 데이터를 별도 백업하고 복구 모드로 시작했습니다.', { mark: 'alert', ms: 5000 });
   }
   reportTripStorageAtBoot(loadedTrips);
 }
@@ -472,7 +465,7 @@ function renderDemoOnboarding() {
 function dismissDemoOffer() {
   try { localStorage.setItem('st_demo_choice_v1', 'dismissed'); }
   catch (_) { showToast('선택을 저장하지 못했습니다. 다시 시도해 주세요.'); return false; }
-  renderDemoOnboarding();
+  SulsulTravel.HubView.render(); // 안내가 사라진 자리에 빈 화면 카드를 바로 그린다
   return true;
 }
 
@@ -538,6 +531,10 @@ function isYunnanTrip(trip) {
 function switchView(viewName) {
   if(State.currentView==='workspace' && viewName==='hub') rememberTravelWorkspace();
   State.currentView = viewName;
+  // 머리의 줄 수와 하단 독은 화면에 따라 달라진다(css/home.css).
+  document.body.dataset.view = viewName === 'hub' ? 'hub' : 'workspace';
+  const hubNav = document.getElementById('hub-bottom-nav');
+  if (hubNav) hubNav.hidden = viewName !== 'hub';
   const vHub = document.getElementById('view-hub');
   const vWs = document.getElementById('view-workspace');
   const btnBackHub = document.getElementById('header-btn-back-hub');
@@ -599,7 +596,8 @@ function openTripWorkspace(tripId) {
   } else {
     const stage = SulsulTravel.TripAdapter.resolveTripStage(getActiveTrip());
     State.activeTab = stage === 'ongoing' ? 'today' : stage === 'completed' ? 'journal' : 'plan';
-    State.activeJournalDay = 0;
+    // 여행 중이면 기록 탭도 오늘로 연다. v3.0.0까지는 늘 첫날이 열려 '순간 기록'이 여행 첫날 날짜로 적혔다.
+    State.activeJournalDay = stage === 'ongoing' ? SulsulTravel.TripAdapter.resolveTodayDayIndex(getActiveTrip()) : 0;
     SulsulTravel.PlanBlocks.setPresentation('overview');
   }
   switchView('workspace');
@@ -678,19 +676,19 @@ function renderActiveTripWorkspace() {
   document.getElementById('ws-trip-title').innerText = trip.title;
   document.getElementById('ws-trip-emoji').innerHTML = SulsulTravel.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe');
 
-  const dateStr = `${trip.startDate || ''} ~ ${trip.endDate || ''} (${trip.durationDays || 22}일간)`;
+  const dateStr = SulsulTravel.HubView.datesText(trip);
   document.getElementById('ws-trip-dates').innerText = dateStr;
   if (subDates) subDates.innerText = dateStr;
 
   // 여행 현지 날짜와 완료 상태를 허브와 동일한 기준으로 계산한다.
   const ddayStage=SulsulTravel.TripAdapter.resolveTripStage(trip);
   const diffDays=Math.round((Date.parse(trip.startDate)-Date.parse(SulsulTravel.TripAdapter.localDateKey(new Date(),trip.timeZone)))/86400000);
-  const ddayText=ddayStage==='planned'?`D-${diffDays}`:ddayStage==='ongoing'?'여행 중':ddayStage==='completed'?'완료':'버킷리스트';
+  const ddayText=ddayStage==='planned'?`D-${diffDays}`:ddayStage==='ongoing'?(Number.isFinite(diffDays)&&diffDays<=0?`Day ${1-diffDays}`:'여행 중'):ddayStage==='completed'?'완료':'버킷리스트';
   if (wsDDay) wsDDay.innerText = ddayText;
   if (subDDay) subDDay.innerText = ddayText;
   [wsDDay, subDDay].filter(Boolean).forEach(el => {
     el.className = 'travel-status';
-    el.dataset.status = ddayText.startsWith('여행 중') ? 'ongoing' : ddayText === '완료' ? 'completed' : ddayText === '버킷리스트' ? 'bucket' : 'planned';
+    el.dataset.status = ddayStage === 'bucketlist' ? 'bucket' : ddayStage;
   });
 
   // 실제 연결한 공동 계획만 마지막 확인 버전과 권한을 표시한다.
@@ -716,20 +714,9 @@ function renderActiveTripWorkspace() {
 
   if (pack) {
     if (bookingLabel) bookingLabel.innerText = pack.bookings.subtabTitle;
-    if (bookingIcon) bookingIcon.className = `fa-solid ${pack.bookings.subtabIcon} text-[11px]`;
+    SulsulTravel.TravelSpirit.setIcon(bookingIcon, pack.bookings.subtabIcon);
     if (cityguideLabel) cityguideLabel.innerText = pack.cities.subtabTitle;
-    if (cityguideIcon) cityguideIcon.className = `fa-solid ${pack.cities.subtabIcon} text-[11px]`;
-  }
-
-  // 서브탭 지도 아이콘 동적 갱신 (v1.2.2). 머리글 지도 버튼은 v2.4.7에서 지웠다(늘 숨겨 둔 중복 버튼).
-  const iconSubtabMap = document.getElementById('icon-subtab-map');
-
-  if (isYunnanTrip(trip)) {
-    if (iconSubtabMap) iconSubtabMap.className = 'fa-solid fa-earth-asia text-[11px]';
-  } else if (isSouthAmericaTrip(trip)) {
-    if (iconSubtabMap) iconSubtabMap.className = 'fa-solid fa-earth-americas text-[11px]';
-  } else {
-    if (iconSubtabMap) iconSubtabMap.className = 'fa-solid fa-map-location-dot text-[11px]';
+    SulsulTravel.TravelSpirit.setIcon(cityguideIcon, pack.cities.subtabIcon);
   }
 
   // 탭별 렌더러 호출
@@ -766,14 +753,8 @@ function switchTab(tabId) {
   tabs.forEach(t => {
     const btn = document.getElementById(`nav-tab-${t}`);
     const view = document.getElementById(`tab-content-${t}`);
-    if (btn) btn.setAttribute('aria-current', t === tabId ? 'page' : 'false');
-    if (t === tabId) {
-      if (btn && btn.closest('nav')) btn.className = "flex-1 min-w-[50px] sm:min-w-[70px] py-2 px-1.5 sm:px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition nav-tab-active shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
-      view.classList.remove('hidden');
-    } else {
-      if (btn && btn.closest('nav')) btn.className = "flex-1 min-w-[45px] sm:min-w-[65px] py-2 px-1.5 sm:px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition nav-tab-inactive whitespace-nowrap shrink-0 cursor-pointer";
-      view.classList.add('hidden');
-    }
+    if (btn) btn.setAttribute('aria-current', t === tabId ? 'page' : 'false'); // 고른 탭의 모양은 css/trip-day.css가 이 값을 보고 정한다
+    view.classList.toggle('hidden', t !== tabId);
   });
   if (tabId === 'today') {
     renderTodayTab();
@@ -957,21 +938,6 @@ function importDataFromJson(event) { return readTravelBackupFile(event); }
 // ==========================================
 // [17] 인생 여행 완주 보고서·포토북 출력(#modal-pdf-report, 약 195줄)은 js/presentation/report-ui.js(SulsulTravel.ReportUI)로 옮겼다(v2.2.7, 4단계).
 
-// 일정에 저장하는 표시(typeIcon). 예전 버전과 공유 사본도 읽는 값이라 바꾸지 않는다. 화면의 그림은 TravelSpirit.spotIconHtml이 고른다(v2.9.2).
-function getCategoryIcon(cat) {
-  if (cat === 'meal' || cat === 'food') return '🍽️';
-  if (cat === 'snack') return '🍰';
-  if (cat === 'drink') return '🍸';
-  if (cat === 'beverage') return '☕';
-  if (cat === 'lodging') return '🏨';
-  if (cat === 'transport' || cat === 'flight') return '🚕';
-  if (cat === 'rental') return '🚗';
-  if (cat === 'tour') return '🎟️';
-  if (cat === 'shopping') return '🛍️';
-  if (cat === 'etc') return '📦';
-  return '💳';
-}
-
 function registerServiceWorker() {
   return SulsulShell.register();
 }
@@ -1023,7 +989,6 @@ window.SulsulTravel = {
   openSettingsModal: SulsulTravel.SettingsUI.open,
   switchSettingsTab: SulsulTravel.SettingsUI.switchTab,
   setTheme: SulsulTravel.SettingsUI.setTheme,
-  toggleTheme: SulsulTravel.SettingsUI.toggleTheme,
   getGithubSyncConfig: SulsulTravel.GistSync.getConfig,
   saveGithubSyncConfig: SulsulTravel.GistSync.saveConfig,
   syncToGist: SulsulTravel.GistSync.push,
@@ -1051,7 +1016,6 @@ window.SulsulTravel = {
   detectDestinationTimezone: SulsulTravel.CreateTrip.detectDestinationTimezone,
   updateCreateTripTzBanner: SulsulTravel.CreateTrip.updateTzBanner,
   updateAiStatusIndicator: SulsulTravel.SettingsUI.updateAiStatusIndicator,
-  selectQuickFormCountry: SulsulTravel.CreateTrip.selectQuickCountry,
   resolveCountryInfo: resolveCountryInfo,
   getCountryFlag: getCountryFlag,
   getCountryCurrency: getCountryCurrency,

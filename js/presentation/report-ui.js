@@ -7,6 +7,7 @@
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
+  const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const $ = id => document.getElementById(id);
 
   function resolveBudgetKrw(trip) {
@@ -63,67 +64,35 @@
     const daySpan = Number(trip.durationDays) || (trip.days ? trip.days.length : 0) || 0;
     const verLabel = typeof APP_VER !== 'undefined' ? String(APP_VER) : (T.version || '');
     const storyHtml = T.TravelStory.renderHtml(storyModel, { includeCover: false });
+    const won = value => `₩${(Number(value) || 0).toLocaleString()}`;
+    const factHtml = (label, value) => `<div><dt>${escapeHtml(label)}</dt> <dd>${escapeHtml(value)}</dd></div>`;
+    const catHtml = (icon, label, value) => `<div><dt>${iconHtml(icon)} ${escapeHtml(label)}</dt> <dd>${escapeHtml(won(value))}</dd></div>`;
 
-    const parts = [
-      '<div class="border-b-2 border-amber-500/30 pb-6 space-y-3">',
-      '  <div class="flex items-center justify-between">',
-      '    <span class="text-xs font-black tracking-widest text-amber-400 uppercase font-mono">Sulsul-Travel Lifetime Memoir</span>',
-      `    <span class="text-xs text-slate-400 font-mono">v${escapeHtml(verLabel)} OFFICIAL REPORT</span>`,
-      '  </div>',
-      '  <div class="flex items-start gap-4">',
-      `    <span class="text-4xl sm:text-5xl">${T.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe')}</span>`,
-      '    <div>',
-      `      <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">${escapeHtml(trip.title || trip.name || '여행')}</h1>`,
-      `      <p class="text-xs sm:text-sm text-slate-300 mt-1 font-medium">${escapeHtml(trip.subtitle || trip.style || '인생의 가장 빛나는 순간을 기록한 여행 다이어리')}</p>`,
-      '      <div class="flex items-center gap-3 text-xs text-slate-400 mt-2 flex-wrap">',
-      `        <span>${T.TravelSpirit.iconHtml('calendar')} <b>${escapeHtml(trip.startDate || '날짜 미정')} ~ ${escapeHtml(trip.endDate || '날짜 미정')}</b> (${Number(daySpan)}일간)</span>`,
-      `        <span>${T.TravelSpirit.iconHtml('globe')} <b>${escapeHtml((trip.countries || []).join(' · '))}</b></span>`,
-      '      </div>',
-      '    </div>',
-      '  </div>',
-      '</div>',
-      '<div class="space-y-3">',
-      '  <h2 class="text-sm font-black text-amber-400 flex items-center gap-2">',
-      '    <i class="fa-solid fa-chart-pie"></i> 여행 종합 통계 및 예산 결산',
-      '  </h2>',
-      '  <div class="report-money grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">',
-      '    <div class="p-3 bg-[#080b12] rounded-xl border border-[#1e263c]">',
-      '      <div class="text-[10px] text-slate-400 font-medium">총 목표 예산</div>',
-      `      <div class="text-sm sm:text-base font-black text-white mt-0.5">${budgetKrw > 0 ? `₩${escapeHtml(budgetKrw.toLocaleString())}` : '정하지 않음'}</div>`,
-      '    </div>',
-      '    <div class="p-3 bg-[#080b12] rounded-xl border border-[#1e263c]">',
-      '      <div class="text-[10px] text-slate-400 font-medium">총 실지출액</div>',
-      `      <div class="text-sm sm:text-base font-black text-rose-400 mt-0.5">₩${escapeHtml(totalSpentKrw.toLocaleString())}</div>`,
-      '    </div>',
-      '    <div class="p-3 bg-[#080b12] rounded-xl border border-[#1e263c]">',
-      '      <div class="text-[10px] text-slate-400 font-medium">예산 잔액</div>',
-      `      <div class="text-sm sm:text-base font-black text-emerald-400 mt-0.5">${budgetKrw > 0 ? `₩${escapeHtml(remainKrw.toLocaleString())}` : '-'}</div>`,
-      '    </div>',
-      '  </div>',
-      '  <div class="p-3.5 bg-[#080b12] rounded-xl border border-[#1e263c] text-xs">',
-      '    <div class="font-bold text-slate-300 mb-2">항목별 지출 분포</div>',
-      '    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[11px]">',
-      `      <div class="p-2 bg-[#141c2e] rounded-lg border border-[#23304c]"><div class="text-slate-400">${T.TravelSpirit.iconHtml('food')} 식비</div><div class="font-black text-white mt-1">₩${escapeHtml((Number(catTotals.food) || 0).toLocaleString())}</div></div>`,
-      `      <div class="p-2 bg-[#141c2e] rounded-lg border border-[#23304c]"><div class="text-slate-400">${T.TravelSpirit.iconHtml('bed')} 숙박</div><div class="font-black text-white mt-1">₩${escapeHtml((Number(catTotals.lodging) || 0).toLocaleString())}</div></div>`,
-      `      <div class="p-2 bg-[#141c2e] rounded-lg border border-[#23304c]"><div class="text-slate-400">${T.TravelSpirit.iconHtml('plane')} 교통/항공</div><div class="font-black text-white mt-1">₩${escapeHtml((Number(catTotals.flight) || 0).toLocaleString())}</div></div>`,
-      `      <div class="p-2 bg-[#141c2e] rounded-lg border border-[#23304c]"><div class="text-slate-400">${T.TravelSpirit.iconHtml('ticket')} 관광/투어</div><div class="font-black text-white mt-1">₩${escapeHtml((Number(catTotals.tour) || 0).toLocaleString())}</div></div>`,
-      `      <div class="p-2 bg-[#141c2e] rounded-lg border border-[#23304c]"><div class="text-slate-400">${T.TravelSpirit.iconHtml('bag')} 쇼핑</div><div class="font-black text-white mt-1">₩${escapeHtml((Number(catTotals.shopping) || 0).toLocaleString())}</div></div>`,
-      `      <div class="p-2 bg-[#141c2e] rounded-lg border border-[#23304c]"><div class="text-slate-400">${T.TravelSpirit.iconHtml('box')} 기타</div><div class="font-black text-white mt-1">₩${escapeHtml((Number(catTotals.etc) || 0).toLocaleString())}</div></div>`,
-      '    </div>',
-      '  </div>',
-      '</div>',
-      '<div class="space-y-4">',
-      '  <h2 class="text-sm font-black text-amber-400 flex items-center gap-2">',
-      `    <i class="fa-solid fa-camera-retro"></i> 날짜별 여행 이야기 (${Number(diaryCount)}편 / ${Number(photoCount)}장)`,
-      '  </h2>',
-      storyHtml,
-      '</div>',
-      '<div class="pt-6 border-t border-[#1a2236] text-center text-[10px] text-slate-500 font-mono">',
-      '  GENERATED BY SULSUL-TRAVEL (술술트래블) · LIFETIME MEMOIR ENGINE · ALL RIGHTS RESERVED',
-      '</div>'
-    ];
-
-    container.innerHTML = parts.join('');
+    container.innerHTML = `<div class="report-cover">
+        <p class="report-kind"><span>여행 보고서</span> <span>Sulsul Travel v${escapeHtml(verLabel)}</span></p>
+        <div class="report-title">
+          <span class="report-mark">${T.TravelSpirit.emblemHtml(trip.coverEmoji, 'globe')}</span>
+          <div>
+            <h1>${escapeHtml(trip.title || trip.name || '여행')}</h1>
+            <p>${escapeHtml(trip.subtitle || trip.style || '인생의 가장 빛나는 순간을 기록한 여행 다이어리')}</p>
+          </div>
+        </div>
+        <p class="report-when">
+          <span>${iconHtml('calendar')} <b>${escapeHtml(trip.startDate || '날짜 미정')} ~ ${escapeHtml(trip.endDate || '날짜 미정')}</b> (${Number(daySpan)}일간)</span>
+          <span>${iconHtml('globe')} <b>${escapeHtml((trip.countries || []).join(' · '))}</b></span>
+        </p>
+      </div>
+      <section class="report-part">
+        <h2>여행 통계와 예산</h2>
+        <dl class="report-money">${factHtml('총 목표 예산', budgetKrw > 0 ? won(budgetKrw) : '정하지 않음')}${factHtml('총 실지출액', won(totalSpentKrw))}${factHtml('예산 잔액', budgetKrw > 0 ? won(remainKrw) : '-')}</dl>
+        <h3>항목별 지출</h3>
+        <dl class="report-cats">${catHtml('food', '식비', catTotals.food)}${catHtml('bed', '숙박', catTotals.lodging)}${catHtml('plane', '교통/항공', catTotals.flight)}${catHtml('ticket', '관광/투어', catTotals.tour)}${catHtml('bag', '쇼핑', catTotals.shopping)}${catHtml('box', '기타', catTotals.etc)}</dl>
+      </section>
+      <section class="report-part">
+        <h2>날짜별 여행 이야기 (${Number(diaryCount)}편 / ${Number(photoCount)}장)</h2>
+        ${storyHtml}
+      </section>
+      <p class="report-end">술술트래블로 남긴 여행 기록입니다.</p>`;
     // 고를 때마다 칸을 새로 그리므로 키보드로 고르던 자리를 되돌린다.
     const controls = $('pdf-story-controls'), at = [...controls.querySelectorAll('select,input,button')].indexOf(document.activeElement);
     T.TravelStoryUI.mountControls(controls, () => State.trips.find(item => item.id === State.pdfReportTripId) || trip, {
@@ -134,6 +103,27 @@
     });
     if (at >= 0) controls.querySelectorAll('select,input,button')[at]?.focus({ preventScroll: true });
   }
+
+  // 저장한 파일은 앱의 CSS 없이 혼자 열린다. 종이색 한 벌과 아이콘 크기를 함께 적는다.
+  const FILE_CSS = `:root { --ink: #1f1b16; --ink2: #5a5046; --line: #e3d8c8; --mark: #8a5a24; }
+body { max-width: 900px; margin: 0 auto; padding: 24px; background: #fffdf8; color: var(--ink); font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif; overflow-wrap: anywhere; }
+img { max-width: 100%; border-radius: 8px; }
+p, dl, dt, dd { margin: 0; }
+.spirit-icon { width: 1.25em; height: 1.25em; vertical-align: -.25em; fill: none; stroke: var(--mark); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.report-cover { padding-bottom: 18px; border-bottom: 2px solid var(--mark); }
+.report-kind { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--ink2); }
+.report-title { display: flex; gap: 14px; margin: 14px 0; }
+.report-mark { font-size: 40px; line-height: 1.2; }
+.report-title h1 { margin: 0; font-size: 28px; line-height: 1.35; }
+.report-when { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+.report-part { margin-top: 28px; }
+.report-part > h2 { margin: 0 0 12px; font-size: 19px; }
+.report-part > h3 { margin: 18px 0 8px; font-size: 15px; }
+.report-money, .report-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.report-money > div, .report-cats > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.report-money dt, .report-cats dt { font-size: 13px; color: var(--ink2); }
+.report-money dd, .report-cats dd { font-weight: 800; }
+.report-end { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; font-size: 13px; color: var(--ink2); }`;
 
   function triggerPrintReport() {
     window.print();
@@ -155,23 +145,7 @@
       '  <meta charset="UTF-8">',
       `  <title>${escapeHtml(safeTitle)} - 술술트래블 완주 보고서</title>`,
       '  <style>',
-      '    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #0f172a; padding: 24px; max-width: 900px; margin: 0 auto; line-height: 1.6; }',
-      '    .text-white { color: #0f172a !important; }',
-      '    .bg-\\[\\#080b12\\], .bg-\\[\\#0f1422\\], .bg-\\[\\#141c2e\\] { background: #f8fafc !important; border: 1px solid #e2e8f0 !important; }',
-      '    .text-slate-400, .text-slate-300 { color: #475569 !important; }',
-      '    .text-amber-400, .text-amber-300 { color: #d97706 !important; }',
-      '    .text-emerald-400 { color: #059669 !important; }',
-      '    .text-rose-400 { color: #e11d48 !important; }',
-      '    img { border-radius: 8px; max-width: 100%; }',
-      '    .grid { display: grid; gap: 12px; }',
-      '    .grid-cols-2 { grid-template-columns: repeat(2, 1fr); }',
-      '    .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }',
-      '    .grid-cols-4 { grid-template-columns: repeat(4, 1fr); }',
-      '    .grid-cols-6 { grid-template-columns: repeat(6, 1fr); }',
-      '    .activity-report-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; }',
-      '    .activity-report-photos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }',
-      '    .activity-report-photos img { width:100%; aspect-ratio:3/4; object-fit:cover; }',
-      '    .activity-report article { padding:16px; border:1px solid #ccc; margin:16px 0; }',
+      FILE_CSS,
       '  </style>',
       '</' + 'head>',
       '<' + 'body>',

@@ -49,7 +49,7 @@ async function saveTrips({ bump = true } = {}) {
       showToast(err.message,6000);return false;
     }
     console.error('[Storage] QuotaExceededError or write failed:', err);
-    showToast('⚠️ 로컬 저장 공간이 부족합니다. 오래된 사진이나 데이터를 정리해주세요.');
+    showToast('로컬 저장 공간이 부족합니다. 오래된 사진이나 데이터를 정리해주세요.', { mark: 'alert' });
     return false;
   }
 }
@@ -113,7 +113,7 @@ async function restoreJournalOverflowEntries() {
       State.trips = next;
       SulsulTravel.HubView.render();
       renderActiveTripWorkspace();
-      showToast('📝 저장 공간이 부족해도 보관된 여행기 내용을 복구했습니다.', 4500);
+      showToast('저장 공간이 부족해도 보관된 여행기 내용을 복구했습니다.', { mark: 'pencil', ms: 4500 });
     }
   } catch (error) {
     console.warn('[Storage] journal overflow restore skipped:', error?.message || error);

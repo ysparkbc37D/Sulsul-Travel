@@ -1,0 +1,223 @@
+/* 여행 화면의 머리(여행 바·5탭), 오늘 탭, 일정 카드(v3.0.1).
+ * 오늘 탭은 위에서부터 현장 카드 → 다음 일정 → 하루의 흐름 → 일정 다듬기다. 다음 일정 카드만 황동 테두리로 띄운다.
+ * 일정 카드는 두 모양이다. 오늘 탭은 한 줄 카드(.is-row), 거점 상세는 단추 네 개가 보이는 넓은 카드다.
+ * 색은 모두 css/app-theme.css의 변수다. 알약·막대·한 줄 고르기는 css/travel-spirit.css의 공용 부품을 쓴다. */
+
+#view-workspace { flex: 1 0 auto; width: 100%; max-width: 1000px; margin: 0 auto; padding: 4px max(16px, var(--safe-right)) calc(92px + var(--safe-bottom)) max(16px, var(--safe-left)); }
+/* 아래쪽 띠가 떠 있어도 맨 아래 단추까지 밀어 올려 누를 수 있다. */
+body:has(#draft-bar:not([hidden])) #view-workspace { padding-bottom: calc(148px + var(--safe-bottom)); }
+
+/* ── 여행 바 ── 두 묶음(.trip-bar-text·.trip-bar-side)을 풀어 한 격자에 놓는다.
+ * 좁은 화면: 첫 줄은 뒤로·제목·SOS, 둘째 줄은 날짜·여행 도구. 넓은 화면: SOS와 도구가 오른쪽에 나란히 선다. */
+.companion-trip-bar { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 6px 0 4px; }
+.trip-bar-text, .trip-bar-side { display: contents; }
+.trip-bar-back { grid-area: 1 / 1; width: 44px; height: 44px; margin: -4px 0 -4px -13px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--ink); font-size: 20px; cursor: pointer; }
+.trip-bar-line { grid-area: 1 / 2 / 2 / 4; min-width: 0; min-height: 36px; display: flex; align-items: center; gap: 2px 8px; }
+#ws-trip-sub-title { min-width: 0; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -.03em; color: var(--ink); overflow-wrap: anywhere; cursor: pointer; }
+#ws-trip-sub-dday { flex: none; }
+#ws-trip-sub-dates { grid-area: 2 / 2; align-self: start; min-width: 0; margin: -2px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#ws-btn-sos { grid-area: 1 / 4; justify-self: end; margin: -4px 0; box-shadow: inset 0 0 0 1px var(--sos-line); color: var(--sos-ink); font-weight: 700; }
+.travel-tools { grid-area: 2 / 3 / 3 / 5; justify-self: end; position: relative; margin-top: 4px; }
+.travel-tools > summary { list-style: none; color: var(--ink); }
+.travel-tools > summary::-webkit-details-marker { display: none; }
+.travel-tools > div { position: absolute; right: 0; top: calc(100% + 2px); z-index: 35; width: min(300px, calc(100vw - 32px)); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border: 1px solid var(--line2); border-radius: 16px; background: var(--dock-bg); box-shadow: var(--shadow-floating); }
+.travel-tools > div > button { min-height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--line2); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.travel-tools > div > button .spirit-icon { font-size: 16px; color: var(--brass); }
+.travel-tools > div > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ── 5탭 ── 머리 바로 아래에 붙어 다닌다. 고른 칸만 짙게 칠한다. */
+#companion-main-nav { position: sticky; top: var(--app-header-height, 52px); z-index: 30; margin: 0 -16px 14px; padding: 4px 19px 8px; border-bottom: 1px solid var(--line2); background: var(--bg); }
+#companion-main-nav::before { inset: 7px 16px 11px; }
+#companion-main-nav > button { font-size: 14px; }
+#companion-main-nav > button[aria-current="page"] { background-color: var(--tab-active-bg); color: var(--tab-active-text); font-weight: 800; }
+
+/* ── 오늘: 현장 카드 ── */
+#tab-content-today { padding-bottom: 72px; }
+.today-smart-hud, .companion-next { border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-bento); word-break: keep-all; overflow-wrap: anywhere; }
+.today-smart-hud { display: grid; gap: 10px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--line2); }
+.today-smart-hud p { margin: 0; }
+.hud-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hud-head h3 { flex: none; max-width: 78%; margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.hud-city-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--ink2); }
+.hud-city-badge .spirit-icon { color: var(--brass); }
+/* 시각·남은 시간이 한 줄, 시차는 그 아래 한 줄을 모두 쓴다. */
+.hud-now { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: 2px 6px; }
+.hud-clock { display: contents; font-size: 14px; line-height: 1.4; color: var(--ink2); }
+.hud-clock strong { font-size: 18px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hud-clock [data-today-offset] { grid-area: 2 / 1 / 3 / -1; font-size: 12px; }
+.companion-countdown-badge { grid-area: 1 / 3; justify-self: end; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 11px; border-radius: 14px; background: var(--surface2); color: var(--ink2); font-size: 13px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.companion-countdown-badge.is-urgent { background: var(--soon-bg); color: var(--soon-ink); }
+.companion-countdown-badge:is(.is-active, .is-completed) { background: var(--day-bg); color: var(--day-ink); }
+.companion-countdown-badge.is-passed { background: none; box-shadow: inset 0 0 0 1px var(--sos-line); color: var(--sos-ink); }
+/* 권장 금액이 다음 줄로 넘어가면 앞의 빗금은 칸 밖으로 나가 보이지 않는다(일정 카드의 가운뎃점도 같다). */
+.hud-card-expense { display: grid; gap: 6px; width: 100%; min-height: 44px; padding: 11px 0 0; overflow: hidden; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink2); font-size: 14px; text-align: left; cursor: pointer; }
+.hud-card-val { font-size: 16px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hud-money { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -16px; }
+.hud-money > * { padding-left: 16px; }
+.hud-pacing-mini { position: relative; flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-pacing-mini::before { content: '/'; position: absolute; left: 6px; }
+.pacing-badge-mini { font-size: 12px; font-weight: 700; color: var(--day-ink); }
+.pacing-badge-mini:is(.status-good, .status-warning) { color: var(--soon-ink); }
+.pacing-badge-mini.status-danger { color: var(--sos-ink); }
+.hud-card-sub { font-size: 12px; }
+.hud-weather-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink2); }
+.hud-weather-chip.is-care-needed { color: var(--sos-ink); }
+
+/* ── 오늘: 다음 일정 ── */
+.companion-next { margin-bottom: 18px; padding: 13px 15px 15px; border: 1.5px solid var(--brass-line); }
+.companion-next.is-active { box-shadow: 0 0 0 3px var(--accent-glow), var(--shadow-bento); }
+.companion-next p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink2); }
+.companion-next .companion-eyebrow { font-weight: 600; letter-spacing: 0; color: var(--ink2); }
+.companion-next-title { display: flex; align-items: flex-start; gap: 7px; margin: 3px 0 2px; }
+.companion-next-title .spirit-icon { margin-top: 3px; font-size: 19px; color: var(--brass); }
+.companion-next h3 { min-width: 0; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.4; letter-spacing: -.03em; color: var(--ink); }
+.companion-next-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+.companion-next-actions .companion-button { min-width: 0; min-height: 44px; padding: 0 2px; gap: 5px; border-color: var(--line2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.companion-next-actions .spirit-icon { font-size: 15px; color: var(--brass); }
+
+/* ── 오늘: 하루의 흐름 ── */
+#today-overview-container > .companion-section-title { margin: 0 0 4px; gap: 8px; white-space: nowrap; }
+.companion-section-title > .hud-progress-stat { margin: 0 auto 0 0; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.hud-progress-stat b { font-weight: 800; color: var(--ink); }
+.companion-section-title > div:last-child:has(> .spirit-chip) { display: flex; gap: 6px; }
+
+/* 날짜 줄: 낮은 칸 하나에 날짜와 도시. 오늘·기록 탭과 거점 상세가 같은 모양을 쓴다. 화면 끝까지 밀려 나가게 양옆 여백을 되돌린다. */
+.companion-day-picker { position: relative; display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.companion-day-picker::-webkit-scrollbar { display: none; }
+.companion-day-picker button { flex: none; display: grid; grid-template-columns: auto auto; align-content: center; align-items: baseline; justify-content: start; justify-items: start; gap: 0 6px; min-width: 88px; max-width: 128px; height: 48px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 14px; background: var(--surface); color: var(--ink2); line-height: 1.4; cursor: pointer; }
+.companion-day-picker span { font-size: 11px; font-weight: 700; }
+.companion-day-picker strong { font-size: 14px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.companion-day-picker small { grid-column: 1 / -1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.companion-day-picker button[aria-pressed="true"] { border-color: var(--brass-line); background: var(--soon-bg); color: var(--soon-ink); }
+
+/* ── 일정 카드 ── */
+.companion-timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#today-overview-container > .companion-timeline { gap: 10px; }
+.companion-spot { position: relative; min-width: 0; padding: 14px 16px 0; border: 1px solid var(--line2); border-radius: 16px; background: var(--surface); overflow-wrap: anywhere; }
+.companion-spot h4 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.45; letter-spacing: -.02em; word-break: keep-all; color: var(--ink); }
+.companion-spot > p, .companion-tip p { margin: 0; padding: 4px 0 12px; font-size: 14px; line-height: 1.6; color: var(--ink2); white-space: pre-wrap; }
+.companion-spot.is-completed h4 { color: var(--ink3); text-decoration: line-through; }
+.companion-spot-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.companion-spot-time { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.companion-spot-time time { font-size: 13px; font-weight: 700; color: var(--brass); font-variant-numeric: tabular-nums; }
+.companion-kind-badge, .companion-status { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 1px 8px; border-radius: 11px; background: var(--surface2); color: var(--ink2); font-size: 11px; font-weight: 700; line-height: 1.4; }
+.companion-lodging-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface2); font-size: 12px; color: var(--ink2); }
+.companion-lodging-banner b { color: var(--ink); }
+.companion-tip summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--brass); cursor: pointer; }
+.companion-spot-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; border-top: 1px solid var(--line); }
+.companion-spot-actions button { min-width: 0; min-height: 44px; padding: 0 2px; display: flex; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 10px; background: none; color: var(--ink2); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.companion-spot-actions [data-action="directions"] { order: 1; }
+.companion-spot-actions [data-action="taxi"] { order: 2; }
+.companion-spot-actions [data-action="record"] { order: 3; }
+.companion-spot-actions [data-action="complete"] { order: 4; color: var(--ink); font-weight: 700; }
+.companion-spot-actions .spirit-icon { color: var(--brass); }
+.companion-spot-actions button:disabled { opacity: .45; cursor: default; }
+
+/* 더보기 메뉴 */
+.companion-spot-more { position: relative; flex: none; }
+.companion-spot-more-trigger { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; list-style: none; color: var(--ink3); font-size: 18px; cursor: pointer; }
+.companion-spot-more-trigger::-webkit-details-marker { display: none; }
+.companion-spot-header .companion-spot-more { margin: -6px -12px -2px 0; }
+.companion-spot-more[open] > .companion-spot-more-trigger { background: var(--surface2); color: var(--ink); }
+.companion-spot-edit-actions { position: absolute; top: 46px; right: 0; z-index: 25; min-width: 188px; display: grid; padding: 6px; border: 1px solid var(--line2); border-radius: 14px; background: var(--dock-bg); box-shadow: var(--shadow-floating); }
+.companion-spot-edit-actions :is(button, a) { min-height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+.companion-spot-edit-actions .spirit-icon { font-size: 16px; color: var(--brass); }
+.companion-spot-edit-actions :is(button, a):hover { background: var(--surface2); }
+.companion-spot-edit-actions button:disabled { opacity: .45; cursor: default; }
+.is-down > .spirit-icon { transform: rotate(180deg); }
+
+/* 한 줄 카드: 그림 · 제목 · 시간 · 완료 · 더보기. 시간이 다음 줄로 넘어가면 앞의 가운뎃점은 칸 밖으로 나가 보이지 않는다. */
+.companion-spot.is-row { padding: 3px 4px 3px 14px; }
+.companion-spot.is-active-spot { border-color: var(--brass-line); }
+.companion-spot-row { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.companion-spot-mark { flex: none; width: 20px; display: grid; justify-items: center; color: var(--brass); font-size: 18px; }
+.companion-spot-main { flex: 1; min-width: 0; padding: 6px 0; overflow: hidden; }
+.companion-spot-main > div { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -15px; }
+.companion-spot-main > div > * { flex: 0 1 auto; min-width: 0; padding-left: 15px; }
+.companion-spot-main .companion-spot-time { position: relative; }
+.companion-spot-main .companion-spot-time::before { content: '·'; position: absolute; left: 5px; color: var(--ink3); }
+.companion-spot-main h4 { font-size: 15px; line-height: 1.4; }
+.companion-spot-main time { font-weight: 500; color: var(--ink2); }
+.companion-spot-actions.is-compact { display: flex; flex: none; gap: 0; margin: 0 -10px 0 0; border: 0; }
+.companion-spot-actions.is-compact button { width: 44px; min-height: 44px; padding: 0; font-size: 15px; }
+.companion-spot-actions.is-compact button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.companion-spot-actions.is-compact [data-action="complete"] > .spirit-icon { width: 26px; height: 26px; padding: 4px; border: 1.5px solid var(--brass-line); border-radius: 50%; }
+.companion-spot-actions.is-compact [aria-pressed="true"] > .spirit-icon { background: var(--day-bg); border-color: var(--day-line); color: var(--day-ink); }
+.companion-spot.is-row > :is(p, .companion-lodging-banner, .companion-tip, .activity-record-card) { margin: 0 10px 8px 30px; width: auto; }
+.companion-spot.is-row > p { padding: 0; font-size: 13px; }
+.companion-spot.is-row > .companion-spot-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.companion-spot.is-row:has(> .companion-tip[open]) > .companion-spot-note { display: block; }
+.companion-spot.is-row > .companion-tip { margin-block: -8px 0; }
+.companion-spot.is-row .companion-tip p { padding: 0 0 10px; font-size: 13px; }
+
+/* 일정 사이의 길, 도시 이동일, 순서 도구 */
+.companion-transit { min-height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--ink2); font-size: 13px; text-align: left; cursor: pointer; }
+.companion-transit .spirit-icon { color: var(--brass); }
+#today-overview-container .companion-transit { margin-block: -10px; font-size: 12px; }
+.companion-city-bridge { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 16px; background: var(--surface); }
+.city-bridge-icon { flex: none; display: grid; color: var(--brass); font-size: 20px; }
+.city-bridge-content { flex: 1; min-width: 0; }
+.city-bridge-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; font-weight: 800; color: var(--ink); }
+.city-bridge-title .spirit-icon { font-size: 12px; color: var(--brass); }
+.city-bridge-tag { padding: 1px 8px; border-radius: 10px; background: var(--soon-bg); color: var(--soon-ink); font-size: 11px; font-weight: 700; }
+.city-bridge-desc { margin: 3px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink2); }
+.spot-reorder-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding: 2px 12px; border: 1px dashed var(--line2); border-radius: 14px; }
+.spot-reorder-toolbar > span { margin-right: auto; font-size: 13px; font-weight: 700; color: var(--ink2); }
+body:not(.live-order-editing) :is(#today-overview-container, #plan-block-detail-container) :is(.spot-reorder-toolbar, .live-between-insert) { display: none; }
+.companion-spot-reorder-ctrls { display: inline-flex; gap: 4px; margin-left: auto; }
+.reorder-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 12px; background: var(--surface2); color: var(--ink); font-size: 16px; cursor: pointer; }
+.reorder-btn:disabled { opacity: .4; cursor: default; }
+
+/* 완료·보관한 일정, 상황 단추, 순간 기록 */
+.companion-completed { margin-top: 10px; border: 1px solid var(--line2); border-radius: 16px; }
+.companion-completed > summary { min-height: 48px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--ink2); cursor: pointer; }
+/* 접힌 곳은 모두 아래 화살표이고, 펴면 위로 돈다. */
+:is(.companion-completed, .companion-cancelled, .moment-stray) > summary > .spirit-icon { margin-left: 6px; }
+:is(.companion-completed, .companion-cancelled, .companion-context, .moment-stray)[open] > summary > .spirit-icon { transform: rotate(180deg); }
+.companion-completed .companion-spot { margin: 0 10px 10px; }
+.companion-cancelled { margin: 10px 0; }
+.companion-cancelled > summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--ink2); cursor: pointer; }
+.companion-cancelled .companion-spot { margin-top: 10px; }
+.today-tune { margin-top: 24px; }
+.today-tune h3 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.companion-change-reason { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.companion-change-reason .spirit-icon { color: var(--brass); }
+.live-toolbar, #today-overview-container > .companion-section-title { scroll-margin-top: calc(var(--app-header-height, 52px) + 64px); }
+.companion-record { width: 100%; min-height: 50px; margin-top: 16px; border: 0; background: var(--accent-bg); color: var(--ink); }
+
+/* 비어 있는 여행·하루, 하루 완주 */
+.companion-bento-empty { display: grid; justify-items: center; gap: 8px; padding: 22px 18px; border: 1px dashed var(--line2); border-radius: 18px; background: var(--surface); text-align: center; }
+.companion-bento-empty .spirit-pose { width: 104px; }
+.companion-bento-empty .spirit-pose-pin { width: 72px; }
+.companion-empty-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; word-break: keep-all; color: var(--ink); }
+.companion-empty-desc { max-width: 320px; margin: 0; font-size: 13px; line-height: 1.6; word-break: keep-all; color: var(--ink2); }
+.companion-bento-empty .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+
+/* ── 퀵 캡슐 ── 오늘 탭의 오른쪽 아래에 떠 있다. 창(50~)과 5탭(30) 아래에 둔다. */
+.sulsul-capsule-btn { position: fixed; right: max(16px, var(--safe-right), calc(50vw - 484px)); bottom: calc(20px + var(--safe-bottom)); z-index: 25; height: 50px; padding: 0 20px 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--line2); border-radius: 25px; background: var(--dock-bg); box-shadow: var(--shadow-floating); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; }
+.sulsul-capsule-btn .spirit-icon { font-size: 16px; }
+/* 자판이 올라왔거나 순서를 고치는 동안에는 일정 단추를 가리지 않게 숨긴다. */
+:is(.companion-keyboard-open, .live-order-editing) .sulsul-capsule-btn { display: none; }
+/* 밤 테마에서는 다음 일정의 네 단추와 퀵 캡슐을 금빛으로 쓴다. */
+:root:is([data-theme="deepblack"], [data-theme="dark"]) :is(.companion-next-actions .companion-button, .sulsul-capsule-btn) { color: var(--brass); }
+:root:is([data-theme="deepblack"], [data-theme="dark"]) .sulsul-capsule-btn { border-color: var(--brass-line); }
+
+@media (max-width: 359px) {
+  .companion-trip-bar { grid-template-columns: 26px minmax(0, 1fr) auto auto; column-gap: 6px; }
+  #ws-trip-sub-title { font-size: 17px; }
+  .trip-bar-line { flex-wrap: wrap; column-gap: 6px; }
+  .companion-next-actions .companion-button { min-height: 54px; flex-direction: column; gap: 3px; font-size: 12px; }
+  .companion-completed .companion-spot-mark { display: none; }
+}
+@media (max-width: 389px) {
+  #today-overview-container > .companion-section-title .spirit-chip { padding: 0; }
+  #today-overview-container > .companion-section-title .spirit-chip > span { display: none; }
+}
+@media (min-width: 640px) {
+  .trip-bar-line { grid-area: 1 / 2; }
+  #ws-btn-sos { grid-area: 1 / 3 / 3 / 4; margin: 0; }
+  .travel-tools { grid-area: 1 / 4 / 3 / 5; margin: 0; }
+  #ws-trip-sub-dates { padding-bottom: 6px; }
+  .companion-next-actions { grid-auto-columns: minmax(0, 150px); }
+}
+@media print { .companion-trip-bar, #companion-main-nav, .sulsul-capsule-btn { display: none !important; } }

@@ -18,7 +18,7 @@ async function setup(page,port){
     State.trips=[{id:'receipt-test',title:'영수증 여행',currency:'KRW',budget:500000,initialBalances:{KRW:500000,EUR:100},activeCurrencies:['KRW','EUR'],countries:['스페인'],cities:['마드리드'],journals:{},days:[{dayNum:1,title:'첫날',date:'2026-09-14',spots:[]}],expenses:[],checklist:[]}];
     State.activeTripId='receipt-test';await saveTrips();switchView('workspace');switchTab('expenses');
     State.geminiKey='AIzaSyTEST-not-a-real-key-000000000000';
-    window.receiptToasts=[];const original=showToast;showToast=(m,...rest)=>{receiptToasts.push(String(m));return original(m,...rest);};});
+    window.receiptToasts=[];const original=showToast;showToast=(m,...rest)=>{receiptToasts.push(`${rest[0]?.mark||''}|${m}`);return original(m,...rest);};});
   return page.evaluate(()=>{const cv=document.createElement('canvas');cv.width=600;cv.height=900;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,900);x.fillStyle='#000';x.font='40px sans-serif';x.fillText('TOTAL 7.50 EUR',60,120);return cv.toDataURL('image/png').split(',')[1];});
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});const result={};
@@ -56,9 +56,9 @@ try{
       assert.deepEqual(saved,{ok:true,expense:{title:'가상 카페 (Test Cafe) · 커피 2잔',curr:'EUR',amount:7.5,cat:'meal'}});
       result.ok={requests:requests.length,form,saved:saved.ok};
     }else{
-      await page.waitForFunction(()=>receiptToasts.some(t=>t.startsWith('⚠️')),null,{timeout:60000});
-      const after=await page.evaluate(()=>({toast:receiptToasts.find(t=>t.startsWith('⚠️')),title:document.getElementById('exp-form-title').value,photos:SulsulTravel.ExpenseEditor.state.photos.length,loader:document.getElementById('receipt-scan-loading').classList.contains('hidden'),saveDisabled:document.getElementById('exp-form-submit-btn').disabled}));
-      const expected=scenario.name==='badKey'?{calls:1,toast:'⚠️ 등록한 Gemini API 키를 확인해 주세요.'}:{calls:3,toast:'⚠️ AI 사용 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.'};
+      await page.waitForFunction(()=>receiptToasts.some(t=>t.startsWith('alert|')),null,{timeout:60000});
+      const after=await page.evaluate(()=>({toast:receiptToasts.find(t=>t.startsWith('alert|')),title:document.getElementById('exp-form-title').value,photos:SulsulTravel.ExpenseEditor.state.photos.length,loader:document.getElementById('receipt-scan-loading').classList.contains('hidden'),saveDisabled:document.getElementById('exp-form-submit-btn').disabled}));
+      const expected=scenario.name==='badKey'?{calls:1,toast:'alert|등록한 Gemini API 키를 확인해 주세요.'}:{calls:3,toast:'alert|AI 사용 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.'};
       assert.equal(requests.length,expected.calls,`${scenario.name}: 호출 수`);
       assert.deepEqual(after,{toast:expected.toast,title:'',photos:1,loader:true,saveDisabled:false},`${scenario.name}: 사진은 남고 입력값은 그대로`);
       result[scenario.name]={calls:requests.length,toast:after.toast};

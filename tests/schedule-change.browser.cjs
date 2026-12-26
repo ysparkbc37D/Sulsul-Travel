@@ -14,11 +14,13 @@ const fixture=()=>({id:'field-trip',title:'[가상 검증] 아주 긴 여행 제
   const settle=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const state=p=>p.evaluate(async ()=>{const raw=await TripRepository.readRaw();return {trips:State.trips,raw};});
   const quota=(p,value)=>p.evaluate(value=>{if(value){window.fieldSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='st_trips_v2')throw new DOMException('합성','QuotaExceededError');return fieldSetItem.call(this,k,v);};}else Storage.prototype.setItem=fieldSetItem;},value);
-  for(const width of [320,360,390,430])await check(width+'px 한 줄 헤더 순서·실제 클릭·긴 제목',async p=>{
+  for(const width of [320,360,390,430])await check(width+'px 헤더 순서·실제 클릭·긴 제목',async p=>{
    await p.setViewportSize({width,height:844});for(const view of ['hub','workspace']){
     await p.evaluate(view=>{if(view==='hub')switchView('hub');else openTripWorkspace('field-trip');},view);await settle(p);
     const layout=await p.evaluate(()=>{const h=document.querySelector('.companion-app-header').getBoundingClientRect(),selectors=['.app-brand>img','.app-brand>h1','#app-ver-badge','#header-btn-analytics','#header-btn-settings',State.currentView==='hub'?'#header-btn-create-trip':'#header-btn-back-hub'];return {headerHeight:h.height,overflow:document.documentElement.scrollWidth>innerWidth,boxes:selectors.map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {s,l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,hit:e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})};});
-    assert.equal(layout.overflow,false);assert.ok(layout.headerHeight<=61,JSON.stringify(layout));for(let i=1;i<layout.boxes.length;i++)assert.ok(layout.boxes[i].l>=layout.boxes[i-1].r-1,JSON.stringify(layout));assert.ok(layout.boxes.every(b=>b.l>=0&&b.r<=width+1),JSON.stringify(layout));assert.ok(layout.boxes.slice(2).every(b=>b.w>=44&&b.h>=44&&b.hit),JSON.stringify(layout));
+    const [img,name,badge,...buttons]=layout.boxes,hub=view==='hub',row=[img,...(hub?[{...name,r:Math.max(name.r,badge.r)}]:[name,badge]),...buttons];
+    // 홈 헤더는 이름 아래에 버전을 둔 두 줄이고 여행 화면은 한 줄이다(v3.0.1).
+    assert.equal(layout.overflow,false);assert.ok(layout.headerHeight<=(hub?84:61),JSON.stringify(layout));if(hub)assert.ok(badge.t>=name.b-1&&Math.abs(badge.l-name.l)<=1,JSON.stringify(layout));for(let i=1;i<row.length;i++)assert.ok(row[i].l>=row[i-1].r-1,JSON.stringify(layout));assert.ok(layout.boxes.every(b=>b.l>=0&&b.r<=width+1),JSON.stringify(layout));assert.ok(layout.boxes.slice(2).every(b=>b.w>=44&&b.h>=44&&b.hit),JSON.stringify(layout));
     await p.locator('#app-ver-badge').click();assert.equal(await p.locator('#modal-version-history').isVisible(),true);await p.evaluate(()=>closeModal('modal-version-history',true));
    }
    await p.locator('#ws-trip-sub-title').click();assert.equal(await p.locator('#readable-text-body').textContent(),fixture().title);await p.evaluate(()=>closeModal('modal-readable-text',true));await p.screenshot({path:path.join(output,'header-'+width+'.png')});

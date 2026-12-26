@@ -49,11 +49,11 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.equal(await page.evaluate(()=>Math.round(scrollY)),before);assert.equal(await page.evaluate(()=>history.scrollRestoration),'auto');return before;
     });
 
-    for(const [width,height] of [[390,844],[360,640]])await check(`${width}×${height} 지출 기록과 첫 여행이 하단 탭에 가리지 않고 첫 화면에 있다`,async()=>{
+    for(const [width,height] of [[390,844],[360,640]])await check(`${width}×${height} 지출 기록과 첫 여행이 메뉴에 가리지 않고 첫 화면에 있다`,async()=>{
       await page.setViewportSize({width,height});await page.evaluate(()=>{switchView('hub');scrollTo(0,0);});await page.waitForTimeout(150);
-      const trip=await box('#trip-cards-grid .hub-trip-open');assert.ok(trip.bottom<=height,JSON.stringify(trip));
-      await openTab('expenses');const nav=await page.locator('#companion-main-nav').evaluate(element=>element.getBoundingClientRect().top),add=await box('.expense-quick .expense-add-action');
-      assert.ok(add.bottom<=nav&&add.height>=48,JSON.stringify({add,nav}));return {trip,add,nav};
+      const trip=await box('#trip-cards-grid .hub-trip-open'),dock=await page.locator('#hub-bottom-nav').evaluate(element=>element.getBoundingClientRect().top);assert.ok(trip.top<dock,JSON.stringify({trip,dock}));
+      await openTab('expenses');const nav=await page.locator('#companion-main-nav').evaluate(element=>element.getBoundingClientRect().bottom),add=await box('.expense-quick .expense-add-action');
+      assert.ok(add.top>=nav&&add.bottom<=height&&add.height>=48,JSON.stringify({add,nav}));return {trip,add,nav};
     });
     await page.setViewportSize({width:390,height:844});
 
@@ -86,7 +86,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await open();assert.equal(await closed('modal-hub-trip-menu'),false);assert.equal(await page.evaluate(()=>State.currentView),'hub','카드가 함께 열리지 않는다');
       const labels=await page.locator('.hub-trip-menu button').evaluateAll(list=>list.map(b=>b.textContent.trim()));assert.deepEqual(labels,['대표 사진 등록','PDF 여행 보고서','이 일정으로 새 여행','여행 삭제']);
       assert.equal(await page.locator('#xss-menu').count(),0);assert.match(await page.textContent('#hub-trip-menu-title'),/<b id="xss-menu">/);
-      await page.locator('#modal-hub-trip-menu .activity-sheet-header button').click();assert.equal(await closed('modal-hub-trip-menu'),true);
+      await page.locator('#modal-hub-trip-menu .sheet-x').click();assert.equal(await closed('modal-hub-trip-menu'),true);
       await open();await page.locator('.hub-trip-menu [data-on-click="hub.deleteTrip"]').click();
       assert.equal(await closed('modal-hub-trip-menu'),true);assert.equal(await closed('modal-confirm-delete'),false);assert.equal(await page.evaluate(()=>State.trips.length),2,'확인 전에는 지우지 않는다');
       await page.evaluate(()=>closeModal('modal-confirm-delete',true));return labels;
@@ -105,7 +105,7 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       await openChat();assert.equal(await closed('modal-ai-chat'),false);assert.equal(await page.evaluate(()=>document.querySelector('details.travel-tools').open),false);
       const send=chat.getByRole('button',{name:'질문 보내기'}),box=await send.boundingBox();assert.ok(box.width>=44&&box.height>=44,JSON.stringify(box));
       await chat.getByLabel('AI 비서에게 물어볼 내용').fill('우산이 필요할까?');await send.click();
-      await chat.getByText('Gemini API 키가 아직 설정되지 않았습니다').waitFor();assert.equal(await messages.count(),3);
+      await chat.getByText('Gemini API 키가 필요합니다').waitFor();assert.equal(await messages.count(),3);
       await page.evaluate(()=>closeModal('modal-ai-chat',true));await openChat();assert.equal(await messages.count(),3,'같은 여행이면 대화가 남는다');
       const ids=await page.evaluate(()=>[State.activeTripId,State.trips.find(t=>t.id!==State.activeTripId).id]);
       await page.evaluate(id=>{closeModal('modal-ai-chat',true);openTripWorkspace(id);openModal('modal-ai-chat');},ids[1]);assert.equal(await messages.count(),1,'다른 여행이면 비운다');

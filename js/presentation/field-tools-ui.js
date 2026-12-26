@@ -45,8 +45,8 @@
 
   function renderQuickCalcCurrencyChips() {
     const chips = $('quick-calc-currency-chips'), steps = $('quick-calc-steps');
-    if (chips) chips.innerHTML = currencies().map(code => `<button type="button" data-on-click="fieldTools.setCurrency" data-code="${escapeHtml(code)}" aria-pressed="${code === currentCode() ? 'true' : 'false'}" title="${escapeHtml(CURRENCY_INFO[code].name)}" class="sulsul-chip ${code === currentCode() ? 'is-active' : ''}">${T.TravelSpirit.emblemHtml(CURRENCY_INFO[code].flag, 'globe')} ${escapeHtml(code)}</button>`).join('');
-    if (steps) steps.innerHTML = amounts(currentCode()).map(value => `<button type="button" data-on-click="fieldTools.addCurrencyAmount" data-delta="${Number(value)}">+${escapeHtml(T.CurrencyWallets.shortAmount(value))}</button>`).join('');
+    if (chips) chips.innerHTML = currencies().map(code => `<button type="button" data-on-click="fieldTools.setCurrency" data-code="${escapeHtml(code)}" aria-pressed="${code === currentCode() ? 'true' : 'false'}" title="${escapeHtml(CURRENCY_INFO[code].name)}" class="spirit-chip">${T.TravelSpirit.emblemHtml(CURRENCY_INFO[code].flag, 'globe')} ${escapeHtml(code)}</button>`).join('');
+    if (steps) steps.innerHTML = amounts(currentCode()).map(value => `<button type="button" class="ui-btn" data-on-click="fieldTools.addCurrencyAmount" data-delta="${Number(value)}">+${escapeHtml(T.CurrencyWallets.shortAmount(value))}</button>`).join('');
   }
 
   function setQuickCalcCurrency(code) {
