@@ -56,6 +56,7 @@
 .pacing-badge.status-danger { background: none; box-shadow: inset 0 0 0 1px var(--sos-line); color: var(--sos-ink); }
 .pacing-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 0; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .pacing-line b { font-size: 14px; font-weight: 800; color: var(--ink); }
+.pacing-line small, .panel-note small { font-size: 12px; font-weight: 500; color: var(--ink2); }
 
 /* ── 지출: 환율 계산기 ── */
 .quick-calc-row { display: grid; gap: 8px; margin-top: 8px; }

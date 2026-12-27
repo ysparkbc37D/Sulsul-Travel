@@ -17,7 +17,8 @@
   const info = curr => CURRENCY_INFO[curr] || { name: curr, symbol: curr, flag: '' };
   const amountText = (curr, value) => value.toLocaleString(undefined, { minimumFractionDigits: NO_DECIMALS.includes(curr) ? 0 : 2, maximumFractionDigits: 2 });
 
-  const state = { mode: 'simple', payMethod: 'card', type: 'expense', selectedCat: 'meal', photos: [], primaryPhotoIndex: 0 };
+  // sourcePicked: 지갑을 사용자가 직접 골랐다. 고르지 않았으면 결제 방법과 통화에 맞춰 늘 다시 정한다(v3.0.3).
+  const state = { mode: 'simple', payMethod: 'card', type: 'expense', selectedCat: 'meal', photos: [], primaryPhotoIndex: 0, sourcePicked: false };
   let api = null;
   const splitForm = () => T.ExpenseSplitUI.editor;
 
@@ -71,11 +72,8 @@
   function setPayMethod(method) {
     state.payMethod = method === 'cash' ? 'cash' : 'card';
     const cash = state.payMethod === 'cash';
-    const source = $('exp-form-payment-source');
     press('exp-form-method-card', !cash); press('exp-form-method-cash', cash);
-    const wanted = cash ? 'wallet_curr' : 'wallet_krw';
-    if (source && [...source.options].some(o => o.value === wanted)) source.value = wanted;
-    // 지갑 카드도 함께 다시 그린다(예전에는 숨은 select만 바뀌어 카드의 선택 표시가 어긋났다).
+    state.sourcePicked = false;
     updatePaymentSources();
   }
 
@@ -89,9 +87,17 @@
     const walletLabel = $('exp-form-wallet-label'); if (walletLabel) walletLabel.textContent = income ? '돈이 들어오는 지갑' : '돈이 나가는 지갑';
     const submit = $('exp-form-submit-btn');
     if (submit) submit.textContent = income ? '수입 저장' : '지출 저장';
+    showDefaultTitle();
     updatePaymentSources();
     updateKrwPreview();
     splitForm().setType(state.type);
+  }
+
+  // 쓴 곳을 비우면 종류의 이름으로 적는다(v3.0.3). 금액만 적고도 저장할 수 있다.
+  const defaultTitle = () => state.type === 'income' ? '수입' : categories().find(cat => cat.key === state.selectedCat)?.label || '지출';
+  function showDefaultTitle() {
+    const input = $('exp-form-title');
+    if (input) input.placeholder = `${state.type === 'income' ? '들어온 돈의 이름' : '가게나 산 것'} (비우면 ‘${defaultTitle()}’)`;
   }
 
   function renderCategories() {
@@ -103,6 +109,7 @@
           <span class="exp-cat-label">${escapeHtml(cat.label)}</span>
         </button>`;
     }).join('');
+    showDefaultTitle();
   }
   function selectCategory(key) {
     state.selectedCat = key;
@@ -156,11 +163,12 @@
     return wallet ? `${wallet.symbol}${amountText(curr, wallet.balance)}` : '0';
   }
   function sourceOptions(curr, income, walletData) {
-    const left = code => `잔액 ${walletBalance(walletData, code)}`;
+    // 환전을 적지 않은 통화는 잔액을 모른다. 예산에서 시작한 원화 지갑은 예산에서 남은 돈이다(domain/currency-wallets.js).
+    const left = code => walletData.wallets[code]?.unfunded ? '환전 기록 없음' : `${walletData.wallets[code]?.fromBudget ? '예산에서 남은 돈' : '잔액'} ${walletBalance(walletData, code)}`;
     const none = { value: 'none', mark: 'notebook', title: income ? '지갑에 넣지 않기' : '지갑에서 빼지 않기', sub: income ? '수입 통계에만 셉니다' : '지출 통계에만 셉니다' };
     const won = { value: 'wallet_krw', mark: income ? 'wallet' : 'card', title: income ? '원화 지갑' : '원화 지갑 · 한국 카드', sub: left('KRW') };
     if (curr === 'KRW') return [won, none];
-    const options = [{ value: 'wallet_curr', flag: info(curr).flag, title: `${curr} 지갑`, sub: left(curr) }, won];
+    const options = [{ value: 'wallet_curr', flag: info(curr).flag, title: `${curr} 지갑`, sub: `${income ? '' : '현금·충전 카드 · '}${left(curr)}` }, won];
     for (const other of walletData.activeCurrencies) {
       if (other === 'KRW' || other === curr) continue;
       options.push({ value: `wallet_${other}`, flag: info(other).flag, title: `${other} 지갑`, sub: left(other) });
@@ -169,7 +177,10 @@
     return options;
   }
 
-  // 지갑 선택지를 다시 만든다. 이전 선택이 새 선택지에 있으면 유지하고, 없으면 기본값(외화 수입은 그 통화 지갑)을 고른다.
+  // 고르지 않았을 때의 지갑: 카드는 원화 지갑, 현금과 외화 수입은 그 통화의 지갑이다.
+  const defaultSource = (curr, income) => curr !== 'KRW' && (income || state.payMethod === 'cash') ? 'wallet_curr' : 'wallet_krw';
+  /* 지갑 선택지를 다시 만든다. 직접 고른 지갑이 새 선택지에 있으면 남기고, 아니면 기본값을 고른다.
+   * v3.0.2까지는 앞서 골라져 있던 것을 늘 남겨서, 창을 처음 열면 '카드'인데 외화 지갑이, 카드로 바꿔도 앞의 지갑이 골라져 있었다(실록 208호). */
   function updatePaymentSources() {
     const currSelect = $('exp-form-curr'), source = $('exp-form-payment-source');
     if (!currSelect || !source) return;
@@ -177,8 +188,8 @@
     const options = sourceOptions(curr, income, calculateTripWallets(previewTrip()));
     const previous = source.value;
     source.innerHTML = options.map(opt => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.title)}</option>`).join('');
-    const keep = previous && options.some(o => o.value === previous);
-    source.value = keep ? previous : (income && curr !== 'KRW' ? 'wallet_curr' : options[0].value);
+    state.sourcePicked = state.sourcePicked && options.some(o => o.value === previous);
+    source.value = state.sourcePicked ? previous : defaultSource(curr, income);
     renderPaymentCards(options, source.value);
     onPaymentSourceChange();
   }
@@ -195,6 +206,7 @@
   }
   function selectPaymentSource(value) {
     const source = $('exp-form-payment-source'); if (source) source.value = value;
+    state.sourcePicked = true;
     updatePaymentSources();
   }
 
@@ -206,20 +218,27 @@
     const walletData = calculateTripWallets(previewTrip()), value = source.value;
     const amount = parseFloat($('exp-form-amount')?.value) || 0;
     const line = (mark, text) => { hint.dataset.mark = mark; hint.innerHTML = `${iconHtml(mark)} ${escapeHtml(text)}`; };
+    const fromBudget = (left, krw, why = '') => left - krw < 0
+      ? line('alert', `${why}예산에서 ₩${krw.toLocaleString()}을 빼면 ₩${(krw - left).toLocaleString()}이 모자랍니다.`)
+      : line('done', `${why}예산에서 ₩${krw.toLocaleString()}을 뺍니다. (남는 예산: ₩${(left - krw).toLocaleString()})`);
     if (value === 'none') { line('info', `${income ? '수입' : '지출'} 통계에만 적고 지갑 잔액은 그대로 둡니다.`); return; }
     if (value === 'wallet_krw') {
       const balance = walletData.wallets.KRW ? walletData.wallets.KRW.balance : 0, krw = previewKrw(curr, amount);
       if (income) line('done', `KRW 원화 지갑에 ₩${krw.toLocaleString()} 입금 예정 (충전 후 잔액: ₩${(balance + krw).toLocaleString()})`);
+      else if (walletData.wallets.KRW?.fromBudget) fromBudget(balance, krw);
       else if (balance - krw < 0) line('alert', `KRW 지갑 잔액 부족 (₩${balance.toLocaleString()} < ₩${krw.toLocaleString()})`);
       else line('done', `KRW 지갑에서 ₩${krw.toLocaleString()} 차감 예정 (남은 잔액: ₩${(balance - krw).toLocaleString()})`);
       return;
     }
     const target = value === 'wallet_curr' ? curr : value.replace('wallet_', '');
     const wallet = walletData.wallets[target], balance = wallet ? wallet.balance : 0, sym = wallet?.symbol || target;
+    if (wallet?.unfunded && !income) { fromBudget(walletData.wallets.KRW.balance, previewKrw(curr, amount), `${target}로 환전한 기록이 없어 `); return; }
+    // 다른 통화의 지갑에서 내면 그 통화로 바꾼 금액이 빠진다.
+    const taken = target === curr ? amount : previewKrw(curr, amount) / (getCurrencyRate(target) || 1);
     const fmt = n => amountText(target, n);
-    if (income) line('done', `${target} 지갑에 ${sym}${fmt(amount)} 입금 예정 (충전 후 잔액: ${sym}${fmt(balance + amount)})`);
-    else if (balance - amount < 0) line('alert', `${target} 지갑 잔액 부족 (${sym}${fmt(balance)} < ${sym}${fmt(amount)})`);
-    else line('done', `${target} 지갑에서 ${sym}${fmt(amount)} 차감 예정 (남은 잔액: ${sym}${fmt(balance - amount)})`);
+    if (income) line('done', `${target} 지갑에 ${sym}${fmt(taken)} 입금 예정 (충전 후 잔액: ${sym}${fmt(balance + taken)})`);
+    else if (balance - taken < 0) line('alert', `${target} 지갑 잔액 부족 (${sym}${fmt(balance)} < ${sym}${fmt(taken)})`);
+    else line('done', `${target} 지갑에서 ${sym}${fmt(taken)} 차감 예정 (남은 잔액: ${sym}${fmt(balance - taken)})`);
   }
 
   // ---- 창 열기 ----
@@ -237,7 +256,7 @@
     const trip = getActiveTrip(), now = new Date();
     const date = $('exp-form-date'); if (date) date.value = SulsulTravel.TripAdapter.localDateKey(now, trip?.timeZone);
     const time = $('exp-form-time'); if (time) time.value = SulsulTravel.TripAdapter.localTimeKey(now, trip?.timeZone);
-    Object.assign(state, { mode: 'simple', payMethod: 'card', type: 'expense', selectedCat: 'meal', photos: [], primaryPhotoIndex: 0 });
+    Object.assign(state, { mode: 'simple', payMethod: 'card', type: 'expense', selectedCat: 'meal', photos: [], primaryPhotoIndex: 0, sourcePicked: false });
     const cat = $('exp-form-cat'); if (cat) cat.value = 'meal';
     splitForm().reset(trip);
     setMode('simple');
@@ -270,7 +289,7 @@
     setType(values.type || 'expense');
     state.selectedCat = values.cat || 'meal'; renderCategories();
     const select = $('exp-form-payment-source'), found = [...select.options].some(option => option.value === wantedSource);
-    if (found) select.value = wantedSource;
+    if (found) { select.value = wantedSource; state.sourcePicked = true; }
     updatePaymentSources();
     return found;
   }
@@ -363,10 +382,12 @@
     const trip = State.trips.find(t => t.id === state.tripId);
     if (!trip || trip.id !== State.activeTripId) { feedback('여행이 변경되었습니다. 원래 여행에서 다시 열어 주세요.'); return false; }
     const value = k => $('exp-form-' + k).value;
-    const title = value('title').trim(), amount = Number(value('amount')), curr = value('curr');
-    if (!title || !Number.isFinite(amount) || amount <= 0) { feedback('항목명과 0보다 큰 금액을 입력해 주세요.'); return false; }
+    const title = value('title').trim() || defaultTitle(), amount = Number(value('amount')), curr = value('curr');
     if (!curr) { feedback('통화를 골라 주세요.'); return false; }
     const index = editIndex(trip), original = index >= 0 ? trip.expenses[index] : null;
+    // 예전에 적은 금액은 그대로 둔 채 이름이나 메모만 고칠 수 있다.
+    const problem = original && original.curr === curr && Number(original.amount) === amount && amount > 0 ? '' : T.CurrencyWallets.amountProblem(value('amount') === '' ? 0 : amount, curr, getCurrencyRate);
+    if (problem) { feedback(problem); $('exp-form-amount').focus(); return false; }
     if (state.edit && (!original || JSON.stringify(original) !== state.edit.snapshot)) { feedback('내역이 다른 화면에서 변경되었거나 삭제되었습니다. 현재 입력을 확인하고 다시 열어 주세요.'); return false; }
     const krw = previewKrw(curr, amount);
     if (!Number.isFinite(krw)) { feedback('환율을 확인해 주세요.'); return false; }
@@ -493,7 +514,7 @@
     currency: element => api.selectCurrency(element.dataset.curr),
     amountOrCurr: () => api.onAmountOrCurrChange(),
     paymentSource: element => api.selectPaymentSource(element.dataset.source),
-    paymentSourceChange: () => api.onPaymentSourceChange(),
+    paymentSourceChange: () => { state.sourcePicked = true; api.onPaymentSourceChange(); },
     photoFiles: (element, event) => api.uploadPhotos(event),
     pickPhotos: () => $('exp-photo-file-input')?.click(),
     viewPhoto: element => api.viewPhoto(index(element)),

@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if(SulsulTravel.expensePhotoRepository.missingReferences().length)showToast('일부 지출 사진 원본을 읽지 못했습니다. 연결 정보는 보존했습니다. 이 기기의 저장소를 확인하고 새로고침해 주세요.',10000);
   SulsulTravel.SettingsUI.setupPwaInstallPrompt();
   checkUrlParamsForSharedRoom();
-  if(SulsulTravel.CollaborationUI.checkInviteOnStartup()){openShareModal();document.getElementById('travel-collaboration').closest('details').open=true;}
+  SulsulTravel.ReceivedLink.openInvite();
   registerServiceWorker();
   } catch(error) {
     console.error('[앱 초기화]',error);

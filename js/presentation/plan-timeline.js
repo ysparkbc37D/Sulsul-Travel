@@ -38,8 +38,12 @@
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || '')), text = T.SpotCards.date(value);
     return match ? `${text} (${WEEKDAYS[new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay()]})` : text;
   }
-  // 숫자로 적힌 비용은 원화다(domain/trip-starter.js). 글로 적힌 것은 그대로 보인다.
-  const costText = cost => typeof cost === 'number' ? `${cost.toLocaleString()}원` : String(cost);
+  // 숫자로 적힌 비용은 원화다(domain/trip-starter.js). 외화로 셈하는 여행이면 그 통화로 얼마쯤인지 함께 적는다(v3.0.3). 글로 적힌 것은 그대로 보인다.
+  function costText(cost, trip = getActiveTrip()) {
+    if (typeof cost !== 'number') return String(cost);
+    const base = T.CurrencyWallets.baseOf(trip), rate = Number(getCurrencyRate(base)), won = `${cost.toLocaleString()}원`;
+    return base === 'KRW' || !(rate > 0) ? won : `${won} ≈ ${T.CurrencyWallets.formatAmount(cost / rate, base)}`;
+  }
   const spotAttrsHtml = (dayIdx, spotIdx) => `data-day="${Number(dayIdx)}" data-spot="${Number(spotIdx)}"`;
 
   // 이동 구간은 출발지에서 도착지까지의 길을, 장소는 그 자리를 구글 지도로 연다.

@@ -36,24 +36,9 @@
     return dur;
   }
 
-  function tripSpentKrw(trip) {
-    let spent = 0;
-    (trip?.expenses || []).forEach(e => {
-      if (e && e.type !== 'income') {
-        const val = e.krw !== undefined
-          ? Number(e.krw)
-          : (e.amountKrw !== undefined ? Number(e.amountKrw) : (Number(e.amount) || 0));
-        if (Number.isFinite(val)) spent += val;
-      }
-    });
-    return spent;
-  }
-
   function tripBudgetKrw(trip) {
     return T.LifetimeAnalytics.tripBudgetKrw(trip);
   }
-
-  const formatManwon = krw => T.CurrencyWallets.formatManwon(krw);
 
   function render() {
     renderDemoOnboarding();
@@ -441,13 +426,13 @@
 
   // 여행 카드 하나(v3.0.1): 위(제목·상태·그림) → 가운데(날짜·국기·이름표) → 아래(지출/예산·행동). 목록 보기는 같은 내용을 한 덩어리로 줄인다.
   function cardHtml(trip, now, list) {
-    const spent = tripSpentKrw(trip), budget = tripBudgetKrw(trip), progress = tripProgress(trip, now);
+    const { base, budget, spent } = T.BudgetPacing.totals(trip), progress = tripProgress(trip, now), short = value => T.CurrencyWallets.compactAmount(value, base);
     const pct = budget > 0 ? Math.round((spent / budget) * 100) : 0, over = pct > 100 ? 1 : 0;
     const badgeHtml = renderDDayBadge(trip, now), idHtml = escapeHtml(trip.id), titleHtml = escapeHtml(trip.title);
-    const budgetText = budget > 0 ? `/ ₩${formatManwon(budget)} (${pct}%)` : list ? '/ 미설정' : '/ 예산 미설정';
+    const budgetText = budget > 0 ? `/ ${short(budget)} (${pct}%)` : list ? '/ 미설정' : '/ 예산 미설정';
     const headHtml = `<h3 class="trip-card-title"><button type="button" class="hub-trip-open" data-on-click="hub.openTrip" data-trip-id="${idHtml}" aria-label="${titleHtml} 여행 열기"><span>${titleHtml}</span></button>${badgeHtml}</h3>
         <p class="trip-card-dates">${escapeHtml(datesText(trip))}</p>`;
-    const moneyHtml = `<p><strong>₩${escapeHtml(formatManwon(spent))}</strong> ${escapeHtml(budgetText)}</p>`;
+    const moneyHtml = `<p><strong>${escapeHtml(short(spent))}</strong> ${escapeHtml(budgetText)}</p>`;
     const actionsHtml = `<div class="trip-card-actions">
         <button type="button" data-on-click="hub.openMap" data-trip-id="${idHtml}" aria-label="${titleHtml} 경로 지도" title="경로 지도">${T.TravelSpirit.iconHtml('route')}</button>
         <button type="button" data-on-click="hub.openMenu" data-trip-id="${idHtml}" aria-haspopup="dialog" aria-label="${titleHtml} 여행 관리" title="대표 사진·PDF·삭제">${T.TravelSpirit.iconHtml('more')}</button>

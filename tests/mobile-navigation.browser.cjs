@@ -170,6 +170,29 @@ const server=http.createServer((req,res)=>{
       assert.equal(api.dialogs.length,1);
       return {unsavedDailyTextAndPhotoWarned:true,cancelPreservedDrafts:true,refreshDismissPreservedDrafts:true,explicitExitAvoidsDuplicateNativePrompt:true};
     });
+    await check('열린 탭 주소창에 #share= 링크를 붙여 넣으면 종료 창 대신 공유 여행을 열고, 적던 창을 지키면 안내한다 (v3.0.3)',async api=>{
+      const {page}=api;
+      const hash=await page.evaluate(async trip=>{
+        const payload=SulsulTravel.TripTransfer.create({...trip,id:'shared-from-bar',title:'주소창에서 연 여행'},{},APP_VER);
+        return '#share='+(await SulsulTravel.ShareLink.pack(payload,1800)).packed;
+      },fixture());
+      // 1) 적던 창이 열려 있고 닫기를 취소하면 링크를 주소에 남기고 안내한다.
+      await api.seed();await page.evaluate(()=>SulsulTravel.ExpenseEditor.openAdd());
+      await page.locator('#exp-form-title').fill('버리면 안 되는 지출');
+      api.setConfirm(false);
+      await page.goto(origin+'/?navigation-check=1'+hash);
+      await page.waitForFunction(()=>/적던 창을 먼저 저장하거나 닫아 주세요/.test(document.getElementById('sulsul-global-toast-text')?.textContent||''));
+      assert.equal(await page.locator('#modal-app-exit').count(),0,'종료 확인 창이 뜨지 않는다');
+      assert.equal(await page.locator('#modal-expense').evaluate(e=>!e.classList.contains('sheet-closed')),true);
+      assert.equal(await page.evaluate(()=>location.hash),hash);
+      // 2) 창을 비우고 다시 붙여 넣으면 공유 여행을 가져오고 주소에서 해시를 지운다.
+      api.setConfirm(true);await page.evaluate(()=>closeModal('modal-expense',true));
+      await page.goto(origin+'/?navigation-check=1'+hash);
+      await page.waitForFunction(()=>State.trips.some(t=>/주소창에서 연 여행/.test(t.title)));
+      assert.equal(await page.evaluate(()=>location.hash),'');
+      assert.equal(await page.locator('#modal-app-exit').count(),0);
+      return {keptDirtyDraft:true,openedSharedTrip:true,clearedHash:true};
+    });
     fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({passed:results.every(r=>r.passed),results},null,2));
     console.log(JSON.stringify({passed:results.every(r=>r.passed),results},null,2));if(results.some(r=>!r.passed))process.exitCode=1;
   }finally{await browser.close();}

@@ -37,8 +37,8 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
     const input=page.locator('#exp-search-input'),summary=()=>page.textContent('#exp-search-summary'),rows=()=>page.locator('.expense-entry').count(),visible=()=>page.locator('#exp-search').isVisible();
     await check('10건 이하에는 찾기 칸이 없고, 넘으면 보이며 건수와 합계를 알린다',async()=>{
       await openExpenses('few');assert.equal(await visible(),false);await openExpenses('many');assert.equal(await visible(),true);
-      await input.fill('라멘 14');assert.equal(await summary(),'7건 · 지출 ₩70,000');assert.equal(await rows(),7);// 14·114·140~148
-      await input.fill('교통');assert.equal(await summary(),'100건 · 지출 ₩1,000,000');assert.equal(await rows(),60);assert.match(await page.textContent('#exp-list-more'),/남은 40건/);
+      await input.fill('라멘 14');assert.equal(await summary(),'7건 · 지출 ¥7,848');assert.equal(await rows(),7);// 14·114·140~148
+      await input.fill('교통');assert.equal(await summary(),'100건 · 지출 ¥110,000');assert.equal(await rows(),60);assert.match(await page.textContent('#exp-list-more'),/남은 40건/);
       // '더 보기'에 초점이 가면 이어 그리고 초점을 첫 새 줄로 옮긴다. 여기서 Enter를 누르면 그 지출이 열리므로 초점만 준다.
       await page.locator('#exp-list-more').evaluate(button=>{button.focus();button.scrollIntoView();});await page.waitForFunction(()=>document.querySelectorAll('.expense-entry').length===100);assert.equal(await page.evaluate(()=>document.activeElement.dataset.index),'121');assert.equal(await page.locator('#exp-list-more').count(),0);
       assert.equal(await page.textContent('#exp-count-badge'),'200');

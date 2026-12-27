@@ -168,6 +168,12 @@
     openModal(MODAL_ID);
   }
 
+  // 나눈 지출을 낸 통화대로 더한 금액: '¥10,000 · $20'. 원화로 셈할 때 무엇을 바꾼 값인지 보인다(v3.0.3).
+  function paidText(trip) {
+    const sums = new Map();
+    for (const expense of trip.expenses || []) if (expense.type !== 'income' && split().isShared(expense)) sums.set(expense.curr || 'KRW', (sums.get(expense.curr || 'KRW') || 0) + (Number(expense.amount) || 0));
+    return [...sums].map(([curr, value]) => T.CurrencyWallets.formatAmount(value, curr)).join(' · ');
+  }
   function groupHtml(group, trip) {
     const money = value => split().money(group.curr, value);
     const gap = row => row.balance > 0 ? `${money(row.balance)} 받음` : row.balance < 0 ? `${money(-row.balance)} 보냄` : '맞음';
@@ -175,7 +181,7 @@
       ? `<ul class="split-transfers">${group.transfers.map(move => `<li><span>${escapeHtml(split().nameOf(trip, move.from))} <span aria-hidden="true">→</span><span class="sr-only">님이 보내고 받는 사람은</span> ${escapeHtml(split().nameOf(trip, move.to))}</span><strong>${escapeHtml(money(move.amount))}</strong></li>`).join('')}</ul>`
       : '<p>주고받을 돈이 없습니다.</p>';
     const rowsHtml = group.people.filter(row => row.paid || row.share).map(row => `<li><strong>${escapeHtml(row.name)}</strong><span>낸 돈 ${escapeHtml(money(row.paid))}</span><span>쓴 몫 ${escapeHtml(money(row.share))}</span><span>${escapeHtml(gap(row))}</span></li>`).join('');
-    return `<section class="split-group"><h4>${byCurrency ? `${escapeHtml(group.curr)} · ` : ''}보낼 돈</h4>${transfersHtml}<ul class="split-rows">${rowsHtml}</ul><p class="companion-muted">함께 쓴 지출 ${Number(group.count)}건, 모두 ${escapeHtml(money(group.total))}</p></section>`;
+    return `<section class="split-group"><h4>${byCurrency ? `${escapeHtml(group.curr)} · ` : ''}보낼 돈</h4>${transfersHtml}<ul class="split-rows">${rowsHtml}</ul><p class="companion-muted">함께 쓴 지출 ${Number(group.count)}건, 모두 ${escapeHtml(money(group.total))}${!byCurrency && hasForeign(trip) ? ` (낸 돈 ${escapeHtml(paidText(trip))})` : ''}</p></section>`;
   }
   function renderSheet() {
     const trip = currentTrip();

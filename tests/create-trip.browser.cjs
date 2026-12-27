@@ -224,6 +224,33 @@ const planStart = page => page.evaluate(() => ({
         assert.equal(reversed.tripsCount, 0, 'reversed-date trip must not be saved');
         assert.ok(reversed.toast.includes('종료일'), 'toast should explain reversed date');
 
+        // 2-A2. whatIsWrong 검증 (한쪽 날짜만 입력, 730일 초과, 하루 여행 시각 역전, 잘못된 예산, aria-invalid 해제)
+        const refused = async (setup, id, part) => {
+          await setup();
+          await page.click('#btn-submit-create-trip');
+          const res = await page.evaluate(target => ({
+            open: !document.getElementById('modal-create-trip').classList.contains('sheet-closed'),
+            count: window.SulsulTravel.State.trips.length,
+            invalid: document.getElementById(target)?.getAttribute('aria-invalid'),
+            focused: document.activeElement?.id,
+            toast: document.getElementById('sulsul-global-toast-text')?.textContent || ''
+          }), id);
+          assert.deepEqual([res.open, res.count, res.invalid, res.focused], [true, 0, 'true', id], part + ' 거절 실패: ' + JSON.stringify(res));
+          assert.ok(res.toast.includes(part), `${part} 안내 문구 없음: ${res.toast}`);
+        };
+        await refused(async () => { await page.fill('#trip-form-start', '2026-10-10'); await page.fill('#trip-form-end', ''); }, 'trip-form-end', '종료일');
+        await refused(async () => { await page.fill('#trip-form-start', ''); await page.fill('#trip-form-end', '2026-10-10'); }, 'trip-form-start', '출발일');
+        await page.fill('#trip-form-start', '2026-10-08');
+        assert.equal(await page.getAttribute('#trip-form-start', 'aria-invalid'), null, '입력하면 aria-invalid가 풀린다');
+        await refused(async () => { await page.fill('#trip-form-start', '2026-01-01'); await page.fill('#trip-form-end', '2029-01-01'); }, 'trip-form-end', '730일');
+        await refused(async () => { await page.fill('#trip-form-start', '2026-10-10'); await page.fill('#trip-form-end', '2026-10-10'); await page.fill('#trip-form-arrival-time', '15:00'); await page.fill('#trip-form-departure-time', '15:00'); }, 'trip-form-departure-time', '하루 여행');
+        await page.fill('#trip-form-arrival-time', '14:00'); await page.fill('#trip-form-departure-time', '17:00');
+        await refused(async () => { await page.fill('#trip-form-budget', '-5000'); }, 'trip-form-budget', '0보다 작을 수 없습니다');
+        await refused(async () => { await page.selectOption('#trip-form-curr', 'JPY'); await page.fill('#trip-form-budget', '100.5'); }, 'trip-form-budget', '소수점');
+        await refused(async () => { await page.selectOption('#trip-form-curr', 'KRW'); await page.fill('#trip-form-budget', '100000000000'); }, 'trip-form-budget', '금액이 너무 큽니다');
+        await page.evaluate(() => { closeModal('modal-create-trip', true); SulsulTravel.CreateTrip.open(); });
+        await page.waitForSelector('#modal-create-trip:not(.sheet-closed)');
+
         // 2-B. 명시 0원 예산 보존 + 로컬 초안 날짜 정확성(KST)
         await page.fill('#trip-form-title', '무예산 도쿄 3일');
         await page.click('#tab-reg-east_asia');
@@ -246,7 +273,7 @@ const planStart = page => page.evaluate(() => ({
           return {
             title: t?.title,
             budget: t?.budget,
-            initBal: t?.initialBalances?.[t?.currency],
+            initBalances: t?.initialBalances,
             planSource: t?.planSource,
             dayCount: t?.days?.length,
             d1: t?.days?.[0]?.date,
@@ -256,7 +283,7 @@ const planStart = page => page.evaluate(() => ({
         });
         assert.equal(localTrip.title, '무예산 도쿄 3일');
         assert.equal(localTrip.budget, 0, 'explicit 0 budget must not be replaced by 3000000');
-        assert.equal(localTrip.initBal, 0);
+        assert.deepEqual(localTrip.initBalances, {});
         // 예산을 정하지 않은 여행에 850만 원이나 마이너스 자산을 보이지 않는다(v2.8.8)
         const unset = () => page.evaluate(() => ['exp-total-budget', 'exp-total-balance', 'stat-ws-budget'].map(id => document.getElementById(id).textContent));
         await page.evaluate(() => { const t = getActiveTrip(); t.expenses = [{ id: 'e1', title: '점심', amount: 12000, curr: 'KRW', krw: 12000, date: '2026-10-01', cat: 'meal', type: 'expense' }]; SulsulTravel.ExpensesTab.render(); });

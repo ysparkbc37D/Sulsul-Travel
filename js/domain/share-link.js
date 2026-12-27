@@ -4,7 +4,9 @@
  *  - 줄인 형식: 'Z.' + deflate + '.e'. 예전 형식으로 한도를 넘는 여행에만 쓴다. 길이가 절반쯤 된다.
  *    'Z'로 시작하면 옛 버전의 LZString은 빈 글로 읽어, 영어 오류 대신 '링크가 잘렸거나 손상되었습니다'를 보인다.
  *    끝의 '.e'가 없으면 메신저가 주소를 자른 것이고, 압축에 든 검사값이 중간이 바뀐 주소를 찾아낸다.
- * 빈 칸(빈 글·없음·거짓)은 일정과 하루에서만 뺀다. 여행의 목록 칸은 다른 화면이 있다고 보고 쓰므로 그대로 둔다. */
+ * 빈 칸(빈 글·없음·거짓)은 일정과 하루에서만 뺀다. 여행의 목록 칸은 다른 화면이 있다고 보고 쓰므로 그대로 둔다.
+ * 앱이 넣어 준 준비 목록을 고치지 않았으면 목록 대신 표시(starterList)만 싣는다(v3.0.3). 받는 쪽이 같은 목록을 만든다. 380자쯤 줄어
+ * 예시 일정을 채운 3~5일 여행도 메모를 빼면 링크에 든다. 표시를 모르는 옛 버전은 준비 목록이 빈 여행으로 연다. */
 (function (root) {
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
@@ -37,6 +39,20 @@
       ...(trip.expenses ? { expenses: trip.expenses.map(expense => without(expense, PRIVATE_NOTES)) } : {}) } };
   }
 
+  const LIST_KEYS = ['text', 'urgent', 'checked'];
+  const starterList = trip => (T.TripStarter?.checklist(trip) || []).map(item => ({ ...item, checked: false }));
+  function untouchedList(trip) {
+    const list = trip.checklist, made = starterList(trip);
+    return Array.isArray(list) && made.length > 0 && list.length === made.length
+      && made.every((item, index) => list[index]?.text === item.text && !!list[index].urgent === !!item.urgent && !list[index].checked && Object.keys(list[index]).every(key => LIST_KEYS.includes(key)));
+  }
+  const dropList = payload => untouchedList(payload.trip) ? { ...payload, starterList: true, trip: { ...payload.trip, checklist: [] } } : payload;
+  function restoreList(text) {
+    if (!text.includes('"starterList":true')) return text;
+    const { starterList: marked, ...payload } = JSON.parse(text);
+    return JSON.stringify(marked === true && payload.trip ? { ...payload, trip: { ...payload.trip, checklist: starterList(payload.trip) } } : payload);
+  }
+
   const supported = () => typeof root.CompressionStream === 'function' && typeof root.DecompressionStream === 'function';
   function toBase64Url(bytes) {
     let binary = '';
@@ -67,7 +83,7 @@
   /* 여행 사본을 주소에 넣을 글로 바꾼다. room은 주소의 앞부분을 뺀 남은 자리다.
    * 결과: {packed, fits}. 자료가 너무 커서 해 보지 않았으면 packed가 빈 글이다. */
   async function pack(payload, room, options = {}) {
-    const text = JSON.stringify(slim(payload, options));
+    const text = JSON.stringify(dropList(slim(payload, options)));
     if (text.length > MAX_SOURCE) return { packed: '', fits: false };
     const old = legacy(text);
     if (old.length <= room || !supported()) return { packed: old, fits: old.length <= room };
@@ -83,13 +99,13 @@
       if (!supported()) throw new Error('이 브라우저는 짧게 줄인 링크를 열지 못합니다. 브라우저를 업데이트하거나 여행 파일을 요청해 주세요.');
       let bytes;
       try { bytes = fromBase64Url(packed.slice(HEAD.length, -TAIL.length)); } catch (_) { throw new Error(BROKEN); }
-      try { return new TextDecoder('utf-8', { fatal: true }).decode(await pipe(new root.DecompressionStream('deflate'), bytes, MAX_OUTPUT)); }
+      try { return restoreList(new TextDecoder('utf-8', { fatal: true }).decode(await pipe(new root.DecompressionStream('deflate'), bytes, MAX_OUTPUT))); }
       catch (error) { throw /너무 큽니다/.test(error?.message || '') ? error : new Error(BROKEN); }
     }
     let json = root.LZString.decompressFromEncodedURIComponent(packed);
     if (!json) { try { json = decodeURIComponent(escape(atob(decodeURIComponent(packed)))); } catch (_) {} }
     if (!json) throw new Error(BROKEN);
-    return json;
+    try { return restoreList(json); } catch (_) { throw new Error(BROKEN); }
   }
 
   const api = Object.freeze({ pack, unpack, slim, supported });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 globalThis.LZString=require('../vendor/lz-string/lz-string.min.js');
-require('../js/domain/trip-adapter.js');require('../js/domain/trip-dates.js');require('../js/domain/live-itinerary.js');require('../js/domain/country-catalog.js');require('../js/domain/trip-zone.js');
+require('../js/domain/trip-adapter.js');require('../js/domain/trip-dates.js');require('../js/domain/live-itinerary.js');require('../js/domain/country-catalog.js');require('../js/domain/place-coords.js');require('../js/domain/trip-cities.js');require('../js/domain/trip-zone.js');require('../js/domain/trip-starter.js');
 const transfer=require('../js/domain/trip-transfer.js'),text=require('../js/domain/trip-text.js'),link=require('../js/domain/share-link.js');
 const NOTES=['오전 일찍 가면 줄이 짧고 사진 찍기 좋은 시간대입니다.','현지인이 많이 찾는 식당으로 대표 메뉴를 함께 나눠 먹기 좋습니다.','해 질 무렵에 도착하면 야경까지 이어서 볼 수 있습니다.'];
 const trip=(days=2,perDay=3,extra={})=>({id:'trip_1700000000000',title:'가상 오사카',startDate:'2030-08-01',endDate:`2030-08-${String(days).padStart(2,'0')}`,durationDays:days,countries:['일본'],cities:['오사카'],currency:'JPY',timeZone:'Asia/Bangkok',
@@ -107,4 +107,23 @@ test('자료가 크면 압축을 해 보지 않고, 압축 기능이 없는 브�
 test('옛 버전은 줄인 링크를 빈 글로 읽어 손상 안내를 보인다',async()=>{
   const {packed}=await link.pack(transfer.create(trip(5,6),{},'2.8.4'),room);
   assert.equal(LZString.decompressFromEncodedURIComponent(packed),'');assert.throws(()=>atob(decodeURIComponent(packed)));
+});
+
+test('손대지 않은 기본 준비물은 표시만 실어 줄이고, 받으면 원래 목록으로 돌아온다 (v3.0.3)',async()=>{
+  const starter=globalThis.SulsulTravel.TripStarter.checklist(trip(1,1)).map(item=>({...item,checked:false}));
+  const payload=transfer.create(trip(1,1,{checklist:starter}),{},'3.0.3');
+  const {packed}=await link.pack(payload,room);
+  const raw=await link.unpack(packed);
+  assert.equal(JSON.parse(raw).checklist,undefined);
+  assert.equal(JSON.parse(raw).starterList,undefined);
+  const parsed=transfer.parse(raw);
+  assert.deepEqual(parsed.trip.checklist,starter);
+  // 압축 전 직렬화 안에는 starterList 표시가 들어 있고 기본 준비물 글은 빠진다.
+  const slimmed=await (async()=>{const keep=globalThis.LZString;let seen='';globalThis.LZString={compressToEncodedURIComponent:t=>{seen=t;return keep.compressToEncodedURIComponent(t);},decompressFromEncodedURIComponent:keep.decompressFromEncodedURIComponent};try{await link.pack(payload,room);}finally{globalThis.LZString=keep;}return seen;})();
+  assert.equal(JSON.parse(slimmed).starterList,true);
+  assert.deepEqual(JSON.parse(slimmed).trip.checklist,[]);
+  // 사용자가 하나라도 체크하거나 항목을 바꾸면 생략하지 않고 그대로 보낸다.
+  const changed=starter.map((item,i)=>i===0?{...item,checked:true}:item);
+  const changedRaw=await link.unpack((await link.pack(transfer.create(trip(1,1,{checklist:changed}),{},'3.0.3'),room)).packed);
+  assert.deepEqual(JSON.parse(changedRaw).trip.checklist,changed);
 });

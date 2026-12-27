@@ -132,11 +132,34 @@
     sel.value = sorted.includes(currentVal) ? currentVal : 'KRW';
   }
 
+  // 고칠 칸을 붉게 두르고 그리로 데려간다. 그 칸을 고치거나 창을 다시 열면 풀린다.
+  const clearRefusals = () => document.querySelectorAll('#modal-create-trip [aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
+  function refuse(id, message) {
+    showToast(message, { ms: 6000, mark: 'alert' });
+    $(id).setAttribute('aria-invalid', 'true');
+    $(id).focus();
+  }
+  const MAX_DAYS = 730, LONG_TRIP = 180; // 730일은 여행 사본의 한도와 같다(domain/trip-transfer.js)
+  const daysOf = (start, end) => start && end ? T.TripDates.daysBetween(start, end) + 1 : 0;
+  /* 만들기 전에 날짜·시각·예산을 본다. 고칠 것이 있으면 [칸, 말]을, 없으면 null을 돌려준다(v3.0.3).
+   * v3.0.2까지는 출발일만 적으면 말없이 5일 여행이, 예산에 -5000을 적으면 예산 없는 여행이 됐다. */
+  function whatIsWrong({ start, end, arrive, leave, curr, budget, budgetInput }) {
+    if (start && !end) return ['trip-form-end', '종료일도 골라 주세요. 하루 여행이면 출발일과 같은 날을 고르고, 날짜를 아직 모르면 출발일을 지워 주세요.'];
+    if (!start && end) return ['trip-form-start', '출발일도 골라 주세요. 날짜를 아직 모르면 종료일을 지워 주세요.'];
+    if (start && end < start) return ['trip-form-end', '종료일은 출발일보다 빠를 수 없습니다.'];
+    if (daysOf(start, end) > MAX_DAYS) return ['trip-form-end', `${daysOf(start, end).toLocaleString()}일 여행이 됩니다. 한 여행은 ${MAX_DAYS}일까지입니다. 연도를 확인해 주세요.`];
+    if (start && start === end && arrive && leave && leave <= arrive) return ['trip-form-departure-time', `하루 여행은 떠나는 시각이 도착 시각(${arrive})보다 늦어야 합니다.`];
+    if (budgetInput?.validity?.badInput) return ['trip-form-budget', '예산은 숫자로 적어 주세요. 아직 모르면 비워 두세요.'];
+    if (budget < 0) return ['trip-form-budget', '예산은 0보다 작을 수 없습니다. 아직 모르면 비워 두세요.'];
+    const problem = budget > 0 && T.CurrencyWallets.amountProblem(budget, curr, getCurrencyRate);
+    return problem ? ['trip-form-budget', problem] : null;
+  }
+
   function openCreateTripModal() {
+    clearRefusals();
     populateCreateTripCurrencyOptions();
-    const today = T.TripAdapter.localDateKey();
     const titleInput = $('trip-form-title');
-    if (titleInput) { titleInput.value = ''; titleInput.removeAttribute('aria-invalid'); }
+    if (titleInput) titleInput.value = '';
     suggestedTitle = '';
     const countriesInput = $('trip-form-countries');
     if (countriesInput) countriesInput.value = '';
@@ -147,7 +170,7 @@
     const budgetInput = $('trip-form-budget');
     if (budgetInput) budgetInput.value = '';
     const startInput = $('trip-form-start');
-    if (startInput) startInput.value = today;
+    if (startInput) startInput.value = '';
     const endInput = $('trip-form-end');
     if (endInput) endInput.value = '';
     const arrInput = $('trip-form-arrival-time');
@@ -164,6 +187,7 @@
 
     if (!tzListenersBound) {
       if (titleInput) titleInput.addEventListener('input', updateCreateTripTzBanner);
+      $('modal-create-trip').addEventListener('input', event => event.target.removeAttribute('aria-invalid'));
       if (countriesInput) countriesInput.addEventListener('input', updateCreateTripTzBanner);
       tzListenersBound = true;
     }
@@ -181,7 +205,7 @@
     $('trip-form-plan-ai-help').textContent = ready ? '입력한 도시와 기간으로 초안을 만듭니다. 확인한 뒤에 넣습니다.' : '설정에서 Gemini API 키를 넣으면 고를 수 있습니다.';
   }
 
-  // 앱이 꺼졌을 때 되살릴 입력(v3.0.2). 창을 열 때 채워 둔 값(오늘 날짜, 방문 지도에서 고른 곳)만 있으면 쓰던 글로 보지 않는다.
+  // 앱이 꺼졌을 때 되살릴 입력(v3.0.2). 창을 열 때 채워 둔 값(방문 지도에서 고른 곳)만 있으면 쓰던 글로 보지 않는다.
   const DRAFT_FIELDS = ['title', 'start', 'end', 'arrival-time', 'departure-time', 'curr', 'budget', 'wishlist', 'style'];
   const planChoice = value => document.querySelector(`input[name="trip-form-plan"]${value ? `[value="${value}"]` : ':checked'}`);
   T.DraftRecovery.define('trip', { modal: 'modal-create-trip', label: '새 여행',
@@ -362,8 +386,8 @@
       const end = $('trip-form-end').value;
       const curr = $('trip-form-curr').value;
       const rawBudget = ($('trip-form-budget')?.value || '').trim();
-      const parsedBudget = Number(rawBudget);
-      const budget = rawBudget !== '' && Number.isFinite(parsedBudget) && parsedBudget >= 0 ? Math.round(parsedBudget) : 0;
+      const typedBudget = Number(rawBudget || 0), cents = T.CurrencyWallets.decimals(curr) ? 100 : 0;
+      const budget = !Number.isFinite(typedBudget) ? 0 : cents ? Math.round(typedBudget * cents) / cents : typedBudget;
       const countriesStr = $('trip-form-countries').value.trim();
       const citiesStr = $('trip-form-cities')?.value.trim() || '';
       const style = $('trip-form-style').value.trim();
@@ -372,18 +396,11 @@
       const wishlist = $('trip-form-wishlist') ? $('trip-form-wishlist').value.trim() : '';
       const planStart = document.querySelector('input[name="trip-form-plan"]:checked')?.value || 'empty';
 
-      if (!title) {
-        showToast('여행 이름을 적어 주세요.');
-        $('trip-form-title').setAttribute('aria-invalid', 'true');
-        $('trip-form-title').focus();
-        return;
-      }
-
-      if (start && end && end < start) {
-        showToast('종료일은 출발일보다 빠를 수 없습니다.');
-        $('trip-form-end')?.focus();
-        return;
-      }
+      clearRefusals();
+      if (!title) return refuse('trip-form-title', '여행 이름을 적어 주세요.');
+      const wrong = whatIsWrong({ start, end, arrive: arrivalTime, leave: departureTime, curr, budget, budgetInput: $('trip-form-budget') });
+      if (wrong) return refuse(...wrong);
+      if (daysOf(start, end) > LONG_TRIP && !confirm(`${daysOf(start, end)}일 여행이 됩니다. 연도가 맞나요?\n\n${start} ~ ${end}`)) return refuse('trip-form-end', '종료일을 확인해 주세요.');
 
       const rawCountries = countriesStr ? splitTravelList(countriesStr) : [];
       const explicitCities = splitTravelList(citiesStr);
@@ -407,13 +424,7 @@
         cities.forEach(city => normalizedCitiesSet.add(city));
       });
       const countries = Array.from(normalizedCountriesSet);
-      let durationDays = 5;
-      if (start && end) {
-        const [sy, sm, sd] = start.split('-').map(Number);
-        const [ey, em, ed] = end.split('-').map(Number);
-        const diff = Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / 86400000) + 1;
-        if (Number.isFinite(diff) && diff >= 1) durationDays = diff;
-      }
+      const durationDays = daysOf(start, end) || 5; // 날짜를 정하지 않은 여행은 닷새의 빈자리로 시작한다
 
       const concepts = (State.createTripSelectedConcepts && State.createTripSelectedConcepts.length > 0)
         ? State.createTripSelectedConcepts.slice()
@@ -491,8 +502,8 @@
       const initialChecklist = (pack?.starterChecklist?.(packed) || T.TripStarter.checklist(packed)).map(item => ({ ...item, checked: false }));
 
       const baseCurr = curr || (pack ? pack.currency : 'KRW');
-      const initBalances = { [baseCurr]: budget || 0 };
-      if (baseCurr !== 'KRW') initBalances['KRW'] = 0;
+      // 외화 예산은 환전해 둔 현금이 아니다. 비워 두면 지갑이 예산을 아직 환전하지 않은 원화로 센다(domain/currency-wallets.js, v3.0.3).
+      const initBalances = baseCurr === 'KRW' ? { KRW: budget } : {};
 
       const newTrip = {
         id: 'trip_' + Date.now(),

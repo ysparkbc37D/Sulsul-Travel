@@ -73,14 +73,15 @@
     if (!list) return;
     const trip = activeTrip(), days = Array.isArray(trip?.days) ? trip.days : [];
     const dayOptionsHtml = chosen => days.map((d, i) => `<option value="${Number(i)}"${i === chosen ? ' selected' : ''}>${escapeHtml(`Day ${i + 1}${d.date ? ` (${d.date})` : ''}${d.city ? ` · ${d.city}` : ''}`)}</option>`).join('');
-    const noteOf = item => !item.date ? '날짜가 적혀 있지 않습니다. 넣을 날을 골라 주세요.'
+    const noteOf = item => item.unsure ? '날짜·시각·예약번호를 찾지 못해 골라 두지 않았습니다. 예약이 맞으면 눌러서 고르세요.'
+      : !item.date ? '날짜가 적혀 있지 않습니다. 넣을 날을 골라 주세요.'
       : item.matchedByDate ? `확인서 날짜 ${item.date}` : `확인서 날짜 ${item.date}은 여행 기간 밖입니다. 넣을 날을 확인해 주세요.`;
     list.innerHTML = state.items.map((item, idx) => `<div class="ui-card">
         <label class="ui-check"><input type="checkbox" data-on-change="voucher.toggleItem" data-idx="${Number(idx)}"${item.selected ? ' checked' : ''}> <span>
           <strong>${escapeHtml(item.title)}</strong>
           <span class="ui-marks"><span class="ui-mark">${emblemHtml(item.icon)} ${escapeHtml(item.label)}</span>${item.time ? `<span class="ui-mark"><b>${escapeHtml(item.time)}</b></span>` : ''}</span>
           ${item.memo ? `<small>${escapeHtml(item.memo)}</small>` : ''}
-          <small>${escapeHtml(noteOf(item))}</small>
+          <small>${escapeHtml(noteOf(item))}${item.timeMissing ? escapeHtml(` 시각이 없어 ${item.time}으로 넣습니다.`) : ''}</small>
         </span></label>
         ${days.length ? `<div class="ui-line"><label for="voucher-day-${Number(idx)}">넣을 날</label><select id="voucher-day-${Number(idx)}" class="ui-field" data-on-change="voucher.changeDay" data-idx="${Number(idx)}">${dayOptionsHtml(item.dayIndex)}</select></div>` : ''}
       </div>`).join('');
@@ -127,7 +128,8 @@
     if (!parsed.length) {
       setFeedback('예약을 찾지 못했습니다. 항공편이나 숙소 이름과 날짜가 들어 있는 부분을 붙여 넣어 주세요.');
     } else {
-      setFeedback(`예약 ${parsed.length}건을 찾았습니다. 넣을 날을 확인한 뒤 ‘일정에 넣기’를 눌러 주세요.`);
+      setFeedback(parsed.some(item => item.selected) ? `예약 ${parsed.length}건을 찾았습니다. 넣을 날을 확인한 뒤 ‘일정에 넣기’를 눌러 주세요.`
+        : '예약 확인서로 보이지 않습니다. 항공편이나 숙소 이름과 날짜가 들어 있는 부분을 붙여 넣어 주세요.');
     }
     renderPreview();
     return parsed.length > 0;

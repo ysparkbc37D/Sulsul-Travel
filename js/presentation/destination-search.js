@@ -53,7 +53,8 @@
       const has = value => String(value || '').toLowerCase().includes(words), inRegion = country => region === 'all' || country.region === region;
       const countries = database().filter(country => inRegion(country) && (!words || [country.name, country.code, country.currency, ...(country.aliases || [])].some(has)));
       const cities = words ? T.CountryCatalog.searchCities(typed).filter(hit => inRegion(hit.country)) : [];
-      if (badge) badge.textContent = words ? `도시 ${cities.length}곳 · 나라 ${countries.length}곳` : `${countries.length}개국`;
+      // 제목 옆에 있어 '나라 0곳'이 고른 수로 읽혔다(v3.0.3).
+      if (badge) badge.textContent = words ? `검색 결과 ${cities.length + countries.length}곳` : `${countries.length}개국 중에서`;
       if (asking) { redraw(box, askHtml(asking)); return; }
       // 딱 맞는 도시나 나라가 있으면 '직접 추가'를 권하지 않는다. 러시아·이란처럼 목록에 없는 나라면 어느 나라인지 묻지 않고 나라로 넣는다(v3.0.2).
       const unlisted = T.CountryCatalog.isUnlisted(typed);

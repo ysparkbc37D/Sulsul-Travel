@@ -1,5 +1,6 @@
 /* 받은 링크 열기 (v2.8.8, SulsulTravel.ReceivedLink).
  *   - 설치한 앱에는 주소창이 없어 받은 링크를 열 곳이 없었다. 링크를 붙여 넣는 창을 둔다. 여행이 없는 첫 화면에서도 연다.
+ *   - 앱을 열어 둔 탭의 주소 칸에 받은 링크를 붙여 넣어도 연다(openAddress, v3.0.3). 앱을 새로 열 때와 같은 길이다.
  *   - 메신저 안에서 링크를 열면 그 메신저 안에만 저장되고, 평소 쓰는 브라우저나 설치한 앱에는 보이지 않는다. 가져오기 전에 먼저 알린다.
  * 링크를 읽고 저장하는 일은 SulsulTravel.TripShare가 한다. 셸 함수(openModal·closeModal·showToast·escapeHtml)는 부를 때 찾는다. */
 (function (root) {
@@ -80,6 +81,16 @@
   }
   function here() { closeModal(MODAL_ID, true); return T.TripShare.importHash({ here: true }); }
 
-  T.ReceivedLink = Object.freeze({ open, submit, holdInApp, packedIn });
+  // 주소에 함께 계획하는 초대가 있으면 공유 창의 '공동 계획 연결'을 펴서 보인다.
+  function openInvite() {
+    if (!T.CollaborationUI.checkInviteOnStartup()) return false;
+    openShareModal();
+    $('travel-collaboration').closest('details').open = true;
+    return true;
+  }
+  // 주소에 있는 초대나 여행 사본을 연다. 둘 다 없으면 조용히 끝낸다.
+  const openAddress = async () => openInvite() || T.TripShare.importHash();
+
+  T.ReceivedLink = Object.freeze({ open, submit, holdInApp, packedIn, openInvite, openAddress });
   T.UiActions.define('receivedLink', { open: () => open(), paste: () => paste(), submit: () => submit(), outside: () => outside(), copy: () => copy(), here: () => here() });
 })(window);

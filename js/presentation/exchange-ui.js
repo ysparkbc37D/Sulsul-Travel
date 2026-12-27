@@ -7,7 +7,6 @@
   'use strict';
   const T = root.SulsulTravel = root.SulsulTravel || {};
   const iconHtml = name => T.TravelSpirit.iconHtml(name);
-  const NO_DECIMALS = ['KRW', 'JPY', 'VND', 'CLP'];
   const value = id => document.getElementById(id)?.value;
   const number = id => parseFloat(value(id));
   const info = curr => CURRENCY_INFO[curr] || {};
@@ -62,13 +61,15 @@
     updateRate();
   }
 
+  // 그 통화로 낼 수 있는 단위로 끊는다. 엔화·원화에는 소수가 없다.
+  const inUnits = (amount, curr) => Number(amount.toFixed(T.CurrencyWallets.decimals(curr)));
   function fromAmountChanged() {
     const fromCurr = value('exch-form-from-curr') || 'KRW', toCurr = value('exch-form-to-curr') || 'USD';
     const fromAmt = number('exch-form-from-amount') || 0, rate = number('exch-form-rate') || 1;
     const toInput = document.getElementById('exch-form-to-amount');
     if (fromAmt > 0 && rate > 0) {
       let toAmt = fromCurr === 'KRW' ? fromAmt / rate : fromAmt * rate;
-      toAmt = NO_DECIMALS.includes(toCurr) ? Math.round(toAmt) : parseFloat(toAmt.toFixed(2));
+      toAmt = inUnits(toAmt, toCurr);
       if (toInput) toInput.value = toAmt;
     }
     updateSummary();
@@ -80,7 +81,7 @@
     const fromInput = document.getElementById('exch-form-from-amount');
     if (toAmt > 0) {
       const rate = number('exch-form-rate') || 1;
-      const fromAmt = fromCurr === 'KRW' ? Math.round(toAmt * rate) : parseFloat((toAmt / rate).toFixed(2));
+      const fromAmt = inUnits(fromCurr === 'KRW' ? toAmt * rate : toAmt / rate, fromCurr);
       if (fromInput) fromInput.value = fromAmt;
     }
     updateSummary();
@@ -107,13 +108,25 @@
     saving = true;
     try { return await save(); } finally { saving = false; }
   }
+  // 고칠 칸을 붉게 두르고 알린다. 다른 창과 같은 방식이다(v3.0.3). 예전에는 브라우저의 알림 창이 떴다.
+  function refuse(id, message) {
+    showToast(message, { ms: 5000, mark: 'alert' });
+    const field = document.getElementById(id);
+    field.setAttribute('aria-invalid', 'true');
+    field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
+    field.focus();
+    return false;
+  }
   async function save() {
+    document.querySelectorAll('#modal-exchange [aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
     const fromCurr = value('exch-form-from-curr'), toCurr = value('exch-form-to-curr');
     const fromAmt = number('exch-form-from-amount'), toAmt = number('exch-form-to-amount'), rate = number('exch-form-rate');
     const memo = value('exch-form-memo')?.trim();
     const date = value('exch-form-date') || SulsulTravel.TripAdapter.localDateKey(new Date(), getActiveTrip()?.timeZone);
-    if (!fromCurr || !toCurr || fromCurr === toCurr) { alert('서로 다른 출금 통화와 입금 통화를 선택하세요.'); return false; }
-    if (isNaN(fromAmt) || fromAmt <= 0 || isNaN(toAmt) || toAmt <= 0) { alert('출금 금액과 입금 금액을 올바르게 입력하세요.'); return false; }
+    if (!fromCurr || !toCurr || fromCurr === toCurr) return refuse('exch-form-to-curr', '서로 다른 통화를 골라 주세요.');
+    const outProblem = T.CurrencyWallets.amountProblem(fromAmt, fromCurr, getCurrencyRate), inProblem = T.CurrencyWallets.amountProblem(toAmt, toCurr, getCurrencyRate);
+    if (outProblem) return refuse('exch-form-from-amount', outProblem);
+    if (inProblem) return refuse('exch-form-to-amount', inProblem);
     const trip = getActiveTrip();
     if (!trip) return false;
     const fromWallet = calculateTripWallets(trip).wallets[fromCurr];

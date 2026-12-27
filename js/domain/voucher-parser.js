@@ -63,11 +63,25 @@
     return found;
   }
 
+  /* 시각을 적힌 차례대로 읽어 24시간으로 바꾼다. '15:00', '오후 3:00', '3:00 PM', '저녁 7시 30분'을 읽는다(v3.0.3).
+   * v3.0.2까지는 'Check-in 3:00 PM'을 03:00으로 적었다. 오전인지 오후인지 적히지 않은 '7시'는 짐작하지 않는다. */
+  const CLOCK = /(?:(오전|새벽|아침|오후|낮|점심|저녁|밤)\s*)?\b(\d{1,2})(?!\d)(?::([0-5]\d)(?!\d)|\s*(시)(?!간)(?:\s*([0-5]?\d)\s*분|\s*(반))?)?(?:\s*([ap])\.?\s?m\b)?/gi;
+  function hourOf(hour, word, half) {
+    if (hour > 12) return hour < 24 ? hour : -1;
+    if (half === 'a' || /오전|새벽|아침/.test(word)) return hour % 12;
+    if (half === 'p' || word === '오후') return hour % 12 + 12;
+    if (/저녁|밤/.test(word)) return hour === 12 ? 0 : hour >= 5 ? hour + 12 : hour;
+    return /낮|점심/.test(word) && hour < 7 ? hour + 12 : hour;
+  }
   function extractTimes(text) {
     const times = [];
-    for (const m of text.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)) {
-      const val = `${pad2(Number(m[1]))}:${m[2]}`;
-      if (!times.includes(val)) times.push(val);
+    for (const [, word = '', digits, minutes, bell, bellMinutes, half, ampm = ''] of text.matchAll(CLOCK)) {
+      if (!minutes && !bell && !ampm) continue;
+      const vague = bell && !word && !ampm && digits.length === 1 && digits !== '0';
+      const hour = vague ? -1 : hourOf(Number(digits), word, ampm.toLowerCase());
+      if (hour < 0) continue;
+      const value = `${pad2(hour)}:${pad2(minutes || bellMinutes || (half ? 30 : 0))}`;
+      if (!times.includes(value)) times.push(value);
     }
     return times;
   }
@@ -131,6 +145,10 @@
     const dates = extractDates(cleanBlock);
     const times = extractTimes(cleanBlock);
     const code = extractConfirmationCode(cleanBlock);
+    // 날짜도 번호도 없는 글은 예약인지 알 수 없다. '내일 저녁 7시에 만나요' 같은 대화도 골라 두지 않는다(v3.0.3).
+    const flightLike = /\b(?:[A-Z]{2}|7C)\s?\d{2,4}\b|\b[A-Z]{3}\s*(?:->|→|-|–|to)\s*[A-Z]{3}\b/.test(cleanBlock) && kind === 'flight';
+    const booked = kind !== 'tour' || /투어|입장|관람|공연|티켓|예약|예매|tour|ticket|admission|booking|reservation/i.test(cleanBlock);
+    const sure = !!(dates.length || code || flightLike || (times.length && booked));
     const primaryDate = dates[0] || '';
     const secondaryDate = dates.length > 1 ? dates[1] : '';
     const timeRange = times.length >= 2 ? `${times[0]} ~ ${times[1]}` : (times[0] || meta.defaultTime);
@@ -171,7 +189,9 @@
       time: kind === 'lodging' ? times[0] || meta.defaultTime : timeRange,
       confirmationCode: code,
       memo: sanitizeText(memoParts.join(' · '), 200),
-      selected: true
+      timeMissing: !times.length,
+      unsure: !sure,
+      selected: sure
     };
   }
 
@@ -225,6 +245,7 @@
         time: timeStr,
         confirmationCode: code,
         memo: sanitizeText(memoParts.join(' · '), 200),
+        timeMissing: !src.time,
         selected: true
       });
     }

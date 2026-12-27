@@ -5,6 +5,8 @@
  * 종료를 눌렀는데 앱이 닫히지 않고 남으면, 안내 창을 어떤 방법으로 닫든(계속 사용·바깥·Esc) 앱이 가려졌다 다시 보이든
  * 뒤로가기 가드와 미저장 기록 경고를 다시 켠다. v2.4.5는 '계속 사용'으로 닫을 때만 다시 켜서, Esc로 닫거나 백그라운드에서
  * 돌아오면 가드가 꺼진 채 남고 새로고침·탭 닫기 때 미저장 회고를 경고 없이 잃었다.
+ * 열어 둔 탭의 주소 칸에 받은 링크(#share=·#invite=)를 붙여 넣으면 브라우저는 앱을 새로 열지 않고 뒤로가기와 같은 popstate를 보낸다.
+ * v3.0.2까지는 이것을 뒤로가기로 알고 종료 창을 띄웠다. 이제 링크로 알아보고 앱을 열 때와 같은 길로 연다(v3.0.3, 실록 208호).
  * 셸의 State·openModal·closeModal·showToast 등은 부를 때 찾고, 다른 모듈은 부를 때마다 root.SulsulTravel에서 찾는다(실록 146호). */
 (function(root){
   'use strict';
@@ -38,6 +40,20 @@
   }
   function syncUrl(){
     if(appUrl!==null&&here()!==appUrl)root.history.replaceState(root.history.state,'',appUrl);
+  }
+  // 앱의 표시가 없는 기록에 받은 링크가 있으면 사용자가 주소를 바꾼 것이다. 표시가 있으면 앱이 쌓은 기록으로 돌아온 것이다.
+  let arriving='';
+  const linkIn=event=>!event.state?.[marker]&&/^#(?:share|invite)=./.test(root.location.hash)?root.location.hash:'';
+  // 새로 생긴 기록에서 가드로 돌아온 뒤 부른다. 그래야 뒤로가기를 한 번 더 누르지 않는다.
+  async function receive(hash){
+    replaceUrl(root.location.pathname+root.location.search+hash);
+    // 열린 창은 ✕로 닫을 때와 같은 절차로 닫는다. 적던 내용을 버리지 않겠다고 하면 링크는 주소에 남기고 멈춘다.
+    for(let id=topModal();id;id=topModal()){
+      if(T.ModalRules.get(id).closeViewer?.())continue;
+      root.closeModal(id,false,{fromNavigation:true});
+      if(isOpen(id)){root.showToast('적던 창을 먼저 저장하거나 닫아 주세요. 그다음 새로 고치면 받은 링크를 엽니다.',6000);return false;}
+    }
+    return T.ReceivedLink.openAddress();
   }
   function start(){
     if(active)return true;
@@ -149,7 +165,14 @@
   function onPopState(event){
     if(!active)return;
     event.stopImmediatePropagation();
+    const link=departing?'':linkIn(event);
+    if(link){arriving=link;root.history.back();return;}
     if(!departing)syncUrl();
+    if(arriving&&event.state?.[marker]?.kind==='guard'){
+      const hash=arriving;arriving='';
+      receive(hash).catch(error=>{console.warn('[받은 링크]',error);root.showToast('받은 링크를 열지 못했습니다. ‘받은 링크로 열기’에 붙여 넣어 주세요.',6000);});
+      return;
+    }
     if(refreshing){refreshing=false;arm();return;}
     if(departing){
       active=false;departing=false;

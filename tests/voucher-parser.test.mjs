@@ -87,3 +87,26 @@ test('HTML 태그가 포함된 입력을 안전하게 정제하고 buildSpotFrom
   assert.equal(spot.source, 'voucher');
   assert.equal(spot.title.includes('<'), false);
 });
+
+test('오후·AM/PM·한국어 시각을 24시간으로 읽고, 애매한 시각과 예약 아닌 대화는 짐작하거나 자동 선택하지 않는다 (v3.0.3)', () => {
+  const [hotelPm, hotelKo, dinner] = VoucherParser.parseText([
+    'Hotel: Harbor Inn\nCheck-in: 02 May 2030 3:00 PM\nConfirmation: PM1234',
+    '숙소명: 바다 스테이 호텔\n2030-05-03 오후 3:00',
+    '상품명: 저녁 크루즈 예약\n2030-05-04 저녁 7시 30분'
+  ].join('\n\n'));
+  assert.equal(hotelPm.time, '15:00');
+  assert.equal(hotelPm.timeMissing, false);
+  assert.equal(hotelKo.time, '15:00');
+  assert.equal(dinner.time, '19:30');
+
+  const [midnight] = VoucherParser.parseText('예약 투어 2030-05-05 오전 12시 반');
+  assert.equal(midnight.time, '00:30');
+  assert.equal(midnight.timeMissing, false);
+
+  const [vague] = VoucherParser.parseText('투어 예약 2030-05-06 7시');
+  assert.equal(vague.timeMissing, true);
+
+  const [chat] = VoucherParser.parseText('내일 저녁 7시에 만나요');
+  assert.equal(chat.unsure, true);
+  assert.equal(chat.selected, false);
+});

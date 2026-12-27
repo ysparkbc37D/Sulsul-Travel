@@ -3,6 +3,8 @@
  * 공용 환율 계산(CURRENCY_INFO·getCurrencyRate·getCurrencySymbol·calculateTripWallets)과 셸 함수(getActiveTrip·commitTrip·
  * renderActiveTripWorkspace·openModal·closeModal·showToast·showConfirmDelete·escapeHtml), 지출 입력창(SulsulTravel.ExpenseEditor)은 부를 때 찾는다.
  * 초기 자산 창은 저장 전까지 여행 자료를 바꾸지 않는다. 입력과 통화 목록은 이 파일의 초안(draft)에만 두고, 저장할 때 commitTrip으로 한 번에 쓴다.
+ * 예산과 가진 돈은 다르다(v3.0.3). 가진 돈을 적지 않은 외화 여행(CurrencyWallets.budgetInWon)은 창을 열면 예산 칸부터 보이고, 가진 돈을 비워 둔 채 예산만 고칠 수 있다.
+ * v3.0.2까지 만든 여행은 예산이 외화 현금으로 적혀 있다. 지갑 아래에 알리고, 원화로 옮길지 사용자가 고른다(renderFundsNote).
  * 동작은 data-on-click·data-on-change·data-on-input="budget.*"로 잇는다. 불러올 때는 등록만 하고 문서를 건드리지 않는다. */
 (function (root) {
   'use strict';
@@ -21,8 +23,11 @@
 
   function storedBalance(trip, curr, base) {
     if (trip.initialBalances && trip.initialBalances[curr] != null) return Number(trip.initialBalances[curr]) || 0;
-    return curr === base ? (Number(trip.budget) || 0) : 0;
+    return curr === base && !T.CurrencyWallets.budgetInWon(trip) ? (Number(trip.budget) || 0) : 0;
   }
+  const budgetInput = () => document.getElementById('init-funds-custom-budget');
+  const typedBudget = () => String(budgetInput()?.value || '').replace(/,/g, '').trim();
+  const budgetText = (value, curr) => Number(value.toFixed(hasDecimals(curr) ? 2 : 0)).toLocaleString();
 
   // 다시 그리기 전에 입력칸의 값을 초안으로 옮긴다. 기준 통화를 바꾸거나 통화를 더하고 빼도 입력한 금액이 남는다.
   function captureInputs() {
@@ -44,13 +49,14 @@
     if (!currencies.includes(base)) currencies.unshift(base);
     const balances = {};
     for (const curr of currencies) balances[curr] = storedBalance(trip, curr, base);
-    draft = { tripId: trip.id, base, currencies, balances, syncBudget: true };
+    const planned = T.CurrencyWallets.budgetInWon(trip);
+    draft = { tripId: trip.id, base, currencies, balances, syncBudget: !planned, planned };
 
     const chkSync = document.getElementById('chk-sync-initial-budget');
-    if (chkSync) chkSync.checked = true;
-    document.getElementById('init-funds-custom-budget-row')?.classList.add('hidden');
-    const customBudget = document.getElementById('init-funds-custom-budget');
-    if (customBudget) customBudget.value = '';
+    if (chkSync) chkSync.checked = draft.syncBudget;
+    document.getElementById('init-funds-custom-budget-row')?.classList.toggle('hidden', draft.syncBudget);
+    document.getElementById('init-funds-note').hidden = !planned;
+    if (budgetInput()) budgetInput().value = planned ? budgetText(Number(trip.budget), base) : '';
     renderInitialFunds();
     openModal('modal-initial-funds');
   }
@@ -58,6 +64,9 @@
   function setBase(curr) {
     if (!draft || !curr || !CURRENCY_INFO[curr]) return;
     captureInputs();
+    // 직접 적은 예산도 새 기준 통화로 바꾼다. ¥100,000이 ₩100,000이 되지 않게 한다(v3.0.3).
+    const typed = Number(typedBudget()), rate = getCurrencyRate(curr);
+    if (!draft.syncBudget && typed > 0 && rate > 0) budgetInput().value = budgetText(typed * getCurrencyRate(draft.base) / rate, curr);
     draft.base = curr;
     renderInitialFunds();
     showToast(`기준 통화가 [${curr}] (${info(curr).name})로 지정되었습니다.`, { mark: 'crown' });
@@ -105,7 +114,7 @@
   function cardHtml(curr, base, baseSymbol) {
     const meta = info(curr), isBase = curr === base, value = draft.balances[curr] || 0;
     const codeHtml = escapeHtml(curr);
-    const rate = isBase ? '지갑과 예산의 기준' : `1 ${curr} ≈ ₩${getCurrencyRate(curr).toLocaleString()}`;
+    const rate = isBase ? '지갑과 예산의 기준' : curr === 'KRW' ? '환전하지 않은 원화' : `1 ${curr} ≈ ₩${getCurrencyRate(curr).toLocaleString()}`;
     return `
       <div class="ui-card fund-card${isBase ? ' is-base' : ''}">
         <div class="fund-head">
@@ -186,13 +195,17 @@
     const balances = {};
     for (const row of rows) balances[row.curr] = row.value;
     const round = value => decimals ? parseFloat(value.toFixed(2)) : Math.round(value);
+    // 가진 돈은 비워 두고 예산만 고쳤다.
+    const onlyBudget = draft.planned && !rows.some(row => row.value > 0);
+    const text = draft.syncBudget ? '' : typedBudget(), custom = Number(text || 0);
+    const problem = rows.map(row => row.value > 0 && T.CurrencyWallets.amountProblem(Math.ceil(row.value), row.curr, getCurrencyRate)).find(Boolean)
+      || (custom === 0 ? '' : T.CurrencyWallets.amountProblem(custom, base, getCurrencyRate));
+    if (problem) { showToast(problem, { mark: 'alert' }); return false; }
     let budget = null;
     if (draft.syncBudget) budget = round(totalBase);
-    else {
-      const custom = parseFloat(String(document.getElementById('init-funds-custom-budget')?.value || '').replace(/,/g, ''));
-      if (Number.isFinite(custom) && custom > 0) budget = round(custom);
-      else if (totalBase > 0) budget = round(totalBase);
-    }
+    else if (custom > 0) budget = round(custom);
+    else if (onlyBudget) budget = 0;
+    else if (totalBase > 0) budget = round(totalBase);
     const currencies = draft.currencies.slice();
     // 입력값을 먼저 읽고, 저장은 commitTrip에 한 번만 맡긴다. 실패하면 창과 입력이 그대로 남는다.
     const saved = await commitTrip(trip.id, target => {
@@ -200,7 +213,9 @@
       target.activeCurrencies = currencies;
       const next = {};
       for (const curr of currencies) next[curr] = balances[curr];
-      target.initialBalances = next;
+      target.initialBalances = onlyBudget ? {} : next;
+      // 가진 돈을 직접 적었으면 예산을 현금으로 센 것인지 다시 묻지 않는다.
+      if (onlyBudget || base === 'KRW') delete target.fundsConfirmed; else target.fundsConfirmed = true;
       if (budget != null) target.budget = budget;
     });
     if (!saved) return false;
@@ -208,6 +223,39 @@
     renderActiveTripWorkspace();
     closeModal('modal-initial-funds', true);
     showToast(`기준 통화 [${base}] 및 초기 자산·총 예산(${baseSymbol}${(Number(getActiveTrip()?.budget) || 0).toLocaleString()})이 성공적으로 저장되었습니다!`, { mark: 'purse' });
+    return true;
+  }
+
+  // ---- 예산이 외화 현금으로 적힌 여행(v3.0.2까지 만든 것) ----
+  // 정말 환전해 둔 돈일 수도 있어 저절로 고치지 않는다. 무엇이 달라지는지 보이고 고르게 한다.
+  function renderFundsNote(trip) {
+    const box = document.getElementById('exp-funds-note');
+    if (!box) return;
+    const found = T.TripAdapter.resolveTripStage(trip) === 'completed' ? null : T.CurrencyWallets.budgetAsCash(trip);
+    box.hidden = !found;
+    box.innerHTML = !found ? '' : `
+      <p class="panel-note"><strong>예산(${escapeHtml(T.CurrencyWallets.formatAmount(found.budget, found.base))})을 이미 환전해 ${escapeHtml(found.base)} 지갑에 넣어 둔 돈으로 세고 있어요.</strong> 아직 환전하지 않았으면 원화로 옮기세요.${found.cardSpends ? ` 카드로 쓴 ${Number(found.cardSpends)}건도 원화에서 뺍니다.` : ''} 예산과 적어 둔 지출은 그대로입니다.</p>
+      <div class="panel-actions"><button type="button" class="companion-button" data-on-click="budget.fundsToWon">${iconHtml('swap')} 원화로 옮기기</button><button type="button" class="companion-button" data-on-click="budget.keepFunds">환전한 돈이 맞아요</button></div>`;
+  }
+  async function moveFundsToWon() {
+    const trip = getActiveTrip();
+    if (!trip || !T.CurrencyWallets.budgetAsCash(trip)) return false;
+    let before = null;
+    const refresh = () => T.ExpensesTab.render();
+    if (!await commitTrip(trip.id, target => { before = T.CurrencyWallets.moveBudgetToWon(target); })) return false;
+    refresh();
+    T.UndoDelete.offer({ message: '예산을 원화 지갑으로 옮겼습니다.', restore: async () => {
+      const back = await commitTrip(trip.id, target => { T.CurrencyWallets.moveBudgetBack(target, before); });
+      if (back) refresh();
+      return back;
+    } });
+    return true;
+  }
+  async function keepFunds() {
+    const trip = getActiveTrip();
+    if (!trip || !await commitTrip(trip.id, target => { target.fundsConfirmed = true; })) return false;
+    T.ExpensesTab.render();
+    showToast('환전한 돈으로 계속 셉니다. ‘초기 현금·예산 설정’에서 바꿀 수 있습니다.', { mark: 'check' });
     return true;
   }
 
@@ -314,7 +362,7 @@
 
   const api = Object.freeze({
     openInitialFunds, setBase, removeCurrency, toggleSyncBudget, renderInitialFunds, updatePreview, saveInitialFunds,
-    openAddCurrency, setRegion, search, clearSearch, renderCurrencyGrid, addCurrency
+    openAddCurrency, setRegion, search, clearSearch, renderCurrencyGrid, addCurrency, renderFundsNote
   });
   T.BudgetUI = api;
 
@@ -326,6 +374,8 @@
     syncBudget: () => api.toggleSyncBudget(),
     preview: () => api.updatePreview(),
     save: () => api.saveInitialFunds(),
+    fundsToWon: () => moveFundsToWon(),
+    keepFunds: () => keepFunds(),
     addCurrency: () => api.openAddCurrency(),
     region: element => api.setRegion(element.dataset.region),
     search: () => api.search(),

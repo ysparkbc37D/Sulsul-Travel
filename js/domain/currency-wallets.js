@@ -237,14 +237,66 @@
     return Array.from(activeCurrenciesSet).filter(c => CURRENCY_INFO[c]);
   }
 
-  // 순수 지갑 정산 계산: 입력 trip과 expenses·exchanges를 변형하지 않는다.
+  const baseOf = trip => (trip?.currency && CURRENCY_INFO[trip.currency]) ? trip.currency : 'KRW';
+
+  // 지출 한 건의 원화 값. 저장된 krw가 있으면 그것을, 없으면 그 통화의 지금 환율로 바꾼다.
+  function expenseKrw(expense, rateFn = getRate) {
+    if (!expense || typeof expense !== 'object') return 0;
+    const stored = expense.krw ?? expense.amountKrw;
+    if (stored != null && stored !== '' && Number.isFinite(Number(stored))) return Number(stored);
+    const amount = finiteNumber(expense.amount), curr = expense.curr || expense.currency || 'KRW';
+    if (curr === 'KRW') return amount;
+    const rate = finiteNumber(rateFn(curr));
+    return rate > 0 ? Math.round(amount * rate) : 0;
+  }
+
+  /* 지출 한 건을 여행 통화로 센 값(v3.0.3). 그 통화로 낸 돈은 적은 금액 그대로다. 원화로 바꿨다가 오늘 환율로 되돌리면 NT$100이 NT$98.99가 된다(v2.9.3).
+   * 다른 통화로 낸 돈만 저장된 원화를 거친다. */
+  function expenseIn(expense, base, rateFn = getRate) {
+    if (!expense || typeof expense !== 'object') return 0;
+    if (base === 'KRW') return expenseKrw(expense, rateFn);
+    if ((expense.curr || expense.currency || 'KRW') === base && Number.isFinite(Number(expense.amount))) return finiteNumber(expense.amount);
+    const rate = finiteNumber(rateFn(base));
+    return rate > 0 ? expenseKrw(expense, rateFn) / rate : 0;
+  }
+
+  /* 예산만 정하고 가진 돈은 적지 않은 외화 여행인가(v3.0.3). 예산은 목표이지 환전해 둔 현금이 아니므로, 이런 여행은 예산을 아직 환전하지 않은 원화로 센다.
+   * v3.0.2까지는 엔화 여행을 만들기만 해도 엔화 지갑에 ¥100,000이 들어 있었다(실록 208호). */
+  const budgetInWon = trip => baseOf(trip) !== 'KRW' && finiteNumber(trip?.budget) > 0 && trip.initialBalances?.[baseOf(trip)] == null;
+
+  /* v3.0.2까지 만든 여행: 예산 전부가 외화 현금으로 적혀 있다. 사용자가 정말 환전해 둔 돈일 수도 있어 저절로 고치지 않고 물어본다.
+   * 돌려주는 값은 그 통화·금액과, 카드로 냈는데 외화 지갑에서 빠진 지출의 id 수다. 물어볼 것이 없으면 null이다. */
+  function budgetAsCash(trip) {
+    const base = baseOf(trip), budget = finiteNumber(trip?.budget), funds = trip?.initialBalances;
+    if (base === 'KRW' || !(budget > 0) || !funds || trip.fundsConfirmed) return null;
+    if (Number(funds[base]) !== budget || Object.keys(funds).some(curr => curr !== base && finiteNumber(funds[curr]) !== 0)) return null;
+    return { base, budget, cardSpends: (Array.isArray(trip.expenses) ? trip.expenses : []).filter(cardFromCash).length };
+  }
+  // 카드로 냈는데 그 통화의 지갑에서 빠진 지출(v3.0.2까지는 지출 창을 처음 열 때 이 지갑이 골라져 있었다)
+  const cardFromCash = expense => !!expense && expense.type !== 'income' && expense.payMethod !== 'cash' && expense.paymentSource === 'wallet_curr' && !!expense.curr && expense.curr !== 'KRW';
+  // 예산을 원화로 옮긴다. 넘겨받은 여행을 바꾸므로 저장 명령 안에서만 부른다. 되돌릴 때 쓸 값을 돌려준다.
+  function moveBudgetToWon(trip) {
+    const moved = (trip.expenses || []).filter(cardFromCash), before = { funds: trip.initialBalances, ids: moved.map(expense => expense.id).filter(Boolean) };
+    trip.initialBalances = {};
+    for (const expense of moved) Object.assign(expense, { paymentSource: 'wallet_krw', walletCurr: 'KRW' });
+    return before;
+  }
+  function moveBudgetBack(trip, before) {
+    trip.initialBalances = before.funds;
+    for (const expense of trip.expenses || []) if (before.ids.includes(expense.id) && expense.paymentSource === 'wallet_krw') Object.assign(expense, { paymentSource: 'wallet_curr', walletCurr: expense.curr });
+  }
+
+  /* 순수 지갑 정산 계산: 입력 trip과 expenses·exchanges를 변형하지 않는다.
+   * 가진 돈을 적지 않은 외화 여행(budgetInWon)은 원화 지갑이 예산에서 시작한다(wallets.KRW.fromBudget). 환전을 적으면 그만큼 외화 지갑으로 옮겨 간다.
+   * 환전을 적지 않은 외화로 쓴 돈도 예산에서 나간 돈이라 원화에서 빼고, 그 지갑은 넣은 돈을 모른다고 표시한다(unfunded). 어느 쪽이든 예산 − 쓴 돈 = 남은 돈이다. */
   function calculate(trip, options = {}) {
     if (!trip) return { wallets: {}, totalAssetKrw: 0, totalAssetBase: 0, baseCurrency: 'KRW', activeCurrencies: ['KRW'] };
 
     const rateState = options.rateState || {};
     const rateFn = typeof options.getRate === 'function' ? options.getRate : (curr => getRate(curr, rateState));
-    const baseCurr = (trip.currency && CURRENCY_INFO[trip.currency]) ? trip.currency : 'KRW';
+    const baseCurr = baseOf(trip), baseRate = finiteNumber(rateFn(baseCurr)), planned = budgetInWon(trip);
     const activeCurrencies = resolveActiveCurrencies(trip, baseCurr, options);
+    if (planned && !activeCurrencies.includes('KRW')) activeCurrencies.push('KRW');
 
     const wallets = {};
     activeCurrencies.forEach(curr => {
@@ -252,9 +304,10 @@
       let initBal = 0;
       if (trip.initialBalances && trip.initialBalances[curr] != null) {
         initBal = finiteNumber(trip.initialBalances[curr]);
-      } else if (curr === baseCurr) {
+      } else if (curr === baseCurr && !planned) {
         initBal = finiteNumber(trip.budget);
       }
+      if (planned && curr === 'KRW') initBal += finiteNumber(trip.budget) * baseRate;
 
       wallets[curr] = {
         curr,
@@ -270,6 +323,7 @@
         krwValue: 0
       };
     });
+    if (planned) wallets.KRW.fromBudget = true;
 
     if (Array.isArray(trip.exchanges)) {
       trip.exchanges.forEach(x => {
@@ -283,12 +337,14 @@
       });
     }
 
+    const spentKrw = {}; // 외화 지갑마다 쓴 돈의 원화 값
     if (Array.isArray(trip.expenses)) {
       trip.expenses.forEach(exp => {
         if (!exp) return;
         const isIncome = exp.type === 'income';
         const amt = finiteNumber(exp.amount);
-        const krwAmt = finiteNumber(exp.krw);
+        // 예산에서 빼는 돈은 예산과 같은 환율로 센다. 쓸 때의 환율로 빼면 ¥100,000에서 ¥3,000을 썼는데 ¥97,065가 남는다.
+        const krwAmt = planned && exp.curr === baseCurr ? amt * baseRate : expenseKrw(exp, rateFn);
         let pSource = exp.paymentSource;
         let wCurr = exp.walletCurr;
 
@@ -303,32 +359,64 @@
         if (root.SulsulTravel?.ExpenseSplit?.paidByOther(trip, exp)) return;
 
         const field = isIncome ? 'income' : 'spent';
-        if (pSource === 'wallet_krw' || wCurr === 'KRW') {
-          if (wallets.KRW) wallets.KRW[field] += krwAmt;
-        } else if (wCurr && wallets[wCurr]) {
-          wallets[wCurr][field] += amt;
-        } else if (exp.curr && wallets[exp.curr]) {
-          wallets[exp.curr][field] += amt;
-        } else if (wallets.KRW) {
-          wallets.KRW[field] += krwAmt;
-        }
+        const target = pSource === 'wallet_krw' || wCurr === 'KRW' ? 'KRW' : wCurr && wallets[wCurr] ? wCurr : exp.curr && wallets[exp.curr] ? exp.curr : 'KRW';
+        if (!wallets[target]) return;
+        // 다른 통화의 지갑에서 냈으면 그 통화로 바꿔 뺀다. v3.0.2까지는 엔화 3,000을 달러 지갑에서 내면 $3,000이 빠졌다(실록 208호).
+        const walletRate = finiteNumber(rateFn(target));
+        wallets[target][field] += target === 'KRW' ? krwAmt : target === (exp.curr || 'KRW') || !(walletRate > 0) ? amt : Number((krwAmt / walletRate).toFixed(decimals(target)));
+        if (!isIncome) spentKrw[target] = (spentKrw[target] || 0) + krwAmt;
       });
     }
 
-    let totalAssetKrw = 0;
     activeCurrencies.forEach(curr => {
       const w = wallets[curr];
       w.balance = w.initial + (w.income || 0) + w.exchangedIn - w.exchangedOut - w.spent;
-      w.krwValue = Math.round(w.balance * finiteNumber(rateFn(curr)));
+      if (!planned || curr === 'KRW' || w.initial || w.exchangedIn) return;
+      w.unfunded = true;
+      if (w.balance >= 0) return;
+      wallets.KRW.covered = (wallets.KRW.covered || 0) + (w.spent > 0 ? spentKrw[curr] * Math.min(1, -w.balance / w.spent) : -w.balance * finiteNumber(rateFn(curr)));
+      w.balance = 0;
+    });
+    if (wallets.KRW?.covered) wallets.KRW.balance -= wallets.KRW.covered;
+
+    let totalAssetKrw = 0, exactKrw = 0;
+    activeCurrencies.forEach(curr => {
+      const w = wallets[curr], exact = w.balance * finiteNumber(rateFn(curr));
+      w.krwValue = Math.round(exact);
       totalAssetKrw += w.krwValue;
+      exactKrw += exact;
+      if (planned && curr === 'KRW') for (const key of ['initial', 'income', 'spent', 'balance']) w[key] = Math.round(w[key]);
     });
 
-    const baseRate = finiteNumber(rateFn(baseCurr));
     const isBaseDec = !ZERO_DECIMAL_CURRENCIES.has(baseCurr);
-    let totalAssetBase = baseCurr === 'KRW' ? totalAssetKrw : (baseRate > 0 ? (totalAssetKrw / baseRate) : 0);
+    // 지갑마다 원 단위로 끊은 값을 다시 나누면 1원이 수십 동이 되는 통화에서 끝자리가 틀린다.
+    let totalAssetBase = baseCurr === 'KRW' ? totalAssetKrw : (baseRate > 0 ? (exactKrw / baseRate) : 0);
     totalAssetBase = isBaseDec ? Math.round(totalAssetBase * 100) / 100 : Math.round(totalAssetBase);
 
     return { wallets, totalAssetKrw, totalAssetBase, baseCurrency: baseCurr, activeCurrencies };
+  }
+
+  /* 적은 금액을 그대로 저장해도 되는가(v3.0.3). 고쳐야 하면 그 까닭을, 괜찮으면 빈 글을 돌려준다.
+   * 한 번에 적는 돈은 원화 100억 원까지다. 그보다 크면 0을 더 누른 것으로 본다. */
+  const MAX_KRW = 10000000000;
+  function amountProblem(amount, curr, rateFn = getRate) {
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return '0보다 큰 금액을 적어 주세요.';
+    if (decimals(curr) === 0 && !Number.isInteger(value)) return `${curr}는 소수점 없이 적어 주세요.`;
+    return value * (finiteNumber(rateFn(curr)) || 1) > MAX_KRW ? '금액이 너무 큽니다. 0을 더 누르지 않았는지 확인해 주세요.' : '';
+  }
+
+  // 기호와 소수 자리를 그 통화에 맞춘 금액(v3.0.3): '¥3,000' · '$12.50' · '$100' · '-₩500'
+  function formatAmount(value, curr) {
+    const digits = decimals(curr), rounded = Number(finiteNumber(value).toFixed(digits)), size = Math.abs(rounded);
+    return `${rounded < 0 ? '-' : ''}${getSymbol(curr)}${size.toLocaleString(undefined, { minimumFractionDigits: Number.isInteger(size) ? 0 : digits, maximumFractionDigits: digits })}`;
+  }
+  // 좁은 자리에 쓰는 짧은 금액: '¥97,300' · '¥12.3만' · '₫1,000만'. 원화는 예전처럼 만 단위로 끊는다.
+  function compactAmount(value, curr) {
+    const amount = finiteNumber(value), size = Math.abs(amount);
+    if (curr === 'KRW') return `₩${formatManwon(amount)}`;
+    if (size < 100000) return formatAmount(Math.round(amount), curr);
+    return `${amount < 0 ? '-' : ''}${getSymbol(curr)}${(Math.round(size / 1000) / 10).toLocaleString()}만`;
   }
 
   // 입력칸 예시에 쓰는 대략의 금액(v2.9.4). 원화 약 2만 원을 그 통화의 고정 환율로 바꿔 앞 두 자리만 남긴다.
@@ -372,7 +460,17 @@
     getSymbol,
     decimals,
     formatRate,
+    formatAmount,
+    compactAmount,
+    amountProblem,
     convert,
+    baseOf,
+    expenseKrw,
+    expenseIn,
+    budgetInWon,
+    budgetAsCash,
+    moveBudgetToWon,
+    moveBudgetBack,
     calculate,
     resolveActiveCurrencies
   });

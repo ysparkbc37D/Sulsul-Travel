@@ -127,15 +127,19 @@
 
   function dayExpenseSummary(trip, day) {
     const expenses = (trip.expenses || []).filter(expense => expense.date === day.date && expense.type !== 'income');
-    const byCurrency = {};
-    let totalKrw = 0;
+    const byCurrency = {}, base = T.CurrencyWallets.baseOf(trip);
+    let totalKrw = 0, total = 0;
     expenses.forEach(expense => {
       const curr = expense.curr || expense.currency || 'KRW';
       const amount = Number(expense.amount) || 0;
       byCurrency[curr] = (byCurrency[curr] || 0) + amount;
       totalKrw += T.BudgetPacing.expenseKrw(expense);
+      total += T.BudgetPacing.expenseIn(expense, base);
     });
-    if (!expenses.length) return { value: '₩0', sub: '아직 적은 지출이 없어요', krw: 0 };
+    const value = T.CurrencyWallets.formatAmount(total, base);
+    if (!expenses.length) return { value, sub: '아직 적은 지출이 없어요', spent: 0 };
+    // 외화로 셈하는 여행이면 그 통화를 크게, 원화를 작게 적는다(v3.0.3).
+    if (base !== 'KRW') return { value, sub: `≈ ₩${Math.round(totalKrw).toLocaleString()} · ${expenses.length}건 기록`, spent: total };
     const foreign = Object.keys(byCurrency).filter(curr => curr !== 'KRW');
     let sub = `총 ${expenses.length}건 기록됨`;
     if (foreign.length === 1) {
@@ -144,7 +148,7 @@
     } else if (foreign.length > 1) {
       sub = `외화 ${foreign.length}종 포함 · ${expenses.length}건`;
     }
-    return { value: `₩${totalKrw.toLocaleString()}`, sub, krw: totalKrw };
+    return { value, sub, spent: total };
   }
 
   // 현장 카드 한 장(v3.0.1): 지금 시각과 남은 시간, 그날 쓴 돈과 하루 권장 금액. 날씨·고도는 아는 곳일 때만 한 줄 더 있다.
@@ -154,7 +158,7 @@
     const city = day.city || day.loc || trip.cities?.[0] || '여행지';
     const which = preview ? '이 날' : '오늘';
     const expense = dayExpenseSummary(trip, day);
-    const pace = past ? null : T.BudgetPacing.mini(trip, preview ? expense.krw : null), paceHtml = pace?.textHtml || '', barHtml = pace?.barHtml || '';
+    const pace = past ? null : T.BudgetPacing.mini(trip, preview ? expense.spent : null), paceHtml = pace?.textHtml || '', barHtml = pace?.barHtml || '';
     const weather = weatherInfo(day);
     const weatherHtml = (weather.weatherBadge || weather.altitude) ? `<p class="hud-weather-chip ${weather.isCareNeeded ? 'is-care-needed' : ''}" title="${escapeHtml(weather.detail || '')}">
         ${iconHtml(weather.isCareNeeded ? 'alert' : 'cloud')} ${weather.weatherBadge ? `<span class="hud-weather-main">${escapeHtml(weather.weatherBadge)}</span>` : ''}

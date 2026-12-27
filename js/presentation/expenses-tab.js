@@ -19,22 +19,25 @@
   // 예산도 넣은 돈도 없는 여행(v2.8.8). 남은 돈을 셀 수 없으므로 쓴 돈을 보인다. v2.8.7까지는 정하지 않은 예산을 850만 원으로 보였다.
   const isUnfunded = (trip, walletData) => !(Number(trip.budget) > 0) && Object.values(walletData.wallets).every(w => !w.initial && !w.income && !w.exchangedIn && !w.exchangedOut);
 
-  // 지갑 한 줄: 통화 · 잔액, 그 아래 환율 · 원화 값. 외화는 오른쪽 끝에서 바로 환전한다(v3.0.1).
+  /* 지갑 한 줄: 통화 · 잔액, 그 아래 환율 · 원화 값. 외화는 오른쪽 끝에서 바로 환전한다(v3.0.1).
+   * 넣은 돈을 모르는 지갑은 남은 돈 대신 쓴 돈을 보인다: 예산이 없는 여행(unfunded)과 환전을 적지 않은 외화(w.unfunded, v3.0.3). */
   function walletCardHtml(walletData, curr, unfunded) {
     const w = walletData.wallets[curr];
     if (!w) return '';
-    const foreign = curr !== 'KRW', negative = !unfunded && w.balance < 0, codeHtml = escapeHtml(curr);
-    const krw = Number(unfunded ? Math.abs(w.krwValue || 0) : w.krwValue || 0);
-    const rate = getCurrencyRate(curr);
-    const rateHtml = foreign ? `1 ${codeHtml} = ₩${rate.toLocaleString()}` : '';
+    const foreign = curr !== 'KRW', unknown = unfunded || (w.unfunded && w.spent > 0), negative = !unknown && w.balance < 0, codeHtml = escapeHtml(curr);
+    const rate = getCurrencyRate(curr), shown = unknown ? w.spent : w.balance;
+    const krwHtml = escapeHtml(T.CurrencyWallets.formatAmount(unknown ? w.spent * rate : w.krwValue, 'KRW'));
+    const askHtml = foreign && !w.exchangedIn && !w.initial && (negative || (w.unfunded && w.spent > 0)) ? ' · 환전을 적으면 남은 현금이 보여요' : '';
+    const rateHtml = foreign ? `1 ${codeHtml} = ₩${rate.toLocaleString()}${askHtml}` : '';
+    const wonNoteHtml = !w.fromBudget ? '원화 자금' : negative ? '예산을 넘은 돈' : '예산에서 남은 돈';
     const incomeHtml = w.income > 0 ? `<b>수입 +${escapeHtml(w.symbol)}${(w.income || 0).toLocaleString()}</b>` : '';
     const exchangeHtml = foreign ? `<button type="button" class="panel-link" data-on-click="expenses.exchangeFor" data-curr="${codeHtml}" title="${codeHtml} 환전하기">${iconHtml('swap')} 환전</button>` : '';
     return `
       <div class="wallet-card" data-low="${Number(negative)}">
         <p class="wallet-name"><strong>${T.TravelSpirit.emblemHtml(w.flag, 'globe')} ${escapeHtml(w.curr)}</strong> <span>${escapeHtml(String(w.name || '').split(' ')[0])}</span></p>
-        <p class="wallet-balance">${unfunded ? '<small>쓴 돈</small> ' : ''}${escapeHtml(w.symbol)}${escapeHtml(money(unfunded ? w.spent : w.balance, curr))}</p>
+        <p class="wallet-balance">${unknown ? '<small>쓴 돈</small> ' : ''}${shown < 0 ? '-' : ''}${escapeHtml(w.symbol)}${escapeHtml(money(Math.abs(shown), curr))}</p>
         <p class="wallet-rate">${rateHtml} ${incomeHtml}</p>
-        <p class="exp-wallet-krw">${foreign ? `≈ ₩${krw.toLocaleString()}` : '원화 자금'}</p>
+        <p class="exp-wallet-krw">${foreign ? `≈ ${krwHtml}` : wonNoteHtml}</p>
         ${exchangeHtml}
       </div>`;
   }
@@ -45,6 +48,7 @@
     if (countBadge) countBadge.innerText = `${walletData.activeCurrencies.length}개 통화`;
     if (!container) return;
     container.innerHTML = walletData.activeCurrencies.map(curr => walletCardHtml(walletData, curr, isUnfunded(trip, walletData))).join('');
+    T.BudgetUI.renderFundsNote(trip);
     const codes = foreignCodes(trip, walletData);
     showForeignTools(codes.length > 0, (trip.exchanges || []).length);
     if (codes.length) initQuickCalc(codes);
@@ -143,13 +147,13 @@
   function renderQuickSummary(trip) {
     const value = document.getElementById('exp-quick-value');
     if (!value) return;
-    const pacing = T.BudgetPacing.calculate(trip);
-    const ongoing = T.TripAdapter.resolveTripStage(trip) === 'ongoing';
-    const won = amount => `₩${Math.round(amount).toLocaleString()}`;
+    const pacing = T.BudgetPacing.calculate(trip), ongoing = pacing.stage === 'ongoing';
+    const text = amount => T.CurrencyWallets.formatAmount(amount, pacing.base), krw = ongoing ? pacing.todaySpentKrw : pacing.totalSpentKrw;
     const parts = [];
-    if (pacing.totalBudgetKrw > 0) parts.push(ongoing ? `권장 ${won(pacing.dailyRecommendedBudget)}` : `예산의 ${Math.round(pacing.totalSpentKrw / pacing.totalBudgetKrw * 100)}%`);
+    if (pacing.base !== 'KRW' && krw > 0) parts.push(`≈ ₩${Math.round(krw).toLocaleString()}`);
+    if (pacing.budget > 0) parts.push(ongoing ? `권장 ${text(pacing.daily)}` : `예산의 ${Math.round(pacing.spent / pacing.budget * 100)}%`);
     parts.push(`내역 ${(trip.expenses || []).length}건 보기`);
-    value.textContent = won(ongoing ? pacing.todaySpentKrw : pacing.totalSpentKrw);
+    value.textContent = text(ongoing ? pacing.today : pacing.spent);
     document.getElementById('exp-quick-label').textContent = ongoing ? '오늘 쓴 금액' : '지금까지 쓴 금액';
     document.getElementById('exp-quick-sub').textContent = parts.join(' · ');
   }
@@ -162,32 +166,13 @@
   // 총 예산·총 지출액·남은 자산 카드와 여행 요약 숫자. 지출을 저장·수정하면 탭과 함께 다시 그린다.
   // v2.7.2까지는 main.js가 여행 화면 전체를 그릴 때만 채워서, 지출을 저장해도 새로고침할 때까지 옛 금액이 남았다.
   function renderTotals(trip, walletData) {
-    // 통계 계산
-    let totalSpentKrw = 0;
-    (trip.expenses || []).forEach(e => {
-      if (e.type !== 'income') totalSpentKrw += (e.krw || 0);
-    });
-    const baseCurr = (trip.currency && CURRENCY_INFO[trip.currency]) ? trip.currency : 'KRW';
-    const baseRate = getCurrencyRate(baseCurr);
+    // 기준 통화로 쓴 지출은 적은 금액 그대로 더한다(v2.9.3, BudgetPacing.totals). 지갑 잔액과 더하면 예산이 된다.
+    const { base: baseCurr, spent, totalSpentKrw } = T.BudgetPacing.totals(trip);
     const baseSymbol = getCurrencySymbol(baseCurr);
     const isBaseDec = (baseCurr !== 'KRW' && baseCurr !== 'JPY' && baseCurr !== 'VND' && baseCurr !== 'CLP');
 
     const budget = Math.max(0, Number(trip.budget) || 0);
-    // 기준 통화로 쓴 지출은 적은 금액 그대로 더한다(v2.9.3). 원화 환산값을 오늘 환율로 되돌리면 NT$100이 NT$98.99처럼 바뀌어
-    // 지갑 잔액(원래 금액을 뺀다)과 더해도 예산이 맞지 않았다. 다른 통화 지출만 원화 환산값을 기준 통화로 바꾼다.
-    let totalSpentBase = 0;
-    if (baseCurr === 'KRW') totalSpentBase = totalSpentKrw;
-    else (trip.expenses || []).forEach(e => {
-      if (e.type === 'income') return;
-      const amount = Number(e.amount);
-      if (e.curr === baseCurr && Number.isFinite(amount)) totalSpentBase += amount;
-      else if (baseRate > 0) totalSpentBase += (Number(e.krw) || 0) / baseRate;
-    });
-    if (isBaseDec) {
-      totalSpentBase = Math.round(totalSpentBase * 100) / 100;
-    } else {
-      totalSpentBase = Math.round(totalSpentBase);
-    }
+    const totalSpentBase = isBaseDec ? Math.round(spent * 100) / 100 : Math.round(spent);
 
     const pct = budget ? Math.min(100, Math.round((totalSpentBase / budget) * 100)) || 0 : 0;
 
@@ -224,7 +209,7 @@
       }
     }
 
-    if (elBalLabel) elBalLabel.innerText = baseCurr === 'KRW' ? '남은 총 자산 (원화)' : `남은 총 자산 (${baseCurr} 환산)`;
+    if (elBalLabel) elBalLabel.innerText = `${walletData.wallets.KRW?.fromBudget ? '남은 예산' : '남은 총 자산'} (${baseCurr === 'KRW' ? '원화' : `${baseCurr} 환산`})`;
     if (elBal) {
       if (isUnfunded(trip, walletData)) {
         elBal.innerText = '예산을 정하면 보여요';
@@ -273,14 +258,15 @@
   function paymentBadgeHtml(exp) {
     if (T.ExpenseSplit.paidByOther(getActiveTrip(), exp)) return '';
     const walletCurr = exp.walletCurr || exp.curr || 'KRW';
-    const fromKrwCard = exp.paymentSource === 'wallet_krw' || (exp.curr !== 'KRW' && exp.walletCurr === 'KRW');
+    const fromWon = exp.paymentSource === 'wallet_krw' || (exp.curr !== 'KRW' && exp.walletCurr === 'KRW');
     if (exp.type === 'income') {
       if (exp.paymentSource === 'none') return noteBadgeHtml();
-      if (fromKrwCard) return badgeHtml('🇰🇷 KRW 입금', 'in');
+      if (fromWon) return badgeHtml('🇰🇷 KRW 입금', 'in');
       return badgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'cash')} ${escapeHtml(walletCurr)} 지갑 입금`, 'in');
     }
-    if (fromKrwCard) return badgeHtml(`${iconHtml('card')} 한국 카드`);
+    // 현금인지 먼저 본다. v3.0.2까지는 원화 현금으로 낸 돈에도 '한국 카드'가 붙었다.
     if (exp.payMethod === 'cash') return badgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'cash')} 현금`);
+    if (fromWon) return badgeHtml(`${iconHtml('card')} 한국 카드`);
     if (exp.paymentSource === 'none') return noteBadgeHtml();
     return badgeHtml(`${T.TravelSpirit.emblemHtml(info(walletCurr).flag, 'card')} 카드`);
   }
@@ -301,7 +287,7 @@
   // 느린 휴대폰에서 탭을 여는 데 3초가 넘었다. 아래로 내리면 이어 그리고, 버튼으로도 이어 볼 수 있다.
   // 편집·삭제 뒤에 다시 그려도 보던 자리가 남도록 펼친 건수는 같은 여행에서 유지한다. data-index는 전체 목록의 순번이다.
   const LIST_PAGE = 60;
-  let listShown = LIST_PAGE, listTripId = '', moreObserver = null;
+  let listShown = LIST_PAGE, listTripId = '', listBase = 'KRW', moreObserver = null;
   // 찾기(v2.7.9). 맞는 지출의 전체 순번만 골라 같은 방식으로 나눠 그린다.
   const SEARCH_FROM = 10;
   let query = '', matched = null, seenTotal = 0;
@@ -313,14 +299,17 @@
     const whenHtml = escapeHtml([exp.date && T.SpotCards.date(exp.date), exp.time].filter(Boolean).join(' '));
     const typeBadgeHtml = isIncome ? badgeHtml('수입', 'in') : '';
     const memoHtml = exp.memo ? `<span class="expense-entry-memo">${iconHtml('bubble')} ${escapeHtml(exp.memo)}</span>` : '';
-    const originHtml = foreign ? `<small>${escapeHtml(exp.curr)} ${(exp.amount || 0).toLocaleString()}</small>` : '';
+    // 원화로 셈하는 여행은 원화를, 외화로 셈하는 여행은 낸 금액을 크게 적는다(v3.0.3).
+    const paidHtml = escapeHtml(T.CurrencyWallets.formatAmount(exp.amount, exp.curr || 'KRW')), wonHtml = `₩${(Number(exp.krw) || 0).toLocaleString()}`;
+    const inWon = listBase === 'KRW' || !foreign;
+    const originHtml = !foreign ? '' : `<small>${inWon ? `${escapeHtml(exp.curr)} ${(Number(exp.amount) || 0).toLocaleString()}` : `≈ ${wonHtml}`}</small>`;
     return `
       <article class="expense-entry">
         <button type="button" class="expense-entry-open" data-on-click="expenses.edit" data-index="${expIdx}" aria-label="${titleHtml} 편집 및 사진 보기">
           ${expensePhotoHtml(exp)}
           <span class="expense-entry-main">
             <span class="expense-entry-copy"><strong>${titleHtml}</strong><span class="expense-entry-badges"><small>${whenHtml}</small>${typeBadgeHtml}${splitBadgeHtml(exp)}${paymentBadgeHtml(exp)}</span>${memoHtml}</span>
-            <span class="expense-entry-amount"><strong>${isIncome ? '+' : ''}₩${(exp.krw || 0).toLocaleString()}</strong>${originHtml}</span>
+            <span class="expense-entry-amount"><strong>${isIncome ? '+' : ''}${inWon ? wonHtml : paidHtml}</strong>${originHtml}</span>
           </span>
         </button>
         <button type="button" class="expense-entry-remove" data-on-click="expenses.remove" data-index="${expIdx}" aria-label="${titleHtml} 삭제">${iconHtml('trash')}</button>
@@ -384,15 +373,16 @@
     if (box) box.hidden = State.activeExpenseSubTab === 'exchanges' || (!query && expenses.length <= SEARCH_FROM);
     if (!summary) return;
     if (!matched) { summary.textContent = ''; return; }
-    const sum = income => matched.reduce((total, index) => total + ((expenses[index].type === 'income') === income ? Number(expenses[index].krw) || 0 : 0), 0);
-    const spent = sum(false), income = sum(true);
-    summary.textContent = matched.length ? [`${matched.length.toLocaleString()}건`, spent ? `지출 ₩${spent.toLocaleString()}` : '', income ? `수입 ₩${income.toLocaleString()}` : ''].filter(Boolean).join(' · ') : '찾은 지출이 없습니다';
+    const sum = income => matched.reduce((total, index) => total + ((expenses[index].type === 'income') === income ? T.BudgetPacing.expenseIn(expenses[index], listBase) : 0), 0);
+    const spent = sum(false), income = sum(true), text = value => T.CurrencyWallets.formatAmount(value, listBase);
+    summary.textContent = matched.length ? [`${matched.length.toLocaleString()}건`, spent ? `지출 ${text(spent)}` : '', income ? `수입 ${text(income)}` : ''].filter(Boolean).join(' · ') : '찾은 지출이 없습니다';
   }
 
   function renderExpensesList(trip) {
     const container = document.getElementById('expenses-list-container');
     if (!container) return;
     const expenses = trip.expenses || [];
+    listBase = T.CurrencyWallets.baseOf(trip);
     updateMatches(trip, expenses);
     readSplitNames(trip);
     if (!expenses.length) {

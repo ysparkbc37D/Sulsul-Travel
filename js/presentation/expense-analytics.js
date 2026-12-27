@@ -22,9 +22,10 @@
   const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const TABS = ['method', 'cat', 'type'];
   const TAB_IDS = { method: 'exp-stat-tab-method', cat: 'exp-stat-tab-cat', type: 'exp-stat-tab-type' };
-  // 공유 사본에서 들어온 금액이 글자여도 더하기가 문자열 잇기로 바뀌지 않게 숫자로 읽는다.
-  const krwOf = expense => { const value = Number(expense?.krw); return Number.isFinite(value) ? value : 0; };
-  const won = value => `₩${Math.round(value).toLocaleString()}`;
+  // 여행 통화로 센다(v3.0.3). 공유 사본에서 들어온 금액이 글자여도 숫자로 읽는다(BudgetPacing.expenseIn).
+  let base = 'KRW';
+  const valueOf = expense => T.BudgetPacing.expenseIn(expense, base);
+  const text = value => T.CurrencyWallets.formatAmount(value, base);
   const pctOf = (part, whole) => whole > 0 ? Math.round((part / whole) * 100) : 0;
   let activeTab = 'method', rows = [], picked = '';
 
@@ -47,45 +48,45 @@
   function methodView(expenseItems) {
     let card = 0, cardCount = 0, cash = 0, cashCount = 0;
     for (const expense of expenseItems) {
-      if (expense.payMethod === 'cash') { cash += krwOf(expense); cashCount++; }
-      else { card += krwOf(expense); cardCount++; }
+      if (expense.payMethod === 'cash') { cash += valueOf(expense); cashCount++; }
+      else { card += valueOf(expense); cardCount++; }
     }
     const total = card + cash, cardPct = pctOf(card, total);
     return [
-      { key: 'card', icon: 'card', name: '카드', label: '카드 지출', count: cardCount, pct: cardPct, amountKrw: card },
-      { key: 'cash', icon: 'cash', name: '현금', label: '현금 지출', count: cashCount, pct: total > 0 ? 100 - cardPct : 0, amountKrw: cash }
+      { key: 'card', icon: 'card', name: '카드', label: '카드 지출', count: cardCount, pct: cardPct, amount: card },
+      { key: 'cash', icon: 'cash', name: '현금', label: '현금 지출', count: cashCount, pct: total > 0 ? 100 - cardPct : 0, amount: cash }
     ];
   }
 
   function categoryView(expenseItems, totalExpense) {
-    const map = new Map(CATEGORIES.map(cat => [cat.key, { ...cat, amountKrw: 0, count: 0 }]));
+    const map = new Map(CATEGORIES.map(cat => [cat.key, { ...cat, amount: 0, count: 0 }]));
     for (const expense of expenseItems) {
       let key = expense.cat || 'etc';
       if (key === 'food') key = 'meal';
       if (key === 'flight') key = 'transport';
       if (!map.has(key)) key = 'etc';
       const entry = map.get(key);
-      entry.amountKrw += krwOf(expense);
+      entry.amount += valueOf(expense);
       entry.count++;
     }
-    return [...map.values()].filter(cat => cat.amountKrw > 0).sort((a, b) => b.amountKrw - a.amountKrw)
-      .map(cat => ({ key: cat.key, cat: cat.key, name: cat.label, label: cat.label, count: cat.count, pct: pctOf(cat.amountKrw, totalExpense), amountKrw: cat.amountKrw }));
+    return [...map.values()].filter(cat => cat.amount > 0).sort((a, b) => b.amount - a.amount)
+      .map(cat => ({ key: cat.key, cat: cat.key, name: cat.label, label: cat.label, count: cat.count, pct: pctOf(cat.amount, totalExpense), amount: cat.amount }));
   }
 
   function flowView(expenseItems, incomeItems, totalExpense, totalIncome) {
     const total = totalExpense + totalIncome, expPct = pctOf(totalExpense, total);
     return [
-      { key: 'expense', icon: 'spend', name: '지출', label: '총 지출', count: expenseItems.length, pct: expPct, amountKrw: totalExpense },
-      { key: 'income', icon: 'income', name: '수입', label: '총 수입', count: incomeItems.length, pct: total > 0 ? 100 - expPct : 0, amountKrw: totalIncome },
-      { icon: 'scale', label: '순 지출 (지출 - 수입)', amountKrw: totalExpense - totalIncome, summary: true }
+      { key: 'expense', icon: 'spend', name: '지출', label: '총 지출', count: expenseItems.length, pct: expPct, amount: totalExpense },
+      { key: 'income', icon: 'income', name: '수입', label: '총 수입', count: incomeItems.length, pct: total > 0 ? 100 - expPct : 0, amount: totalIncome },
+      { icon: 'scale', label: '순 지출 (지출 - 수입)', amount: totalExpense - totalIncome, summary: true }
     ];
   }
 
-  const isSlice = row => !row.summary && row.amountKrw > 0;
+  const isSlice = row => !row.summary && row.amount > 0;
   function rowHtml(row) {
-    const markHtml = row.cat ? T.TravelSpirit.catIconHtml(row.cat) : iconHtml(row.icon), sumHtml = `<strong>${escapeHtml(won(row.amountKrw))}</strong>`;
+    const markHtml = row.cat ? T.TravelSpirit.catIconHtml(row.cat) : iconHtml(row.icon), sumHtml = `<strong>${escapeHtml(text(row.amount))}</strong>`;
     if (row.summary) return `<div class="exp-stat-row share-row is-sum">${markHtml}<span class="share-row-name">${escapeHtml(row.label)}</span>${sumHtml}</div>`;
-    const widthPct = row.amountKrw > 0 ? Math.min(100, Math.max(3, Number(row.pct) || 0)) : 0;
+    const widthPct = row.amount > 0 ? Math.min(100, Math.max(3, Number(row.pct) || 0)) : 0;
     const bodyHtml = `${markHtml}<span class="share-row-name">${escapeHtml(row.label)} <small>(${Number(row.count)}건)</small></span>
         <span class="share-row-pct">${Number(row.pct)}%</span>
         ${sumHtml}<span class="share-bar"><i class="exp-stat-bar" style="width:${Number(widthPct)}%"></i></span>`;
@@ -97,16 +98,18 @@
   function render(tab = activeTab) {
     const trip = getActiveTrip();
     if (!trip) return;
+    base = T.CurrencyWallets.baseOf(trip);
     const expenses = Array.isArray(trip.expenses) ? trip.expenses : [];
     const expenseItems = expenses.filter(e => e?.type !== 'income');
     const incomeItems = expenses.filter(e => e?.type === 'income');
-    const totalExpense = expenseItems.reduce((sum, e) => sum + krwOf(e), 0);
-    const totalIncome = incomeItems.reduce((sum, e) => sum + krwOf(e), 0);
+    const totalExpense = expenseItems.reduce((sum, e) => sum + valueOf(e), 0);
+    const totalIncome = incomeItems.reduce((sum, e) => sum + valueOf(e), 0);
     const totalEl = document.getElementById('exp-stat-total-krw');
     const subEl = document.getElementById('exp-stat-count-sub');
     const listEl = document.getElementById('exp-stat-breakdown-list');
-    if (totalEl) totalEl.textContent = `${Math.round(totalExpense).toLocaleString()} KRW`;
-    if (subEl) subEl.textContent = `총 ${expenses.length}건의 내역 (지출 ${expenseItems.length}건 · 수입 ${incomeItems.length}건)`;
+    const krw = expenseItems.reduce((sum, e) => sum + T.BudgetPacing.expenseKrw(e), 0);
+    if (totalEl) totalEl.textContent = `${Number(totalExpense.toFixed(T.CurrencyWallets.decimals(base))).toLocaleString()} ${base}`;
+    if (subEl) subEl.textContent = `${base === 'KRW' ? '' : `≈ ₩${Math.round(krw).toLocaleString()} · `}총 ${expenses.length}건의 내역 (지출 ${expenseItems.length}건 · 수입 ${incomeItems.length}건)`;
     rows = tab === 'cat' ? categoryView(expenseItems, totalExpense)
       : tab === 'type' ? flowView(expenseItems, incomeItems, totalExpense, totalIncome)
       : methodView(expenseItems);
@@ -119,12 +122,12 @@
   function drawRing() {
     const container = document.getElementById('exp-donut-chart-box');
     if (!container) return;
-    const slices = rows.filter(isSlice), total = slices.reduce((sum, row) => sum + row.amountKrw, 0);
+    const slices = rows.filter(isSlice), total = slices.reduce((sum, row) => sum + row.amount, 0);
     const around = 2 * Math.PI * 78, gap = slices.length > 1 ? 2.5 : 0;
     let offset = 0;
     const slicesHtml = slices.map(row => {
-      const length = (row.amountKrw / total) * around, seen = Math.max(1, length - gap);
-      const sliceHtml = `<circle cx="100" cy="100" r="78" class="donut-slice" stroke-dasharray="${Number(seen)} ${Number(around - seen)}" stroke-dashoffset="${Number(-offset)}" transform="rotate(-90 100 100)" data-on-click="analytics.slice" data-key="${escapeHtml(row.key)}"><title>${escapeHtml(`${row.name}: ${won(row.amountKrw)} (${row.pct}%)`)}</title></circle>`;
+      const length = (row.amount / total) * around, seen = Math.max(1, length - gap);
+      const sliceHtml = `<circle cx="100" cy="100" r="78" class="donut-slice" stroke-dasharray="${Number(seen)} ${Number(around - seen)}" stroke-dashoffset="${Number(-offset)}" transform="rotate(-90 100 100)" data-on-click="analytics.slice" data-key="${escapeHtml(row.key)}"><title>${escapeHtml(`${row.name}: ${text(row.amount)} (${row.pct}%)`)}</title></circle>`;
       offset += length;
       return sliceHtml;
     }).join('');
@@ -137,12 +140,12 @@
 
   // 고른 몫(처음에는 가장 큰 몫)을 진하게 하고 고리 가운데에 적는다. 다시 그리지 않아 초점이 그대로다.
   function mark() {
-    const slices = rows.filter(isSlice), row = slices.find(item => item.key === picked) || slices.reduce((best, item) => !best || item.amountKrw > best.amountKrw ? item : best, null);
+    const slices = rows.filter(isSlice), row = slices.find(item => item.key === picked) || slices.reduce((best, item) => !best || item.amount > best.amount ? item : best, null);
     document.querySelectorAll('#exp-donut-chart-box .donut-slice').forEach(slice => slice.classList.toggle('is-on', slice.dataset.key === row?.key));
     document.querySelectorAll('#exp-stat-breakdown-list [data-key]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.key === row?.key)));
     if (!row) return;
     const write = (name, text) => { const node = document.querySelector(`#exp-donut-chart-box .share-ring-${name}`); if (node) node.textContent = text; };
-    write('name', row.name); write('pct', `${row.pct}%`); write('sum', won(row.amountKrw));
+    write('name', row.name); write('pct', `${row.pct}%`); write('sum', text(row.amount));
   }
 
   const api = Object.freeze({ CATEGORIES, open, switchTab, render, activeTab: () => activeTab });

@@ -150,32 +150,34 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       return 'ok';
     });
 
-    await check('사용내역 통계: 카드·현금, 카테고리(막대 너비가 비율을 따른다), 수지, 도넛 조각 안내',async()=>{
+    await check('사용내역 통계: 여행 기준 통화(USD)로 카드·현금, 카테고리(막대 너비가 비율을 따른다), 수지, 도넛 조각 안내',async()=>{
+      const usd=await page.evaluate(()=>getCurrencyRate('USD'));
+      const fmtUsd=krw=>{const r=Number((krw/usd).toFixed(2));return '$'+r.toLocaleString(undefined,{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2});};
       await openExpenses();
       await page.click('#tab-content-expenses [data-on-click="expenses.analytics"]');
       assert.equal(await isOpen('modal-expense-analytics'),true);
-      assert.equal(await page.textContent('#exp-stat-total-krw'),'60,000 KRW','글자 금액도 숫자로 더한다');
-      assert.equal(await page.textContent('#exp-stat-count-sub'),'총 4건의 내역 (지출 3건 · 수입 1건)');
+      assert.equal(await page.textContent('#exp-stat-total-krw'),`${Number((60000/usd).toFixed(2)).toLocaleString()} USD`,'여행 기준 통화로 합계를 보인다');
+      assert.equal(await page.textContent('#exp-stat-count-sub'),'≈ ₩60,000 · 총 4건의 내역 (지출 3건 · 수입 1건)');
       const rows=()=>page.$$eval('#exp-stat-breakdown-list .exp-stat-row',items=>{const named=e=>{const d=e.querySelector('.spirit-icon path')?.getAttribute('d'),spirit=SulsulTravel.TravelSpirit;return `${d?spirit.icons.find(name=>spirit.iconHtml(name).includes(`"${d}"`)):''}|${e.textContent.replace(/\s+/g,' ').trim()}`;};return items.map(named);});
       const widths=()=>page.$$eval('#exp-stat-breakdown-list .exp-stat-bar',bars=>bars.map(bar=>bar.style.width));
-      assert.deepEqual(await rows(),['card|카드 지출 (2건) 67% ₩40,000','cash|현금 지출 (1건) 33% ₩20,000']);
+      assert.deepEqual(await rows(),[`card|카드 지출 (2건) 67% ${fmtUsd(40000)}`,`cash|현금 지출 (1건) 33% ${fmtUsd(20000)}`]);
       await page.click('#exp-stat-tab-cat');
       assert.equal(await page.getAttribute('#exp-stat-tab-cat','aria-pressed'),'true');
-      assert.deepEqual(await rows(),['food|식사 (1건) 50% ₩30,000','bag|쇼핑 (1건) 33% ₩20,000','box|기타 (1건) 17% ₩10,000']);
+      assert.deepEqual(await rows(),[`food|식사 (1건) 50% ${fmtUsd(30000)}`,`bag|쇼핑 (1건) 33% ${fmtUsd(20000)}`,`box|기타 (1건) 17% ${fmtUsd(10000)}`]);
       assert.deepEqual(await widths(),['50%','33%','17%'],'막대 너비');
       // 색은 두 가지만 쓴다(v3.0.1): 고른 몫(처음에는 가장 큰 몫)만 진하고 나머지는 옅다. 이름과 금액은 글자로 읽는다.
       const marked=()=>page.evaluate(()=>{const probe=name=>{const i=document.createElement('i');i.style.color=`var(${name})`;document.body.append(i);const color=getComputedStyle(i).color;i.remove();return color;},main=probe('--chart-main'),rest=probe('--chart-rest');const name=color=>color===main?'main':color===rest?'rest':color;
         return {bars:[...document.querySelectorAll('#exp-stat-breakdown-list .exp-stat-bar')].map(bar=>name(getComputedStyle(bar).backgroundColor)),slices:[...document.querySelectorAll('#exp-donut-chart-box .donut-slice')].map(slice=>name(getComputedStyle(slice).stroke)),pressed:[...document.querySelectorAll('#exp-stat-breakdown-list [data-key]')].map(row=>row.getAttribute('aria-pressed')),ring:[...document.querySelectorAll('#exp-donut-chart-box text')].map(text=>text.textContent)};});
-      assert.deepEqual(await marked(),{bars:['main','rest','rest'],slices:['main','rest','rest'],pressed:['true','false','false'],ring:['식사','50%','₩30,000']});
+      assert.deepEqual(await marked(),{bars:['main','rest','rest'],slices:['main','rest','rest'],pressed:['true','false','false'],ring:['식사','50%',fmtUsd(30000)]});
       await page.click('#exp-stat-breakdown-list .exp-stat-row >> nth=1');
-      assert.deepEqual(await marked(),{bars:['rest','main','rest'],slices:['rest','main','rest'],pressed:['false','true','false'],ring:['쇼핑','33%','₩20,000']},'줄을 누르면 고리 가운데가 그 몫으로 바뀐다');
+      assert.deepEqual(await marked(),{bars:['rest','main','rest'],slices:['rest','main','rest'],pressed:['false','true','false'],ring:['쇼핑','33%',fmtUsd(20000)]},'줄을 누르면 고리 가운데가 그 몫으로 바뀐다');
       await page.click('#exp-stat-tab-type');
-      assert.deepEqual(await rows(),['spend|총 지출 (3건) 92% ₩60,000','income|총 수입 (1건) 8% ₩5,000','scale|순 지출 (지출 - 수입)₩55,000'],'순 지출은 합이라 비율을 적지 않는다(v3.0.1)');
+      assert.deepEqual(await rows(),[`spend|총 지출 (3건) 92% ${fmtUsd(60000)}`,`income|총 수입 (1건) 8% ${fmtUsd(5000)}`,`scale|순 지출 (지출 - 수입)${fmtUsd(55000)}`],'순 지출은 합이라 비율을 적지 않는다(v3.0.1)');
       // 고리 조각을 누르면 알림 대신 가운데 글자와 줄에 표시한다(v3.0.1).
       await page.locator('#exp-donut-chart-box circle.donut-slice').nth(1).evaluate(element=>element.dispatchEvent(new MouseEvent('click',{bubbles:true})));
-      assert.deepEqual((await marked()).ring,['수입','8%','₩5,000']);
+      assert.deepEqual((await marked()).ring,['수입','8%',fmtUsd(5000)]);
       await page.locator('#exp-donut-chart-box circle.donut-slice').first().evaluate(element=>element.dispatchEvent(new MouseEvent('click',{bubbles:true})));
-      assert.deepEqual((await marked()).ring,['지출','92%','₩60,000']);
+      assert.deepEqual((await marked()).ring,['지출','92%',fmtUsd(60000)]);
       await page.waitForTimeout(400);
       await page.click('#modal-expense-analytics .sheet-x');
       assert.equal(await isOpen('modal-expense-analytics'),false);
@@ -190,6 +192,32 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await closeAll();
       return names.map(([name])=>name).filter(name=>/^(budget|analytics)\./.test(name)).sort();
+    });
+
+    await check('v3.0.2 외화 현금 예산 안내: 원화로 옮기기(되돌리기 포함)와 환전한 돈이 맞아요 (v3.0.3)',async()=>{
+      const legacyId='legacy-funds-trip';
+      await page.evaluate(async id=>{
+        const trip={id,title:'가상 구 엔화 여행',startDate:'2030-10-01',durationDays:2,countries:['일본'],cities:['도쿄'],revision:0,currency:'JPY',activeCurrencies:['KRW','JPY'],budget:100000,initialBalances:{JPY:100000},
+          days:[{id:'lf-d1',dayNum:1,date:'2030-10-01',city:'도쿄',spots:[]},{id:'lf-d2',dayNum:2,date:'2030-10-02',city:'도쿄',spots:[]}],
+          journals:{},activityRecords:{},momentEntries:[],checklist:[],exchanges:[],
+          expenses:[{id:'lf-e1',title:'가상 라멘',amount:3000,curr:'JPY',krw:27600,date:'2030-10-01',cat:'meal',payMethod:'card',paymentSource:'wallet_curr',walletCurr:'JPY',type:'expense'}]};
+        State.trips=await TripRepository.saveAll([...State.trips,trip]);openTripWorkspace(id);switchTab('expenses');
+      },legacyId);
+      assert.equal(await page.isVisible('#exp-funds-note'),true);
+      assert.match(await page.textContent('#exp-funds-note'),/카드로 쓴 1건도 원화에서 뺍니다/);
+      await page.click('[data-on-click="budget.fundsToWon"]');
+      await page.waitForSelector('#undo-bar:not([hidden])');
+      const moved=await page.evaluate(async id=>{const t=JSON.parse(await TripRepository.readRaw()).find(x=>x.id===id);return {funds:t.initialBalances,src:t.expenses[0].paymentSource,w:t.expenses[0].walletCurr,hidden:document.getElementById('exp-funds-note').hidden};},legacyId);
+      assert.deepEqual(moved,{funds:{},src:'wallet_krw',w:'KRW',hidden:true});
+      await page.click('#undo-bar-action');
+      await page.waitForFunction(()=>document.getElementById('undo-bar').hidden);
+      const undone=await page.evaluate(async id=>{const t=JSON.parse(await TripRepository.readRaw()).find(x=>x.id===id);return {funds:t.initialBalances,src:t.expenses[0].paymentSource,w:t.expenses[0].walletCurr,hidden:document.getElementById('exp-funds-note').hidden};},legacyId);
+      assert.deepEqual(undone,{funds:{JPY:100000},src:'wallet_curr',w:'JPY',hidden:false});
+      await page.click('[data-on-click="budget.keepFunds"]');
+      await page.waitForFunction(()=>document.getElementById('exp-funds-note').hidden);
+      const kept=await page.evaluate(async id=>{const t=JSON.parse(await TripRepository.readRaw()).find(x=>x.id===id);return {confirmed:t.fundsConfirmed,funds:t.initialBalances};},legacyId);
+      assert.deepEqual(kept,{confirmed:true,funds:{JPY:100000}});
+      return 'ok';
     });
 
     await check('페이지 오류가 없다',async()=>{assert.deepEqual(errors,[]);return {dialogs};});

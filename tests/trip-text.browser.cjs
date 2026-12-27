@@ -80,10 +80,13 @@ try{
   result.five={old,now:five.link.length};assert.ok(old>2000,`예전 길이 ${old}`);assert.match(five.link,/#share=Z\.[\w-]+\.e$/);assert.ok(five.link.length<=2000);assert.match(five.message,/링크를 복사했습니다/);
   const source=await page.evaluate(()=>getActiveTrip().days.map(d=>d.spots.map(s=>[s.time,s.title,s.desc])));await page.evaluate(()=>closeModal('modal-share-room',true));
 
-  // 7) 줄여도 긴 여행은 이유를 알리고 설명·메모·팁을 뺀 링크를 권한다. 그 링크에는 시간과 장소가 남는다.
-  const long=await copyLink('c');assert.equal(long.link,'');assert.match(long.message,/길어 복사하지 않았습니다/);assert.match(long.short,/설명·메모·팁을 뺀 링크 복사 \([\d,]+자\)/);
+  // 7) 줄여도 긴 여행은 창을 열자마자 이유를 알리고 '링크 복사'를 끄며, 설명·메모·팁을 뺀 링크를 권한다. 그 링크에는 시간과 장소가 남는다.
+  await page.evaluate(()=>{State.activeTripId='c';switchView('workspace');window.__copied=[];openShareModal();});
+  await page.waitForFunction(()=>document.getElementById('share-copy-link').disabled);
+  const long=await page.evaluate(()=>({note:document.getElementById('share-link-note').hidden?'':document.getElementById('share-link-note').textContent,short:document.getElementById('share-short-link').hidden?'':document.getElementById('share-short-link').textContent}));
+  assert.match(long.note,/링크에 담기에 길어요.*설명·메모·팁을 빼면/);assert.match(long.short,/설명·메모·팁을 뺀 링크 복사 \([\d,]+자\)/);
   await page.locator('#share-short-link').click();await page.waitForFunction(()=>window.__copied.length===1);const brief=await page.evaluate(()=>window.__copied[0]);
-  result.long={message:long.message,short:brief.length};assert.ok(brief.length<=2000);assert.match(await page.textContent('#share-feedback'),/설명·메모·팁은 뺐습니다/);
+  result.long={note:long.note,short:brief.length};assert.ok(brief.length<=2000);assert.match(await page.textContent('#share-feedback'),/설명·메모·팁은 뺐습니다/);
   // 메모 빼기를 고르면 짧은 여행의 링크와 파일에서도 뺀다(v2.8.8). 다시 열면 풀려 있다.
   await page.evaluate(()=>closeModal('modal-share-room',true));await page.evaluate(()=>{State.activeTripId='a';window.__copied=[];openShareModal();});await page.waitForTimeout(300);await page.check('#share-without-notes');await page.waitForTimeout(150);
   await page.locator('#modal-share-room [data-on-click="share.copyLink"]').click();await page.waitForFunction(()=>window.__copied.length===1);assert.match(await page.textContent('#share-feedback'),/설명·메모·팁은 뺐습니다/);

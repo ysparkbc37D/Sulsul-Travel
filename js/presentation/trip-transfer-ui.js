@@ -10,6 +10,7 @@
  *  - 브라우저가 클립보드 쓰기를 거절하면 링크를 받을 길이 없었다. 이제 클립보드가 없을 때처럼 링크를 직접 복사할 창을 띄운다.
  * 링크(v2.8.4, 실록 189호): 주소에 담고 꺼내는 일은 SulsulTravel.ShareLink가 한다. 창을 열거나 내용을 고를 때 링크를 미리 만들어 둔다.
  * 누른 뒤에 만들면 압축을 기다리는 사이 iOS가 복사를 거절할 수 있다. 한도를 넘으면 설명·메모·팁을 뺀 링크를 따로 권한다.
+ * 링크에 담지 못할 여행이면 창을 열 때 이유를 보이고 '링크 복사'를 끈다(v3.0.3). 예전에는 눌러 본 뒤에야 알았다.
  * 메모 빼기(v2.8.8): 고르면 링크와 파일 모두 적어 둔 글(일정·거점 카드·지출의 메모)을 뺀다. 무엇을 빼는지는 ShareLink.slim이 정한다.
  * 받은 사본이 이미 가진 여행의 새 판이면 여행을 하나 더 만들지 않고 바뀐 곳을 보여 준다(v2.8.7, share-update-ui.js·domain/trip-update.js).
  * 셸 함수(State·getActiveTrip·openModal·closeModal·showToast·switchView·replaceAppUrl·commitTrip·renderActiveTripWorkspace·
@@ -106,20 +107,32 @@
   async function buildReady(trip, options, brief) {
     const key = linkKey(trip, options, brief), link = await buildTripShareUrl(trip.id, options, { brief });
     if (link?.fits) readyLinks.set(key, link);
-    return !!link?.fits;
+    return link;
+  }
+  // tooLong: 한도를 넘은 링크. 없으면 안내를 거두고 단추를 켠다. short: 메모를 뺀 링크는 보낼 수 있다.
+  function showLinkLimit(tooLong, short = false) {
+    const note = $('share-link-note'), limit = T.TripTransfer.MAX_LINK_LENGTH.toLocaleString();
+    note.hidden = !tooLong;
+    $('share-copy-link').disabled = !!tooLong;
+    if (!tooLong) return;
+    const why = tooLong.length ? `링크에 담기에 길어요(${tooLong.length.toLocaleString()}자, 한도 ${limit}자).` : '담을 내용이 많아 링크로는 보낼 수 없어요.';
+    note.textContent = `${why} ${short ? '설명·메모·팁을 빼면 링크로 보낼 수 있고, 파일에는 모두 담깁니다.' : '파일이나 글로 보내 주세요.'}`;
   }
   let preparing = 0;
   // 링크가 한도를 넘으면 설명·메모·팁을 뺀 링크도 만들어 본다. 그 링크가 한도에 들 때만 권한다.
   async function prepareLink() {
     const trip = getActiveTrip();
     showShortLink(null);
+    showLinkLimit(null);
     readyLinks = new Map();
     if (!trip || localAddress()) return;
     const turn = ++preparing, options = tripShareOptions();
     try {
-      if (withoutNotes()) { await buildReady(trip, options, true); return; }
-      const brief = !(await buildReady(trip, options, false)) && !!(await buildReady(trip, options, true));
-      if (turn === preparing && brief) showShortLink(readyLinks.get(linkKey(trip, options, true)));
+      const full = await buildReady(trip, options, withoutNotes());
+      const brief = full.fits || withoutNotes() ? null : await buildReady(trip, options, true);
+      if (turn !== preparing || full.fits) return;
+      if (brief?.fits) showShortLink(brief);
+      showLinkLimit(full, !!brief?.fits);
     } catch (_) {} // 누를 때 다시 만들고 이유를 알린다
   }
   async function sendTripSnapshotFile() {

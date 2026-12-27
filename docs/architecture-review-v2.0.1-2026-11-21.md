@@ -196,6 +196,15 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 109. 예산과 가진 돈의 분리, 여행 통화 일원화, 입력·링크·바우처 정비 (v3.0.3)
+
+- **범위(실록 208호)**: `currency-wallets.js`·`budget-ui.js`·`budget-pacing.js`·`expense-analytics.js`·`expense-editor.js`·`expense-split-ui.js`·`expenses-tab.js`·`exchange-ui.js`·`hub-view.js`·`today-view.js`·`plan-timeline.js`·`travel-story.js`, `create-trip-ui.js`·`destination-search.js`, `share-link.js`·`trip-transfer-ui.js`·`mobile-navigation.js`·`received-link-ui.js`·`main.js`, `voucher-parser.js`·`voucher-import-ui.js`, `css/companion-refresh.css`·`css/home.css`·`css/trip-tabs.css`.
+- **예산과 초기 자산의 분리**: `budgetInWon(trip)`은 외화 여행에 예산만 있고 `initialBalances[base]`가 없으면 원화 지갑을 예산에서 시작(`fromBudget: true`)하고 환전 전 외화 지갑은 `unfunded: true`로 표기한다. `v3.0.2` 이전의 외화 현금 예산 여행은 `budgetAsCash(trip)`로 찾아 안내만 띄우며, 사용자가 `moveBudgetToWon`(Undo 지원) 또는 `fundsConfirmed: true`를 고른다.
+- **여행 통화 단일 기준**: `baseOf(trip)`·`expenseIn(expense, base, rate)`·`formatAmount`로 가계부·페이싱·사용내역 통계·여행 이야기·정산·홈·오늘·시간표를 맞추고, 외화 여행에는 `≈ ₩...`를 병기한다. 다른 통화 지갑 결제는 `krwAmt / walletRate`로 환산해 뺀다.
+- **입력 검증과 기본값**: `create-trip-ui.js`의 `whatIsWrong`은 반쪽 날짜·730일 초과·하루 여행 시각 역전·잘못된 예산을 `aria-invalid`와 초점으로 알린다. `openCreateTripModal`의 출발일 기본값은 종료일과 똑같이 비워 둔다. `expense-editor.js`는 사용자가 지갑을 직접 고른 뒤에만(`state.sourcePicked`) 유지한다.
+- **링크와 바우처**: `share-link.js`는 손대지 않은 기본 준비물을 `starterList: true`로 생략·복원한다. `mobile-navigation.js`는 `stAppNavigation` 마커가 없는 `#share=`·`#invite=` 이동을 뒤로가기 대신 `ReceivedLink.openAddress()`로 넘긴다. `voucher-parser.js`는 `AM/PM`·한국어 시간 접두를 24시간으로 해석하고 애매한 시각과 예약 아닌 문장을 구분한다.
+- **남은 것**: 환율 계산기 통합(`expenses-tab.js`·`field-tools-ui.js`), 에세이 사진 자리 변경, 실기기(iOS Safari·카카오톡 인앱·실제 Gemini 키) 확인.
+
 ## 108. 이름을 읽는 한 곳, 되돌릴 수 있는 순서, 이어 쓰는 네 창 (v3.0.2)
 
 - **범위(실록 207호)**: `country-catalog.js`·`place-coords.js`(이름 찾기), `emergency-contacts.js`·`companion-modals-ui.js`(SOS), `trip-cities.js`·`trip-zone.js`·`day-conditions.js`·`travel-places.js`(여행의 나라를 먼저 보기), `live-itinerary-ui.js`·`spot-cards.js`·`spot-realignment-ui.js`(순서와 시간), `draft-recovery.js`와 네 창.

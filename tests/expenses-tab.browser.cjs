@@ -190,6 +190,27 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       return names.map(([name])=>name).filter(name=>/^(expenses|exchange|shell)\./.test(name)).sort();
     });
 
+    await check('지출 입력창: 외화 카드 기본은 원화 지갑, 현금은 외화 지갑, 제목을 비우면 분류 이름으로 저장 (v3.0.3)',async()=>{
+      await openExpenses();
+      await page.click('#tab-content-expenses [data-on-click="expenses.add"]');
+      await page.click('#exp-form-curr-chips [data-on-click="expense.currency"][data-curr="USD"]');
+      assert.equal(await page.inputValue('#exp-form-payment-source'),'wallet_krw','카드는 원화 지갑이 기본');
+      await page.click('#exp-form-method-cash');
+      assert.equal(await page.inputValue('#exp-form-payment-source'),'wallet_curr','현금은 외화 지갑이 기본');
+      await page.click('#exp-form-method-card');
+      assert.equal(await page.inputValue('#exp-form-payment-source'),'wallet_krw','다시 카드로 바꾸면 원화 지갑');
+      await page.click('#exp-cat-grid [data-cat="drink"]');
+      await page.fill('#exp-form-title','');
+      await page.fill('#exp-form-amount','10');
+      assert.match(await page.getAttribute('#exp-form-title','placeholder'),/비우면 ‘술’/);
+      await page.click('#exp-form-submit-btn');
+      await page.waitForFunction(()=>document.getElementById('modal-expense').classList.contains('sheet-closed'));
+      const added=await stored();
+      assert.equal(added.expenses[0].title,'술');
+      assert.equal(added.expenses[0].paymentSource,'wallet_krw');
+      return {title:added.expenses[0].title,source:added.expenses[0].paymentSource};
+    });
+
     await check('페이지 오류가 없다',async()=>{assert.deepEqual(errors,[]);return {dialogs};});
   }finally{await browser.close();server.close();}
   const passed=results.every(result=>result.passed);

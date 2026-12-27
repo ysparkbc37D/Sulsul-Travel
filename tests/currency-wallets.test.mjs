@@ -81,8 +81,99 @@ test('calculate는 읽기 전용 순수 함수이며 trip.activeCurrencies와 �
   assert.equal(Object.hasOwn(trip, 'activeCurrencies'), false);
   assert.equal(trip.expenses[0].paymentSource, undefined);
   assert.equal(result.wallets.USD.income, 100);
-  assert.equal(result.wallets.USD.balance, 600);
+  assert.equal(result.wallets.USD.balance, 100, '예산 $500은 환전해 둔 달러가 아니다(v3.0.3)');
+  assert.equal(result.wallets.KRW.balance, 675000);
   assert.equal(result.totalAssetBase, 600);
+});
+
+const yen = (extra = {}) => ({ id: 'jp', currency: 'JPY', budget: 100000, activeCurrencies: ['JPY', 'KRW'], initialBalances: {}, exchanges: [], expenses: [], ...extra });
+const spend = (extra = {}) => ({ type: 'expense', curr: 'JPY', amount: 3000, krw: 27000, payMethod: 'card', paymentSource: 'wallet_krw', walletCurr: 'KRW', ...extra });
+const at92 = { rateState: { liveRates: { JPY: 9.2 } } };
+
+test('외화 예산은 환전해 둔 현금이 아니라 아직 환전하지 않은 원화로 센다(v3.0.3)', () => {
+  const fresh = calculate(yen(), at92);
+  assert.deepEqual([fresh.wallets.JPY.balance, fresh.wallets.KRW.balance, fresh.wallets.KRW.fromBudget, fresh.totalAssetBase], [0, 920000, true, 100000]);
+  assert.deepEqual(calculate(yen({ activeCurrencies: ['JPY'] }), at92).activeCurrencies, ['JPY', 'KRW'], '원화 지갑이 없던 여행에도 원화가 있다');
+  // 쓸 때의 환율(9.0)이 지금(9.2)과 달라도 예산 − 쓴 돈 = 남은 돈이다.
+  const card = calculate(yen({ expenses: [spend()] }), at92);
+  assert.deepEqual([card.wallets.JPY.balance, card.wallets.KRW.balance, card.totalAssetBase], [0, 892400, 97000]);
+  // 환전을 적지 않고 현금으로 썼으면 그 돈도 예산에서 나갔다. 엔화 지갑이 -¥3,000이 되지 않는다.
+  const cash = calculate(yen({ expenses: [spend({ payMethod: 'cash', paymentSource: 'wallet_curr', walletCurr: 'JPY' })] }), at92);
+  assert.deepEqual([cash.wallets.JPY.balance, cash.wallets.JPY.spent, cash.wallets.JPY.unfunded, cash.wallets.KRW.balance, cash.totalAssetBase], [0, 3000, true, 892400, 97000]);
+  // 환전을 적으면 그만큼 엔화 지갑으로 옮겨 간다.
+  const changed = calculate(yen({ exchanges: [{ fromCurr: 'KRW', toCurr: 'JPY', fromAmount: 92000, toAmount: 10000 }], expenses: [spend({ payMethod: 'cash', paymentSource: 'wallet_curr', walletCurr: 'JPY' })] }), at92);
+  assert.deepEqual([changed.wallets.JPY.balance, changed.wallets.JPY.unfunded, changed.wallets.KRW.balance, changed.totalAssetBase], [7000, undefined, 828000, 97000]);
+  // 돌려받은 현금이 있으면 모자란 만큼만 예산에서 뺀다.
+  const refund = calculate(yen({ expenses: [spend({ payMethod: 'cash', paymentSource: 'wallet_curr', walletCurr: 'JPY' }), { type: 'income', curr: 'JPY', amount: 500, krw: 4600, paymentSource: 'wallet_curr', walletCurr: 'JPY' }] }), at92);
+  assert.deepEqual([refund.wallets.JPY.balance, refund.wallets.KRW.balance, refund.totalAssetBase], [0, 897000, 97500]);
+  // 가진 돈을 적은 여행과 원화로 셈하는 여행은 예전 그대로다.
+  const typed = calculate(yen({ initialBalances: { JPY: 30000, KRW: 0 }, expenses: [spend({ paymentSource: 'wallet_curr', walletCurr: 'JPY' })] }), at92);
+  assert.deepEqual([typed.wallets.JPY.balance, typed.wallets.KRW.balance, typed.wallets.KRW.fromBudget], [27000, 0, undefined]);
+  const won = calculate(yen({ currency: 'KRW', budget: 1000000, expenses: [spend({ paymentSource: 'wallet_curr', walletCurr: 'JPY' })] }), at92);
+  assert.deepEqual([won.wallets.JPY.balance, won.wallets.KRW.balance, won.wallets.KRW.fromBudget], [-3000, 1000000, undefined]);
+});
+
+test('원 단위로 끊은 값을 다시 나누지 않아 동 예산의 끝자리가 맞는다(v3.0.3)', () => {
+  const dong = calculate({ currency: 'VND', budget: 1234567, initialBalances: {}, expenses: [] }, { rateState: { liveRates: { VND: 0.055 } } });
+  assert.equal(dong.totalAssetBase, 1234567);
+});
+
+test('다른 통화의 지갑에서 내면 그 통화로 바꿔 뺀다(v3.0.3)', () => {
+  const paid = extra => calculate({ currency: 'KRW', budget: 0, activeCurrencies: ['KRW', 'JPY', 'USD'], initialBalances: { KRW: 0, USD: 500 }, expenses: [spend({ krw: 27600, paymentSource: 'wallet_USD', walletCurr: 'USD', ...extra })] }, { rateState: { liveRates: { JPY: 9.2, USD: 1380 } } }).wallets.USD.balance;
+  assert.equal(paid(), 480, '¥3,000은 $3,000이 아니라 $20이다');
+  assert.equal(paid({ type: 'income' }), 520);
+});
+
+test('예산이 외화 현금으로 적힌 예전 여행을 찾아 원화로 옮기고 되돌린다(v3.0.3)', () => {
+  const { budgetAsCash, budgetInWon, moveBudgetToWon, moveBudgetBack } = CurrencyWallets;
+  const old = () => yen({ initialBalances: { JPY: 100000, KRW: 0 }, expenses: [
+    spend({ id: 'a', paymentSource: 'wallet_curr', walletCurr: 'JPY' }),
+    spend({ id: 'b', payMethod: 'cash', paymentSource: 'wallet_curr', walletCurr: 'JPY' }),
+    spend({ id: 'c' })] });
+  assert.deepEqual(budgetAsCash(old()), { base: 'JPY', budget: 100000, cardSpends: 1 });
+  assert.equal(budgetInWon(old()), false);
+  for (const [why, trip] of Object.entries({
+    '직접 확인했다': { ...old(), fundsConfirmed: true },
+    '예산과 다른 돈을 적었다': { ...old(), initialBalances: { JPY: 30000, KRW: 0 } },
+    '원화도 적었다': { ...old(), initialBalances: { JPY: 100000, KRW: 50000 } },
+    '이미 원화로 센다': yen(),
+    '예산이 없다': { ...old(), budget: 0, initialBalances: { JPY: 0, KRW: 0 } },
+    '원화 여행': { ...old(), currency: 'KRW', initialBalances: { KRW: 100000 } }
+  })) assert.equal(budgetAsCash(trip), null, why);
+  const trip = old(), before = moveBudgetToWon(trip);
+  assert.deepEqual(trip.expenses.map(item => [item.id, item.paymentSource, item.walletCurr]), [['a', 'wallet_krw', 'KRW'], ['b', 'wallet_curr', 'JPY'], ['c', 'wallet_krw', 'KRW']], '카드로 낸 것만 옮긴다');
+  assert.equal(budgetInWon(trip), true);
+  assert.equal(calculate(trip, at92).totalAssetBase, 91000, '예산 ¥100,000에서 ¥3,000씩 세 번 썼다');
+  moveBudgetBack(trip, before);
+  assert.deepEqual(trip, old());
+});
+
+test('지출은 여행 통화로 적은 금액 그대로 세고, 다른 통화만 원화를 거친다(v3.0.3)', () => {
+  const { expenseIn, expenseKrw } = CurrencyWallets, rate = curr => ({ KRW: 1, JPY: 9.2, USD: 1380 })[curr];
+  assert.equal(expenseIn(spend(), 'JPY', rate), 3000);
+  assert.equal(expenseIn(spend(), 'KRW', rate), 27000);
+  assert.equal(expenseIn({ curr: 'USD', amount: 10, krw: 13800 }, 'JPY', rate).toFixed(4), '1500.0000');
+  assert.equal(expenseIn({ curr: 'KRW', amount: 9200 }, 'JPY', rate).toFixed(4), '1000.0000', '원화 값이 없어도 원화 지출은 안다');
+  assert.equal(expenseKrw({ curr: 'JPY', amount: 100 }, rate), 920);
+  assert.equal(expenseKrw({ currency: 'USD', amount: 1, amountKrw: '1400' }, rate), 1400);
+  assert.deepEqual([null, '지출', { curr: 'JPY', amount: '많이' }].map(item => expenseIn(item, 'JPY', rate)), [0, 0, 0]);
+});
+
+test('금액 글은 통화의 기호와 자릿수를 따르고, 홈 카드에는 짧게 적는다(v3.0.3)', () => {
+  const { formatAmount, compactAmount } = CurrencyWallets;
+  assert.deepEqual([[3000, 'JPY'], [12.5, 'USD'], [100, 'USD'], [-500, 'KRW'], [-0.2, 'JPY'], [1234.6, 'KRW'], ['글자', 'EUR'], [undefined, 'KRW']].map(([value, curr]) => formatAmount(value, curr)),
+    ['¥3,000', '$12.50', '$100', '-₩500', '¥0', '₩1,235', '€0', '₩0']);
+  assert.deepEqual([[27600, 'KRW'], [920000, 'KRW'], [97300, 'JPY'], [100000, 'JPY'], [123400, 'JPY'], [10000000, 'VND'], [1234.56, 'USD'], [-250000, 'JPY']].map(([value, curr]) => compactAmount(value, curr)),
+    ['₩3만', '₩92만', '¥97,300', '¥10만', '¥12.3만', '₫1,000만', '$1,235', '-¥25만']);
+});
+
+test('소수가 없는 통화의 소수와 터무니없이 큰 금액은 저장하지 않는다(v3.0.3)', () => {
+  const problem = (amount, curr) => CurrencyWallets.amountProblem(amount, curr, code => ({ KRW: 1, JPY: 9.2, USD: 1380 })[code]);
+  assert.deepEqual([[3000, 'JPY'], [0.5, 'USD'], [10000000000, 'KRW'], [1000000000, 'JPY']].map(([amount, curr]) => problem(amount, curr)), ['', '', '', '']);
+  assert.match(problem(0.5, 'JPY'), /JPY는 소수점 없이/);
+  assert.match(problem(10000000001, 'KRW'), /너무 큽니다/);
+  assert.match(problem(1e13, 'JPY'), /너무 큽니다/);
+  for (const amount of [0, -5, NaN, Infinity, '글자']) assert.match(problem(amount, 'USD'), /0보다 큰/, String(amount));
 });
 
 test('기준 통화별 소수점 반올림과 비정상 숫자 입력에서도 NaN이 나오지 않는다', () => {

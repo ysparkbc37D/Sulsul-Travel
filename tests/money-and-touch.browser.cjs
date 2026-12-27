@@ -64,9 +64,9 @@ async function check(name,run){try{results.push({name,passed:true,details:await 
       const edited=await cards();
       await page.evaluate(()=>SulsulTravel.TripActions.deleteExpense(0));await page.evaluate(()=>document.getElementById('confirm-delete-btn').onclick());
       const removed=await cards();
-      assert.deepEqual(added,['₩10,000','NT$250.00 (≈ ₩10,000)','NT$9,750.00 (≈ ₩390,000)']);
-      assert.deepEqual(edited,['₩20,000','NT$500.00 (≈ ₩20,000)','NT$9,500.00 (≈ ₩380,000)']);
-      assert.deepEqual(removed,['₩0','NT$0.00 (≈ ₩0)','NT$10,000.00 (≈ ₩400,000)']);
+      assert.deepEqual(added,['NT$250','NT$250.00 (≈ ₩10,000)','NT$9,750.00 (≈ ₩390,000)']);
+      assert.deepEqual(edited,['NT$500','NT$500.00 (≈ ₩20,000)','NT$9,500.00 (≈ ₩380,000)']);
+      assert.deepEqual(removed,['NT$0','NT$0.00 (≈ ₩0)','NT$10,000.00 (≈ ₩400,000)']);
     });
 
     await check('환율은 12시간이 지나면 다시 받고, 그 사이에는 받지 않으며, 적던 일기를 지우지 않는다',async()=>{

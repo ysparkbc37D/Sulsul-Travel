@@ -204,3 +204,14 @@ test('브라우저 IIFE는 DOM 없이 공통 모델과 UI API를 순서대로 �
   assert.equal(typeof context.window.SulsulTravel.TravelStoryUI.mountControls,'function');
   assert.equal(context.window.SulsulTravel.TravelStory.build(fixture()).stats.recordCount,4);
 });
+
+test('외화 예산 여행은 원화로 착각해 빼지 않고 예산 통화로 보여 준다 (v3.0.3)',() => {
+  const trip={...fixture(),currency:'JPY',budget:100000};
+  const summary=story.summarizeExpenses(trip);
+  assert.equal(summary.budgetCurrency,'JPY');
+  assert.equal(summary.remainingKrw,null);
+  assert.equal(summary.overspendKrw,null);
+  const html=story.renderHtml(story.build(trip));
+  assert.match(html,/100,000 JPY/);
+  assert.doesNotMatch(html,/예산 ₩100,000/);
+});
