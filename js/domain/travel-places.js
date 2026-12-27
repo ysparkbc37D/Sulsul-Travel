@@ -34,6 +34,37 @@
     { name: '강남구', sidoId: 'kr-11' },
     { name: '종로구', sidoId: 'kr-11' }
   ]);
+  const FEATURED_OVERSEAS_HINTS = Object.freeze([
+    { code: 'JP', name: '도쿄' },
+    { code: 'JP', name: '오사카' },
+    { code: 'TW', name: '타이베이' },
+    { code: 'TH', name: '방콕' },
+    { code: 'FR', name: '파리' },
+    { code: 'GB', name: '런던' },
+    { code: 'US', name: '뉴욕' },
+    { code: 'US', name: '로스앤젤레스' }
+  ]);
+  const CITY_ALIASES = Object.freeze({
+    la: Object.freeze(['로스앤젤레스']),
+    'l.a.': Object.freeze(['로스앤젤레스']),
+    엘에이: Object.freeze(['로스앤젤레스']),
+    'los angeles': Object.freeze(['로스앤젤레스']),
+    ny: Object.freeze(['뉴욕']),
+    nyc: Object.freeze(['뉴욕']),
+    'new york': Object.freeze(['뉴욕']),
+    sf: Object.freeze(['샌프란시스코']),
+    'san francisco': Object.freeze(['샌프란시스코']),
+    lv: Object.freeze(['라스베이거스', '라스베가스']),
+    dc: Object.freeze(['워싱턴DC']),
+    hk: Object.freeze(['홍콩']),
+    bkk: Object.freeze(['방콕']),
+    tyo: Object.freeze(['도쿄']),
+    osa: Object.freeze(['오사카']),
+    par: Object.freeze(['파리']),
+    lon: Object.freeze(['런던']),
+    rom: Object.freeze(['로마']),
+    bcn: Object.freeze(['바르셀로나'])
+  });
 
   const SAMPLE_PREVIEW_VISITS = Object.freeze([
     Object.freeze({
@@ -524,6 +555,9 @@
   function searchRegions(query, { placeState = null, level = 'all', countryCode = 'all', limit = 30 } = {}, catalog = null) {
     const cat = catalog || buildCatalog(placeState);
     const q = cleanText(query, 80).toLowerCase();
+    const shortLatin = /^[a-z]{1,2}$/.test(q);
+    const wordRe = shortLatin ? new RegExp(`(?:^|[^a-z])${q}(?:$|[^a-z])`, 'i') : null;
+    const cityAliasTargets = q && Object.prototype.hasOwnProperty.call(CITY_ALIASES, q) ? new Set(CITY_ALIASES[q]) : null;
     const list = [];
 
     for (const r of cat.all) {
@@ -537,11 +571,15 @@
         const rawLow = String(r.rawName || '').toLowerCase();
         const shortLow = String(r.shortName || '').toLowerCase();
         const pathLow = String(r.pathLabel || '').toLowerCase();
-        const aliasHit = (r.aliases || []).some(a => a.toLowerCase().includes(q));
-        if (nameLow === q || rawLow === q || shortLow === q) score = 100;
+        const aliasHit = (r.aliases || []).some(a => {
+          const al = String(a).toLowerCase();
+          return wordRe ? wordRe.test(al) : al.includes(q);
+        });
+        if (cityAliasTargets && r.level === 'city' && cityAliasTargets.has(r.name)) score = 105;
+        else if (nameLow === q || rawLow === q || shortLow === q) score = 100;
         else if (nameLow.startsWith(q) || rawLow.startsWith(q) || shortLow.startsWith(q)) score = 70;
-        else if (nameLow.includes(q) || rawLow.includes(q) || aliasHit) score = 50;
-        else if (pathLow.includes(q)) score = 20;
+        else if ((!shortLatin && (nameLow.includes(q) || rawLow.includes(q))) || aliasHit) score = 50;
+        else if (!shortLatin && pathLow.includes(q)) score = 20;
         else continue;
         if (r.countryCode === 'KR') score += 5;
         if (r.level === 'district') score += 4;
@@ -563,6 +601,34 @@
     return out;
   }
 
+  function getFeaturedOverseasRegions(placeState = null, catalog = null) {
+    const cat = catalog || buildCatalog(placeState);
+    const out = [];
+    for (const hint of FEATURED_OVERSEAS_HINTS) {
+      const hit = cat.all.find(r => r.level === 'city' && r.countryCode === hint.code && r.name === hint.name);
+      if (hit) out.push(hit);
+    }
+    return out;
+  }
+
+  function inferSidoId(cleanName, cat) {
+    const mapData = koreaMapData();
+    if (!mapData || !cleanName) return null;
+    for (const s of mapData.sidos || []) {
+      const tokens = [s.name, s.rawName, s.shortName, ...(s.aliases || [])].filter(Boolean);
+      if (tokens.some(tok => cleanName === tok || cleanName.startsWith(`${tok} `) || cleanName.startsWith(`${tok}>`) || cleanName.startsWith(`${tok}·`))) {
+        return s.id;
+      }
+    }
+    const direct = matchKoreaRegion(cleanName, cat);
+    if (direct?.sidoId) return direct.sidoId;
+    for (const part of cleanName.split(/[\s>·]+/).filter(Boolean)) {
+      const hit = matchKoreaRegion(part, cat);
+      if (hit?.sidoId) return hit.sidoId;
+    }
+    return null;
+  }
+
   function createCustomRegion(state, { name, parentId = 'country:KR', tags = [], coords = null }) {
     const next = normalizePlaceState(state);
     const cleanName = cleanText(name, 60);
@@ -572,7 +638,7 @@
     const resolvedParentId = parent ? parent.id : 'country:KR';
     const countryCode = parent?.countryCode || 'KR';
     const countryName = parent?.countryName || '대한민국';
-    const sidoId = parent?.sidoId || (resolvedParentId.startsWith('kr-') ? resolvedParentId.slice(0, 5) : null);
+    const sidoId = parent?.sidoId || (resolvedParentId.startsWith('kr-') ? resolvedParentId.slice(0, 5) : (countryCode === 'KR' && resolvedParentId === 'country:KR' ? inferSidoId(cleanName, cat) : null));
 
     // 같은 부모 아래 동일 이름 지역이 이미 있으면 재사용
     const existing = cat.all.find(r =>
@@ -1174,6 +1240,7 @@
     matchKoreaRegion,
     searchRegions,
     getFeaturedDomesticRegions,
+    getFeaturedOverseasRegions,
     createCustomRegion,
     destinationOf,
     setRegionTags,

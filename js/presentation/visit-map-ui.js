@@ -47,6 +47,7 @@
     overseasQuery: '',
     listFilter: 'all',
     listTagFilter: 'all',
+    justSaved: null,
     mapBusy: false,
     mapFailed: false
   };
@@ -280,14 +281,19 @@
   function mapHtml(snap) {
     const counts = snap.counts, overseas = ui.tab === 'overseas', inSido = !overseas && Boolean(ui.selectedSidoId);
     const tabsHtml = [['domestic', '국내'], ['overseas', '해외']].map(([id, label]) => `<button type="button" id="vm-tab-${escapeHtml(id)}" data-on-click="visitMap.switchTab" data-tab="${escapeHtml(id)}" aria-pressed="${pressedHtml(ui.tab === id)}">${escapeHtml(label)}</button>`).join('');
-    const hint = picked ? '기록할 곳을 눌러 주세요' : inSido ? '시·군·구를 누르면 기록과 찜을 남길 수 있습니다' : '시·도를 누르면 시·군·구 지도가 열립니다';
+    const hint = picked ? '기록할 곳을 눌러 주세요' : overseas ? '지구본을 드래그해 돌려 보고, 나라를 눌러 기록하세요' : inSido ? '시·군·구를 누르면 기록과 찜을 남길 수 있습니다' : '시·도를 누르면 시·군·구 지도가 열립니다';
     const credit = overseas ? '세계 지도는 어림으로 그린 그림입니다. 국경이 실제와 다를 수 있습니다.' : `지도 경계: ${ns().KoreaMapData.meta.source}`;
+    const customPlus = counts.domesticCustomVisited > 0 ? ` (+${Number(counts.domesticCustomVisited)})` : '';
+    const savedBannerHtml = ui.justSaved
+      ? `<div class="vm-just-saved" role="status">${iconHtml('check')}<span class="vm-just-saved-text"><strong>${escapeHtml(ui.justSaved.name)}</strong>${ui.justSaved.oneLine ? ` · ${escapeHtml(ui.justSaved.oneLine)}` : ' 기록 완료'}</span><button type="button" class="ui-btn" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(ui.justSaved.regionId)}">기록 보기</button></div>`
+      : '';
     const legendHtml = stage().legendHtml(ui.tab), placesHtml = overseas ? overseasPlacesHtml(snap) : inSido ? sidoPlacesHtml(snap) : nationalPlacesHtml(snap);
     return `<div class="spirit-seg vm-seg" role="group" aria-label="지도 범위">${tabsHtml}</div>
-      <p id="vm-summary-counts" class="vm-pill"><span>${iconHtml('flag')}국내 ${Number(counts.domesticSigunguVisited)}/${Number(counts.domesticSigunguTotal)}</span> · <span>${iconHtml('globe')}해외 ${Number(counts.overseasRegions)}곳</span> · <span>${iconHtml('heart')}찜 ${Number(counts.wishlistCount)}곳</span></p>
+      <p id="vm-summary-counts" class="vm-pill"><span>${iconHtml('flag')}국내 ${Number(counts.domesticSigunguVisited)}/${Number(counts.domesticSigunguTotal)}${escapeHtml(customPlus)}</span> · <span>${iconHtml('globe')}해외 ${Number(counts.overseasRegions)}곳</span> · <span>${iconHtml('heart')}찜 ${Number(counts.wishlistCount)}곳</span></p>
+      ${savedBannerHtml}
       ${inSido ? sidoBarHtml(snap) : ''}
       ${cardHtml(snap)}
-      ${picked || !overseas ? `<p class="vm-hint">${escapeHtml(hint)}</p>` : ''}
+      <p class="vm-hint">${escapeHtml(hint)}</p>
       ${overseas ? macroChipsHtml() : ''}
       ${statsHtml(snap)}
       ${legendHtml}
@@ -452,6 +458,31 @@
     if (isMapOpen()) renderVisitMapModal();
   }
 
+  function onQuickSaved({ region, oneLine } = {}) {
+    if (!region || !isMapOpen()) return;
+    const wasOverseas = ui.tab === 'overseas' && !ui.selectedRegionId && !ui.listOpen;
+    ui.justSaved = { regionId: region.id, name: region.name, oneLine: String(oneLine || '').trim() };
+    ui.listOpen = false;
+    ui.selectedRegionId = null;
+    if (region.countryCode === 'KR') {
+      ui.tab = 'domestic';
+      if (region.sidoId) ui.selectedSidoId = region.sidoId;
+      renderVisitMapModal();
+    } else {
+      ui.tab = 'overseas';
+      ui.overseasMacro = 'all';
+      if (wasOverseas) {
+        renderVisitMapModal();
+        stage().focusRegion?.(region, mapCard());
+      } else {
+        stage().focusRegion?.(region, null);
+        renderVisitMapModal();
+      }
+    }
+    const body = $('visit-map-modal-body');
+    if (body) body.scrollTop = 0;
+  }
+
   // ── 9. 열고 닫기 ──
   function present({ tab = '', sidoId = null, regionId = '' } = {}) {
     const region = regionId ? ns().TravelPlaces?.getRegionById(regionId, currentPlaceState()) : null;
@@ -460,6 +491,7 @@
     if (tab) ui.tab = tab;
     ui.selectedRegionId = regionId || null;
     ui.listOpen = false;
+    ui.justSaved = null;
     ui.mapFailed = false; // 지난번에 받지 못했어도 창을 새로 열면 다시 받아 본다.
     trail = [];
     renderVisitMapModal();
@@ -482,6 +514,7 @@
   function closeMapModal(regionId = '') {
     const done = picked;
     picked = null;
+    ui.justSaved = null;
     root.closeModal(MAP_MODAL_ID, true);
     done?.(regionId);
     return true;
@@ -489,6 +522,7 @@
 
   function openRegion(regionId) {
     if (!regionId) return;
+    ui.justSaved = null;
     if (picked) closeMapModal(regionId);
     else moveTo({ selectedRegionId: regionId });
   }
@@ -496,6 +530,7 @@
   const SIDO_START = Object.freeze({ selectedRegionId: null, sidoChildFilter: 'all', sidoChildQuery: '' });
   function switchTab(tab) {
     trail = [];
+    ui.justSaved = null;
     moveTo({ tab: tab === 'overseas' ? 'overseas' : 'domestic', selectedRegionId: null });
     trail = [];
   }
@@ -617,13 +652,26 @@
     backToNational: () => moveTo({ ...SIDO_START, selectedSidoId: null }, { back: true }),
     selectRegion: el => openRegion(el.dataset.regionId),
     closeRegionDetail: () => moveTo({ selectedRegionId: null }, { back: true }),
-    openList: el => moveTo({ listOpen: true, listFilter: el.dataset.filter, listTagFilter: 'all' }),
+    openList: el => { ui.justSaved = null; moveTo({ listOpen: true, listFilter: el.dataset.filter, listTagFilter: 'all' }); },
     closeList: () => moveTo({ listOpen: false }, { back: true }),
     toggleDerived: () => { change({ includeDerived: !ui.includeDerived }); refreshHub(); },
     toggleSamplePreview: () => change({ samplePreview: !ui.samplePreview }),
     setSidoFilter: el => change({ sidoChildFilter: el.dataset.filter }),
     searchSidoChild: el => search('sidoChildQuery', el.value, 'vm-sido-results', sidoChipsHtml),
-    setOverseasMacro: el => change({ overseasMacro: el.dataset.macro }),
+    setOverseasMacro: el => {
+      const macro = el.dataset.macro;
+      ui.overseasMacro = macro;
+      if (ui.tab === 'overseas' && !ui.selectedRegionId && !ui.listOpen) {
+        stage().setMacro(macro, false, mapCard());
+        document.querySelectorAll('#visit-map-modal-body [data-on-click="visitMap.setOverseasMacro"]').forEach(btn => {
+          btn.setAttribute('aria-pressed', pressedHtml(btn.dataset.macro === macro));
+        });
+        const list = $('vm-overseas-results'), snap = snapshot();
+        if (list && snap) list.innerHTML = countryListHtml(snap);
+      } else renderVisitMapModal();
+    },
+    zoomGlobe: el => stage().zoom(mapCard(), el.dataset.dir === 'out' ? 1 / 1.35 : 1.35),
+    resetGlobe: () => stage().resetGlobe(mapCard(), false, ui.overseasMacro),
     searchOverseas: el => search('overseasQuery', el.value, 'vm-overseas-results', countryListHtml),
     setListFilter: el => change({ listFilter: el.dataset.filter }),
     setListTagFilter: el => change({ listTagFilter: el.dataset.tagId }),
@@ -640,5 +688,5 @@
     openQuickForRegion: el => picked ? closeMapModal(el.dataset.regionId) : ns().QuickVisitUI.open({ regionId: el.dataset.regionId })
   });
 
-  T.VisitMapUI = Object.freeze({ ui, open, pick, close: closeMapModal, renderHubBanner, hubTotals, renderVisitMapModal, renderAnalyticsSection, refreshAllViews });
+  T.VisitMapUI = Object.freeze({ ui, isOpen: isMapOpen, onQuickSaved, open, pick, close: closeMapModal, renderHubBanner, hubTotals, renderVisitMapModal, renderAnalyticsSection, refreshAllViews });
 })(typeof window !== 'undefined' ? window : globalThis);

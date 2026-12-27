@@ -270,7 +270,124 @@
     return best;
   }
 
-  const api = Object.freeze({ codes: Object.freeze(Object.keys(LAND)), path: code => shape(code).path, box: code => shape(code).box, center, point, frame });
+  // ── 3D 정사영 지구본 (v3.0.4) ──
+  // LAND 432개 고리의 최대 대원 지름은 68°(<90°)라 지평선(z=0)을 넘으면서 대척점을 덮지 않는다.
+  const GLOBE_R = 1000, RAD = Math.PI / 180, MAX_STEP = 0.07;
+  const round1 = n => Math.round(n * 10) / 10;
+  const toVec = (lng, lat) => { const la = lat * RAD, lo = lng * RAD, cl = Math.cos(la); return [cl * Math.sin(lo), Math.sin(la), cl * Math.cos(lo)]; };
+  const norm = ([x, y, z]) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+  function basisOf(view) {
+    const la = (view?.lat || 0) * RAD, lo = (view?.lng || 0) * RAD, sl = Math.sin(la), cl = Math.cos(la), so = Math.sin(lo), co = Math.cos(lo);
+    return { r: [co, 0, -so], d: [sl * so, -cl, sl * co], f: [cl * so, sl, cl * co] };
+  }
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  function subdivide(pts) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], ang = Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+      out.push(a);
+      if (ang > MAX_STEP) {
+        const steps = Math.ceil(ang / MAX_STEP);
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps;
+          out.push(norm([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]));
+        }
+      }
+    }
+    return out;
+  }
+  const globeCache = new Map();
+  function globeRings(code) {
+    if (!globeCache.has(code)) {
+      const raw = Object.prototype.hasOwnProperty.call(LAND, code) ? LAND[code].split(';').map(text => {
+        const nums = text.split(' ').map(Number), pts = [];
+        for (let i = 0; i < nums.length; i += 2) pts.push(toVec(nums[i], nums[i + 1]));
+        const vecs = subdivide(pts);
+        const c = norm(vecs.reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1], acc[2] + p[2]], [0, 0, 0]));
+        let minDot = 1;
+        for (const p of vecs) minDot = Math.min(minDot, dot(p, c));
+        return { vecs, c, sr: Math.sqrt(Math.max(0, 1 - minDot * minDot)) };
+      }) : [];
+      globeCache.set(code, raw);
+    }
+    return globeCache.get(code);
+  }
+  function rimPoint(x, y) {
+    const r = Math.hypot(x, y);
+    return r > 1e-6 ? [round1(x / r * GLOBE_R), round1(y / r * GLOBE_R)] : [GLOBE_R, 0];
+  }
+  function globePath(code, view) {
+    const rings = globeRings(code);
+    if (!rings.length) return '';
+    const { r, d, f } = basisOf(view);
+    let out = '';
+    for (const ring of rings) {
+      const cf = dot(ring.c, f);
+      if (cf < -ring.sr) continue;
+      const vecs = ring.vecs;
+      if (cf > ring.sr) {
+        let seg = '';
+        for (let i = 0; i < vecs.length; i++) {
+          const p = vecs[i];
+          seg += `${i ? 'L' : 'M'}${round1(dot(p, r) * GLOBE_R)} ${round1(dot(p, d) * GLOBE_R)}`;
+        }
+        out += `${seg}Z`;
+        continue;
+      }
+      const proj = vecs.map(p => [dot(p, r), dot(p, d), dot(p, f)]);
+      if (proj.every(p => p[2] <= 0)) continue;
+      const pts = [];
+      for (let i = 0; i < proj.length; i++) {
+        const a = proj[i], b = proj[(i + 1) % proj.length];
+        pts.push(a[2] >= 0 ? [round1(a[0] * GLOBE_R), round1(a[1] * GLOBE_R)] : rimPoint(a[0], a[1]));
+        if ((a[2] >= 0) !== (b[2] >= 0)) {
+          const t = a[2] / (a[2] - b[2]);
+          pts.push(rimPoint(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t));
+        }
+      }
+      out += `M${pts.map(p => `${p[0]} ${p[1]}`).join('L')}Z`;
+    }
+    return out;
+  }
+  function globePoint(lng, lat, view) {
+    const { r, d, f } = basisOf(view), v = toVec(lng, lat);
+    return { x: round1(dot(v, r) * GLOBE_R), y: round1(dot(v, d) * GLOBE_R), visible: dot(v, f) >= 0 };
+  }
+  function centerGeo(code) {
+    const pt = center(code);
+    if (!pt) return null;
+    let lng = pt[0] / 10;
+    if (lng > 180) lng -= 360;
+    const lat = (2 * Math.atan(Math.exp(-pt[1] * Math.PI / 1800)) - Math.PI / 2) * 180 / Math.PI;
+    return { lng: round1(lng), lat: round1(lat) };
+  }
+  function globeGraticule(view) {
+    const { r, d, f } = basisOf(view);
+    let out = '';
+    const line = (lngs, lats) => {
+      let pen = false;
+      for (let i = 0; i < lngs.length; i++) {
+        const v = toVec(lngs[i], lats[i]), z = dot(v, f);
+        if (z > 0) {
+          out += `${pen ? 'L' : 'M'}${round1(dot(v, r) * GLOBE_R)} ${round1(dot(v, d) * GLOBE_R)}`;
+          pen = true;
+        } else pen = false;
+      }
+    };
+    for (let lo = -180; lo < 180; lo += 30) {
+      const lngs = [], lats = [];
+      for (let la = -75; la <= 75; la += 5) { lngs.push(lo); lats.push(la); }
+      line(lngs, lats);
+    }
+    for (let la = -60; la <= 60; la += 30) {
+      const lngs = [], lats = [];
+      for (let lo = -180; lo <= 180; lo += 5) { lngs.push(lo); lats.push(la); }
+      line(lngs, lats);
+    }
+    return out;
+  }
+
+  const api = Object.freeze({ codes: Object.freeze(Object.keys(LAND)), path: code => shape(code).path, box: code => shape(code).box, center, centerGeo, point, frame, globePoint, globePath, globeGraticule });
   T.WorldMap = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,8 +11,26 @@
   const iconHtml = name => T.TravelSpirit.iconHtml(name);
   const pressedHtml = on => on ? 'true' : 'false';
   const placeState = () => T.PlaceStore.getState();
-  const notify = message => root.showToast(message, 3000);
+  const notify = (message, opts) => root.showToast(message, typeof opts === 'object' ? opts : 3000);
   const isOpen = () => $(MODAL_ID)?.classList.contains('sheet-closed') === false;
+  function showFeedback(message = '') {
+    const el = $('qv-feedback');
+    if (el) el.textContent = message;
+  }
+  function clearInvalid() {
+    for (const id of ['qv-region-search', 'qv-custom-name']) $(id)?.removeAttribute('aria-invalid');
+  }
+  function refuse(inputId, message) {
+    showFeedback(message);
+    notify(message);
+    const input = $(inputId);
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.scrollIntoView?.({ block: 'center' });
+      input.focus?.();
+    }
+    return false;
+  }
 
   // 저장 전에 쥐고 있는 내용. visitId가 있으면 그 기록을 고치는 중이다.
   const blank = () => ({ visitId: '', regionId: '', query: '', date: T.TravelPlaces.localDateKey(), oneLine: '', revisit: false, recommend: false, wishlist: false, tags: [], companion: '', mood: '', tripId: '', photo: '' });
@@ -49,7 +67,7 @@
           <button type="button" class="sheet-x" data-on-click="visitMap.closeQuick" aria-label="10초 기록 창 닫기">${iconHtml('close')}</button>
         </div>
         <div id="quick-visit-modal-body" class="sheet-scroll-body ui-stack"></div>
-        <div class="sheet-sticky-actions"><button type="button" id="qv-submit-btn" class="companion-button companion-primary" data-on-click="visitMap.saveQuickVisit"></button></div>
+        <div class="sheet-sticky-actions"><p id="qv-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><button type="button" id="qv-submit-btn" class="companion-button companion-primary" data-on-click="visitMap.saveQuickVisit"></button></div>
       </section>`;
     document.body.append(modal);
   }
@@ -73,7 +91,11 @@
 
   function pickerHtml(catalog) {
     const recentHtml = recentRegions(catalog).map(region => regionChipHtml(region, region.name)).join('');
-    const quickHtml = T.TravelPlaces.getFeaturedDomesticRegions(placeState(), catalog).map(region => regionChipHtml(region, `${region.sidoShortName} · ${region.name}`)).join('');
+    const fromOverseas = Boolean(T.VisitMapUI?.isOpen?.() && T.VisitMapUI?.ui?.tab === 'overseas');
+    const quickList = fromOverseas
+      ? T.TravelPlaces.getFeaturedOverseasRegions(placeState(), catalog)
+      : T.TravelPlaces.getFeaturedDomesticRegions(placeState(), catalog);
+    const quickHtml = quickList.map(region => regionChipHtml(region, fromOverseas ? region.name : `${region.sidoShortName} · ${region.name}`)).join('');
     const parents = [{ id: 'country:KR', label: '🇰🇷 대한민국' }, ...T.KoreaMapData.sidos.map(sido => ({ id: sido.id, label: `🇰🇷 대한민국 > ${sido.name}` })),
       ...catalog.all.filter(region => region.level === 'country' && region.countryCode !== 'KR').map(country => ({ id: country.id, label: `${country.flag} ${country.name}` }))];
     const parentsHtml = parents.map(parent => `<option value="${escapeHtml(parent.id)}">${escapeHtml(parent.label)}</option>`).join('');
@@ -85,7 +107,7 @@
       <h4>빠른 선택</h4><div id="qv-quick-chips" class="vm-chip-grid">${quickHtml}</div>
       <details class="ui-more"><summary>${iconHtml('plus')}목록에 없는 동네·장소 직접 추가</summary>
         <select id="qv-custom-parent" class="ui-field" aria-label="상위 국가 또는 시·도">${parentsHtml}</select>
-        <div class="ui-line"><input id="qv-custom-name" type="text" class="ui-field" placeholder="지역·동네·장소 이름" aria-label="새 지역 이름"><button type="button" id="qv-custom-add-btn" data-on-click="visitMap.addQuickCustomRegion" class="ui-btn">추가</button></div>
+        <div class="ui-line"><input id="qv-custom-name" type="text" class="ui-field" data-on-input="visitMap.clearQuickFeedback" placeholder="지역·동네·장소 이름" aria-label="새 지역 이름"><button type="button" id="qv-custom-add-btn" data-on-click="visitMap.addQuickCustomRegion" class="ui-btn">추가</button></div>
       </details>
     </section>`;
   }
@@ -143,11 +165,15 @@
 
   function search(value) {
     draft.query = String(value || '');
+    clearInvalid();
+    showFeedback('');
     $('qv-search-results').innerHTML = resultsHtml();
   }
 
   function selectRegion(regionId) {
     capture();
+    clearInvalid();
+    showFeedback('');
     if (!takeRegion(regionId)) return;
     render();
     $('qv-one-line').focus();
@@ -155,6 +181,8 @@
 
   function clearRegion() {
     capture();
+    clearInvalid();
+    showFeedback('');
     draft.regionId = '';
     render();
     $('qv-region-search').focus();
@@ -234,15 +262,38 @@
   async function save() {
     if (draft.saving) return false;
     capture();
-    if (!draft.regionId) { notify('다녀온 지역을 먼저 골라 주세요.'); return false; }
-    const name = T.TravelPlaces.getRegionById(draft.regionId, placeState())?.name || draft.regionId;
+    if (!draft.regionId) {
+      const searchVal = String($('qv-region-search')?.value || draft.query || '').trim();
+      const customVal = String($('qv-custom-name')?.value || '').trim();
+      if (searchVal) {
+        const hits = T.TravelPlaces.searchRegions(searchVal, { placeState: placeState(), limit: 10 });
+        const low = searchVal.toLowerCase();
+        const exact = hits.filter(r => r.name.toLowerCase() === low || String(r.rawName || '').toLowerCase() === low || String(r.shortName || '').toLowerCase() === low);
+        const picked = exact.length === 1 ? exact[0] : (hits.length === 1 ? hits[0] : null);
+        if (picked) {
+          takeRegion(picked.id);
+        } else {
+          return refuse('qv-region-search', '목록에서 다녀온 지역을 선택해 주세요.');
+        }
+      } else if (customVal) {
+        return refuse('qv-custom-name', '직접 추가 버튼을 먼저 눌러 지역을 등록해 주세요.');
+      } else {
+        return refuse('qv-region-search', '다녀온 지역을 먼저 골라 주세요.');
+      }
+    }
+    clearInvalid();
+    showFeedback('');
+    const savedRegion = T.TravelPlaces.getRegionById(draft.regionId, placeState());
+    const savedLine = draft.oneLine.trim();
+    const name = savedRegion?.name || draft.regionId;
     draft.saving = true;
     renderSubmit();
     try {
       await T.PlaceStore.mutate(write);
       root.closeModal(MODAL_ID, true);
       T.VisitMapUI.refreshAllViews();
-      notify(`${name} 방문 기록을 저장했습니다.`);
+      T.VisitMapUI.onQuickSaved?.({ region: savedRegion, oneLine: savedLine });
+      notify(`${name} 방문 기록을 저장했습니다.`, { mark: 'check' });
       return true;
     } catch (error) {
       notify(`저장하지 못했습니다. ${error?.message || ''}`);
@@ -256,6 +307,8 @@
   function open(options = {}) {
     reset(options);
     render();
+    clearInvalid();
+    showFeedback('');
     root.openModal(MODAL_ID);
   }
 
@@ -290,6 +343,7 @@
     closeQuick: () => root.closeModal(MODAL_ID, !draft.saving && !isDirty()), // 적은 것이 있으면 묻고, 없으면 바로 닫는다
     pickQuickFromMap: () => pickFromMap(),
     searchQuickRegion: el => search(el.value),
+    clearQuickFeedback: () => { clearInvalid(); showFeedback(''); },
     selectQuickRegion: el => selectRegion(el.dataset.regionId),
     clearQuickRegion: () => clearRegion(),
     addQuickCustomRegion: () => addRegion(),

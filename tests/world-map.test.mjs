@@ -92,3 +92,35 @@ test('밑그림은 해외 지도를 열 때만 받고 오프라인 목록에도 
   assert.ok(worker.includes(`'./${template[1]}'`), '오프라인에서도 열리도록 서비스 워커가 같은 주소를 미리 받는다');
   assert.ok(statSync(new URL('../js/domain/world-map.js', import.meta.url)).size < 120_000);
 });
+
+test('3D 정사영 지구본: 36개 시점 유한 좌표, 미주 표시, 대척점 중국 숨김 (v3.0.4)', () => {
+  const numRe = /-?\d+(?:\.\d+)?/g;
+  for (let lng = -180; lng < 180; lng += 40) {
+    for (let lat = -60; lat <= 60; lat += 40) {
+      const view = { lng, lat };
+      const grat = map.globeGraticule(view);
+      assert.ok(grat.startsWith('M'), `경위선 누락 (${lng},${lat})`);
+      for (const n of grat.match(numRe).map(Number)) {
+        assert.ok(Number.isFinite(n) && Math.abs(n) <= 1005, `경위선 좌표 범위 초과: ${n} (${lng},${lat})`);
+      }
+      for (const code of map.codes) {
+        const d = map.globePath(code, view);
+        if (!d) continue;
+        assert.ok(d.startsWith('M') && d.endsWith('Z'), `${code} path 형식 오류`);
+        for (const n of d.match(numRe).map(Number)) {
+          assert.ok(Number.isFinite(n) && Math.abs(n) <= 1005, `${code} 좌표 범위 초과: ${n} (${lng},${lat})`);
+        }
+      }
+    }
+  }
+  const usFront = map.globePath('US', { lng: -95, lat: 25 });
+  assert.ok(usFront.length > 50, '미주 시점에서 미국이 보여야 한다');
+  assert.equal(map.globePoint(-74.01, 40.71, { lng: -95, lat: 25 }).visible, true, '미주 시점에서 뉴욕 핀이 보여야 한다');
+
+  const cnAntipode = map.globePath('CN', { lng: -60, lat: -35 });
+  assert.equal(cnAntipode, '', '아르헨티나 시점에서 대척점 중국은 숨겨져야 한다');
+  assert.equal(map.globePoint(116.4, 39.9, { lng: -60, lat: -35 }).visible, false, '대척점 핀은 숨겨져야 한다');
+
+  const krGeo = map.centerGeo('KR');
+  assert.ok(krGeo && krGeo.lng > 125 && krGeo.lng < 131 && krGeo.lat > 34 && krGeo.lat < 39, `KR centerGeo 오류: ${JSON.stringify(krGeo)}`);
+});

@@ -280,3 +280,16 @@ test('PlaceStore localStorage 폴백: 사전 백업 생성 및 읽기/수정/교
   assert.equal(loaded.wishlist.length, 1);
   assert.ok(d.storage.get('st_places_v1_backup'), '수정 전 백업 스냅샷 유지');
 });
+
+test('2글자 영문 약어 검색(LA)과 국내 커스텀 지역 시도 자동 추론 (v3.0.4)', () => {
+  const laHits = TravelPlaces.searchRegions('LA', { placeState: TravelPlaces.emptyState(), limit: 10 });
+  assert.ok(laHits.length >= 1);
+  assert.equal(laHits[0].name, '로스앤젤레스', 'LA 검색 1순위는 로스앤젤레스');
+  assert.equal(laHits.some(r => r.name === '과테말라' || r.name === '네덜란드'), false, 'LA 부분문자열 오매칭(과테말라/네덜란드) 제외');
+
+  const overseas = TravelPlaces.getFeaturedOverseasRegions(TravelPlaces.emptyState());
+  assert.ok(overseas.some(r => r.name === '뉴욕') && overseas.some(r => r.name === '로스앤젤레스') && overseas.some(r => r.name === '도쿄'));
+
+  const created = TravelPlaces.createCustomRegion(TravelPlaces.emptyState(), { name: '강원 주문진', parentId: 'country:KR' });
+  assert.equal(created.region.sidoId, 'kr-32', '강원 주문진은 강원(kr-32)으로 자동 추론');
+});

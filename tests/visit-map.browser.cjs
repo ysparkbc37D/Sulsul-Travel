@@ -261,7 +261,99 @@ async function clearDeviceStorage(page) {
       return matrix;
     });
 
-    await check('6. 페이지 JavaScript 오류 0건', async () => {
+    await check('6. 3D 지구본 드래그 회전 · 미주 칩 · 44px 줌/초기화 · 나라 클릭 상세 (v3.0.4)', async () => {
+      await clearDeviceStorage(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('#btn-hub-open-visit-map').click();
+      await page.locator('#vm-tab-overseas').click();
+      await page.waitForFunction(() => Boolean(SulsulTravel.WorldMap && document.querySelector('.vm-svg-map[data-map-level="world"] [data-code="US"]')));
+
+      // 조작 버튼 3개 44px 이상 확인
+      const toolSizes = await page.evaluate(() => [...document.querySelectorAll('.vm-globe-tools button')].map(b => {
+        const r = b.getBoundingClientRect();
+        return { label: b.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height) };
+      }));
+      assert.equal(toolSizes.length, 3);
+      for (const b of toolSizes) assert.ok(b.w >= 44 && b.h >= 44, `지구본 버튼 44px 미만: ${JSON.stringify(b)}`);
+
+      // 미주 칩 클릭 -> 회전 후 미국 표시 및 클릭 시 상세 열기
+      await page.locator('#visit-map-modal-body [data-on-click="visitMap.setOverseasMacro"][data-macro="americas"]').click();
+      await page.waitForFunction(() => {
+        const svg = document.querySelector('.vm-svg-map[data-map-level="world"]');
+        const lng = Number(svg?.dataset.globeLng);
+        return Number.isFinite(lng) && lng < -50 && lng > -130;
+      });
+      const usHiddenAfterMacro = await page.locator('.vm-svg-map[data-map-level="world"] path[data-code="US"]').evaluate(el => el.classList.contains('vm-back'));
+      assert.equal(usHiddenAfterMacro, false, '미주 시점에서 미국이 보여야 함');
+
+      // 확대 · 축소 · 초기화 버튼 검증
+      const zoomBefore = Number(await page.locator('.vm-svg-map[data-map-level="world"]').getAttribute('data-globe-zoom'));
+      await page.locator('.vm-globe-tools button[data-dir="in"]').click();
+      await page.waitForFunction(z => Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeZoom) > z + 0.1, zoomBefore);
+      await page.locator('.vm-globe-tools button[data-on-click="visitMap.resetGlobe"]').click();
+      await page.waitForFunction(() => {
+        const svg = document.querySelector('.vm-svg-map[data-map-level="world"]');
+        return Math.abs(Number(svg?.dataset.globeZoom) - 1.15) < 0.05;
+      });
+
+      // 드래그 회전으로 경도 변화 확인 후 미국 클릭 -> 상세 열림
+      const lngBeforeDrag = Number(await page.locator('.vm-svg-map[data-map-level="world"]').getAttribute('data-globe-lng'));
+      const stageBox = await page.locator('.vm-map-stage').boundingBox();
+      await page.mouse.move(stageBox.x + stageBox.width / 2, stageBox.y + stageBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(stageBox.x + stageBox.width / 2 + 50, stageBox.y + stageBox.height / 2 + 10, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForFunction(prev => Math.abs(Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeLng) - prev) > 10, lngBeforeDrag);
+
+      // 다시 미주 중앙으로 맞춰 미국 클릭
+      await page.locator('.vm-globe-tools button[data-on-click="visitMap.resetGlobe"]').click();
+      await page.waitForFunction(() => Math.abs(Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeLng) + 92) < 5);
+      await page.locator('.vm-svg-map[data-map-level="world"] path[data-code="US"]').evaluate(el => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      await page.waitForFunction(() => Boolean(document.getElementById('vm-detail-region-name')));
+      assert.match(await page.locator('#vm-detail-region-name').textContent(), /미국/);
+      await page.locator('#vm-detail-back').click();
+      await page.locator('#modal-visit-map button[aria-label="방문 지도 창 닫기"]').click();
+      return { toolSizes, americasVisible: true, dragRotated: true, detailOpened: true };
+    });
+
+    await check('7. 10초 기록 인라인 검증 · 뉴욕 자동 일치 저장+지구본 회전+배너 · 해외->국내 자동 전환 (v3.0.4)', async () => {
+      await clearDeviceStorage(page);
+      await page.locator('#btn-hub-open-visit-map').click();
+      await page.locator('#vm-tab-overseas').click();
+      await page.waitForFunction(() => Boolean(SulsulTravel.WorldMap && document.querySelector('.vm-svg-map[data-map-level="world"]')));
+
+      // 해외 탭에서 연 10초 기록: 해외 빠른 칩 노출 + 빈 지역 제출 시 #qv-feedback + aria-invalid
+      await page.locator('#vm-quick-btn').click();
+      assert.match(await page.locator('#qv-quick-chips').textContent(), /뉴욕/);
+      await page.locator('#qv-one-line').fill('야경이 멋졌다');
+      await page.locator('#qv-submit-btn').click();
+      assert.match(await page.locator('#qv-feedback').textContent(), /먼저 골라 주세요/);
+      assert.equal(await page.locator('#qv-region-search').getAttribute('aria-invalid'), 'true');
+
+      // 검색어 '뉴욕'만 치고 바로 저장 -> 자동 일치 선택 + 지구본 회전 + 확인 배너
+      await page.locator('#qv-region-search').fill('뉴욕');
+      await page.locator('#qv-submit-btn').click();
+      await page.waitForFunction(() => document.getElementById('modal-quick-visit')?.classList.contains('sheet-closed'));
+      assert.match(await page.locator('.vm-just-saved').textContent(), /뉴욕/);
+      assert.match(await page.locator('.vm-just-saved').textContent(), /야경이 멋졌다/);
+      await page.waitForFunction(() => {
+        const lng = Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeLng);
+        return Number.isFinite(lng) && lng < -50 && lng > -110;
+      });
+
+      // 해외 탭 상태에서 국내 지역(강릉) 저장 -> domestic 탭 자동 전환 + 강원도 초점
+      await page.locator('#vm-quick-btn').click();
+      await page.locator('#qv-region-search').fill('강릉시');
+      await page.locator('#qv-one-line').fill('다시 온 강릉');
+      await page.locator('#qv-submit-btn').click();
+      await page.waitForFunction(() => document.getElementById('modal-quick-visit')?.classList.contains('sheet-closed'));
+      assert.equal(await page.locator('#vm-tab-domestic').getAttribute('aria-pressed'), 'true');
+      assert.match(await page.locator('.vm-just-saved').textContent(), /강릉시/);
+      await page.locator('#modal-visit-map button[aria-label="방문 지도 창 닫기"]').click();
+      return { inlineFeedback: true, autoMatchNewYork: true, savedBanner: true, switchedToDomestic: true };
+    });
+
+    await check('8. 페이지 JavaScript 오류 0건', async () => {
       assert.deepEqual(errors, []);
       return errors;
     });
