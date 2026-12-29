@@ -13,7 +13,9 @@
     const trips = typeof State !== 'undefined' && Array.isArray(State.trips)
       ? State.trips
       : (Array.isArray(root.SulsulTravel?.State?.trips) ? root.SulsulTravel.State.trips : []);
-    return root.SulsulTravel.TravelLevel.calculate(trips);
+    const placeState = root.SulsulTravel?.PlaceStore?.getState?.() || null;
+    const essayState = root.SulsulTravel?.EssayStore?.getState?.() || null;
+    return root.SulsulTravel.TravelLevel.calculate(trips, { placeState, essayState });
   }
 
   function ensureModal() {
@@ -35,8 +37,8 @@
   // 등급·항목·업적의 이모지는 도메인 값으로 남겨 두고, 화면에는 기기마다 모양이 같은 선 아이콘을 그린다(v2.9.1).
   const TIER_ICONS = Object.freeze({ seed: 'sprout', explorer: 'compass', collector: 'plane', navigator: 'globe', chronicler: 'mountain', grand: 'crown', legend: 'spark' });
   const PART_ICONS = Object.freeze({
-    trips: 'plane', destinations: 'globe', days: 'calendar', records: 'book', finances: 'card', packing: 'suitcase',
-    first_trip: 'ticket', completed_trip: 'flag', world_3: 'globe', world_10: 'map', chronicler_10: 'book', photographer_20: 'camera', budget_pro: 'card', long_voyage: 'suitcase'
+    trips: 'plane', footprints: 'pin', destinations: 'globe', days: 'calendar', records: 'book', finances: 'card', packing: 'suitcase',
+    first_trip: 'ticket', first_footprint: 'pin', completed_trip: 'flag', world_3: 'globe', world_10: 'map', chronicler_10: 'book', photographer_20: 'camera', budget_pro: 'card', long_voyage: 'suitcase'
   });
   const spirit = () => root.SulsulTravel.TravelSpirit;
   const iconHtml = name => spirit().iconHtml(name);

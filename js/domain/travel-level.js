@@ -27,9 +27,10 @@
     Object.freeze({ minLevel: 1, id: 'seed', icon: '🌱', title: '여행 입문자', desc: '첫 여정의 설렘을 준비하는 시작점' })
   ]);
 
-  // 항목별 XP 가중치
+  // 항목별 XP 가중치 (예정 여행은 가볍게 40 XP만 주고, 다녀온 여행·발자국·에세이에 무게를 둔다)
   const XP_WEIGHTS = Object.freeze({
     trip: 80,
+    plannedTrip: 40,
     completedTrip: 120,
     country: 150,
     city: 60,
@@ -40,7 +41,10 @@
     finance: 10,
     financeCapPerTrip: 30,
     checklist: 5,
-    checklistCapPerTrip: 20
+    checklistCapPerTrip: 20,
+    footprintRegion: 40,
+    footprintVisit: 20,
+    essay: 50
   });
 
   function requiredXP(level) {
@@ -120,6 +124,7 @@
   function evaluateAchievements(stats) {
     const defs = [
       { id: 'first_trip', icon: '🎫', name: '첫 여정의 시작', desc: '내 여행 1개 이상 만들기', unlocked: stats.tripCount >= 1 },
+      { id: 'first_footprint', icon: '📍', name: '첫 발자국', desc: '방문 지도에 첫 발자국 남기기', unlocked: (stats.footprintRegionCount || 0) >= 1 },
       { id: 'completed_trip', icon: '🏁', name: '첫 완주', desc: '여행 1개 이상 완주하기', unlocked: stats.completedTripCount >= 1 },
       { id: 'world_3', icon: '🌏', name: '3개국 탐험가', desc: '서로 다른 3개국 이상 방문·계획', unlocked: stats.countryCount >= 3 },
       { id: 'world_10', icon: '🗺️', name: '10개국 노마드', desc: '서로 다른 10개국 이상 방문·계획', unlocked: stats.countryCount >= 10 },
@@ -146,8 +151,13 @@
 
     const countriesSet = new Set();
     const citiesSet = new Set();
+    const activeCountriesSet = new Set();
+    const activeCitiesSet = new Set();
+    let plannedTripCount = 0;
+    let activeTripCount = 0;
     let completedTripCount = 0;
     let totalDays = 0;
+    let activeDays = 0;
     let maxSingleTripDays = 0;
     let completedSpots = 0;
     let recordCount = 0;
@@ -160,25 +170,39 @@
     // 나라 이름은 도시로 세지 않는다. 도시를 정하지 않은 날에는 나라 이름이 적혀 있다.
     const isCountry = name => root.SulsulTravel?.PlaceCoords?.isCountry(name) === true;
     realTrips.forEach(trip => {
-      if (stageFn(trip) === 'completed') completedTripCount++;
+      const stage = stageFn(trip);
+      const isPlanned = stage === 'planned' || stage === 'bucketlist';
+      if (isPlanned) plannedTripCount++;
+      else activeTripCount++;
+      if (stage === 'completed') completedTripCount++;
 
       (Array.isArray(trip.countries) ? trip.countries : []).forEach(c => {
         const clean = String(c || '').trim();
-        if (clean) countriesSet.add(clean);
+        if (clean) {
+          countriesSet.add(clean);
+          if (!isPlanned) activeCountriesSet.add(clean);
+        }
       });
       (Array.isArray(trip.cities) ? trip.cities : []).forEach(ct => {
         const clean = String(ct || '').trim();
-        if (clean && !isCountry(clean)) citiesSet.add(clean);
+        if (clean && !isCountry(clean)) {
+          citiesSet.add(clean);
+          if (!isPlanned) activeCitiesSet.add(clean);
+        }
       });
 
       const days = tripDaysCount(trip);
       totalDays += days;
+      if (!isPlanned) activeDays += days;
       if (days > maxSingleTripDays) maxSingleTripDays = days;
 
       (Array.isArray(trip.days) ? trip.days : []).forEach(day => {
         if (day?.city) {
           const clean = String(day.city).trim();
-          if (clean && !isCountry(clean)) citiesSet.add(clean);
+          if (clean && !isCountry(clean)) {
+            citiesSet.add(clean);
+            if (!isPlanned) activeCitiesSet.add(clean);
+          }
         }
         (Array.isArray(day?.spots) ? day.spots : []).forEach(spot => {
           if (spot && spot.completed && !spot.removed && !spot.cancelled) completedSpots++;
@@ -198,18 +222,30 @@
       checklistCheckedCapped += Math.min(chk, XP_WEIGHTS.checklistCapPerTrip);
     });
 
-    const tripXP = realTrips.length * XP_WEIGHTS.trip + completedTripCount * XP_WEIGHTS.completedTrip;
-    const destXP = countriesSet.size * XP_WEIGHTS.country + citiesSet.size * XP_WEIGHTS.city;
-    const daysXP = totalDays * XP_WEIGHTS.day + completedSpots * XP_WEIGHTS.completedSpot;
+    // 방문 지도의 수동 발자국 및 에세이 XP(예시 제외)
+    const manualVisits = Array.isArray(options.placeState?.visits)
+      ? options.placeState.visits.filter(v => v && v.isSample !== true && v.regionId)
+      : [];
+    const footprintRegionCount = new Set(manualVisits.map(v => v.regionId)).size;
+    const footprintVisitCount = manualVisits.length;
+    const essayCount = Array.isArray(options.essayState?.essays)
+      ? options.essayState.essays.filter(e => e && e.isSample !== true).length
+      : 0;
+
+    const tripXP = activeTripCount * XP_WEIGHTS.trip + plannedTripCount * XP_WEIGHTS.plannedTrip + completedTripCount * XP_WEIGHTS.completedTrip;
+    const destXP = activeCountriesSet.size * XP_WEIGHTS.country + activeCitiesSet.size * XP_WEIGHTS.city;
+    const daysXP = activeDays * XP_WEIGHTS.day + completedSpots * XP_WEIGHTS.completedSpot;
     const recordsXP = recordCount * XP_WEIGHTS.record + photoCount * XP_WEIGHTS.photo;
     const financeXP = financeCountCapped * XP_WEIGHTS.finance;
     const packingXP = checklistCheckedCapped * XP_WEIGHTS.checklist;
+    const archiveXP = footprintRegionCount * XP_WEIGHTS.footprintRegion + footprintVisitCount * XP_WEIGHTS.footprintVisit + essayCount * XP_WEIGHTS.essay;
 
-    const totalXP = tripXP + destXP + daysXP + recordsXP + financeXP + packingXP;
+    const totalXP = tripXP + destXP + daysXP + recordsXP + financeXP + packingXP + archiveXP;
     const lv = levelForXP(totalXP);
 
     const stats = {
       tripCount: realTrips.length,
+      plannedTripCount,
       completedTripCount,
       sampleExcludedCount,
       countryCount: countriesSet.size,
@@ -220,13 +256,17 @@
       recordCount,
       photoCount,
       financeRawCount,
-      checklistRawCount
+      checklistRawCount,
+      footprintRegionCount,
+      footprintVisitCount,
+      essayCount
     };
 
     const breakdown = [
       { id: 'trips', icon: '✈️', label: '여정 개척', detail: `여행 ${stats.tripCount}개 · 완주 ${stats.completedTripCount}개`, xp: tripXP },
-      { id: 'destinations', icon: '🌎', label: '세계 탐험', detail: `국가 ${stats.countryCount}개 · 도시 ${stats.cityCount}곳`, xp: destXP },
-      { id: 'days', icon: '📅', label: '여정 체류', detail: `${stats.totalDays}일 · 완료 일정 ${stats.completedSpots}개`, xp: daysXP },
+      { id: 'footprints', icon: '📍', label: '발자국 · 에세이', detail: `발자국 ${stats.footprintRegionCount}곳 (${stats.footprintVisitCount}건) · 에세이 ${stats.essayCount}편`, xp: archiveXP },
+      { id: 'destinations', icon: '🌎', label: '세계 탐험', detail: `국가 ${activeCountriesSet.size}개 · 도시 ${activeCitiesSet.size}곳`, xp: destXP },
+      { id: 'days', icon: '📅', label: '여정 체류', detail: `${activeDays}일 · 완료 일정 ${stats.completedSpots}개`, xp: daysXP },
       { id: 'records', icon: '📖', label: '여행 기록', detail: `기록 ${stats.recordCount}편 · 사진 ${stats.photoCount}장`, xp: recordsXP },
       { id: 'finances', icon: '💳', label: '가계부 정산', detail: `지출·환전 ${stats.financeRawCount}건`, xp: financeXP },
       { id: 'packing', icon: '🧳', label: '준비물 완료', detail: `체크 완료 ${stats.checklistRawCount}개`, xp: packingXP }

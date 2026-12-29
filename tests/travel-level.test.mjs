@@ -80,3 +80,40 @@ test('실제 여행 데이터로 6대 영역 XP·업적·캡(가계부 30건·�
   assert.equal(unlockedIds.has('long_voyage'), true);
   assert.equal(unlockedIds.has('world_10'), false);
 });
+
+test('예정 여행 생성 직후 Lv.1(40 XP)이며, 발자국·에세이 XP가 합산되고 예시는 제외된다 (v3.0.5)', () => {
+  const planned = [{
+    id: 'planned-tokyo',
+    stage: 'planned',
+    countries: ['일본'],
+    cities: ['도쿄'],
+    days: [{ dayNum: 1, city: '도쿄', spots: [] }, { dayNum: 2, city: '도쿄', spots: [] }, { dayNum: 3, city: '도쿄', spots: [] }],
+    expenses: [],
+    checklist: []
+  }];
+  const r1 = calculate(planned);
+  assert.equal(r1.level, 1, '예정 여행 1개만 만들었을 때는 Lv.1이어야 한다');
+  assert.equal(r1.totalXP, 40, '예정 여행 1개는 plannedTrip 40 XP');
+
+  const placeState = {
+    visits: [
+      { id: 'v1', regionId: 'kr-32-01', isSample: false },
+      { id: 'v2', regionId: 'kr-32-01', isSample: false },
+      { id: 'v3', regionId: 'sub:JP:13', isSample: false },
+      { id: 'vs', regionId: 'kr-11-01', isSample: true }
+    ]
+  };
+  const essayState = {
+    essays: [
+      { id: 'e1', title: '도쿄 산책', isSample: false },
+      { id: 'es', title: '예시 글', isSample: true }
+    ]
+  };
+  const r2 = calculate(planned, { placeState, essayState });
+  // planned(40) + regions(2*40=80) + visits(3*20=60) + essays(1*50=50) = 230 XP
+  assert.equal(r2.totalXP, 230);
+  assert.equal(r2.stats.footprintRegionCount, 2);
+  assert.equal(r2.stats.footprintVisitCount, 3);
+  assert.equal(r2.stats.essayCount, 1);
+  assert.ok(r2.achievements.some(a => a.id === 'first_footprint' && a.unlocked));
+});

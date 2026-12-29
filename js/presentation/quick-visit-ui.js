@@ -63,11 +63,11 @@
       <section class="sheet-box sheet-scroll-layout" role="dialog" aria-modal="true" aria-labelledby="quick-visit-modal-title">
         <div class="sheet-sticky-header sheet-head">
           ${T.TravelSpirit.poseHtml('pencil')}
-          <div><h3 id="quick-visit-modal-title">10초 방문 기록</h3><p>지역을 고르고 한 줄만 남기면 저장됩니다</p></div>
-          <button type="button" class="sheet-x" data-on-click="visitMap.closeQuick" aria-label="10초 기록 창 닫기">${iconHtml('close')}</button>
+          <div><h3 id="quick-visit-modal-title">발자국 남기기</h3><p>다녀온 곳을 내 방문 지도에 채우고, 여행 레벨에 쌓아요</p></div>
+          <button type="button" class="sheet-x" data-on-click="visitMap.closeQuick" aria-label="발자국 남기기 창 닫기">${iconHtml('close')}</button>
         </div>
         <div id="quick-visit-modal-body" class="sheet-scroll-body ui-stack"></div>
-        <div class="sheet-sticky-actions"><p id="qv-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><button type="button" id="qv-submit-btn" class="companion-button companion-primary" data-on-click="visitMap.saveQuickVisit"></button></div>
+        <div class="sheet-sticky-actions"><p id="qv-match-hint" class="qv-match-hint" role="status" aria-live="polite"></p><p id="qv-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><button type="button" id="qv-submit-btn" class="companion-button companion-primary" data-on-click="visitMap.saveQuickVisit"></button></div>
       </section>`;
     document.body.append(modal);
   }
@@ -134,23 +134,50 @@
     ? `<img src="${escapeHtml(draft.photo)}" alt="선택한 방문 사진" class="vm-visit-photo"><button type="button" data-on-click="visitMap.clearQuickPhoto" class="ui-btn">사진 빼기</button>`
     : '<input id="qv-photo-input" type="file" accept="image/*" class="ui-field" data-on-change="visitMap.handleQuickPhoto" aria-label="방문 사진 선택">';
 
+  function ongoingTrip() {
+    const adapter = T.TripAdapter;
+    const trips = (typeof State !== 'undefined' && Array.isArray(State.trips)) ? State.trips : [];
+    return trips.find(trip => trip && trip.isSample !== true && trip.legacyExampleRetired !== true && (adapter?.resolveTripStage ? adapter.resolveTripStage(trip) : trip.status) === 'ongoing') || null;
+  }
+
+  function updateMatchHint() {
+    const el = $('qv-match-hint');
+    if (!el) return;
+    const reg = draft.regionId ? T.TravelPlaces.getRegionById(draft.regionId, placeState()) : null;
+    if (!reg) {
+      el.textContent = '';
+      return;
+    }
+    const loc = reg.countryCode === 'KR'
+      ? (reg.sidoShortName ? `${reg.sidoShortName} · ${reg.name}` : reg.name)
+      : `${reg.countryName} · ${reg.name}`;
+    const trip = draft.tripId && typeof State !== 'undefined' ? State.trips.find(t => t.id === draft.tripId) : null;
+    el.textContent = `저장 위치: 내 방문 지도(${loc}) + 여행 레벨 XP${trip ? ` + '${trip.title || '여행'}' 연결` : ''}`;
+  }
+
   function render() {
     ensureModal();
     const catalog = T.TravelPlaces.buildCatalog(placeState()), region = catalog.byId.get(draft.regionId);
+    const liveTrip = ongoingTrip();
+    const liveChipHtml = liveTrip
+      ? `<button type="button" id="qv-link-ongoing-btn" class="qv-trip-link-btn" data-on-click="visitMap.toggleQuickOngoingTrip" data-trip-id="${escapeHtml(liveTrip.id)}" aria-pressed="${pressedHtml(draft.tripId === liveTrip.id)}">${iconHtml('suitcase')}<span>진행 중 여행 '${escapeHtml(liveTrip.title || '내 여행')}'과 함께 묶기</span></button>`
+      : '';
     const signalsHtml = SIGNALS.map(([id, icon, label]) => `<button type="button" id="qv-sig-${escapeHtml(id)}" class="vm-signal-btn" data-on-click="visitMap.toggleQuickSignal" data-signal="${escapeHtml(id)}" aria-pressed="${pressedHtml(draft[id])}">${iconHtml(icon)}${escapeHtml(label)}</button>`).join('');
-    $('quick-visit-modal-title').textContent = draft.visitId ? '방문 기록 고치기' : '10초 방문 기록';
+    $('quick-visit-modal-title').textContent = draft.visitId ? '발자국 고치기' : '발자국 남기기';
     $('quick-visit-modal-body').innerHTML = `${region ? pickedHtml(region) : pickerHtml(catalog)}
+      ${liveChipHtml}
       <section class="ui-part"><label for="qv-one-line">기억에 남은 한 줄</label><input id="qv-one-line" type="text" class="ui-field" value="${escapeHtml(draft.oneLine)}" placeholder="예: 해변이 고요하고 바람이 좋았다"></section>
       <section class="ui-part"><label for="qv-date">다녀온 날</label><input id="qv-date" type="date" class="ui-field" value="${escapeHtml(draft.date)}"></section>
       <div class="vm-signal-row" role="group" aria-label="이곳에 남긴 마음">${signalsHtml}</div>
       ${moreHtml()}`;
     renderSubmit();
+    updateMatchHint();
   }
 
   function renderSubmit() {
     const button = $('qv-submit-btn');
     button.disabled = draft.saving;
-    button.textContent = draft.saving ? '저장하는 중' : draft.visitId ? '고친 내용 저장' : '저장하고 지도에 채우기';
+    button.textContent = draft.saving ? '저장하는 중' : draft.visitId ? '고친 발자국 저장' : '발자국 남기고 지도에 채우기';
   }
 
   // 고른 단추의 표시만 바꾼다.
@@ -268,7 +295,8 @@
       if (searchVal) {
         const hits = T.TravelPlaces.searchRegions(searchVal, { placeState: placeState(), limit: 10 });
         const low = searchVal.toLowerCase();
-        const exact = hits.filter(r => r.name.toLowerCase() === low || String(r.rawName || '').toLowerCase() === low || String(r.shortName || '').toLowerCase() === low);
+        const nameExact = hits.filter(r => r.name.toLowerCase() === low || String(r.rawName || '').toLowerCase() === low);
+        const exact = nameExact.length ? nameExact : hits.filter(r => String(r.shortName || '').toLowerCase() === low);
         const picked = exact.length === 1 ? exact[0] : (hits.length === 1 ? hits[0] : null);
         if (picked) {
           takeRegion(picked.id);
@@ -293,7 +321,7 @@
       root.closeModal(MODAL_ID, true);
       T.VisitMapUI.refreshAllViews();
       T.VisitMapUI.onQuickSaved?.({ region: savedRegion, oneLine: savedLine });
-      notify(`${name} 방문 기록을 저장했습니다.`, { mark: 'check' });
+      notify(`${name} 발자국을 방문 지도에 남겼습니다.`, { mark: 'check' });
       return true;
     } catch (error) {
       notify(`저장하지 못했습니다. ${error?.message || ''}`);
@@ -348,6 +376,13 @@
     clearQuickRegion: () => clearRegion(),
     addQuickCustomRegion: () => addRegion(),
     toggleQuickSignal: el => toggleSignal(el.dataset.signal),
+    toggleQuickOngoingTrip: el => {
+      const id = el.dataset.tripId || '';
+      draft.tripId = draft.tripId === id ? '' : id;
+      el.setAttribute('aria-pressed', pressedHtml(draft.tripId === id));
+      if ($('qv-trip-select')) $('qv-trip-select').value = draft.tripId;
+      updateMatchHint();
+    },
     toggleQuickTag: el => toggleTag(el.dataset.tagId),
     selectQuickCompanion: el => choose('companion', el),
     selectQuickMood: el => choose('mood', el),

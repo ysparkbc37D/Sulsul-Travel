@@ -52,7 +52,7 @@ const results=[],check=async(name,fn)=>{try{results.push({name,passed:true,detai
 
     await check('하단 독 다섯 칸은 44px 이상이고 저마다 창을 열며, 창보다 아래에 있고 꼬리말을 가리지 않는다',async()=>{
       const nav='#hub-bottom-nav';
-      assert.deepEqual(await page.locator(`${nav} button`).allInnerTexts(),['홈','지도','10초 기록','에세이','통계']);
+      assert.deepEqual(await page.locator(`${nav} button`).allInnerTexts(),['홈','지도','발자국','에세이','통계']);
       for(const [index,id] of [[1,'modal-visit-map'],[2,'modal-quick-visit'],[3,'modal-essays'],[4,'modal-analytics']]){await page.locator(`${nav} button`).nth(index).click();await isOpen(page,id);await shut(page,id);}
       const shape=[];
       for(const width of [320,360,390,430,768,1024,1280]){

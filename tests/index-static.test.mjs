@@ -582,6 +582,16 @@ test('지도 경계선은 시작할 때 받지 않고 template에 주소·해시
   assert.ok(names.length < 80000, `이름 자료가 ${names.length}바이트다. 경계선은 korea-map-paths.js에 둔다`);
 });
 
+test('해외 행정구역 경계선은 시작할 때 받지 않고 template에 주소·해시만 둔다 (v3.0.5)', () => {
+  const page = html.slice(0, html.length - appScript.length);
+  const template = page.match(/<template id="lazy-world-subregions"><script defer src="(js\/domain\/world-subregions-paths\.js\?v=[\d.]+)" integrity="sha384-[^"]+"><\/script><\/template>/);
+  assert.ok(template, '주소와 무결성 해시가 template 안에 있어야 한다');
+  assert.equal(page.split('world-subregions-paths.js?').length, 2, 'template 밖에서 불러오면 시작할 때 받는다');
+  assert.ok(sw.includes(`'./${template[1]}'`), '오프라인에서도 열리도록 서비스 워커가 같은 주소를 미리 받는다');
+  const data = readFileSync(new URL('../js/domain/world-subregions-data.js', import.meta.url));
+  assert.ok(data.length < 60000, `이름 자료가 ${data.length}바이트다`);
+});
+
 test('변경 이력은 HTML에 넣지 않고 창을 열 때 받는다 (v2.7.5)', () => {
   const page = html.slice(0, html.length - appScript.length);
   const template = page.match(/<template id="lazy-version-history"><script defer src="(js\/content\/version-history\.js\?v=[\d.]+)" integrity="sha384-[^"]+"><\/script><\/template>/);
@@ -613,7 +623,7 @@ test('앱 스크립트는 화면과 스타일 뒤에서 받는다 (v2.7.5)', () 
 
 test('저장 명령과 창 제어는 main.js 바로 앞에서 실행한다 (v2.7.1)', () => {
   const page = html.slice(0, html.length - appScript.length);
-  const order = [...page.matchAll(/<script[^>]*\bsrc="(js\/[^"?]+)/g)].map(match => match[1]).filter(src => !/korea-map-paths|domain\/world-map\.js|content\/version-history/.test(src));
+  const order = [...page.matchAll(/<script[^>]*\bsrc="(js\/[^"?]+)/g)].map(match => match[1]).filter(src => !/korea-map-paths|world-subregions-paths|domain\/world-map\.js|content\/version-history/.test(src));
   // popstate·keydown 처리기는 순간 기록·뒤로가기 가드보다 뒤에 등록되어야 한다.
   assert.deepEqual(order.slice(-3), ['js/app/trip-commands.js', 'js/app/modal-control.js', 'js/app/main.js']);
   const names = ['trip-commands', 'modal-control', 'main'].flatMap(name => [...readFileSync(new URL(`../js/app/${name}.js`, import.meta.url), 'utf8').matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(match => match[1]));

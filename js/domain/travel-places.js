@@ -99,6 +99,7 @@
   const UNSAFE_ID_RE = /[\s'"<>`\\;&]/;
   const SAFE_PHOTO_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
   const koreaMapData = () => root.SulsulTravel?.KoreaMapData || (typeof require === 'function' ? require('./korea-map-data.js') : null);
+  const worldSubregionsData = () => root.SulsulTravel?.WorldSubregionsData || (typeof require === 'function' ? (() => { try { return require('./world-subregions-data.js'); } catch (_) { return null; } })() : null);
   const countryCatalog = () => root.SulsulTravel?.CountryCatalog || (typeof require === 'function' ? require('./country-catalog.js') : null);
   const tripAdapter = () => root.SulsulTravel?.TripAdapter || (typeof require === 'function' ? require('./trip-adapter.js') : null);
 
@@ -357,11 +358,36 @@
         isSample: false
       });
 
-      // 해외 대표 도시 레벨 (대한민국은 아래 시·도/시·군·구 체계를 우선 사용)
+      // 해외 대표 도시 및 세부 행정구역(도도부현·주·레지옹) 레벨
       if (code !== 'KR') {
+        const ws = worldSubregionsData();
+        for (const sub of ws?.subregionsOfCountry?.(code) || []) {
+          if (byId.has(sub.id)) continue;
+          register({
+            id: sub.id,
+            name: sub.name,
+            shortName: sub.shortName,
+            parentId: countryId,
+            level: 'district',
+            countryCode: code,
+            countryName: c.name,
+            flag: c.flag || '🌎',
+            macroRegion: c.region || 'other',
+            subregionId: sub.id,
+            aliases: [...(sub.aliases || [])],
+            coords: { lat: sub.lat, lng: sub.lng },
+            tags: [],
+            pathLabel: `${c.name} > ${sub.name}`,
+            isSubregion: true,
+            isCustom: false,
+            isSample: false
+          });
+        }
         for (const cityName of c.popularCities || []) {
           const cid = `intl:${code}:${toAsciiSlug(cityName)}`;
           if (byId.has(cid)) continue;
+          const subregionId = ws?.subregionForCity?.(code, cityName) || null;
+          const sub = subregionId ? ws?.subregionOf?.(subregionId) : null;
           register({
             id: cid,
             name: cityName,
@@ -371,10 +397,11 @@
             countryName: c.name,
             flag: c.flag || '🌎',
             macroRegion: c.region || 'other',
+            subregionId,
             aliases: [],
             coords: null,
             tags: [],
-            pathLabel: `${c.name} > ${cityName}`,
+            pathLabel: sub ? `${c.name} > ${sub.name} > ${cityName}` : `${c.name} > ${cityName}`,
             isCustom: false,
             isSample: false
           });
@@ -576,7 +603,8 @@
           return wordRe ? wordRe.test(al) : al.includes(q);
         });
         if (cityAliasTargets && r.level === 'city' && cityAliasTargets.has(r.name)) score = 105;
-        else if (nameLow === q || rawLow === q || shortLow === q) score = 100;
+        else if (nameLow === q || rawLow === q) score = 100;
+        else if (shortLow === q) score = 92;
         else if (nameLow.startsWith(q) || rawLow.startsWith(q) || shortLow.startsWith(q)) score = 70;
         else if ((!shortLatin && (nameLow.includes(q) || rawLow.includes(q))) || aliasHit) score = 50;
         else if (!shortLatin && pathLow.includes(q)) score = 20;
@@ -1096,6 +1124,38 @@
       entry.visits.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     }
 
+    // 해외 주요국 세부 행정구역(도도부현·주·레지옹)별 상태 및 진행 현황
+    const ws = worldSubregionsData();
+    const subregionStates = new Map();
+    const ensureSub = id => {
+      if (!subregionStates.has(id)) {
+        subregionStates.set(id, { visited: false, wishlisted: false, visitCount: 0, revisit: false, recommend: false, directVisited: false, cityVisitedCount: 0 });
+      }
+      return subregionStates.get(id);
+    };
+    for (const entry of regionStates.values()) {
+      const reg = entry.region;
+      if (!reg || reg.countryCode === 'KR' || !(entry.visited || entry.wishlisted)) continue;
+      const subId = reg.subregionId || (reg.isSubregion ? reg.id : ws?.subregionForCity?.(reg.countryCode, reg.name));
+      if (!subId) continue;
+      const st = ensureSub(subId);
+      if (entry.visited) {
+        st.visited = true;
+        st.visitCount += entry.visitCount;
+        if (reg.isSubregion) st.directVisited = true;
+        else st.cityVisitedCount++;
+      }
+      if (entry.wishlisted) st.wishlisted = true;
+      if (entry.revisit) st.revisit = true;
+      if (entry.recommend) st.recommend = true;
+    }
+    const countrySubregionProgress = new Map();
+    for (const c of ws?.countries || []) {
+      let visitedCount = 0;
+      for (const sid of c.subregionIds) if (subregionStates.get(sid)?.visited) visitedCount++;
+      countrySubregionProgress.set(c.code, { code: c.code, unitLabel: c.unitLabel, visitedCount, totalCount: c.subregionIds.length });
+    }
+
     // 통계 지표 계산 (모두 비예시 · 통합 기준)
     const visitedRegions = [...regionStates.values()].filter(e => e.visited);
     const domesticSigunguVisited = visitedRegions.filter(e => e.region?.countryCode === 'KR' && e.region?.level === 'district' && !e.region?.isCustom).length;
@@ -1186,6 +1246,8 @@
       derivedVisits: activeDerived,
       wishlist: activeWishlist,
       regionStates,
+      subregionStates,
+      countrySubregionProgress,
       sidoProgress,
       tagDistribution,
       topAttractionRegions,
@@ -1223,6 +1285,7 @@
   function destinationOf(region) {
     const country = String(region?.countryCode || '').toUpperCase(), name = cleanText(region?.name, 60);
     if (!country || region.level === 'country') return { country, city: '' };
+    if (region.isSubregion) return { country, city: cleanText(region.shortName, 60) || name };
     if (country !== 'KR' || region.isCustom) return { country, city: name };
     const short = cleanText(region.shortName, 60) || name;
     return { country, city: region.level === 'district' && name.endsWith('구') && !name.includes(' ') ? [region.sidoShortName, name].filter(Boolean).join(' ') : short };

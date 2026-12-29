@@ -197,6 +197,20 @@ const server=http.createServer((req,res) => {
       await page.setViewportSize({width,height:844});await page.evaluate(theme => {switchView('hub');SulsulTravel.HubView.resetFilters();State.hubViewMode='list';SulsulTravel.HubView.renderCards();SulsulTravel.SettingsUI.setTheme(theme);window.scrollTo({top:0,behavior:'instant'});},theme);await settle();
       await page.screenshot({path:path.join(output,`${theme}-${width}.png`)});
     }
+    await check('좁은 화면 워크스페이스 헤더는 넓은 폴백 글꼴에서도 버전 배지와 통계 버튼이 겹치지 않는다 (v3.0.5)', async () => {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.evaluate(() => { openTripWorkspace('header-live'); document.querySelector('.app-brand h1').style.fontFamily = 'serif'; });
+      await settle();
+      const rects = await page.evaluate(() => {
+        const b = document.getElementById('app-ver-badge').getBoundingClientRect();
+        const a = document.getElementById('header-btn-analytics').getBoundingClientRect();
+        return { badgeRight: b.right, analyticsLeft: a.left, overflow: document.documentElement.scrollWidth > innerWidth };
+      });
+      await page.evaluate(() => { document.querySelector('.app-brand h1').style.fontFamily = ''; });
+      assert.equal(rects.overflow, false, JSON.stringify(rects));
+      assert.ok(rects.badgeRight <= rects.analyticsLeft + 0.5, `배지와 통계 버튼 겹침: ${JSON.stringify(rects)}`);
+      return rects;
+    });
     await check('사용자 동작 중 JavaScript 오류 없음',async() => {assert.deepEqual(errors,[]);return errors;});
     const summary={passed:results.every(result => result.passed),results};fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(summary,null,2));console.log(JSON.stringify(summary));if(!summary.passed)process.exitCode=1;
   }finally{await browser.close();}

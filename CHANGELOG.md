@@ -26,6 +26,18 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.0.5] - 2026-12-30
+### Added
+- **해외 주요 13개국 실제 행정구역 경계 지도** (`tools/build-world-subregions.cjs`, `js/domain/world-subregions-data.js`, `js/domain/world-subregions-paths.js`, `js/presentation/world-subregions-loader.js`): Natural Earth 10m Admin-1(Public Domain) 기반으로 일본 47도도부현·미국 51주(알래스카·하와이 인셋, D.C. 포함)·대만 20시현·프랑스 13레지옹·이탈리아 20주·스페인 17자치주(카나리아 인셋)·영국 4구성국·독일 16주·스위스 26주·호주 8주준주·캐나다 13주준주·중국 32성직할시·뉴질랜드 16지역(총 283개)을 정적 번들로 생성. 메타데이터(48KB)와 경계선(91KB, 지연 로드)을 분리해 시작 속도와 오프라인 PWA를 유지.
+- **3D 지구본 확대 LOD · 나라 세부 지도 · 국내 2D 줌** (`js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `css/visit-map.css`): 지구본 확대 시 1.35×에서 나라 이름표, 1.85×에서 주요 도시 점과 중앙 국가 세부 지도 진입 칩(`.vm-globe-enter`)을 표시. 나라 클릭 시 13개국은 행정구역 폴리곤 지도, 180+개국은 확대 국가+도시 마커 지도로 진입. 국내 전국·시·도 및 나라 세부 지도에도 44×44px 확대/축소/초기화 단추와 휠·핀치 줌·팬을 추가(전국 확대 시 중앙 시·도 자동 진입).
+- **「발자국 남기기」 컨셉 명확화 및 여행·레벨 연결** (`index.html`, `js/presentation/quick-visit-ui.js`, `js/presentation/visit-map-ui.js`): 홈 하단 중앙 버튼과 시트 제목을 '발자국'·'발자국 남기기'로 바꾸고, 실시간 저장 위치 안내(`#qv-match-hint`), 진행 중 여행 원탭 연결 칩, 홈 저장 직후 최근 발자국 확인 줄(`.hub-footprint-recent`, 지도에서 보기)을 추가. 해외 도시·행정구역 저장 시 해당 나라 세부 지도로 자동 이동해 채워진 구역을 즉시 표시.
+
+### Fixed
+- **여행 레벨 XP 밸런스 및 발자국·에세이 연동(F10)** (`js/domain/travel-level.js`, `js/presentation/travel-level-ui.js`): 아직 떠나지 않은 예정 여행 생성 직후 Lv.3으로 뛰던 문제를 `plannedTrip: 40 XP`(Lv.1)로 바로잡고, 수동 발자국(지역 40 XP + 기록 20 XP)과 에세이(50 XP) 및 `첫 발자국` 업적을 반영(예시 제외).
+- **좁은 화면 워크스페이스 머리글 폴백 글꼴 겹침 방지(T2)** (`css/home.css`): `body[data-view="workspace"] .app-brand`를 flex 레이아웃과 `min-width: 0; text-overflow: ellipsis`로 바꿔 320px 폴백 글꼴에서도 버전 배지와 통계 버튼이 겹치지 않게 수정.
+- **손상 캐시 복구 재시도 폴백(T1)** (`index.html`): `#app-shell-retry` 클릭 시 `failedAssets`가 비어 있는 경우에도 `st-shell-*` 캐시의 `.js`/`.css` 항목을 비우고 다시 불러오도록 보강.
+- **발자국 자동 일치 우선순위** (`js/presentation/quick-visit-ui.js`): `'뉴욕'`처럼 도시 이름과 행정구역 약칭(`뉴욕주`/`shortName: 뉴욕`)이 겹칠 때 정식 이름(`name`) 정확 일치를 우선 선택하도록 수정.
+
 ## [v3.0.4] - 2026-12-27
 ### Added
 - **해외 방문 지도 3D 정사영 지구본** (`js/domain/world-map.js`, `js/presentation/visit-map-stage.js`, `css/visit-map.css`): 외부 의존성 0·오프라인 PWA 상태에서 1손가락/마우스 360° 드래그 회전과 위도 기울이기, 2손가락 핀치·휠·44px `+`/`-`/초기화 버튼 줌, 키보드 화살표 조작, 권역 칩 회전, 나라 탭 상세 열기, 3-Way 테마(라이트/연회색/다크) 바다·경위선·테두리 색을 지원. 기존 2D `WorldMap` API(`postcard-art.js`용)는 그대로 유지.

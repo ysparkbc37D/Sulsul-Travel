@@ -371,11 +371,9 @@
           .map(x => cleanText(x, 60).toLowerCase())
           .filter(Boolean);
         for (const q of targets) {
-          const hit = cat.all.find(r =>
-            r.name.toLowerCase() === q ||
-            String(r.shortName || '').toLowerCase() === q ||
-            (r.aliases || []).some(a => a.toLowerCase() === q)
-          );
+          const hit = cat.all.find(r => r.name.toLowerCase() === q)
+            || cat.all.find(r => String(r.shortName || '').toLowerCase() === q)
+            || cat.all.find(r => (r.aliases || []).some(a => a.toLowerCase() === q));
           if (hit) { resolvedRegionId = hit.id; break; }
         }
       }

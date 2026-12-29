@@ -196,6 +196,16 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 111. 해외 13개국 행정구역 폴리곤·지구본 LOD·발자국 아카이브 정체화·레벨 밸런스 (v3.0.5)
+
+- **범위(실록 210호)**: `tools/build-world-subregions.cjs`, `js/domain/world-subregions-data.js`, `js/domain/world-subregions-paths.js`, `js/presentation/world-subregions-loader.js`, `js/domain/travel-places.js`, `js/domain/travel-level.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `js/presentation/quick-visit-ui.js`, `js/presentation/travel-level-ui.js`, `css/visit-map.css`, `css/home.css`, `index.html`, `sw.js`, 관련 테스트 6종.
+- **핵심 변경**:
+  1. 해외 주요 13개국 283개 실제 행정구역 경계를 무의존성 오프라인 정적 번들(메타 48KB, 경로 91KB 지연 로드)로 구축하고 지구본→나라 세부 지도→상세의 대칭 구조를 완성.
+  2. 지구본 배율별 LOD(나라명·도시 점·원탭 세부 지도 칩)와 국내 2D 지도 줌·팬·자동 시·도 진입 추가.
+  3. '10초 기록'을 '발자국 남기기'로 다듬어 저장 위치 안내, 진행 중 여행 원탭 연결, 홈 저장 직후 확인 줄, 여행 레벨 XP 연동을 완성.
+  4. 기능 테스트 잔여 항목(F10 예정 여행 레벨 과다 지급, T2 320px 폴백 글꼴 헤더 겹침, T1 손상 캐시 복구 폴백)을 일괄 해결.
+- **검증**: 신규 `world-subregions.test.mjs`, `travel-level.test.mjs`, `hub-journal.browser.cjs`, `visit-map.browser.cjs`, `header-hub.browser.cjs`, `index-static.test.mjs` 및 전체 품질 게이트 통과.
+
 ## 110. 해외 방문 지도 3D 정사영 지구본 및 10초 기록 피드백·초점 연동 (v3.0.4)
 
 - **범위(실록 209호)**: `js/domain/world-map.js`, `js/domain/travel-places.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `js/presentation/quick-visit-ui.js`, `css/visit-map.css`, `tests/world-map.test.mjs`, `tests/travel-places.test.mjs`, `tests/visit-map.browser.cjs`.

@@ -21,10 +21,10 @@
 .app-brand button:focus-visible, .app-header-actions button:focus-visible { outline: 3px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
 
 body[data-view="workspace"] .app-header-row { align-items: center; max-width: 1000px; padding-top: max(4px, var(--safe-top)); padding-bottom: 4px; }
-body[data-view="workspace"] .app-brand { grid-template-columns: 36px minmax(0, auto) minmax(48px, 1fr); grid-template-rows: 44px; align-items: center; column-gap: 8px; }
-body[data-view="workspace"] .app-brand-face { grid-row: 1; width: 36px; height: 36px; }
-body[data-view="workspace"] .app-brand h1 { font-size: clamp(16px, 5.2vw, 24px); line-height: 44px; padding-right: 0; }
-body[data-view="workspace"] #app-ver-badge { min-width: 48px; padding: 0 6px; align-items: center; }
+body[data-view="workspace"] .app-brand { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+body[data-view="workspace"] .app-brand-face { flex: none; width: 36px; height: 36px; }
+body[data-view="workspace"] .app-brand h1 { flex: 0 1 auto; min-width: 0; font-size: clamp(16px, 5.2vw, 24px); line-height: 44px; padding-right: 0; overflow: hidden; text-overflow: ellipsis; }
+body[data-view="workspace"] #app-ver-badge { flex: none; min-width: 48px; padding: 0 6px; align-items: center; }
 body[data-view="workspace"] #app-ver-badge::before { inset: 11px 0; height: auto; }
 
 /* 여행 바에도 뒤로 단추가 있으므로 좁은 화면의 '내 여행'은 집 그림만 남긴다. */
@@ -41,7 +41,7 @@ body[data-view="workspace"] #app-ver-badge::before { inset: 11px 0; height: auto
   .app-header-pill { margin-left: 0; padding: 0; }
   .app-header-pill > span:last-child { display: none; }
   .app-header-pill .spirit-icon { font-size: 15px; }
-  body[data-view="workspace"] .app-brand { grid-template-columns: 28px minmax(0, auto) minmax(48px, 1fr); column-gap: 4px; }
+  body[data-view="workspace"] .app-brand { gap: 4px; }
   body[data-view="workspace"] .app-brand-face { width: 28px; height: 28px; margin: 0; }
 }
 
