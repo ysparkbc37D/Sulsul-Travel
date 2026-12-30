@@ -153,6 +153,9 @@
 .vm-globe-city[data-state="visited"] circle { fill: var(--vm-visited-3); stroke: var(--surface); }
 .vm-globe-city[data-state="wishlist"] circle { fill: var(--vm-wish-fill); stroke: var(--vm-wish-stroke); }
 .vm-globe-city text { font-size: calc(11px * var(--vm-unit)); font-weight: 700; fill: var(--ink); stroke: var(--vm-map-bg); stroke-width: calc(2.6px * var(--vm-unit)); stroke-linejoin: round; paint-order: stroke; text-anchor: start; dominant-baseline: central; }
+.vm-globe-city[data-pos="left"] text { text-anchor: end; }
+.vm-globe-city[data-pos="top"] text,
+.vm-globe-city[data-pos="bottom"] text { text-anchor: middle; }
 .vm-city-dot { cursor: pointer; }
 .vm-city-dot circle { fill: var(--surface); stroke: var(--vm-visited-stroke); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .vm-city-dot[data-state="visited"] circle { fill: var(--vm-visited-3); stroke: var(--surface); }

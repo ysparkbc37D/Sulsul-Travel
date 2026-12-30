@@ -176,3 +176,14 @@ test('TravelPlaces 신규 필드(coords·spotName·datePrecision·locationSource
   assert.deepEqual(restored.coords, { lat: 37.80561, lng: 128.90785 });
   assert.equal(restored.locationSource, 'gps');
 });
+
+test('worldMap 주입 시 추가 58개국(리비아·러시아 등) 폴리곤 역매칭 및 인접국 Admin-1 오매칭 방지 (v3.0.7)', () => {
+  const worldMap = require('../js/domain/world-map.js');
+  const tripoli = PlaceLocator.locateRegionByCoords(32.89, 13.19, { worldMap });
+  assert.equal(tripoli?.region?.id, 'country:LY');
+  assert.equal(tripoli?.region?.name, '리비아');
+
+  const vladivostok = PlaceLocator.locateRegionByCoords(43.12, 131.89, { worldMap });
+  assert.equal(vladivostok?.region?.id, 'country:RU');
+  assert.equal(vladivostok?.region?.name, '러시아');
+});

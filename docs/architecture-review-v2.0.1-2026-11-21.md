@@ -196,6 +196,16 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 113. 지구본 193개 해외국 전체 기록 지원 및 라벨 겹침 해소 (v3.0.7)
+
+- **범위(실록 212호)**: `js/domain/travel-places.js`, `js/domain/world-map.js`, `js/domain/place-locator.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `js/presentation/create-trip-ui.js`, `css/visit-map.css`, `index.html`, `sw.js`, `package.json`, `js/content/version-history.js`, `tests/world-map.test.mjs`, `tests/place-locator.test.mjs`, `tests/visit-map.browser.cjs`.
+- **핵심 변경**:
+  1. `CountryCatalog`(140개국 SOS·통화·시차 불변식)를 유지한 채 `EXTRA_WORLD_COUNTRIES` 58개국을 `TravelPlaces.buildCatalog()`에 합쳐 `world-map.js`의 194개 폴리곤 전체(해외 193개국 + 국내 + 초소국 4곳 = 198개국·지역)를 클릭·검색·기록·완료 여행 도출 가능하게 연결.
+  2. 해외 국가 세부 지도 `도시·장소 직접 추가`, 하단 `발자국 남기기` 자동 국가 선택, 권역 목록 상한 100개, `CreateTrip.openFor` 추가국 폴백 보강.
+  3. `renderGlobeLod()` 단일 충돌 배열 통합·도시 4방향(`right→bottom→top→left`) 배치·좌하단 여행정령 영역 회피로 국가명·도시명 겹침 제거.
+  4. `world-map.js`의 그린란드(`GL`) 2D 박스 찢어짐(`3766` → `< 900`) 수정 및 `place-locator.js` 폴리곤 확인 국가 우선으로 인접국 Admin-1 오매칭 차단 + 해안선 근접 폴백(1.5칸 이내, 트리폴리·블라디보스토크 실좌표 매칭).
+- **검증**: `integrityAssets` 167, `lint-boundaries.cjs` 0위반(546 동작), `check-release.cjs` 통과, 단위 **562/562**, 핵심 브라우저 **5벌**(`visit-map` 1~10번·`travel-essays`·`korea-map-lazy`·`create-trip`·`route-map`) 전체 통과, 단독 `tools-verify.ps1` `PASS-ALL`.
+
 ## 112. 세부 지도 자유 팬·하이브리드 상세 지도·GPS/과거 2트랙 발자국·구글 지도 연동 (v3.0.6)
 
 - **범위(실록 211호)**: `tools/add-korea-centroids.cjs`, `tools/build-world-map.cjs`, `js/domain/korea-map-data.js`, `js/domain/world-map.js`, `js/domain/place-locator.js`, `js/domain/travel-places.js`, `js/domain/travel-essays.js`, `api/resolve-map-link.mjs`, `js/presentation/visit-leaflet-map.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `js/presentation/quick-visit-ui.js`, `js/presentation/essay-editor-ui.js`, `css/visit-map.css`, `index.html`, `sw.js`, `privacy.html`, `package.json`, `tests/place-locator.test.mjs`, `tests/world-map.test.mjs`, `tests/visit-map.browser.cjs`.

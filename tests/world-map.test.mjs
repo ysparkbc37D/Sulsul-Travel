@@ -124,3 +124,45 @@ test('3D 정사영 지구본: 36개 시점 유한 좌표, 미주 표시, 대척�
   const krGeo = map.centerGeo('KR');
   assert.ok(krGeo && krGeo.lng > 125 && krGeo.lng < 131 && krGeo.lat > 34 && krGeo.lat < 39, `KR centerGeo 오류: ${JSON.stringify(krGeo)}`);
 });
+
+test('세계 지도 모든 나라(194개국)가 TravelPlaces 카탈로그에 100% 등록되고 58개 추가국 기록·도출·GL 박스 정상 (v3.0.7)', () => {
+  const TravelPlaces = require('../js/domain/travel-places.js');
+  const catalog = TravelPlaces.buildCatalog();
+  const missing = map.codes.filter(code => !catalog.byId.has(`country:${code}`));
+  assert.deepEqual(missing, [], `미등록 국가: ${missing.join(', ')}`);
+  assert.equal(TravelPlaces.EXTRA_WORLD_COUNTRIES.length, 58);
+
+  // 그린란드(GL) 2D 박스가 날짜변경선 래핑으로 3766 폭으로 찢어지지 않아야 한다.
+  const glBox = map.box('GL');
+  assert.ok(glBox && (glBox[2] - glBox[0]) < 900, `GL 박스 폭 비정상: ${JSON.stringify(glBox)}`);
+
+  // 주요 추가국 검색 · 방문 기록 · 커스텀 도시 추가 · 완료 여행 도출 · 통계 검증
+  const spotCodes = [
+    ['LY', '리비아', '트리폴리'],
+    ['NG', '나이지리아', '라고스'],
+    ['RU', '러시아', '모스크바'],
+    ['UA', '우크라이나', '키이우'],
+    ['IR', '이란', '테헤란'],
+    ['VE', '베네수엘라', '카라카스'],
+    ['GL', '그린란드', '누크']
+  ];
+  let state = TravelPlaces.emptyState();
+  for (const [code, name, city] of spotCodes) {
+    const found = TravelPlaces.searchRegions(name, { placeState: state, level: 'country' });
+    assert.ok(found.some(r => r.id === `country:${code}`), `${name}(${code}) 검색 실패`);
+    state = TravelPlaces.createVisit(state, { regionId: `country:${code}`, date: '2026-05-01', oneLine: `${name} 기록` }).state;
+    const added = TravelPlaces.createCustomRegion(state, { name: city, parentId: `country:${code}` });
+    assert.equal(added.region.countryCode, code);
+    assert.equal(added.region.level, 'city');
+    state = added.state;
+  }
+  const derived = TravelPlaces.deriveVisitsFromTrips([
+    { id: 'cmp-ly', title: '리비아 출장', status: 'completed', startDate: '2024-02-01', endDate: '2024-02-03', countries: ['리비아'], cities: [], days: [] },
+    { id: 'cmp-ru', title: '러시아 기차', status: 'completed', startDate: '2024-03-01', endDate: '2024-03-05', countries: ['러시아'], cities: [], days: [] }
+  ], state);
+  assert.ok(derived.some(v => v.regionId === 'country:LY'), '리비아 완료 여행 도출 실패');
+  assert.ok(derived.some(v => v.regionId === 'country:RU'), '러시아 완료 여행 도출 실패');
+
+  const snap = TravelPlaces.resolveTimelineAndStats(state, [], { includeDerived: true });
+  assert.equal(snap.counts.overseasRegions, spotCodes.length);
+});

@@ -255,7 +255,7 @@
       .filter(country => (ui.overseasMacro === 'all' || country.macroRegion === ui.overseasMacro) &&
         (!query || has(country.name) || (country.aliases || []).some(has) || snap.catalog.all.some(region => region.level === 'city' && region.parentId === country.id && has(region.name))))
       .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name, 'ko'))
-      .slice(0, 40).map(country => countryCardHtml(snap, country, query)).join('');
+      .slice(0, query ? 60 : (ui.overseasMacro === 'all' ? 50 : 100)).map(country => countryCardHtml(snap, country, query)).join('');
     return cardsHtml || emptyHtml('검색 결과에 맞는 나라가 없습니다.');
   }
 
@@ -263,7 +263,8 @@
     const code = ui.selectedCountryCode, country = snap.catalog.byId.get(`country:${code}`);
     const ws = ns().WorldSubregionsData, subInfo = ws?.countryOf?.(code);
     const prog = snap.countrySubregionProgress?.get?.(code);
-    const subText = prog ? `방문 ${prog.unitLabel} ${prog.visitedCount} / ${prog.totalCount}` : `${country?.name || code} 대표 도시`;
+    const cityCount = snap.catalog.all.filter(r => r.level === 'city' && r.countryCode === code).length;
+    const subText = prog ? `방문 ${prog.unitLabel} ${prog.visitedCount} / ${prog.totalCount}` : cityCount ? `${country?.name || code} 도시 ${cityCount}곳` : '국가 기록 · 도시 직접 추가 가능';
     const actionBtnHtml = picked
       ? `<button type="button" class="ui-btn" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(`country:${code}`)}">이 나라 고르기</button>`
       : `<button type="button" class="ui-btn" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(`country:${code}`)}">국가 기록</button>`;
@@ -291,6 +292,9 @@
       return chips || emptyHtml('조건에 맞는 세부 지역이 없습니다.');
     }
     const cities = snap.catalog.all.filter(r => r.level === 'city' && r.countryCode === code);
+    if (!cities.length && !query && ui.countryChildFilter === 'all') {
+      return emptyHtml('등록된 대표 도시가 없습니다. 위 “국가 기록”이나 아래 “도시·장소 직접 추가”로 바로 기록할 수 있습니다.');
+    }
     const chips = cities.filter(city => {
       const st = statusOf(snap.regionStates.get(city.id));
       if (ui.countryChildFilter !== 'all' && st !== ui.countryChildFilter) return false;
@@ -313,6 +317,9 @@
       <div class="spirit-seg" role="group" aria-label="세부 지역 골라 보기">${filtersHtml}</div>
       <input id="vm-country-child-search" type="search" class="ui-field" data-on-input="visitMap.searchCountryChild" value="${escapeHtml(ui.countryChildQuery)}" placeholder="지역 이름 찾기 (예: 도쿄, 캘리포니아)" aria-label="해외 세부 지역 검색">
       <div id="vm-country-results" class="vm-chip-grid">${countryChildChipsHtml(snap)}</div>
+      <details class="ui-more"><summary>${iconHtml('plus')}도시·장소 직접 추가</summary>
+        <div class="ui-line"><input id="vm-custom-region-name" type="text" class="ui-field" placeholder="예: 트리폴리, 모스크바, 테헤란" aria-label="새 도시나 장소 이름"><button type="button" id="vm-custom-region-add" class="ui-btn" data-on-click="visitMap.addCustomUnderParent">추가</button></div>
+      </details>
     </section>${cityRowHtml}`;
   }
 
@@ -698,7 +705,7 @@
     if (!region) return;
     const { country, city } = ns().TravelPlaces.destinationOf(region);
     closeMapModal();
-    ns().CreateTrip.openFor({ country, city, note: snap.regionStates.get(regionId)?.wishlistReason || '' });
+    ns().CreateTrip.openFor({ country, countryName: region.countryName || '', city, note: snap.regionStates.get(regionId)?.wishlistReason || '' });
   }
 
   function openWorldRouteMap() {
@@ -751,7 +758,8 @@
     return save('추가하지 못했습니다.', async (store, domain) => {
       let created = null;
       await store.mutate(draft => {
-        const result = domain.createCustomRegion(draft, { name, parentId: ui.selectedSidoId || 'country:KR' });
+        const parentId = (ui.tab === 'overseas' && ui.selectedCountryCode) ? `country:${ui.selectedCountryCode}` : (ui.selectedSidoId || 'country:KR');
+        const result = domain.createCustomRegion(draft, { name, parentId });
         created = result.region;
         return result.state;
       });
@@ -858,7 +866,7 @@
     openLinkedTrip: el => openLinkedTrip(el.dataset.tripId || ''),
     createTrip: el => createTripHere(el.dataset.regionId || ''),
     openWorldRouteMap: () => openWorldRouteMap(),
-    openQuickHere: () => ns().QuickVisitUI.open({ regionId: ui.selectedRegionId || (ui.tab === 'domestic' && ui.selectedSidoId) || '' }),
+    openQuickHere: () => ns().QuickVisitUI.open({ regionId: ui.selectedRegionId || (ui.tab === 'overseas' && ui.selectedCountryCode ? `country:${ui.selectedCountryCode}` : '') || (ui.tab === 'domestic' && ui.selectedSidoId) || '' }),
     openQuickForRegion: el => picked ? closeMapModal(el.dataset.regionId) : ns().QuickVisitUI.open({ regionId: el.dataset.regionId })
   });
 

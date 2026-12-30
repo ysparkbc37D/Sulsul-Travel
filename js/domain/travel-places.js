@@ -66,6 +66,69 @@
     bcn: Object.freeze(['바르셀로나'])
   });
 
+  // 세계 지도(world-map.js)에 그려지지만 CountryCatalog(여행 도구·SOS·통화·시차 기준 140개국)에 없는 58개국·지역.
+  // CountryCatalog의 SOS/통화/시차 불변식은 그대로 두고 방문 지도 카탈로그에만 합쳐 지구본 전 지역을 기록 가능하게 한다.
+  const EXTRA_WORLD_COUNTRIES = Object.freeze([
+    Object.freeze({ code: 'AF', name: '아프가니스탄', flag: '🇦🇫', region: 'south_central_asia', aliases: Object.freeze(['Afghanistan', '카불', 'Kabul']) }),
+    Object.freeze({ code: 'AO', name: '앙골라', flag: '🇦🇴', region: 'mideast_africa', aliases: Object.freeze(['Angola', '루안다', 'Luanda']) }),
+    Object.freeze({ code: 'BF', name: '부르키나파소', flag: '🇧🇫', region: 'mideast_africa', aliases: Object.freeze(['Burkina Faso', '와가두구']) }),
+    Object.freeze({ code: 'BI', name: '부룬디', flag: '🇧🇮', region: 'mideast_africa', aliases: Object.freeze(['Burundi', '기테가', '부줌부라']) }),
+    Object.freeze({ code: 'BJ', name: '베냉', flag: '🇧🇯', region: 'mideast_africa', aliases: Object.freeze(['Benin', '코토누', '포르토노보']) }),
+    Object.freeze({ code: 'BY', name: '벨라루스', flag: '🇧🇾', region: 'europe', aliases: Object.freeze(['Belarus', '민스크', 'Minsk']) }),
+    Object.freeze({ code: 'CD', name: '콩고민주공화국', flag: '🇨🇩', region: 'mideast_africa', aliases: Object.freeze(['콩고 민주 공화국', 'DR 콩고', 'DRC', 'Democratic Republic of the Congo', '킨샤사']) }),
+    Object.freeze({ code: 'CF', name: '중앙아프리카공화국', flag: '🇨🇫', region: 'mideast_africa', aliases: Object.freeze(['중앙아프리카 공화국', 'Central African Republic', '방기']) }),
+    Object.freeze({ code: 'CG', name: '콩고공화국', flag: '🇨🇬', region: 'mideast_africa', aliases: Object.freeze(['콩고 공화국', 'Republic of the Congo', '브라자빌']) }),
+    Object.freeze({ code: 'CI', name: '코트디부아르', flag: '🇨🇮', region: 'mideast_africa', aliases: Object.freeze(['Cote dIvoire', 'Ivory Coast', '아이보리코스트', '아비장']) }),
+    Object.freeze({ code: 'CM', name: '카메룬', flag: '🇨🇲', region: 'mideast_africa', aliases: Object.freeze(['Cameroon', '야운데', '두알라']) }),
+    Object.freeze({ code: 'CV', name: '카보베르데', flag: '🇨🇻', region: 'mideast_africa', aliases: Object.freeze(['Cabo Verde', 'Cape Verde', '프라이아']) }),
+    Object.freeze({ code: 'DJ', name: '지부티', flag: '🇩🇯', region: 'mideast_africa', aliases: Object.freeze(['Djibouti']) }),
+    Object.freeze({ code: 'EH', name: '서사하라', flag: '🇪🇭', region: 'mideast_africa', aliases: Object.freeze(['Western Sahara', '엘아이운']) }),
+    Object.freeze({ code: 'ER', name: '에리트레아', flag: '🇪🇷', region: 'mideast_africa', aliases: Object.freeze(['Eritrea', '아스마라']) }),
+    Object.freeze({ code: 'FK', name: '포클랜드 제도', flag: '🇫🇰', region: 'americas', aliases: Object.freeze(['포클랜드', 'Falkland Islands', '스탠리']) }),
+    Object.freeze({ code: 'GA', name: '가봉', flag: '🇬🇦', region: 'mideast_africa', aliases: Object.freeze(['Gabon', '리브르빌']) }),
+    Object.freeze({ code: 'GF', name: '프랑스령 기아나', flag: '🇬🇫', region: 'americas', aliases: Object.freeze(['French Guiana', '카옌']) }),
+    Object.freeze({ code: 'GL', name: '그린란드', flag: '🇬🇱', region: 'americas', aliases: Object.freeze(['Greenland', '누크', 'Nuuk', '일루리사트']) }),
+    Object.freeze({ code: 'GM', name: '감비아', flag: '🇬🇲', region: 'mideast_africa', aliases: Object.freeze(['Gambia', '반줄']) }),
+    Object.freeze({ code: 'GN', name: '기니', flag: '🇬🇳', region: 'mideast_africa', aliases: Object.freeze(['Guinea', '코나크리']) }),
+    Object.freeze({ code: 'GQ', name: '적도기니', flag: '🇬🇶', region: 'mideast_africa', aliases: Object.freeze(['적도 기니', 'Equatorial Guinea', '말라보']) }),
+    Object.freeze({ code: 'GW', name: '기니비사우', flag: '🇬🇼', region: 'mideast_africa', aliases: Object.freeze(['Guinea-Bissau', '비사우']) }),
+    Object.freeze({ code: 'GY', name: '가이아나', flag: '🇬🇾', region: 'americas', aliases: Object.freeze(['Guyana', '조지타운']) }),
+    Object.freeze({ code: 'HT', name: '아이티', flag: '🇭🇹', region: 'americas', aliases: Object.freeze(['Haiti', '포르토프랭스']) }),
+    Object.freeze({ code: 'IQ', name: '이라크', flag: '🇮🇶', region: 'mideast_africa', aliases: Object.freeze(['Iraq', '바그다드', 'Baghdad', '에르빌']) }),
+    Object.freeze({ code: 'IR', name: '이란', flag: '🇮🇷', region: 'mideast_africa', aliases: Object.freeze(['Iran', '테헤란', 'Tehran', '이스파한', '시라즈']) }),
+    Object.freeze({ code: 'KP', name: '북한', flag: '🇰🇵', region: 'east_asia', aliases: Object.freeze(['조선민주주의인민공화국', 'North Korea', '평양', '백두산', '금강산']) }),
+    Object.freeze({ code: 'LR', name: '라이베리아', flag: '🇱🇷', region: 'mideast_africa', aliases: Object.freeze(['Liberia', '몬로비아']) }),
+    Object.freeze({ code: 'LS', name: '레소토', flag: '🇱🇸', region: 'mideast_africa', aliases: Object.freeze(['Lesotho', '마세루']) }),
+    Object.freeze({ code: 'LY', name: '리비아', flag: '🇱🇾', region: 'mideast_africa', aliases: Object.freeze(['Libya', '트리폴리', 'Tripoli', '벵가지']) }),
+    Object.freeze({ code: 'MD', name: '몰도바', flag: '🇲🇩', region: 'europe', aliases: Object.freeze(['Moldova', '키시너우']) }),
+    Object.freeze({ code: 'ML', name: '말리', flag: '🇲🇱', region: 'mideast_africa', aliases: Object.freeze(['Mali', '바마코', '팀북투']) }),
+    Object.freeze({ code: 'MR', name: '모리타니', flag: '🇲🇷', region: 'mideast_africa', aliases: Object.freeze(['모리타니아', 'Mauritania', '누악쇼트']) }),
+    Object.freeze({ code: 'MW', name: '말라위', flag: '🇲🇼', region: 'mideast_africa', aliases: Object.freeze(['Malawi', '릴롱궤']) }),
+    Object.freeze({ code: 'MZ', name: '모잠비크', flag: '🇲🇿', region: 'mideast_africa', aliases: Object.freeze(['Mozambique', '마푸투']) }),
+    Object.freeze({ code: 'NE', name: '니제르', flag: '🇳🇪', region: 'mideast_africa', aliases: Object.freeze(['Niger', '니아메']) }),
+    Object.freeze({ code: 'NG', name: '나이지리아', flag: '🇳🇬', region: 'mideast_africa', aliases: Object.freeze(['Nigeria', '라고스', 'Lagos', '아부자']) }),
+    Object.freeze({ code: 'PS', name: '팔레스타인', flag: '🇵🇸', region: 'mideast_africa', aliases: Object.freeze(['Palestine', '베들레헴', '라말라']) }),
+    Object.freeze({ code: 'RE', name: '레위니옹', flag: '🇷🇪', region: 'mideast_africa', aliases: Object.freeze(['Reunion', 'Réunion', '생드니']) }),
+    Object.freeze({ code: 'RU', name: '러시아', flag: '🇷🇺', region: 'europe', aliases: Object.freeze(['Russia', '모스크바', 'Moscow', '상트페테르부르크', '블라디보스토크', '이르쿠츠크', '바이칼']) }),
+    Object.freeze({ code: 'SB', name: '솔로몬 제도', flag: '🇸🇧', region: 'oceania', aliases: Object.freeze(['솔로몬제도', 'Solomon Islands', '호니아라']) }),
+    Object.freeze({ code: 'SD', name: '수단', flag: '🇸🇩', region: 'mideast_africa', aliases: Object.freeze(['Sudan', '하르툼']) }),
+    Object.freeze({ code: 'SL', name: '시에라리온', flag: '🇸🇱', region: 'mideast_africa', aliases: Object.freeze(['Sierra Leone', '프리타운']) }),
+    Object.freeze({ code: 'SO', name: '소말리아', flag: '🇸🇴', region: 'mideast_africa', aliases: Object.freeze(['Somalia', '모가디슈']) }),
+    Object.freeze({ code: 'SR', name: '수리남', flag: '🇸🇷', region: 'americas', aliases: Object.freeze(['Suriname', '파라마리보']) }),
+    Object.freeze({ code: 'SS', name: '남수단', flag: '🇸🇸', region: 'mideast_africa', aliases: Object.freeze(['South Sudan', '주바']) }),
+    Object.freeze({ code: 'SY', name: '시리아', flag: '🇸🇾', region: 'mideast_africa', aliases: Object.freeze(['Syria', '다마스쿠스', '알레포']) }),
+    Object.freeze({ code: 'SZ', name: '에스와티니', flag: '🇸🇿', region: 'mideast_africa', aliases: Object.freeze(['스와질란드', 'Eswatini', 'Swaziland', '음바바네']) }),
+    Object.freeze({ code: 'TD', name: '차드', flag: '🇹🇩', region: 'mideast_africa', aliases: Object.freeze(['Chad', '은자메나']) }),
+    Object.freeze({ code: 'TG', name: '토고', flag: '🇹🇬', region: 'mideast_africa', aliases: Object.freeze(['Togo', '로메']) }),
+    Object.freeze({ code: 'TM', name: '투르크메니스탄', flag: '🇹🇲', region: 'south_central_asia', aliases: Object.freeze(['Turkmenistan', '아시가바트']) }),
+    Object.freeze({ code: 'TO', name: '통가', flag: '🇹🇴', region: 'oceania', aliases: Object.freeze(['Tonga', '누쿠알로파']) }),
+    Object.freeze({ code: 'TT', name: '트리니다드토바고', flag: '🇹🇹', region: 'americas', aliases: Object.freeze(['트리니다드 토바고', 'Trinidad and Tobago', '포트오브스페인']) }),
+    Object.freeze({ code: 'UA', name: '우크라이나', flag: '🇺🇦', region: 'europe', aliases: Object.freeze(['Ukraine', '키이우', '키예프', 'Kyiv', '르비우', '오데사']) }),
+    Object.freeze({ code: 'VE', name: '베네수엘라', flag: '🇻🇪', region: 'americas', aliases: Object.freeze(['Venezuela', '카라카스', 'Caracas', '엔젤폭포']) }),
+    Object.freeze({ code: 'XK', name: '코소보', flag: '🇽🇰', region: 'europe', aliases: Object.freeze(['Kosovo', '프리슈티나']) }),
+    Object.freeze({ code: 'YE', name: '예멘', flag: '🇾🇪', region: 'mideast_africa', aliases: Object.freeze(['Yemen', '사나', '소코트라']) })
+  ]);
+
   const SAMPLE_PREVIEW_VISITS = Object.freeze([
     Object.freeze({
       id: 'sample-visit-gangneung',
@@ -426,6 +489,30 @@
           });
         }
       }
+    }
+
+    // 1-2. 세계 지도 전용 추가 국가·지역 (CountryCatalog 미등록 58개국)
+    for (const c of EXTRA_WORLD_COUNTRIES) {
+      const code = String(c.code || '').toUpperCase();
+      if (!code) continue;
+      const countryId = `country:${code}`;
+      if (byId.has(countryId)) continue;
+      register({
+        id: countryId,
+        name: c.name,
+        parentId: null,
+        level: 'country',
+        countryCode: code,
+        countryName: c.name,
+        flag: c.flag || '🌎',
+        macroRegion: c.region || 'other',
+        aliases: [...(c.aliases || [])],
+        coords: null,
+        tags: [],
+        pathLabel: c.name,
+        isCustom: false,
+        isSample: false
+      });
     }
 
     // 2. 국내 17개 시·도 (city) & 250개 시·군·구 (district)
@@ -1004,6 +1091,14 @@
             const countryReg = cat.byId.get(`country:${code}`);
             if (countryReg) matchedRegions.set(countryReg.id, countryReg);
           }
+        } else {
+          const lowRaw = rawCountry.toLowerCase();
+          const extraCountry = cat.all.find(r =>
+            r.level === 'country' &&
+            !resolvedCountryCodesWithCities.has(r.countryCode) &&
+            (r.name.toLowerCase() === lowRaw || (r.aliases || []).some(a => String(a).toLowerCase() === lowRaw))
+          );
+          if (extraCountry) matchedRegions.set(extraCountry.id, extraCountry);
         }
       }
 
@@ -1323,6 +1418,7 @@
     COMPANION_OPTIONS,
     MOOD_OPTIONS,
     SAMPLE_PREVIEW_VISITS,
+    EXTRA_WORLD_COUNTRIES,
     emptyState,
     normalizePlaceState,
     buildCatalog,

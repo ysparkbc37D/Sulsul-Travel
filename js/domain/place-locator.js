@@ -197,21 +197,48 @@
       }
       return odd;
     };
+    const edgeDist = ring => {
+      let best = Infinity;
+      for (let i = 0; i < ring.length; i++) {
+        const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length];
+        const dx = bx - ax, dy = by - ay;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+        const d = Math.hypot(x - ax - t * dx, y - ay - t * dy);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+    const ringsOf = code => String(worldMap.path(code) || '').split('Z').filter(Boolean).map(seg => {
+      const nums = (seg.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+      const pts = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+      return pts;
+    });
+    // 1차: 폴리곤 정밀 내부 판정
     for (let idx = worldMap.codes.length - 1; idx >= 0; idx--) {
       const code = worldMap.codes[idx];
       const box = worldMap.box?.(code);
       if (!box || x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
-      const rings = String(worldMap.path(code) || '').split('Z').filter(Boolean).map(seg => {
-        const nums = (seg.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
-        const pts = [];
-        for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
-        return pts;
-      });
+      const rings = ringsOf(code);
       if (rings.reduce((inside, r) => (r.length >= 3 && inRing(r)) ? !inside : inside, false)) {
         return catalog.byId.get(`country:${code}`) || null;
       }
     }
-    return null;
+    // 2차: 항구·해안 도시 좌표가 단순화된 해안선 바로 바깥에 찍힌 경우 근접(<= 1.5칸, 약 0.15°) 국가로 폴백
+    const MARGIN = 1.5;
+    let bestCode = '', bestDist = MARGIN + 1e-6;
+    for (let idx = worldMap.codes.length - 1; idx >= 0; idx--) {
+      const code = worldMap.codes[idx];
+      const box = worldMap.box?.(code);
+      if (!box || x < box[0] - MARGIN || x > box[2] + MARGIN || y < box[1] - MARGIN || y > box[3] + MARGIN) continue;
+      const rings = ringsOf(code);
+      for (const r of rings) {
+        if (r.length < 3) continue;
+        const d = edgeDist(r);
+        if (d < bestDist) { bestDist = d; bestCode = code; }
+      }
+    }
+    return bestCode ? (catalog.byId.get(`country:${bestCode}`) || null) : null;
   }
 
   function locateRegionByCoords(lat, lng, deps = {}) {
@@ -273,11 +300,15 @@
       };
     }
 
-    // 3. 해외 13개국 Admin-1 행정구역(<= 220km)
+    // 3. 세계 지도 폴리곤 내부 판정(로드된 경우) — 인접국 Admin-1 오매칭 방지용으로 먼저 확인한다.
+    const polyCountry = findCountryByWorldMap(coords.lat, coords.lng, worldMap, catalog);
+
+    // 3-1. 해외 13개국 Admin-1 행정구역(<= 220km). 폴리곤으로 확인된 국가와 다르면 건너뛴다.
     if (worldSubregions?.SUBREGIONS) {
       let bestSub = null;
       for (const sub of worldSubregions.SUBREGIONS) {
         if (!Number.isFinite(sub.lat) || !Number.isFinite(sub.lng)) continue;
+        if (polyCountry && sub.countryCode !== polyCountry.countryCode) continue;
         const d = haversineKm(coords, sub);
         if (!bestSub || d < bestSub.dist) bestSub = { sub, dist: d };
       }
@@ -294,7 +325,6 @@
     }
 
     // 4. 세계 지도 폴리곤 내부 판정(로드된 경우)
-    const polyCountry = findCountryByWorldMap(coords.lat, coords.lng, worldMap, catalog);
     if (polyCountry) {
       return { region: polyCountry, distanceKm: 0, confidence: 'medium' };
     }

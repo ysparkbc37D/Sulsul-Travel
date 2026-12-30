@@ -225,6 +225,7 @@
       const code = region.countryCode, geo = map?.centerGeo?.(code);
       if (!geo) continue;
       const sub = ws?.countryOf?.(code);
+      const box = map?.box?.(code);
       countries.push({
         code,
         name: region.name,
@@ -233,6 +234,7 @@
         visited: visitedCodes.has(code),
         wished: Boolean(states.get(code)?.wishlisted),
         hasSub: Boolean(sub),
+        area: box ? Math.round((box[2] - box[0]) * (box[3] - box[1])) : 0,
         unitLabel: sub?.unitLabel || '',
         totalCount: sub?.subregionIds?.length || 0
       });
@@ -266,22 +268,30 @@
     const enterBtn = card.querySelector('.vm-globe-enter');
     if (!labelsLayer || !citiesLayer || !map) return;
 
+    const rect = svg.getBoundingClientRect();
+    const halfW = (rect.width || 340) / 2;
+    const halfH = (rect.height || 340) / 2;
     const placed = [];
-    const hit = (x, y, w, h) => placed.some(b => x - w / 2 < b.r && x + w / 2 > b.l && y - h / 2 < b.b && y + h / 2 > b.t);
-    const addBox = (x, y, w, h) => placed.push({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 });
+    const spirit = card.querySelector('.vm-spirit[data-side="left"]:not([hidden])');
+    if (spirit) placed.push({ l: -halfW, r: -halfW + 114, t: halfH - 110, b: halfH });
+    const overlaps = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+    const hitBox = box => placed.some(b => overlaps(box, b));
+    const inView = (box, pad = 4) => box.l >= -halfW + pad && box.r <= halfW - pad && box.t >= -halfH + pad && box.b <= halfH - pad;
     const half = GLOBE_PAD / view.zoom;
 
     let labelHtml = '';
     if (view.zoom >= LOD_COUNTRY_LABEL_ZOOM) {
-      const ranked = [...worldMeta.countries].sort((a, b) => (b.visited - a.visited) || (b.hasSub - a.hasSub));
+      const ranked = [...worldMeta.countries].sort((a, b) => (b.visited - a.visited) || (b.wished - a.wished) || (b.hasSub - a.hasSub) || (b.area - a.area));
       let count = 0;
       for (const c of ranked) {
-        if (count >= 20) break;
+        if (count >= 26) break;
         const pt = map.globePoint(c.lng, c.lat, view);
-        if (!pt.visible || Math.abs(pt.x) > half * 0.9 || Math.abs(pt.y) > half * 0.9) continue;
-        const px = pt.x * scale, py = pt.y * scale, bw = c.name.length * 11 + 10, bh = 18;
-        if (hit(px, py, bw, bh)) continue;
-        addBox(px, py, bw, bh);
+        if (!pt.visible || Math.abs(pt.x) > half * 0.92 || Math.abs(pt.y) > half * 0.92) continue;
+        const px = pt.x * scale, py = pt.y * scale, bw = Math.ceil(c.name.length * 12 + 16), bh = 22;
+        if (Math.abs(px) + bw / 2 > halfW - 6 || Math.abs(py) + bh / 2 > halfH - 6) continue;
+        const box = { l: px - bw / 2, r: px + bw / 2, t: py - bh / 2, b: py + bh / 2 };
+        if (hitBox(box)) continue;
+        placed.push(box);
         labelHtml += `<text class="vm-globe-label" x="${Number(pt.x)}" y="${Number(pt.y)}">${escapeHtml(c.name)}</text>`;
         count++;
       }
@@ -291,18 +301,23 @@
     let cityHtml = '';
     if (view.zoom >= LOD_CITY_ZOOM) {
       let count = 0;
-      const cityPlaced = [];
-      const cityHit = (x, y, w) => cityPlaced.some(b => x < b.r && x + w > b.l && y - 9 < b.b && y + 9 > b.t);
+      const inv = Number((1 / scale).toFixed(2));
       for (const city of worldMeta.cities) {
         if (count >= 24) break;
         const pt = map.globePoint(city.lng, city.lat, view);
-        if (!pt.visible || Math.abs(pt.x) > half * 0.88 || Math.abs(pt.y) > half * 0.88) continue;
-        const px = pt.x * scale, py = pt.y * scale, bw = city.name.length * 10 + 20;
-        if (cityHit(px, py, bw)) continue;
-        cityPlaced.push({ l: px - 6, r: px + bw, t: py - 9, b: py + 9 });
-        const inv = (1 / scale).toFixed(2);
+        if (!pt.visible || Math.abs(pt.x) > half * 0.9 || Math.abs(pt.y) > half * 0.9) continue;
+        const px = pt.x * scale, py = pt.y * scale, tw = Math.ceil(city.name.length * 11.5 + 10);
+        const candidates = [
+          { id: 'right', tx: Number((7 * inv).toFixed(2)), ty: 0, box: { l: px - 6, r: px + 8 + tw, t: py - 10, b: py + 10 } },
+          { id: 'bottom', tx: 0, ty: Number((13 * inv).toFixed(2)), box: { l: Math.min(px - 6, px - tw / 2), r: Math.max(px + 6, px + tw / 2), t: py - 6, b: py + 23 } },
+          { id: 'top', tx: 0, ty: Number((-13 * inv).toFixed(2)), box: { l: Math.min(px - 6, px - tw / 2), r: Math.max(px + 6, px + tw / 2), t: py - 23, b: py + 6 } },
+          { id: 'left', tx: Number((-7 * inv).toFixed(2)), ty: 0, box: { l: px - 8 - tw, r: px + 6, t: py - 10, b: py + 10 } }
+        ];
+        const pos = candidates.find(item => inView(item.box) && !hitBox(item.box));
+        if (!pos) continue;
+        placed.push(pos.box);
         const aria = `${city.name} 발자국 남기기`;
-        cityHtml += `<g class="vm-globe-city" data-state="${escapeHtml(city.state || 'none')}" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(city.id)}" role="button" tabindex="0" aria-label="${escapeHtml(aria)}" transform="translate(${Number(pt.x)} ${Number(pt.y)})"><circle r="${Number((4 * Number(inv)).toFixed(2))}"></circle><text x="${Number((7 * Number(inv)).toFixed(2))}">${escapeHtml(city.name)}</text></g>`;
+        cityHtml += `<g class="vm-globe-city" data-pos="${escapeHtml(pos.id)}" data-state="${escapeHtml(city.state || 'none')}" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(city.id)}" role="button" tabindex="0" aria-label="${escapeHtml(aria)}" transform="translate(${Number(pt.x)} ${Number(pt.y)})"><circle r="${Number((4 * inv).toFixed(2))}"></circle><text x="${Number(pos.tx)}" y="${Number(pos.ty)}">${escapeHtml(city.name)}</text></g>`;
         count++;
       }
     }

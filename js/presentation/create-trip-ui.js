@@ -226,12 +226,23 @@
     } });
 
   // 방문 지도에서 고른 곳으로 연다. country는 나라 코드, city는 도시 이름(나라 전체면 빈 글)이다.
-  function openFor({ country, city = '', note = '' }) {
+  function openFor({ country, countryName = '', city = '', note = '' }) {
     openCreateTripModal();
-    if (!COUNTRY_DATABASE.some(item => item.code === country)) return;
-    destinations().toggleCountry(country);
-    if (city) destinations().toggleCity(country, city);
-    $('trip-form-style').value = note;
+    if (COUNTRY_DATABASE.some(item => item.code === country)) {
+      destinations().toggleCountry(country);
+      if (city) destinations().toggleCity(country, city);
+      $('trip-form-style').value = note;
+      return;
+    }
+    if (countryName) {
+      const countriesInput = $('trip-form-countries');
+      const citiesInput = $('trip-form-cities');
+      if (countriesInput) countriesInput.value = countryName;
+      if (citiesInput && city) citiesInput.value = city;
+      suggestTitle([countryName], city ? [city] : []);
+      $('trip-form-style').value = note;
+      updateCreateTripTzBanner();
+    }
   }
 
   function handleTripFormCountryInput() {

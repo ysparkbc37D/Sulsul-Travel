@@ -26,6 +26,15 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.0.7] - 2026-12-30
+### Added
+- **지구본 58개 미등록 국가 방문 지도 카탈로그 연동 (총 198개국·지역)** (`js/domain/travel-places.js`, `js/presentation/visit-map-ui.js`, `js/presentation/create-trip-ui.js`): `CountryCatalog`(SOS·통화·시차 기준 140개국 불변식 유지)는 그대로 두고 `EXTRA_WORLD_COUNTRIES` 58개국(리비아·나이지리아·수단·콩고민주공화국·러시아·우크라이나·이란·이라크·베네수엘라·그린란드 등)을 `TravelPlaces.buildCatalog()`에 합쳐 지구본 위 193개 해외국 전체가 클릭·검색·색칠·찜·발자국·완료 여행 도출까지 동작하도록 개선.
+- **해외 국가 세부 지도 도시·장소 직접 추가 및 여행 만들기 폴백** (`js/presentation/visit-map-ui.js`, `js/presentation/create-trip-ui.js`): 해외 국가 세부 화면에 `도시·장소 직접 추가` 폼을 추가하고 부모 ID(`country:XX`)와 하단 `발자국 남기기` 자동 선택을 연결. 권역 필터 표시 상한을 100개로 넓혀 중동·아프리카 73개국 전체가 목록에 노출되도록 했으며, `CreateTrip.openFor`가 `CountryCatalog` 외 국가에서도 나라·도시·추천 제목을 채워 열리도록 보강.
+
+### Fixed
+- **확대 지구본 국가명·도시명 라벨 겹침 해소** (`js/presentation/visit-map-stage.js`, `css/visit-map.css`): 별도로 쓰던 `placed`·`cityPlaced` 충돌 배열을 단일 배열로 합치고, 도시는 `right → bottom → top → left` 4방향 중 안 겹치는 자리를 골라 배치. 좌하단 여행정령(`.vm-spirit`) 영역도 회피하도록 수정.
+- **그린란드(GL) 2D 박스 찢어짐 및 인접국 Admin-1 역매칭 오매칭** (`js/domain/world-map.js`, `js/domain/place-locator.js`): 본토가 서경 32° 서쪽인 나라의 동쪽 부속 섬도 함께 360° 옮겨 `GL` 박스 폭(`3766` → `< 900`)을 정상화. `PlaceLocator`는 세계 지도 폴리곤이 확인된 경우 타국 Admin-1 행정구역 후보를 건너뛰어 블라디보스토크(`RU`)·평양(`KP`) 등이 중국 행정구역으로 잘못 매칭되지 않도록 수정.
+
 ## [v3.0.6] - 2026-12-30
 ### Added
 - **2층 하이브리드 지도 · NE 50m 정밀 세계 지도 · 상세 실지도 전환** (`tools/build-world-map.cjs`, `js/domain/world-map.js`, `js/presentation/visit-leaflet-map.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`): Natural Earth 50m Admin-0 기반으로 세계 해안선과 주요 섬을 0.05°/0.01° 투영 정밀도로 재생성(228KB, 지연 로드)하고 1.8× 이상 확대 시 15° 세밀 경위선을 표시. 방문 지도 하단 `.vm-stage-bar`의 `[색칠 | 상세]` 토글로 로컬 내장 Leaflet(OpenStreetMap) 실지도와 전환하며, 방문·찜·정밀 발자국 핀 표시, 내 위치 1회 이동, 빈 지도 탭 즉시 발자국 남기기, 오프라인 안전 안내·복귀를 지원.

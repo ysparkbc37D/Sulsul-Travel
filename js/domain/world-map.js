@@ -216,16 +216,24 @@
   const frame = ([west, south, east, north]) => [across(west), down(north), across(east), down(south)];
 
   const drawn = new Map();
-  // 고리 하나는 통째로 옮긴다. 점마다 옮기면 날짜변경선에 걸친 섬이 지도 양 끝으로 찢어진다.
-  function ringOf(text) {
+  // 고리 하나는 통째로 옮긴다. 점마다 옮기면 날짜변경선에 걸친 섬이 지도 양 끝으로 찢어지고,
+  // 그린란드처럼 본토가 서쪽(-32도 미만)인 나라는 동쪽(-32..0) 부속 섬도 함께 옮겨야 2D 박스가 갈라지지 않는다.
+  function parseRawRing(text) {
     const numbers = text.split(' ').map(Number), points = [];
     for (let i = 0; i < numbers.length; i += 2) points.push([numbers[i], numbers[i + 1]]);
-    const shift = points.reduce((sum, [lng]) => sum + lng, 0) / points.length < WEST ? 360 : 0;
-    return points.map(([lng, lat]) => [across(lng + shift), down(lat)]);
+    const avgLng = points.reduce((sum, [lng]) => sum + lng, 0) / (points.length || 1);
+    return { points, avgLng, area: areaOf(points) };
   }
   function shape(code) {
     if (!drawn.has(code)) {
-      const rings = Object.prototype.hasOwnProperty.call(LAND, code) ? LAND[code].split(';').map(ringOf) : [], points = rings.flat();
+      const rawRings = Object.prototype.hasOwnProperty.call(LAND, code) ? LAND[code].split(';').map(parseRawRing) : [];
+      const mainRing = rawRings.length ? rawRings.reduce((big, next) => next.area > big.area ? next : big) : null;
+      const westMain = Boolean(mainRing && mainRing.avgLng < WEST);
+      const rings = rawRings.map(({ points, avgLng }) => {
+        const shift = (avgLng < WEST || (westMain && avgLng < 0)) ? 360 : 0;
+        return points.map(([lng, lat]) => [across(lng + shift), down(lat)]);
+      });
+      const points = rings.flat();
       const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
       drawn.set(code, { rings, path: rings.map(ring => `M${ring.map(point => point.join(' ')).join(' ')}Z`).join(''),
         box: points.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : null });

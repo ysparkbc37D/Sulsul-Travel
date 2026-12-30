@@ -343,8 +343,9 @@ async function clearDeviceStorage(page) {
       assert.match(await page.locator('.vm-just-saved').textContent(), /야경이 멋졌다/);
       await page.waitForFunction(() => document.querySelector('.vm-svg-map[data-map-level="country"][data-country-code="US"] path[data-region-id="sub:US:ny"]')?.getAttribute('data-state') === 'visited');
 
-      // 해외 탭 상태에서 국내 지역(강릉시) 저장 -> domestic 탭 자동 전환 + 강원도 초점
+      // 해외 세부 지도(미국) 상태에서 '지역 바꾸기'로 국내 지역(강릉시) 저장 -> domestic 탭 자동 전환 + 강원도 초점
       await page.locator('#vm-quick-btn').click();
+      await page.locator('#qv-change-region-btn').click();
       await page.locator('#qv-region-search').fill('강릉시');
       await page.locator('#qv-one-line').fill('다시 온 강릉');
       await page.locator('#qv-submit-btn').click();
@@ -449,6 +450,87 @@ async function clearDeviceStorage(page) {
       await page.evaluate(() => closeModal('modal-visit-map', true));
 
       return { initialZoom, noOverlap, freePanAt1x: true, leafletFallback: true, gpsToEssay: true, googleMapsParsed: true, gHref };
+    });
+
+    await check('10. 지구본 193개 해외국 전체 클릭·기록 가능(미등록 .vm-land 0건) + 리비아 기록·커스텀 도시 추가 + 확대 라벨 겹침 0건 (v3.0.7)', async () => {
+      await clearDeviceStorage(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('#btn-hub-open-visit-map').click();
+      await page.locator('#vm-tab-overseas').click();
+      await page.waitForFunction(() => Boolean(SulsulTravel.WorldMap && document.querySelector('.vm-svg-map[data-map-level="world"] path[data-code="US"]')));
+
+      // 해외 지구본에 비활성 .vm-land(KR 제외) 0건, 클릭 가능 해외국 193개
+      const globeCounts = await page.evaluate(() => ({
+        deadLand: document.querySelectorAll('.vm-svg-map[data-map-level="world"] path.vm-land:not([data-code="KR"])').length,
+        activeCountries: document.querySelectorAll('.vm-svg-map[data-map-level="world"] path.vm-region-path').length
+      }));
+      assert.deepEqual(globeCounts, { deadLand: 0, activeCountries: 193 });
+
+      // 중동·아프리카 회전 -> 리비아(LY) 클릭 -> 커스텀 도시 '트리폴리' 추가 -> 발자국 저장
+      await page.locator('#visit-map-modal-body [data-on-click="visitMap.setOverseasMacro"][data-macro="mideast_africa"]').click();
+      await page.waitForFunction(() => {
+        const lng = Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeLng);
+        return Number.isFinite(lng) && lng > 10 && lng < 40;
+      });
+      await page.locator('.vm-svg-map[data-map-level="world"] path[data-code="LY"]').evaluate(el => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      await page.waitForFunction(() => Boolean(document.querySelector('.vm-svg-map[data-map-level="country"][data-country-code="LY"]')));
+      assert.match(await page.locator('.vm-place-bar').textContent(), /리비아/);
+
+      await page.locator('#visit-map-modal-body details.ui-more > summary').click();
+      await page.locator('#vm-custom-region-name').fill('트리폴리');
+      await page.locator('#vm-custom-region-add').click();
+      await page.waitForFunction(() => /트리폴리/.test(document.getElementById('vm-detail-region-name')?.textContent || ''));
+
+      await page.locator('#vm-quick-btn').click();
+      await page.locator('#qv-one-line').fill('지중해 고대 유적 산책');
+      await page.locator('#qv-submit-btn').click();
+      await page.waitForFunction(() => document.getElementById('modal-quick-visit')?.classList.contains('sheet-closed'));
+      await page.waitForFunction(() => document.querySelector('.vm-svg-map[data-map-level="world"] path[data-code="LY"]')?.getAttribute('data-state') === 'visited');
+
+      // 확대 시 국가명 라벨과 도시명 라벨 실제 bounding rect 겹침 0건 확인
+      await page.locator('#visit-map-modal-body [data-on-click="visitMap.setOverseasMacro"][data-macro="mideast_africa"]').click();
+      await page.waitForFunction(() => Math.abs(Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeLng) - 24) < 3);
+      await page.locator('.vm-globe-tools button[data-dir="in"]').click();
+      await page.waitForFunction(() => Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeZoom) > 1.7);
+      await page.locator('.vm-globe-tools button[data-dir="in"]').click();
+      await page.waitForFunction(() => Number(document.querySelector('.vm-svg-map[data-map-level="world"]')?.dataset.globeZoom) > 2.2);
+
+      const labelAudit = await page.evaluate(() => {
+        const items = [...document.querySelectorAll('.vm-globe-label, .vm-globe-city text')].map(el => {
+          const r = el.getBoundingClientRect();
+          return { text: el.textContent, kind: el.classList.contains('vm-globe-label') ? 'country' : 'city', l: r.left, r: r.right, t: r.top, b: r.bottom };
+        }).filter(it => it.r > it.l && it.b > it.t);
+        const overlaps = [];
+        for (let i = 0; i < items.length; i++) {
+          for (let j = i + 1; j < items.length; j++) {
+            const a = items[i], b = items[j];
+            const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+            const oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+            if (ox > 1 && oy > 1) overlaps.push(`${a.text}(${a.kind}) ↔ ${b.text}(${b.kind})`);
+          }
+        }
+        return {
+          total: items.length,
+          countries: items.filter(it => it.kind === 'country').length,
+          cities: items.filter(it => it.kind === 'city').length,
+          overlaps
+        };
+      });
+      assert.ok(labelAudit.countries > 0, `확대 지구본 국가 라벨 누락: ${JSON.stringify(labelAudit)}`);
+      assert.deepEqual(labelAudit.overlaps, [], `지구본 라벨 겹침 발견: ${labelAudit.overlaps.join(', ')}`);
+
+      // 리비아(CountryCatalog 미등록 58개국) 지역 상세에서 '여행 만들기' 클릭 시 새 여행 창에 미리 채워짐 확인
+      await page.locator('.vm-svg-map[data-map-level="world"] path[data-code="LY"]').evaluate(el => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      await page.waitForFunction(() => Boolean(document.querySelector('.vm-svg-map[data-map-level="country"][data-country-code="LY"]')));
+      await page.locator('.vm-place-bar button[data-region-id="country:LY"]').click();
+      await page.waitForFunction(() => /리비아/.test(document.getElementById('vm-detail-region-name')?.textContent || ''));
+      await page.locator('#vm-detail-create-trip').click();
+      await page.waitForFunction(() => { const m = document.getElementById('modal-create-trip'); return Boolean(m) && !m.classList.contains('sheet-closed'); });
+      assert.equal(await page.locator('#trip-form-countries').inputValue(), '리비아');
+      assert.match(await page.locator('#trip-form-title').inputValue(), /리비아/);
+      await page.evaluate(() => closeModal('modal-create-trip', true));
+
+      return { globeCounts, labelAudit, createTripPrefilled: true };
     });
 
     await check('8. 페이지 JavaScript 오류 0건', async () => {
