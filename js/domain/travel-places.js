@@ -180,7 +180,22 @@
     const lat = Number(coords.lat);
     const lng = Number(coords.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-    return { lat: Math.round(lat * 10000) / 10000, lng: Math.round(lng * 10000) / 10000 };
+    return { lat: Math.round(lat * 100000) / 100000, lng: Math.round(lng * 100000) / 100000 };
+  }
+
+  const LOCATION_SOURCES = new Set(['gps', 'google_maps', 'map', 'manual']);
+  const normalizeVisitDatePrecision = raw => raw === 'month' ? 'month' : 'day';
+  const normalizeLocationSource = raw => LOCATION_SOURCES.has(raw) ? raw : 'manual';
+
+  function formatVisitDate(visit) {
+    const raw = typeof visit === 'string' ? visit : visit?.date;
+    const precision = typeof visit === 'object' ? visit?.datePrecision : 'day';
+    const text = cleanText(raw, 20);
+    if (precision === 'month' && /^\d{4}-\d{2}/.test(text)) {
+      const [y, m] = text.split('-');
+      return `${y}년 ${Number(m)}월`;
+    }
+    return text || '날짜 미기재';
   }
 
   function emptyState() {
@@ -270,7 +285,11 @@
         id,
         regionId,
         date: normalizeDateKey(v.date),
+        datePrecision: normalizeVisitDatePrecision(v.datePrecision),
         oneLine: cleanText(v.oneLine, 240),
+        spotName: cleanText(v.spotName, 80),
+        coords: normalizeCoords(v.coords),
+        locationSource: normalizeLocationSource(v.locationSource),
         photo,
         companion: cleanText(v.companion, 24),
         mood: cleanText(v.mood, 24),
@@ -733,7 +752,11 @@
       id: makeSafeId('visit'),
       regionId,
       date: normalizeDateKey(input.date),
+      datePrecision: normalizeVisitDatePrecision(input.datePrecision),
       oneLine: cleanText(input.oneLine, 240),
+      spotName: cleanText(input.spotName, 80),
+      coords: normalizeCoords(input.coords),
+      locationSource: normalizeLocationSource(input.locationSource),
       photo,
       companion: cleanText(input.companion, 24),
       mood: cleanText(input.mood, 24),
@@ -776,7 +799,11 @@
     next.visits[idx] = {
       ...prev,
       ...(patch.date !== undefined ? { date: normalizeDateKey(patch.date) } : {}),
+      ...(patch.datePrecision !== undefined ? { datePrecision: normalizeVisitDatePrecision(patch.datePrecision) } : {}),
       ...(patch.oneLine !== undefined ? { oneLine: cleanText(patch.oneLine, 240) } : {}),
+      ...(patch.spotName !== undefined ? { spotName: cleanText(patch.spotName, 80) } : {}),
+      ...(patch.coords !== undefined ? { coords: normalizeCoords(patch.coords) } : {}),
+      ...(patch.locationSource !== undefined ? { locationSource: normalizeLocationSource(patch.locationSource) } : {}),
       ...(patch.photo !== undefined ? { photo: typeof patch.photo === 'string' && SAFE_PHOTO_RE.test(patch.photo) ? patch.photo : '' } : {}),
       ...(patch.companion !== undefined ? { companion: cleanText(patch.companion, 24) } : {}),
       ...(patch.mood !== undefined ? { mood: cleanText(patch.mood, 24) } : {}),
@@ -1316,6 +1343,7 @@
     deriveVisitsFromTrips,
     resolveTimelineAndStats,
     getRegionVisits,
+    formatVisitDate,
     localDateKey,
     makeSafeId
   });

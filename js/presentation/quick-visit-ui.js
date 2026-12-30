@@ -1,7 +1,7 @@
-/* 10초 방문 기록 창 (v2.6.4, v3.0.1에 visit-map-ui.js에서 나눔. SulsulTravel.QuickVisitUI).
- * 지역을 고르고 한 줄만 남기면 저장된다. 처음 쓰는 사람도 다섯 번 안에 눌러 끝낸다.
- * - 지도에서 고르기는 VisitMapUI.pick이 맡는다. 고르는 동안 창은 닫히지만 쓰던 글은 그대로 두고, 고르지 않고 돌아와도 이어 쓴다.
- * - 단추를 누르거나 검색하는 동안 창을 다시 그리지 않는다. 다시 그리면 펼친 칸이 접히고 한글 조합이 끊긴다(실록 206호). */
+/* 발자국 남기기 창 (v2.6.4, v3.0.1 분리, v3.0.6 GPS·과거 2트랙·구글 지도 연동·에세이 직행. SulsulTravel.QuickVisitUI).
+ * - 트랙 A(지금 여기): 버튼 1회로 현재 GPS 위치를 기기 내에서 시·군·구/행정구역/도시로 역매칭해 남기고 바로 에세이로 이어 쓸 수 있다.
+ * - 트랙 B(과거 다녀온 곳): 지역 검색·지도 선택·구글 지도 링크/좌표 붙여넣기 + 날짜/연·월만 선택으로 가볍게 기록한다.
+ * - 단추를 누르거나 검색하는 동안 창 전체를 다시 그리지 않는다. 다시 그리면 펼친 칸이 접히고 한글 조합이 끊긴다(실록 206호). */
 (function (root) {
   'use strict';
 
@@ -13,6 +13,7 @@
   const placeState = () => T.PlaceStore.getState();
   const notify = (message, opts) => root.showToast(message, typeof opts === 'object' ? opts : 3000);
   const isOpen = () => $(MODAL_ID)?.classList.contains('sheet-closed') === false;
+
   function showFeedback(message = '') {
     const el = $('qv-feedback');
     if (el) el.textContent = message;
@@ -33,25 +34,85 @@
   }
 
   // 저장 전에 쥐고 있는 내용. visitId가 있으면 그 기록을 고치는 중이다.
-  const blank = () => ({ visitId: '', regionId: '', query: '', date: T.TravelPlaces.localDateKey(), oneLine: '', revisit: false, recommend: false, wishlist: false, tags: [], companion: '', mood: '', tripId: '', photo: '' });
-  const draft = { saving: false, picking: false };
+  const blank = () => ({
+    visitId: '',
+    regionId: '',
+    query: '',
+    date: T.TravelPlaces.localDateKey(),
+    datePrecision: 'day',
+    oneLine: '',
+    spotName: '',
+    coords: null,
+    locationSource: 'manual',
+    revisit: false,
+    recommend: false,
+    wishlist: false,
+    tags: [],
+    companion: '',
+    mood: '',
+    tripId: '',
+    photo: ''
+  });
+  const draft = { saving: false, picking: false, locating: false, resolvingLink: false, parsedInput: null, lastAutoResolvedUrl: '' };
+
+  function locateByCoords(lat, lng) {
+    const locator = T.PlaceLocator;
+    if (!locator?.locateRegionByCoords) return null;
+    return locator.locateRegionByCoords(lat, lng, {
+      placeState: placeState(),
+      worldMap: T.WorldMap || null,
+      worldSubregions: T.WorldSubregionsData || null,
+      koreaMapData: T.KoreaMapData || null,
+      countryCatalog: T.CountryCatalog || null,
+      placeCoords: T.PlaceCoords || null
+    });
+  }
 
   // 그 지역에 이미 고른 분위기와 찜을 가져온다.
   function takeRegion(regionId) {
     const region = regionId ? T.TravelPlaces.getRegionById(regionId, placeState()) : null;
     if (!region) return false;
-    Object.assign(draft, { regionId: region.id, query: '', tags: [...(region.tags || [])], wishlist: placeState().wishlist.some(item => item.regionId === region.id && !item.isSample) });
+    Object.assign(draft, {
+      regionId: region.id,
+      query: '',
+      parsedInput: null,
+      tags: [...(region.tags || [])],
+      wishlist: placeState().wishlist.some(item => item.regionId === region.id && !item.isSample)
+    });
     return true;
   }
 
-  function reset({ regionId = '', visitId = '' } = {}) {
+  function reset({ regionId = '', visitId = '', coords = null, spotName = '', locationSource = '' } = {}) {
     const visit = visitId ? placeState().visits.find(item => item.id === visitId) : null;
-    Object.assign(draft, blank(), { saving: false, picking: false });
-    takeRegion(visit?.regionId || regionId);
-    if (visit) Object.assign(draft, {
-      visitId: visit.id, regionId: visit.regionId, date: visit.date || draft.date, oneLine: visit.oneLine || '', revisit: Boolean(visit.signals?.revisit), recommend: Boolean(visit.signals?.recommend),
-      companion: visit.companion || '', mood: visit.mood || '', tripId: visit.tripId || '', photo: visit.photo || ''
-    });
+    Object.assign(draft, blank(), { saving: false, picking: false, locating: false, resolvingLink: false, parsedInput: null, lastAutoResolvedUrl: '' });
+    let resolvedRegionId = visit?.regionId || regionId;
+    if (!resolvedRegionId && coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lng))) {
+      const hit = locateByCoords(Number(coords.lat), Number(coords.lng));
+      if (hit?.region?.id) resolvedRegionId = hit.region.id;
+    }
+    takeRegion(resolvedRegionId);
+    if (visit) {
+      Object.assign(draft, {
+        visitId: visit.id,
+        regionId: visit.regionId,
+        date: visit.date || draft.date,
+        datePrecision: visit.datePrecision === 'month' ? 'month' : 'day',
+        oneLine: visit.oneLine || '',
+        spotName: visit.spotName || '',
+        coords: visit.coords ? { lat: Number(visit.coords.lat), lng: Number(visit.coords.lng) } : null,
+        locationSource: visit.locationSource || 'manual',
+        revisit: Boolean(visit.signals?.revisit),
+        recommend: Boolean(visit.signals?.recommend),
+        companion: visit.companion || '',
+        mood: visit.mood || '',
+        tripId: visit.tripId || '',
+        photo: visit.photo || ''
+      });
+    } else if (coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lng))) {
+      draft.coords = { lat: Math.round(Number(coords.lat) * 100000) / 100000, lng: Math.round(Number(coords.lng) * 100000) / 100000 };
+      if (spotName) draft.spotName = String(spotName).trim().slice(0, 80);
+      draft.locationSource = locationSource || 'map';
+    }
   }
 
   function ensureModal() {
@@ -63,11 +124,18 @@
       <section class="sheet-box sheet-scroll-layout" role="dialog" aria-modal="true" aria-labelledby="quick-visit-modal-title">
         <div class="sheet-sticky-header sheet-head">
           ${T.TravelSpirit.poseHtml('pencil')}
-          <div><h3 id="quick-visit-modal-title">발자국 남기기</h3><p>다녀온 곳을 내 방문 지도에 채우고, 여행 레벨에 쌓아요</p></div>
+          <div><h3 id="quick-visit-modal-title">발자국 남기기</h3><p>여행 중 지금 위치로 남기거나, 과거 다녀온 곳을 찾아 기록해요</p></div>
           <button type="button" class="sheet-x" data-on-click="visitMap.closeQuick" aria-label="발자국 남기기 창 닫기">${iconHtml('close')}</button>
         </div>
         <div id="quick-visit-modal-body" class="sheet-scroll-body ui-stack"></div>
-        <div class="sheet-sticky-actions"><p id="qv-match-hint" class="qv-match-hint" role="status" aria-live="polite"></p><p id="qv-feedback" class="sheet-feedback" role="status" aria-live="polite"></p><button type="button" id="qv-submit-btn" class="companion-button companion-primary" data-on-click="visitMap.saveQuickVisit"></button></div>
+        <div class="sheet-sticky-actions">
+          <p id="qv-match-hint" class="qv-match-hint" role="status" aria-live="polite"></p>
+          <p id="qv-feedback" class="sheet-feedback" role="status" aria-live="polite"></p>
+          <div class="qv-actions-row">
+            <button type="button" id="qv-submit-btn" class="companion-button companion-primary" data-on-click="visitMap.saveQuickVisit"></button>
+            <button type="button" id="qv-save-essay-btn" class="ui-btn" data-on-click="visitMap.saveQuickAndEssay">${iconHtml('notebook')}저장 후 에세이 쓰기</button>
+          </div>
+        </div>
       </section>`;
     document.body.append(modal);
   }
@@ -75,9 +143,26 @@
   // ── 그리기 ──
   const regionChipHtml = (region, label) => `<button type="button" class="vm-chip" data-on-click="visitMap.selectQuickRegion" data-region-id="${escapeHtml(region.id)}">${escapeHtml(label)}</button>`;
 
+  function parsedSlotHtml() {
+    const p = draft.parsedInput;
+    if (!p || p.kind === 'none') return '';
+    if (p.kind === 'short_url') {
+      const btnText = draft.resolvingLink ? '링크 확인 중' : '단축 링크 위치 찾기';
+      return `<div class="qv-parsed-card" role="status">
+        <span>구글 지도 단축 링크를 감지했습니다.</span>
+        <button type="button" id="qv-resolve-link-btn" class="ui-btn" data-on-click="visitMap.resolveQuickMapLink"${draft.resolvingLink ? ' disabled' : ''}>${iconHtml('link')}${escapeHtml(btnText)}</button>
+      </div>`;
+    }
+    const label = p.spotName || (p.coords ? `${p.coords.lat.toFixed(4)}, ${p.coords.lng.toFixed(4)}` : p.query || '구글 지도 위치');
+    return `<div class="qv-parsed-card" role="status">
+      <span>구글 지도 위치: <strong>${escapeHtml(label)}</strong></span>
+      <button type="button" id="qv-apply-parsed-btn" class="ui-btn" data-on-click="visitMap.applyParsedMapInput">${iconHtml('pin')}구글 지도 위치 적용</button>
+    </div>`;
+  }
+
   function resultsHtml() {
     const query = draft.query.trim();
-    if (!query) return '';
+    if (!query || (draft.parsedInput && draft.parsedInput.kind !== 'none')) return '';
     return T.TravelPlaces.searchRegions(query, { placeState: placeState(), limit: 10 }).map(region => `<button type="button" class="ui-row" data-on-click="visitMap.selectQuickRegion" data-region-id="${escapeHtml(region.id)}">
       <span class="ui-row-main"><strong>${T.TravelSpirit.emblemHtml(region.flag)} ${escapeHtml(region.name)}</strong><small>${escapeHtml(region.pathLabel)}</small></span><span class="ui-row-side"><b>고르기</b></span>
     </button>`).join('') || '<p class="ui-none">찾는 이름이 없습니다. 아래에서 직접 추가해 보세요.</p>';
@@ -99,9 +184,15 @@
     const parents = [{ id: 'country:KR', label: '🇰🇷 대한민국' }, ...T.KoreaMapData.sidos.map(sido => ({ id: sido.id, label: `🇰🇷 대한민국 > ${sido.name}` })),
       ...catalog.all.filter(region => region.level === 'country' && region.countryCode !== 'KR').map(country => ({ id: country.id, label: `${country.flag} ${country.name}` }))];
     const parentsHtml = parents.map(parent => `<option value="${escapeHtml(parent.id)}">${escapeHtml(parent.label)}</option>`).join('');
+    const gpsLabel = draft.locating ? '위치 확인 중' : '지금 여기(GPS)';
     return `<section class="ui-part">
       <label for="qv-region-search">어디를 다녀오셨나요?</label>
-      <div class="ui-line"><input id="qv-region-search" type="search" class="ui-field" data-on-input="visitMap.searchQuickRegion" value="${escapeHtml(draft.query)}" placeholder="시군구·도시·나라 (예: 강릉, 교토)"><button type="button" id="qv-pick-map-btn" data-on-click="visitMap.pickQuickFromMap" class="ui-btn">${iconHtml('map')}지도</button></div>
+      <input id="qv-region-search" type="search" class="ui-field" data-on-input="visitMap.searchQuickRegion" value="${escapeHtml(draft.query)}" placeholder="지역 검색 또는 구글 지도 링크·좌표 붙여넣기">
+      <div class="qv-gps-bar">
+        <button type="button" id="qv-gps-btn" data-on-click="visitMap.locateQuickGps" class="ui-btn"${draft.locating ? ' disabled' : ''}>${iconHtml('target')}${escapeHtml(gpsLabel)}</button>
+        <button type="button" id="qv-pick-map-btn" data-on-click="visitMap.pickQuickFromMap" class="ui-btn">${iconHtml('map')}지도에서 고르기</button>
+      </div>
+      <div id="qv-parsed-slot">${parsedSlotHtml()}</div>
       <div id="qv-search-results" class="ui-rows">${resultsHtml()}</div>
       ${recentHtml ? `<h4>최근 기록한 곳</h4><div class="vm-chip-grid">${recentHtml}</div>` : ''}
       <h4>빠른 선택</h4><div id="qv-quick-chips" class="vm-chip-grid">${quickHtml}</div>
@@ -112,7 +203,39 @@
     </section>`;
   }
 
-  const pickedHtml = region => `<div id="qv-selected-region-pill" class="vm-place"><h4>${T.TravelSpirit.emblemHtml(region.flag)} ${escapeHtml(region.name)}</h4>${draft.visitId ? '' : '<button type="button" id="qv-change-region-btn" data-on-click="visitMap.clearQuickRegion" class="ui-btn">지역 바꾸기</button>'}<p>${escapeHtml(region.pathLabel)}</p></div>`;
+  function coordsLineHtml(region) {
+    if (!draft.coords) return '';
+    const srcName = draft.locationSource === 'gps' ? 'GPS 위치' : draft.locationSource === 'google_maps' ? '구글 지도 핀' : '상세 지도 핀';
+    const gUrl = T.PlaceLocator?.buildGoogleMapsUrl?.({ coords: draft.coords, spotName: draft.spotName, region }) || '';
+    const gLinkHtml = gUrl ? `<a class="ui-btn" href="${escapeHtml(gUrl)}" target="_blank" rel="noopener noreferrer">${iconHtml('map')}구글 지도 확인</a>` : '';
+    return `<div class="qv-coords-line"><span>${iconHtml('pin')}${escapeHtml(srcName)} · ${Number(draft.coords.lat).toFixed(4)}, ${Number(draft.coords.lng).toFixed(4)}</span>${gLinkHtml}<button type="button" class="ui-btn" data-on-click="visitMap.clearQuickCoords">좌표 빼기</button></div>`;
+  }
+
+  const pickedHtml = region => `<div id="qv-selected-region-pill" class="vm-place">
+    <h4>${T.TravelSpirit.emblemHtml(region.flag)} ${escapeHtml(region.name)}</h4>
+    ${draft.visitId ? '' : '<button type="button" id="qv-change-region-btn" data-on-click="visitMap.clearQuickRegion" class="ui-btn">지역 바꾸기</button>'}
+    <p>${escapeHtml(region.pathLabel)}</p>
+    <input id="qv-spot-name" type="text" class="ui-field" data-on-input="visitMap.spotNameInput" value="${escapeHtml(draft.spotName)}" placeholder="세부 장소명 (예: 경포 해변, 시부야 스카이 · 선택)" aria-label="세부 장소명">
+    ${coordsLineHtml(region)}
+  </div>`;
+
+  function dateFieldHtml() {
+    const monthMode = draft.datePrecision === 'month';
+    const monthVal = /^\d{4}-\d{2}/.test(draft.date) ? draft.date.slice(0, 7) : T.TravelPlaces.localDateKey().slice(0, 7);
+    const inputHtml = monthMode
+      ? `<input id="qv-date-month" type="month" class="ui-field" value="${escapeHtml(monthVal)}" aria-label="다녀온 연월">`
+      : `<input id="qv-date" type="date" class="ui-field" value="${escapeHtml(draft.date)}">`;
+    return `<section id="qv-date-section" class="ui-part">
+      <div class="qv-date-head">
+        <label for="${monthMode ? 'qv-date-month' : 'qv-date'}">다녀온 날</label>
+        <div class="spirit-seg qv-date-seg" role="group" aria-label="날짜 입력 방식">
+          <button type="button" data-on-click="visitMap.setQuickDateMode" data-mode="day" aria-pressed="${pressedHtml(!monthMode)}">날짜</button>
+          <button type="button" data-on-click="visitMap.setQuickDateMode" data-mode="month" aria-pressed="${pressedHtml(monthMode)}">연·월만</button>
+        </div>
+      </div>
+      ${inputHtml}
+    </section>`;
+  }
 
   const SIGNALS = Object.freeze([['revisit', 'repeat', '또 가고 싶다'], ['recommend', 'thumb', '추천한다'], ['wishlist', 'heart', '찜']]);
 
@@ -167,7 +290,7 @@
     $('quick-visit-modal-body').innerHTML = `${region ? pickedHtml(region) : pickerHtml(catalog)}
       ${liveChipHtml}
       <section class="ui-part"><label for="qv-one-line">기억에 남은 한 줄</label><input id="qv-one-line" type="text" class="ui-field" value="${escapeHtml(draft.oneLine)}" placeholder="예: 해변이 고요하고 바람이 좋았다"></section>
-      <section class="ui-part"><label for="qv-date">다녀온 날</label><input id="qv-date" type="date" class="ui-field" value="${escapeHtml(draft.date)}"></section>
+      ${dateFieldHtml()}
       <div class="vm-signal-row" role="group" aria-label="이곳에 남긴 마음">${signalsHtml}</div>
       ${moreHtml()}`;
     renderSubmit();
@@ -176,25 +299,154 @@
 
   function renderSubmit() {
     const button = $('qv-submit-btn');
-    button.disabled = draft.saving;
-    button.textContent = draft.saving ? '저장하는 중' : draft.visitId ? '고친 발자국 저장' : '발자국 남기고 지도에 채우기';
+    if (button) {
+      button.disabled = draft.saving;
+      button.textContent = draft.saving ? '저장하는 중' : draft.visitId ? '고친 발자국 저장' : '발자국 남기고 지도에 채우기';
+    }
+    const essayBtn = $('qv-save-essay-btn');
+    if (essayBtn) essayBtn.disabled = draft.saving;
   }
 
-  // 고른 단추의 표시만 바꾼다.
   const mark = (selector, test) => document.querySelectorAll(`#quick-visit-modal-body ${selector}`).forEach(button => button.setAttribute('aria-pressed', pressedHtml(test(button.dataset))));
 
   // ── 고르고 적기 ──
   function capture() {
-    if ($('qv-date')) draft.date = $('qv-date').value || draft.date;
+    if ($('qv-date-month')?.value) {
+      draft.datePrecision = 'month';
+      draft.date = `${$('qv-date-month').value}-01`;
+    } else if ($('qv-date')) {
+      draft.datePrecision = 'day';
+      draft.date = $('qv-date').value || draft.date;
+    }
     if ($('qv-one-line')) draft.oneLine = $('qv-one-line').value;
+    if ($('qv-spot-name')) draft.spotName = $('qv-spot-name').value;
     if ($('qv-trip-select')) draft.tripId = $('qv-trip-select').value;
+  }
+
+  function updateGpsBtnState() {
+    const btn = $('qv-gps-btn');
+    if (!btn) return;
+    btn.disabled = draft.locating;
+    btn.innerHTML = `${iconHtml('target')}${escapeHtml(draft.locating ? '위치 확인 중' : '지금 여기(GPS)')}`;
+  }
+
+  function updateParsedSlot() {
+    const slot = $('qv-parsed-slot');
+    if (slot) slot.innerHTML = parsedSlotHtml();
   }
 
   function search(value) {
     draft.query = String(value || '');
     clearInvalid();
     showFeedback('');
-    $('qv-search-results').innerHTML = resultsHtml();
+    const parsed = T.PlaceLocator?.parseGoogleMapsInput?.(draft.query) || null;
+    draft.parsedInput = parsed && parsed.kind !== 'none' ? parsed : null;
+    updateParsedSlot();
+    const list = $('qv-search-results');
+    if (list) list.innerHTML = resultsHtml();
+    if (draft.parsedInput?.kind === 'short_url' && draft.parsedInput.sourceUrl && draft.parsedInput.sourceUrl !== draft.lastAutoResolvedUrl && !draft.resolvingLink) {
+      draft.lastAutoResolvedUrl = draft.parsedInput.sourceUrl;
+      resolveShortLink();
+    }
+  }
+
+  function applyResolvedPlace({ coords = null, spotName = '', query = '' }, source = 'google_maps') {
+    capture();
+    let matchedRegion = null;
+    if (coords) {
+      const hit = locateByCoords(coords.lat, coords.lng);
+      if (hit?.region) matchedRegion = hit.region;
+    }
+    if (!matchedRegion && (spotName || query)) {
+      const hits = T.TravelPlaces.searchRegions(spotName || query, { placeState: placeState(), limit: 5 });
+      if (hits.length) matchedRegion = hits[0];
+    }
+    if (!matchedRegion) {
+      showFeedback('위치에서 가까운 지역을 찾지 못했습니다. 목록에서 지역을 직접 선택해 주세요.');
+      if (coords) {
+        draft.coords = { lat: Number(coords.lat), lng: Number(coords.lng) };
+        draft.locationSource = source;
+      }
+      if (spotName) draft.spotName = spotName;
+      return false;
+    }
+    takeRegion(matchedRegion.id);
+    if (coords) {
+      draft.coords = { lat: Math.round(Number(coords.lat) * 100000) / 100000, lng: Math.round(Number(coords.lng) * 100000) / 100000 };
+      draft.locationSource = source;
+    }
+    if (spotName) draft.spotName = String(spotName).trim().slice(0, 80);
+    render();
+    showFeedback('');
+    notify(`${matchedRegion.name} 위치를 불러왔습니다.`);
+    $('qv-one-line')?.focus();
+    return true;
+  }
+
+  async function resolveShortLink() {
+    const p = draft.parsedInput;
+    if (!p || p.kind !== 'short_url' || draft.resolvingLink) return false;
+    draft.resolvingLink = true;
+    updateParsedSlot();
+    showFeedback('구글 지도 단축 링크의 위치를 확인하고 있습니다.');
+    try {
+      const res = await fetch('/api/resolve-map-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: p.sourceUrl })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || '단축 링크를 해석하지 못했습니다.');
+      }
+      draft.resolvingLink = false;
+      draft.parsedInput = { kind: 'url', coords: data.coords || null, spotName: data.spotName || '', query: data.query || '', sourceUrl: data.resolvedUrl || p.sourceUrl, needsResolve: false };
+      return applyResolvedPlace(draft.parsedInput, 'google_maps');
+    } catch (_) {
+      draft.resolvingLink = false;
+      updateParsedSlot();
+      showFeedback('단축 링크를 풀지 못했습니다. 구글 지도에서 장소를 길게 눌러 좌표를 복사해 붙여 넣어 보세요.');
+      return false;
+    }
+  }
+
+  function locateGps() {
+    if (draft.locating) return false;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      showFeedback('이 기기에서는 GPS 위치 확인을 지원하지 않습니다.');
+      notify('GPS 위치 확인을 지원하지 않습니다.');
+      return false;
+    }
+    draft.locating = true;
+    updateGpsBtnState();
+    showFeedback('현재 위치를 확인하고 있습니다.');
+    navigator.geolocation.getCurrentPosition(pos => {
+      draft.locating = false;
+      updateGpsBtnState();
+      const lat = Number(pos.coords?.latitude), lng = Number(pos.coords?.longitude);
+      const hit = locateByCoords(lat, lng);
+      if (!hit?.region) {
+        showFeedback('현재 위치 근처의 등록 지역을 찾지 못했습니다. 검색하거나 지도에서 골라 주세요.');
+        return;
+      }
+      capture();
+      takeRegion(hit.region.id);
+      draft.coords = { lat: Math.round(lat * 100000) / 100000, lng: Math.round(lng * 100000) / 100000 };
+      draft.locationSource = 'gps';
+      render();
+      showFeedback('');
+      notify(`현재 위치: ${hit.region.name} 자동 선택`);
+      $('qv-one-line')?.focus();
+    }, err => {
+      draft.locating = false;
+      updateGpsBtnState();
+      const msg = err?.code === 1
+        ? '위치 권한이 거부되었습니다. 브라우저 설정에서 허용하거나 지역을 검색해 주세요.'
+        : '현재 위치를 가져오지 못했습니다. 잠시 후 다시 시도하거나 검색해 주세요.';
+      showFeedback(msg);
+      notify(msg);
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    return true;
   }
 
   function selectRegion(regionId) {
@@ -211,6 +463,9 @@
     clearInvalid();
     showFeedback('');
     draft.regionId = '';
+    draft.coords = null;
+    draft.spotName = '';
+    draft.locationSource = 'manual';
     render();
     $('qv-region-search').focus();
   }
@@ -246,6 +501,13 @@
     }
   }
 
+  function setDateMode(mode) {
+    capture();
+    draft.datePrecision = mode === 'month' ? 'month' : 'day';
+    const sec = $('qv-date-section');
+    if (sec) sec.outerHTML = dateFieldHtml();
+  }
+
   function toggleSignal(signal) {
     draft[signal] = !draft[signal];
     mark('[data-signal]', data => draft[data.signal]);
@@ -279,16 +541,40 @@
   }
 
   // ── 저장하고 닫기 ──
-  function write(state) {
-    const domain = T.TravelPlaces, fields = { date: draft.date, oneLine: draft.oneLine, photo: draft.photo, revisit: draft.revisit, recommend: draft.recommend, companion: draft.companion, mood: draft.mood, tripId: draft.tripId };
-    if (!draft.visitId) return domain.createVisit(state, { ...fields, regionId: draft.regionId, wishlist: draft.wishlist, tags: draft.tags }).state;
+  function write(state, out) {
+    const domain = T.TravelPlaces;
+    const fields = {
+      date: draft.date,
+      datePrecision: draft.datePrecision,
+      oneLine: draft.oneLine,
+      spotName: draft.spotName,
+      coords: draft.coords,
+      locationSource: draft.locationSource,
+      photo: draft.photo,
+      revisit: draft.revisit,
+      recommend: draft.recommend,
+      companion: draft.companion,
+      mood: draft.mood,
+      tripId: draft.tripId
+    };
+    if (!draft.visitId) {
+      const res = domain.createVisit(state, { ...fields, regionId: draft.regionId, wishlist: draft.wishlist, tags: draft.tags });
+      if (out) out.visit = res.visit;
+      return res.state;
+    }
+    if (out) out.visit = { id: draft.visitId, regionId: draft.regionId };
     const next = domain.setRegionTags(domain.updateVisit(state, draft.visitId, fields), draft.regionId, draft.tags);
     return domain.toggleWishlist(next, draft.regionId, { desired: draft.wishlist }).state;
   }
 
-  async function save() {
+  async function save({ openEssay = false } = {}) {
     if (draft.saving) return false;
     capture();
+    if (!draft.regionId) {
+      if (draft.parsedInput && draft.parsedInput.kind !== 'none' && draft.parsedInput.kind !== 'short_url') {
+        if (!applyResolvedPlace(draft.parsedInput, 'google_maps')) return false;
+      }
+    }
     if (!draft.regionId) {
       const searchVal = String($('qv-region-search')?.value || draft.query || '').trim();
       const customVal = String($('qv-custom-name')?.value || '').trim();
@@ -314,14 +600,18 @@
     const savedRegion = T.TravelPlaces.getRegionById(draft.regionId, placeState());
     const savedLine = draft.oneLine.trim();
     const name = savedRegion?.name || draft.regionId;
+    const out = { visit: null };
     draft.saving = true;
     renderSubmit();
     try {
-      await T.PlaceStore.mutate(write);
+      await T.PlaceStore.mutate(state => write(state, out));
       root.closeModal(MODAL_ID, true);
       T.VisitMapUI.refreshAllViews();
       T.VisitMapUI.onQuickSaved?.({ region: savedRegion, oneLine: savedLine });
       notify(`${name} 발자국을 방문 지도에 남겼습니다.`, { mark: 'check' });
+      if (openEssay && out.visit?.id && T.EssayEditorUI?.openFromVisit) {
+        T.EssayEditorUI.openFromVisit(out.visit.id, out.visit.regionId || draft.regionId);
+      }
       return true;
     } catch (error) {
       notify(`저장하지 못했습니다. ${error?.message || ''}`);
@@ -343,16 +633,15 @@
   function isDirty() {
     if (!isOpen()) return false;
     capture();
-    return Boolean(draft.oneLine.trim() || draft.photo);
+    return Boolean(draft.oneLine.trim() || draft.photo || draft.spotName.trim());
   }
 
-  // 앱이 꺼졌을 때 되살릴 글(v2.8.2). 지도에서 지역을 고르는 동안은 창이 닫혀 있어도 쓰는 중이다.
-  const DRAFT_FIELDS = Object.freeze(['regionId', 'date', 'oneLine', 'revisit', 'recommend', 'wishlist', 'tags', 'companion', 'mood', 'tripId']);
+  const DRAFT_FIELDS = Object.freeze(['regionId', 'date', 'datePrecision', 'oneLine', 'spotName', 'coords', 'locationSource', 'revisit', 'recommend', 'wishlist', 'tags', 'companion', 'mood', 'tripId']);
   T.DraftRecovery.define('visit', { modal: MODAL_ID, label: '방문 기록', active: () => draft.picking,
     read: () => {
       capture();
-      if (!String(draft.oneLine || '').trim()) return null;
-      return { visitId: draft.visitId, fields: Object.fromEntries(DRAFT_FIELDS.map(key => [key, draft[key]])), photoCount: draft.photo ? 1 : 0, text: draft.oneLine };
+      if (!String(draft.oneLine || '').trim() && !String(draft.spotName || '').trim()) return null;
+      return { visitId: draft.visitId, fields: Object.fromEntries(DRAFT_FIELDS.map(key => [key, draft[key]])), photoCount: draft.photo ? 1 : 0, text: draft.oneLine || draft.spotName };
     },
     restore: data => {
       const exists = placeState().visits.some(visit => visit.id === data.visitId && visit.isSample !== true);
@@ -368,9 +657,15 @@
 
   T.UiActions.define('visitMap', {
     openQuick: () => open(),
-    closeQuick: () => root.closeModal(MODAL_ID, !draft.saving && !isDirty()), // 적은 것이 있으면 묻고, 없으면 바로 닫는다
+    closeQuick: () => root.closeModal(MODAL_ID, !draft.saving && !isDirty()),
     pickQuickFromMap: () => pickFromMap(),
+    locateQuickGps: () => locateGps(),
+    applyParsedMapInput: () => draft.parsedInput && applyResolvedPlace(draft.parsedInput, 'google_maps'),
+    resolveQuickMapLink: () => resolveShortLink(),
     searchQuickRegion: el => search(el.value),
+    spotNameInput: el => { draft.spotName = el.value; },
+    clearQuickCoords: () => { draft.coords = null; draft.locationSource = 'manual'; render(); },
+    setQuickDateMode: el => setDateMode(el.dataset.mode),
     clearQuickFeedback: () => { clearInvalid(); showFeedback(''); },
     selectQuickRegion: el => selectRegion(el.dataset.regionId),
     clearQuickRegion: () => clearRegion(),
@@ -388,7 +683,8 @@
     selectQuickMood: el => choose('mood', el),
     handleQuickPhoto: el => readPhoto(el.files?.[0]),
     clearQuickPhoto: () => setPhoto(''),
-    saveQuickVisit: () => save()
+    saveQuickVisit: () => save(),
+    saveQuickAndEssay: () => save({ openEssay: true })
   });
 
   T.QuickVisitUI = Object.freeze({ draft, open });

@@ -303,5 +303,5 @@
     save: () => save()
   });
 
-  T.EssayEditorUI = Object.freeze({ draft, open, addContent, applyAiDraft });
+  T.EssayEditorUI = Object.freeze({ draft, open, openFromVisit, addContent, applyAiDraft });
 })(typeof window !== 'undefined' ? window : globalThis);

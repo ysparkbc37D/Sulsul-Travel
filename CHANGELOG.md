@@ -26,6 +26,15 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.0.6] - 2026-12-30
+### Added
+- **2층 하이브리드 지도 · NE 50m 정밀 세계 지도 · 상세 실지도 전환** (`tools/build-world-map.cjs`, `js/domain/world-map.js`, `js/presentation/visit-leaflet-map.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`): Natural Earth 50m Admin-0 기반으로 세계 해안선과 주요 섬을 0.05°/0.01° 투영 정밀도로 재생성(228KB, 지연 로드)하고 1.8× 이상 확대 시 15° 세밀 경위선을 표시. 방문 지도 하단 `.vm-stage-bar`의 `[색칠 | 상세]` 토글로 로컬 내장 Leaflet(OpenStreetMap) 실지도와 전환하며, 방문·찜·정밀 발자국 핀 표시, 내 위치 1회 이동, 빈 지도 탭 즉시 발자국 남기기, 오프라인 안전 안내·복귀를 지원.
+- **오프라인 좌표 역매칭 · 구글 지도 양방향 연동 · 단축 링크 해석 API** (`tools/add-korea-centroids.cjs`, `js/domain/korea-map-data.js`, `js/domain/place-locator.js`, `api/resolve-map-link.mjs`): 국내 17개 시·도 및 250개 시·군·구 대표 위경도를 추가하고, `PlaceLocator`로 기기 내 GPS 역매칭(대마도 해외 우선·독도/백령도 특례), 구글 지도 전체 URL·`!3d/!4d`·`@lat,lng`·`geo:`·좌표 오프라인 파싱, 아웃바운드 구글 지도 열기/길찾기를 구현. Vercel Node.js 경량 API(`/api/resolve-map-link`)는 HTTPS + Google 도메인 화이트리스트 재검증(SSRF 차단)·최대 5홉·4초 타임아웃으로 `maps.app.goo.gl` 단축 링크를 해석.
+- **「발자국 남기기」 GPS·과거 2트랙 및 에세이 직행** (`js/domain/travel-places.js`, `js/domain/travel-essays.js`, `js/presentation/quick-visit-ui.js`): `coords`, `spotName`, `datePrecision`('day'/'month'), `locationSource` 선택 필드를 추가하고(`schemaVersion: 1` 하위 호환), 지금 여기(1회성 GPS 자동 선택) + 과거 다녀온 곳(구글 지도 링크·좌표 붙여넣기, `날짜 / 연·월만` 토글) + `저장 후 에세이 쓰기` 직행 흐름을 완성.
+
+### Fixed
+- **세부 지도 자유 팬 잠금·본토 가림·도서 왜곡** (`js/presentation/visit-map-stage.js`, `css/visit-map.css`): 1× 배율에서도 모든 2D 지도를 자유롭게 드래그할 수 있게 잠금을 풀고 가장자리 오버스크롤과 포인터/핀치 중심 줌·더블클릭 확대를 추가. 인천·경북·전남·제주·일본·미국에 본토 우선 초기 프레이밍과 퀵 점프 칩을 두고, 조작 단추를 `.vm-map-stage` 바깥 `.vm-stage-bar`로 옮겨 본토 가림을 제거.
+
 ## [v3.0.5] - 2026-12-30
 ### Added
 - **해외 주요 13개국 실제 행정구역 경계 지도** (`tools/build-world-subregions.cjs`, `js/domain/world-subregions-data.js`, `js/domain/world-subregions-paths.js`, `js/presentation/world-subregions-loader.js`): Natural Earth 10m Admin-1(Public Domain) 기반으로 일본 47도도부현·미국 51주(알래스카·하와이 인셋, D.C. 포함)·대만 20시현·프랑스 13레지옹·이탈리아 20주·스페인 17자치주(카나리아 인셋)·영국 4구성국·독일 16주·스위스 26주·호주 8주준주·캐나다 13주준주·중국 32성직할시·뉴질랜드 16지역(총 283개)을 정적 번들로 생성. 메타데이터(48KB)와 경계선(91KB, 지연 로드)을 분리해 시작 속도와 오프라인 PWA를 유지.

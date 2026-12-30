@@ -36,6 +36,7 @@
 
   const ui = {
     tab: '',
+    mapMode: 'svg',
     listOpen: false,
     selectedSidoId: null,
     selectedCountryCode: null,
@@ -121,17 +122,37 @@
   }
 
   // ── 2. 지도 카드 ──
-  const mapView = snap => ({ snap, tab: ui.tab, sidoId: ui.selectedSidoId, countryCode: ui.selectedCountryCode, macro: ui.overseasMacro, failed: ui.mapFailed });
+  const mapView = snap => ({ snap, tab: ui.tab, sidoId: ui.selectedSidoId, countryCode: ui.selectedCountryCode, macro: ui.overseasMacro, failed: ui.mapFailed, mapMode: ui.mapMode });
   const cardHtml = snap => stage().cardHtml(mapView(snap));
   const mapCard = () => $(MAP_MODAL_ID)?.querySelector('.vm-map-stage');
+
+  function syncLeafletMount(snap) {
+    if (ui.mapMode !== 'leaflet' || ui.selectedRegionId || ui.listOpen) {
+      ns().VisitLeafletMap?.destroy?.();
+      return;
+    }
+    const card = mapCard();
+    if (!card || !snap) return;
+    ns().VisitLeafletMap?.mount?.(card, {
+      snap,
+      tab: ui.tab,
+      sidoId: ui.selectedSidoId,
+      countryCode: ui.selectedCountryCode,
+      globeView: stage().globeView?.(),
+      picked: Boolean(picked)
+    });
+  }
 
   // 경계선이 도착하면 지도 자리만 바꾼다. 창 전체를 다시 그리면 그 사이 적던 장소 이름과 검색어의 초점이 사라진다.
   function redrawMapStage() {
     const card = mapCard(), snap = card ? snapshot() : null;
-    if (snap) stage().redraw(card, mapView(snap));
+    if (!snap) return;
+    stage().redraw(card, mapView(snap));
+    syncLeafletMount(snap);
   }
 
   function ensureMapPaths() {
+    if (ui.mapMode === 'leaflet') return;
     const loader = stage().loaderOf(ui.tab, ui.selectedCountryCode);
     if (loader.ready() || ui.mapFailed) return;
     loader.load().then(() => { ui.mapFailed = false; }, () => { ui.mapFailed = true; }).then(redrawMapStage);
@@ -345,10 +366,14 @@
   function mapHtml(snap) {
     const counts = snap.counts, overseas = ui.tab === 'overseas', inSido = !overseas && Boolean(ui.selectedSidoId), inCountry = overseas && Boolean(ui.selectedCountryCode);
     const tabsHtml = [['domestic', '국내'], ['overseas', '해외']].map(([id, label]) => `<button type="button" id="vm-tab-${escapeHtml(id)}" data-on-click="visitMap.switchTab" data-tab="${escapeHtml(id)}" aria-pressed="${pressedHtml(ui.tab === id)}">${escapeHtml(label)}</button>`).join('');
-    const hint = picked ? '기록할 곳을 눌러 주세요' : inCountry ? '지역을 누르면 발자국과 찜을 남길 수 있습니다' : overseas ? '지구본을 돌리거나 확대해 나라·도시를 눌러 보세요' : inSido ? '시·군·구를 누르면 발자국과 찜을 남길 수 있습니다' : '시·도를 누르거나 확대하면 시·군·구 지도가 열립니다';
-    const credit = inCountry && ns().WorldSubregionsData?.countryOf?.(ui.selectedCountryCode)
-      ? `행정구역 경계: ${ns().WorldSubregionsData.meta.source}`
-      : overseas ? '세계 지도는 어림으로 그린 그림입니다. 국경이 실제와 다를 수 있습니다.' : `지도 경계: ${ns().KoreaMapData.meta.source}`;
+    const hint = ui.mapMode === 'leaflet'
+      ? '지도를 눌러 그 자리에 바로 발자국을 남길 수 있습니다'
+      : picked ? '기록할 곳을 눌러 주세요' : inCountry ? '지역을 누르면 발자국과 찜을 남길 수 있습니다' : overseas ? '지구본을 돌리거나 확대해 나라·도시를 눌러 보세요' : inSido ? '시·군·구를 누르거나 끌어 원하는 곳을 살펴보세요' : '시·도를 누르거나 확대하면 시·군·구 지도가 열립니다';
+    const credit = ui.mapMode === 'leaflet'
+      ? '상세 지도 © OpenStreetMap contributors'
+      : inCountry && ns().WorldSubregionsData?.countryOf?.(ui.selectedCountryCode)
+        ? `행정구역 경계: ${ns().WorldSubregionsData.meta.source}`
+        : overseas ? '세계 지도 경계: Natural Earth 50m (Public Domain)' : `지도 경계: ${ns().KoreaMapData.meta.source}`;
     const customPlus = counts.domesticCustomVisited > 0 ? ` (+${Number(counts.domesticCustomVisited)})` : '';
     const savedBannerHtml = ui.justSaved
       ? `<div class="vm-just-saved" role="status">${iconHtml('check')}<span class="vm-just-saved-text"><strong>${escapeHtml(ui.justSaved.name)}</strong>${ui.justSaved.oneLine ? ` · ${escapeHtml(ui.justSaved.oneLine)}` : ' 발자국 완료'}</span><button type="button" class="ui-btn" data-on-click="visitMap.selectRegion" data-region-id="${escapeHtml(ui.justSaved.regionId)}">기록 보기</button></div>`
@@ -406,17 +431,32 @@
 
   function visitCardHtml(visit, region, essayDomain, essayState) {
     const derived = visit.source === 'derived';
+    const places = ns().TravelPlaces, locator = ns().PlaceLocator;
+    const dateLabel = places?.formatVisitDate ? places.formatVisitDate(visit) : (visit.date || '날짜 미기재');
+    const sourceLabel = derived ? '완료한 여행에서 나온 기록'
+      : visit.locationSource === 'gps' ? 'GPS로 남긴 기록'
+        : visit.locationSource === 'google_maps' ? '구글 지도에서 가져온 기록'
+          : visit.locationSource === 'map' ? '상세 지도에서 찍은 기록'
+            : '직접 적은 기록';
     const marksHtml = [[visit.companion, 'people'], [visit.mood, 'bubble'], [visit.signals?.revisit && '또 가고 싶다', 'repeat'], [visit.signals?.recommend && '추천한다', 'thumb']]
       .filter(([label]) => label).map(([label, icon]) => `<span class="ui-mark">${iconHtml(icon)}${escapeHtml(label)}</span>`).join('');
+    const spotLineHtml = visit.spotName || visit.coords
+      ? `<p class="vm-spot-badge">${iconHtml('pin')}<span>${escapeHtml(visit.spotName || '지정 위치')}${visit.coords ? ` (${Number(visit.coords.lat).toFixed(4)}, ${Number(visit.coords.lng).toFixed(4)})` : ''}</span></p>`
+      : '';
+    const gMapUrl = (visit.coords || visit.spotName) && locator?.buildGoogleMapsUrl
+      ? locator.buildGoogleMapsUrl({ coords: visit.coords, spotName: visit.spotName, region })
+      : '';
+    const gMapLinkHtml = gMapUrl ? `<a class="ui-btn" href="${escapeHtml(gMapUrl)}" target="_blank" rel="noopener noreferrer">${iconHtml('map')}구글 지도</a>` : '';
     const actionsHtml = derived
       ? `<button type="button" class="ui-btn" data-on-click="visitMap.openLinkedTrip" data-trip-id="${escapeHtml(visit.tripId)}">${iconHtml('suitcase')}연결된 여행 열기</button>`
       : `<button type="button" class="ui-btn" data-on-click="visitMap.editVisit" data-visit-id="${escapeHtml(visit.id)}">수정</button><button type="button" class="ui-btn" data-on-click="visitMap.deleteVisit" data-visit-id="${escapeHtml(visit.id)}">삭제</button>`;
     return `<article class="vm-visit-card">
-      <div class="ui-line"><strong>${escapeHtml(visit.date || '날짜 미기재')}</strong><small>${derived ? '완료한 여행에서 나온 기록' : '직접 적은 기록'}</small></div>
+      <div class="ui-line"><strong>${escapeHtml(dateLabel)}</strong><small>${escapeHtml(sourceLabel)}</small></div>
+      ${spotLineHtml}
       <p>${escapeHtml(visit.oneLine || '방문 체크인')}</p>
       ${visit.photo ? `<img src="${escapeHtml(visit.photo)}" alt="${escapeHtml(region.name)} 방문 사진" class="vm-visit-photo">` : ''}
       ${marksHtml ? `<div class="ui-marks">${marksHtml}</div>` : ''}
-      <div class="ui-line">${visitEssayActionHtml(visit, region.id, essayDomain, essayState)}${actionsHtml}</div>
+      <div class="ui-line">${visitEssayActionHtml(visit, region.id, essayDomain, essayState)}${gMapLinkHtml}${actionsHtml}</div>
     </article>`;
   }
 
@@ -443,6 +483,11 @@
     const tagsHtml = (domain?.PLACE_TAGS || []).map(tag => `<button type="button" class="spirit-chip" data-on-click="visitMap.toggleDetailTag" data-region-id="${idHtml}" data-tag-id="${escapeHtml(tag.id)}" aria-pressed="${pressedHtml(tags.includes(tag.id))}">${tagIconHtml(tag.id)}${escapeHtml(tag.label)}</button>`).join('');
     const visitsHtml = entry.visits.map(visit => visitCardHtml(visit, region, essayDomain, essayState)).join('');
     const reasonHtml = entry.wishlisted ? `<div class="ui-line"><input id="vm-wishlist-reason" type="text" class="ui-field" value="${escapeHtml(entry.wishlistReason || '')}" placeholder="가고 싶은 이유 한 줄 (선택)" aria-label="찜 이유 한 줄"><button type="button" class="ui-btn" data-on-click="visitMap.saveWishlistReason">저장</button></div>` : '';
+    const latestCoords = entry.visits.find(v => v.coords)?.coords || region.coords || null;
+    const locator = ns().PlaceLocator;
+    const gMapUrl = locator?.buildGoogleMapsUrl?.({ region, coords: latestCoords }) || '';
+    const gDirUrl = entry.wishlisted && locator?.buildGoogleMapsUrl ? locator.buildGoogleMapsUrl({ region, coords: latestCoords, directions: true }) : '';
+    const gMapActionsHtml = `${gMapUrl ? `<a id="vm-detail-gmaps-link" class="ui-btn" href="${escapeHtml(gMapUrl)}" target="_blank" rel="noopener noreferrer">${iconHtml('map')}구글 지도</a>` : ''}${gDirUrl ? `<a id="vm-detail-gmaps-dir" class="ui-btn" href="${escapeHtml(gDirUrl)}" target="_blank" rel="noopener noreferrer">${iconHtml('route')}길찾기</a>` : ''}`;
     return `<div class="vm-place-bar"><button type="button" id="vm-detail-back" class="ui-btn" data-on-click="visitMap.closeRegionDetail">${iconHtml('back')}${ui.listOpen ? '목록' : '지도'}</button><p><small>${escapeHtml(LEVEL_LABEL[region.level] || '지역')}</small></p></div>
       <section class="vm-place">
         <h4 id="vm-detail-region-name">${emblemHtml(region.flag)} ${escapeHtml(region.name)}</h4>
@@ -450,6 +495,7 @@
         <div class="ui-line">
           <button type="button" id="vm-detail-wishlist-btn" class="ui-btn" data-on-click="visitMap.toggleWishlist" data-region-id="${idHtml}" aria-pressed="${pressedHtml(entry.wishlisted)}">${iconHtml('heart')}${entry.wishlisted ? '찜 해제' : '찜하기'}</button>
           <button type="button" id="vm-detail-create-trip" class="ui-btn" data-on-click="visitMap.createTrip" data-region-id="${idHtml}">${iconHtml('suitcase')}여행 만들기</button>
+          ${gMapActionsHtml}
         </div>
         ${reasonHtml}
       </section>
@@ -470,6 +516,7 @@
 
   function renderVisitMapModal() {
     ensureVisitMapModal();
+    ns().VisitLeafletMap?.destroy?.();
     const body = $('visit-map-modal-body'), snap = snapshot();
     if (!snap) return;
     // 해외 기록만 있는 사람에게 빈 국내 지도부터 보이지 않는다.
@@ -480,7 +527,10 @@
     body.querySelectorAll('.ui-scroller').forEach((row, index) => { row.scrollLeft = rows[index] || 0; });
     if (held) sameControl(body, held)?.focus({ preventScroll: true });
     watchMapCard();
-    if (mapCard()) ensureMapPaths();
+    if (mapCard()) {
+      ensureMapPaths();
+      syncLeafletMount(snap);
+    }
   }
 
   // 새 화면은 맨 위부터 보이고, 되돌아가면 보던 자리로 간다.
@@ -600,6 +650,7 @@
     const done = picked;
     picked = null;
     ui.justSaved = null;
+    ns().VisitLeafletMap?.destroy?.();
     root.closeModal(MAP_MODAL_ID, true);
     done?.(regionId);
     return true;
@@ -770,8 +821,31 @@
     },
     zoomGlobe: el => stage().zoom(mapCard(), el.dataset.dir === 'out' ? 1 / 1.35 : 1.35),
     resetGlobe: () => stage().resetGlobe(mapCard(), false, ui.overseasMacro),
-    zoomFlat: el => stage().zoomFlat(mapCard(), el.dataset.dir === 'out' ? 1 / 1.35 : 1.35),
-    resetFlat: () => stage().resetFlat(mapCard()),
+    zoomFlat: el => {
+      if (ui.mapMode === 'leaflet') {
+        if (el.dataset.dir === 'out') ns().VisitLeafletMap?.zoomOut?.();
+        else ns().VisitLeafletMap?.zoomIn?.();
+      } else {
+        stage().zoomFlat(mapCard(), el.dataset.dir === 'out' ? 1 / 1.35 : 1.35);
+      }
+    },
+    resetFlat: () => {
+      if (ui.mapMode === 'leaflet') ns().VisitLeafletMap?.resetView?.();
+      else stage().resetFlat(mapCard());
+    },
+    setMapMode: el => {
+      const next = el.dataset.mode === 'leaflet' ? 'leaflet' : 'svg';
+      if (ui.mapMode === next) return;
+      ui.mapMode = next;
+      renderVisitMapModal();
+    },
+    jumpFlatPreset: el => stage().setFlatPreset(mapCard(), el.dataset.presetId || 'all'),
+    locateOnDetailMap: () => ns().VisitLeafletMap?.locateMe?.(),
+    openQuickAtCoords: el => {
+      const lat = Number(el.dataset.lat), lng = Number(el.dataset.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      ns().QuickVisitUI.open({ coords: { lat, lng }, locationSource: 'map' });
+    },
     searchOverseas: el => search('overseasQuery', el.value, 'vm-overseas-results', countryListHtml),
     setListFilter: el => change({ listFilter: el.dataset.filter }),
     setListTagFilter: el => change({ listTagFilter: el.dataset.tagId }),

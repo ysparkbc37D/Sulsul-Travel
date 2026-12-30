@@ -196,6 +196,16 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 112. 세부 지도 자유 팬·하이브리드 상세 지도·GPS/과거 2트랙 발자국·구글 지도 연동 (v3.0.6)
+
+- **범위(실록 211호)**: `tools/add-korea-centroids.cjs`, `tools/build-world-map.cjs`, `js/domain/korea-map-data.js`, `js/domain/world-map.js`, `js/domain/place-locator.js`, `js/domain/travel-places.js`, `js/domain/travel-essays.js`, `api/resolve-map-link.mjs`, `js/presentation/visit-leaflet-map.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `js/presentation/quick-visit-ui.js`, `js/presentation/essay-editor-ui.js`, `css/visit-map.css`, `index.html`, `sw.js`, `privacy.html`, `package.json`, `tests/place-locator.test.mjs`, `tests/world-map.test.mjs`, `tests/visit-map.browser.cjs`.
+- **핵심 변경**:
+  1. 모든 2D 세부 지도의 `1×` 자유 팬(가장자리 오버스크롤), 포인터·핀치 중심 줌, 더블클릭 확대, 도서·광역 국가 본토 우선 프레이밍 및 퀵 점프 칩(`FLAT_PRESETS`), 조작 버튼 `.vm-stage-bar` 비중첩 재배치.
+  2. Natural Earth 50m 기반 정밀 세계 지도(228KB, `0.01°` 투영, 1.8× 확대 시 15° 경위선)와 내장 Leaflet(OpenStreetMap) 2층 상세 실지도 전환(오프라인 안전 안내 및 복귀) 하이브리드 구조 완성.
+  3. 국내 17개 시·도·250개 시·군·구 대표 위경도 보강 + `PlaceLocator`(기기 내 1회성 GPS 역매칭·대마도 해외 구분·구글 지도 URL 파싱·아웃바운드 열기/길찾기) + SSRF 화이트리스트 Vercel API(`api/resolve-map-link.mjs`).
+  4. 발자국 남기기 2트랙(지금 여기 GPS + `저장 후 에세이 쓰기` / 과거 여행 구글 지도 링크·`날짜 / 연·월만`), `EssayEditorUI.openFromVisit` 공개 export 누락 수정.
+- **검증**: `integrityAssets` 167, `lint-boundaries.cjs` 0위반(546 동작), `check-release.cjs` 통과, 단위 **560/560**, 핵심 브라우저 **8벌 전체 통과**(신규 `visit-map.browser.cjs` 9번 포함), 단독 `tools-verify.ps1` `PASS-ALL`.
+
 ## 111. 해외 13개국 행정구역 폴리곤·지구본 LOD·발자국 아카이브 정체화·레벨 밸런스 (v3.0.5)
 
 - **범위(실록 210호)**: `tools/build-world-subregions.cjs`, `js/domain/world-subregions-data.js`, `js/domain/world-subregions-paths.js`, `js/presentation/world-subregions-loader.js`, `js/domain/travel-places.js`, `js/domain/travel-level.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `js/presentation/quick-visit-ui.js`, `js/presentation/travel-level-ui.js`, `css/visit-map.css`, `css/home.css`, `index.html`, `sw.js`, 관련 테스트 6종.

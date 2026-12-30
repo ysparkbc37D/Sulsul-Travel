@@ -327,12 +327,15 @@
     const v = visit && typeof visit === 'object' ? visit : {};
     const regionId = isSafeId(v.regionId) ? v.regionId : (isSafeId(region?.id) ? region.id : '');
     const regionName = cleanText(region?.name || v.regionName || '', 60);
+    const spotName = cleanText(v.spotName || '', 80);
     const oneLine = cleanText(v.oneLine || '', MAX_ONE_LINE_LEN);
     const photos = typeof v.photo === 'string' && SAFE_PHOTO_RE.test(v.photo) ? [v.photo] : [];
     const tags = normalizeTags([...(region?.tags || []), ...(v.tags || [])]);
-    const defaultTitle = regionName
-      ? `${regionName}에서의 기억`
-      : (oneLine ? cleanText(oneLine, 40) : '여행지 에세이');
+    const defaultTitle = spotName
+      ? (regionName && !spotName.includes(regionName) ? `${regionName} · ${spotName}에서의 기억` : `${spotName}에서의 기억`)
+      : (regionName
+        ? `${regionName}에서의 기억`
+        : (oneLine ? cleanText(oneLine, 40) : '여행지 에세이'));
 
     return {
       regionId,
@@ -350,6 +353,10 @@
         companion: cleanText(v.companion, 24),
         mood: cleanText(v.mood, 24),
         regionName,
+        spotName,
+        coords: v.coords && Number.isFinite(Number(v.coords.lat)) && Number.isFinite(Number(v.coords.lng))
+          ? { lat: Number(v.coords.lat), lng: Number(v.coords.lng) }
+          : null,
         pathLabel: cleanText(region?.pathLabel || regionName, 120),
         sourceOneLine: oneLine
       }

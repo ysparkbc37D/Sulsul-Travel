@@ -367,6 +367,90 @@ async function clearDeviceStorage(page) {
       return { inlineFeedback: true, usNyColored: true, savedBanner: true, switchedToDomestic: true, hubRecent: true, xpBefore, xpAfter };
     });
 
+    await check('9. 인천 본토 우선 프레이밍·자유 팬·비중첩 바·상세지도 오프라인 폴백·GPS/구글지도/연월/에세이 직행 (v3.0.6)', async () => {
+      await clearDeviceStorage(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('#btn-hub-open-visit-map').click();
+      await page.locator('#vm-tab-domestic').click();
+      await page.waitForFunction(() => Boolean(document.querySelector('.vm-svg-map[data-map-level="national"] path[data-sido-id="kr-23"]')));
+
+      // 인천광역시 진입: 본토 우선 프레이밍(flatZoom > 1.5) + 조작 단추가 지도 카드 바깥(.vm-stage-bar)에 있어 겹침 0
+      await page.locator('.vm-svg-map[data-map-level="national"] path[data-sido-id="kr-23"]').evaluate(el => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      await page.waitForFunction(() => Boolean(document.querySelector('.vm-svg-map[data-map-level="sido"][data-sido-id="kr-23"]')));
+      const initialZoom = Number(await page.locator('.vm-svg-map[data-map-level="sido"]').getAttribute('data-flat-zoom'));
+      assert.ok(initialZoom > 1.5, `인천 본토 우선 프레이밍 미적용: ${initialZoom}`);
+      const noOverlap = await page.evaluate(() => {
+        const stage = document.querySelector('.vm-map-stage').getBoundingClientRect();
+        const bar = document.querySelector('.vm-stage-bar').getBoundingClientRect();
+        const tools = document.querySelector('.vm-map-tools').getBoundingClientRect();
+        return { barBelowStage: bar.top >= stage.bottom - 1, toolsOutsideStage: tools.top >= stage.bottom - 1 };
+      });
+      assert.deepEqual(noOverlap, { barBelowStage: true, toolsOutsideStage: true });
+
+      // 옹진·백령 퀵 점프 칩 -> viewBox 이동 + 1배율 전체 보기에서도 자유 팬 동작
+      const vbMain = await page.locator('.vm-svg-map[data-map-level="sido"]').getAttribute('viewBox');
+      await page.locator('.vm-jump-btn[data-preset-id="ongjin"]').click();
+      const vbOngjin = await page.locator('.vm-svg-map[data-map-level="sido"]').getAttribute('viewBox');
+      assert.notEqual(vbOngjin, vbMain, '옹진·백령 퀵 점프가 viewBox를 옮겨야 함');
+
+      await page.locator('.vm-jump-btn[data-preset-id="all"]').click();
+      const vbAllBefore = await page.locator('.vm-svg-map[data-map-level="sido"]').getAttribute('viewBox');
+      const box = await page.locator('.vm-map-stage').boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2 - 30, { steps: 6 });
+      await page.mouse.up();
+      const vbAllAfter = await page.locator('.vm-svg-map[data-map-level="sido"]').getAttribute('viewBox');
+      assert.notEqual(vbAllAfter, vbAllBefore, '1배율에서도 세부 지도를 자유롭게 끌 수 있어야 함');
+
+      // [색칠 | 상세] 토글 -> Leaflet 마운트 + 오프라인 타일 차단 안내 배너 + 색칠 복귀
+      await page.locator('#vm-mode-leaflet').click();
+      await page.waitForFunction(() => Boolean(document.querySelector('.vm-leaflet-host .leaflet-container')));
+      await page.locator('.vm-leaflet-offline button').waitFor();
+      await page.locator('.vm-leaflet-offline button').click();
+      await page.waitForFunction(() => Boolean(document.querySelector('.vm-svg-map[data-map-level="sido"]')));
+
+      // 발자국 남기기: mock geolocation -> 강릉시 자동 선택 + 연·월만 모드 + 저장 후 에세이 쓰기
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'geolocation', {
+          configurable: true,
+          value: { getCurrentPosition: ok => ok({ coords: { latitude: 37.8056, longitude: 128.9078 } }) }
+        });
+      });
+      await page.locator('#vm-quick-btn').click();
+      await page.locator('#qv-change-region-btn').click();
+      await page.locator('#qv-gps-btn').click();
+      await page.waitForFunction(() => /강릉시/.test(document.getElementById('qv-selected-region-pill')?.textContent || ''));
+      assert.match(await page.locator('.qv-coords-line').textContent(), /GPS 위치/);
+      await page.locator('.qv-date-seg button[data-mode="month"]').click();
+      await page.locator('#qv-date-month').fill('2023-10');
+      await page.locator('#qv-spot-name').fill('경포 해변');
+      await page.locator('#qv-one-line').fill('가을 바다 산책');
+      await page.locator('#qv-save-essay-btn').click();
+      await page.waitForFunction(() => { const m = document.getElementById('modal-essay-editor'); return Boolean(m) && !m.classList.contains('sheet-closed'); });
+      assert.match(await page.locator('#essay-title-input').inputValue(), /경포 해변/);
+      await page.evaluate(() => closeModal('modal-essay-editor', true));
+
+      // 구글 지도 URL 붙여넣기 파싱 확인
+      await page.locator('#vm-quick-btn').click();
+      await page.locator('#qv-change-region-btn').click();
+      await page.locator('#qv-region-search').fill('https://www.google.com/maps/place/Tokyo+Tower/@35.65858,139.74543,17z');
+      await page.locator('#qv-apply-parsed-btn').click();
+      await page.waitForFunction(() => /도쿄/.test(document.getElementById('qv-selected-region-pill')?.textContent || ''));
+      assert.equal(await page.locator('#qv-spot-name').inputValue(), 'Tokyo Tower');
+      await page.evaluate(() => closeModal('modal-quick-visit', true));
+
+      // 강릉시 지역 상세에서 구글 지도 외부 링크 및 '2023년 10월' 표시 확인
+      await page.evaluate(() => SulsulTravel.VisitMapUI.open({ regionId: 'kr-32-01' }));
+      await page.waitForFunction(() => Boolean(document.getElementById('vm-detail-gmaps-link')));
+      const gHref = await page.locator('#vm-detail-gmaps-link').getAttribute('href');
+      assert.match(gHref, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=37\.8056%2C128\.9078$/);
+      assert.match(await page.locator('#visit-map-modal-body').textContent(), /2023년 10월/);
+      await page.evaluate(() => closeModal('modal-visit-map', true));
+
+      return { initialZoom, noOverlap, freePanAt1x: true, leafletFallback: true, gpsToEssay: true, googleMapsParsed: true, gHref };
+    });
+
     await check('8. 페이지 JavaScript 오류 0건', async () => {
       assert.deepEqual(errors, []);
       return errors;

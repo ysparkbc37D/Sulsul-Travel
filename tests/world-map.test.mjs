@@ -90,7 +90,7 @@ test('밑그림은 해외 지도를 열 때만 받고 오프라인 목록에도 
   assert.ok(template, '주소와 무결성 해시가 template 안에 있어야 한다');
   assert.equal(page.split('domain/world-map.js?').length, 2, 'template 밖에서 불러오면 시작할 때 받는다');
   assert.ok(worker.includes(`'./${template[1]}'`), '오프라인에서도 열리도록 서비스 워커가 같은 주소를 미리 받는다');
-  assert.ok(statSync(new URL('../js/domain/world-map.js', import.meta.url)).size < 120_000);
+  assert.ok(statSync(new URL('../js/domain/world-map.js', import.meta.url)).size < 260_000);
 });
 
 test('3D 정사영 지구본: 36개 시점 유한 좌표, 미주 표시, 대척점 중국 숨김 (v3.0.4)', () => {
