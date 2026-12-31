@@ -90,10 +90,20 @@
   }
 
   // ── 읽기 ──
-  // 읽으러 연 화면이라 글이 먼저다. 보낼 때와 표시를 바꿀 때 쓰는 칸은 글 뒤에 둔다.
+  // 읽으러 연 화면이라 글이 먼저다. 사진은 지정한 자리(맨 위 대표·문단 사이·본문 아래)에 놓는다(v3.0.8).
   function detailHtml(essay) {
-    const region = catalogOf().byId.get(essay.regionId), trip = essay.tripId ? State.trips.find(item => item.id === essay.tripId) : null, [cover, ...photos] = essay.photos || [];
-    const pictureHtml = (source, number) => `<img src="${escapeHtml(source)}" alt="에세이 사진 ${Number(number)}">`;
+    const region = catalogOf().byId.get(essay.regionId), trip = essay.tripId ? State.trips.find(item => item.id === essay.tripId) : null;
+    const flow = T.TravelEssays.composeFlow(essay);
+    const pictureHtml = (source, number, caption = '') => `<img src="${escapeHtml(source)}" alt="${escapeHtml(caption || `에세이 사진 ${Number(number)}`)}">`;
+    const coverHtml = flow.cover.map(item => `<figure class="es-cover">${pictureHtml(item.src, item.photoIndex + 1, item.caption)}${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ''}</figure>`).join('');
+    const bodyFlowHtml = flow.items.length
+      ? flow.items.map(item => item.type === 'paragraph'
+        ? `<p class="es-para">${escapeHtml(item.text)}</p>`
+        : `<figure class="es-inline-photo" data-photo-idx="${Number(item.photoIndex)}">${pictureHtml(item.src, item.photoIndex + 1, item.caption)}${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ''}</figure>`).join('')
+      : escapeHtml(essay.oneLine || '');
+    const trailingHtml = flow.trailing.length
+      ? `<div class="es-photo-grid">${flow.trailing.map(item => `<figure class="es-photo-cell">${pictureHtml(item.src, item.photoIndex + 1, item.caption)}${item.caption ? `<figcaption class="es-grid-cap">${escapeHtml(item.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
+      : '';
     const linksHtml = `${region ? `<button type="button" class="vm-chip" data-on-click="essay.openRegion" data-region-id="${escapeHtml(region.id)}">${placeHtml(region)}</button>` : ''}${trip ? `<button type="button" class="vm-chip" data-on-click="essay.openTrip" data-trip-id="${escapeHtml(trip.id)}">${iconHtml('suitcase')}${escapeHtml(trip.title || '여행')} 기록</button>` : ''}`;
     const tagsHtml = (essay.tags || []).map(tag => `<span class="ui-mark">#${escapeHtml(tag)}</span>`).join('');
     const mode = T.TravelEssays.VISIBILITY_MODES[essay.visibility] || T.TravelEssays.VISIBILITY_MODES.private;
@@ -101,12 +111,12 @@
     const originalHtml = essay.originalBody && essay.originalBody !== essay.body ? `<details class="ui-more"><summary>${iconHtml('plus')}AI 다듬기 전 원문 보기</summary><p class="es-body">${escapeHtml(essay.originalBody)}</p></details>` : '';
     return `<div class="ui-line es-bar"><button type="button" id="es-detail-back" class="ui-link" data-on-click="essay.backToList">${iconHtml('back')}목록으로</button><button type="button" id="es-detail-delete-btn" class="ui-icon-btn" data-on-click="essay.delete" data-essay-id="${escapeHtml(essay.id)}" aria-label="이 에세이 지우기">${iconHtml('trash')}</button></div>
       <article class="es-read">
-        ${cover ? `<div class="es-cover">${pictureHtml(cover, 1)}</div>` : ''}
+        ${coverHtml}
         <div class="ui-line"><small>${escapeHtml(dateText(essay.date))}</small>${visPillHtml(essay.visibility)}</div>
         <h4 id="es-detail-title">${escapeHtml(essay.title)}</h4>
         ${essay.oneLine ? `<p id="es-detail-oneline">${escapeHtml(essay.oneLine)}</p>` : ''}
-        <div id="es-detail-body" class="es-body">${escapeHtml(essay.body || essay.oneLine || '')}</div>
-        ${photos.length ? `<div class="es-photo-grid">${photos.map((source, i) => `<div class="es-photo-cell">${pictureHtml(source, i + 2)}</div>`).join('')}</div>` : ''}
+        <div id="es-detail-body" class="es-body es-body-flow">${bodyFlowHtml}</div>
+        ${trailingHtml}
         ${linksHtml ? `<div class="vm-chip-grid">${linksHtml}</div>` : ''}${tagsHtml ? `<div class="ui-marks">${tagsHtml}</div>` : ''}
       </article>
       ${originalHtml}

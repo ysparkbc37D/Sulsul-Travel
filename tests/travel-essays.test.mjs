@@ -210,3 +210,62 @@ test('TravelBackup essays 하위 호환 왕복, XSS/오염 차단 및 EssayStore
   assert.equal(loaded.essays.length, 2);
   assert.ok(d.storage.get('st_essays_v1_backup'), '수정 전 에세이 백업 스냅샷 유지');
 });
+
+test('TravelEssays: 문단 사이 사진 배치(photoPlacements)·캡션 정규화·하위 호환·shareText 순수성·백업 왕복·이야기 출력 (v3.0.8)', async () => {
+  const { createRequire } = await import('node:module');
+  const req = createRequire(import.meta.url);
+  const TravelStory = req('../js/domain/travel-story.js');
+  const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  // 구버전 에세이(photoPlacements/photoCaptions 없음): 첫 장 대표(-1), 나머지 하단(null)
+  const legacyNorm = TravelEssays.normalizeEssayState({
+    schemaVersion: 1,
+    essays: [{ id: 'old-1', title: '옛 글', body: '문단1\n\n문단2', photos: [tiny, tiny] }]
+  });
+  assert.deepEqual([...legacyNorm.essays[0].photoPlacements], [-1, null]);
+  assert.deepEqual([...legacyNorm.essays[0].photoCaptions], ['', '']);
+  const legacyFlow = TravelEssays.composeFlow(legacyNorm.essays[0]);
+  assert.equal(legacyFlow.cover.length, 1);
+  assert.equal(legacyFlow.trailing.length, 1);
+  assert.equal(legacyFlow.items.filter(x => x.type === 'photo').length, 0);
+
+  // 신규 인라인 배치 + 캡션 + 백업 왕복
+  const created = TravelEssays.createEssay(TravelEssays.emptyState(), {
+    regionId: 'kr-32-01',
+    title: '강릉 문단 사진',
+    body: '첫 문단.\n\n둘째 문단.\n\n셋째 문단.',
+    photos: [tiny, tiny, tiny],
+    photoPlacements: [-1, 0, 99],
+    photoCaptions: ['표지 바다', '1문단 뒤 커피', '범위 밖은 아래로']
+  });
+  const flow = TravelEssays.composeFlow(created.essay);
+  assert.equal(flow.cover.length, 1);
+  assert.equal(flow.cover[0].caption, '표지 바다');
+  assert.deepEqual([...flow.items.map(it => it.type)], ['paragraph', 'photo', 'paragraph', 'paragraph']);
+  assert.equal(flow.items[1].caption, '1문단 뒤 커피');
+  assert.equal(flow.trailing.length, 1);
+  assert.equal(flow.trailing[0].caption, '범위 밖은 아래로');
+
+  // shareText에는 캡션/배치 메타가 섞이지 않고 순수 텍스트만 포함
+  const shared = TravelEssays.shareText(created.essay, { place: '강릉시' });
+  assert.doesNotMatch(shared, /표지 바다|1문단 뒤 커피|photoPlacements/);
+  assert.match(shared, /첫 문단\.\n\n둘째 문단\./);
+
+  // TravelBackup 왕복
+  const backup = TravelBackup.create([], [], '3.0.8', null, created.state);
+  const parsed = TravelBackup.parse(backup.json);
+  assert.deepEqual([...parsed.essays.essays[0].photoPlacements], [-1, 0, 99]);
+  assert.deepEqual([...parsed.essays.essays[0].photoCaptions], ['표지 바다', '1문단 뒤 커피', '범위 밖은 아래로']);
+
+  // TravelStory HTML 출력에 인라인 사진 순서 반영
+  const model = TravelStory.build({ id: 't1', title: '테스트', days: [] }, {
+    essays: [created.essay],
+    essayIds: [created.essay.id],
+    includePhotos: true
+  });
+  const html = TravelStory.renderHtml(model);
+  const idxP1 = html.indexOf('첫 문단.');
+  const idxInline = html.indexOf('1문단 뒤 커피');
+  const idxP2 = html.indexOf('둘째 문단.');
+  assert.ok(idxP1 > 0 && idxInline > idxP1 && idxP2 > idxInline, '이야기 HTML에서도 문단1 -> 사진 -> 문단2 순서');
+});

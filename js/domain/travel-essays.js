@@ -7,6 +7,7 @@
 
   const APP_SHARE_URL = 'https://sulsul-travel.vercel.app';
   const MAX_PHOTOS = 6;
+  const MAX_CAPTION_LEN = 80;
   const MAX_TITLE_LEN = 120;
   const MAX_ONE_LINE_LEN = 200;
   const MAX_BODY_LEN = 20000;
@@ -155,6 +156,68 @@
     return out;
   }
 
+  function normalizePlacementValue(raw) {
+    if (raw === null || raw === undefined || raw === '' || raw === 'end') return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return null;
+    const int = Math.trunc(n);
+    if (int === -1) return -1;
+    if (int >= 0 && int <= 999) return int;
+    return null;
+  }
+
+  // 구버전 에세이(필드 없음)는 첫 장을 대표 사진(-1), 나머지를 본문 아래(null)로 두어 기존 화면과 동일하게 보인다.
+  function normalizePhotoPlacements(rawPlacements, photoCount) {
+    const count = Math.max(0, Number(photoCount) || 0);
+    if (!count) return [];
+    const hasCustom = Array.isArray(rawPlacements);
+    return Array.from({ length: count }, (_, i) => hasCustom ? normalizePlacementValue(rawPlacements[i]) : (i === 0 ? -1 : null));
+  }
+
+  function normalizePhotoCaptions(rawCaptions, photoCount) {
+    const count = Math.max(0, Number(photoCount) || 0);
+    if (!count) return [];
+    return Array.from({ length: count }, (_, i) => cleanText(Array.isArray(rawCaptions) ? rawCaptions[i] : '', MAX_CAPTION_LEN));
+  }
+
+  function splitParagraphs(body) {
+    const text = cleanBodyText(body, MAX_BODY_LEN);
+    if (!text) return [];
+    return text.split(/\n{2,}/).map(part => part.trim()).filter(Boolean);
+  }
+
+  function composeFlow(essay) {
+    const item = essay && typeof essay === 'object' ? essay : {};
+    const paragraphs = splitParagraphs(item.body);
+    const photos = Array.isArray(item.photos) ? item.photos : [];
+    const placements = normalizePhotoPlacements(item.photoPlacements, photos.length);
+    const captions = normalizePhotoCaptions(item.photoCaptions, photos.length);
+    const cover = [];
+    const inlineByPara = new Map();
+    const trailing = [];
+
+    for (let i = 0; i < photos.length; i++) {
+      const src = photos[i];
+      if (typeof src !== 'string' || !SAFE_PHOTO_RE.test(src)) continue;
+      const entry = { photoIndex: i, src, caption: captions[i] || '' };
+      const slot = placements[i];
+      if (slot === -1) cover.push(entry);
+      else if (slot !== null && slot >= 0 && slot < paragraphs.length) {
+        if (!inlineByPara.has(slot)) inlineByPara.set(slot, []);
+        inlineByPara.get(slot).push({ ...entry, afterParagraph: slot });
+      } else trailing.push(entry);
+    }
+
+    const items = [];
+    for (let p = 0; p < paragraphs.length; p++) {
+      items.push({ type: 'paragraph', index: p, text: paragraphs[p] });
+      const attached = inlineByPara.get(p);
+      if (attached) for (const photo of attached) items.push({ type: 'photo', ...photo });
+    }
+
+    return { paragraphs, cover, items, trailing };
+  }
+
   function normalizeTags(rawTags) {
     if (!Array.isArray(rawTags)) return [];
     const seen = new Set();
@@ -213,6 +276,7 @@
       const regionId = isSafeId(item.regionId) ? item.regionId : '';
       const visitId = isSafeId(item.visitId) ? item.visitId : '';
       const tripId = isSafeId(item.tripId) ? item.tripId : '';
+      const photos = normalizePhotos(item.photos);
 
       essays.push({
         id,
@@ -224,7 +288,9 @@
         originalBody: cleanBodyText(item.originalBody, MAX_BODY_LEN),
         aiPolishedAt: cleanText(item.aiPolishedAt, 40),
         oneLine: cleanText(item.oneLine, MAX_ONE_LINE_LEN),
-        photos: normalizePhotos(item.photos),
+        photos,
+        photoPlacements: normalizePhotoPlacements(item.photoPlacements, photos.length),
+        photoCaptions: normalizePhotoCaptions(item.photoCaptions, photos.length),
         visibility: normalizeVisibility(item.visibility),
         tags: normalizeTags(item.tags),
         date: normalizeDateKey(item.date),
@@ -251,6 +317,7 @@
     }
     const nowIso = new Date().toISOString();
     const firstLine = cleanText((body || '').split('\n').find(l => l.trim()) || '', MAX_ONE_LINE_LEN);
+    const photos = normalizePhotos(input.photos);
 
     const essay = {
       id: isSafeId(input.id) ? input.id : makeEssayId(),
@@ -262,7 +329,9 @@
       originalBody: cleanBodyText(input.originalBody, MAX_BODY_LEN),
       aiPolishedAt: cleanText(input.aiPolishedAt, 40),
       oneLine: cleanText(input.oneLine, MAX_ONE_LINE_LEN) || firstLine || title,
-      photos: normalizePhotos(input.photos),
+      photos,
+      photoPlacements: normalizePhotoPlacements(input.photoPlacements, photos.length),
+      photoCaptions: normalizePhotoCaptions(input.photoCaptions, photos.length),
       visibility: normalizeVisibility(input.visibility),
       tags: normalizeTags(input.tags),
       date: normalizeDateKey(input.date),
@@ -290,6 +359,9 @@
     }
 
     const nowIso = new Date().toISOString();
+    const nextPhotos = Object.prototype.hasOwnProperty.call(patch, 'photos') ? normalizePhotos(patch.photos) : current.photos;
+    const rawPlacements = Object.prototype.hasOwnProperty.call(patch, 'photoPlacements') ? patch.photoPlacements : (Object.prototype.hasOwnProperty.call(patch, 'photos') ? current.photoPlacements : current.photoPlacements);
+    const rawCaptions = Object.prototype.hasOwnProperty.call(patch, 'photoCaptions') ? patch.photoCaptions : current.photoCaptions;
     const updated = {
       ...current,
       regionId: Object.prototype.hasOwnProperty.call(patch, 'regionId') ? (isSafeId(patch.regionId) ? patch.regionId : '') : current.regionId,
@@ -300,7 +372,9 @@
       originalBody: Object.prototype.hasOwnProperty.call(patch, 'originalBody') ? cleanBodyText(patch.originalBody, MAX_BODY_LEN) : current.originalBody,
       aiPolishedAt: Object.prototype.hasOwnProperty.call(patch, 'aiPolishedAt') ? cleanText(patch.aiPolishedAt, 40) : current.aiPolishedAt,
       oneLine: Object.prototype.hasOwnProperty.call(patch, 'oneLine') ? cleanText(patch.oneLine, MAX_ONE_LINE_LEN) : current.oneLine,
-      photos: Object.prototype.hasOwnProperty.call(patch, 'photos') ? normalizePhotos(patch.photos) : current.photos,
+      photos: nextPhotos,
+      photoPlacements: normalizePhotoPlacements(rawPlacements, nextPhotos.length),
+      photoCaptions: normalizePhotoCaptions(rawCaptions, nextPhotos.length),
       visibility: Object.prototype.hasOwnProperty.call(patch, 'visibility') ? normalizeVisibility(patch.visibility) : current.visibility,
       tags: Object.prototype.hasOwnProperty.call(patch, 'tags') ? normalizeTags(patch.tags) : current.tags,
       date: Object.prototype.hasOwnProperty.call(patch, 'date') ? normalizeDateKey(patch.date) : current.date,
@@ -674,6 +748,7 @@ ${metaLines}`;
     APP_SHARE_URL,
     VISIBILITY_NOTE,
     MAX_PHOTOS,
+    MAX_CAPTION_LEN,
     MAX_TITLE_LEN,
     MAX_ONE_LINE_LEN,
     MAX_BODY_LEN,
@@ -682,6 +757,10 @@ ${metaLines}`;
     SAMPLE_PREVIEW_ESSAYS,
     emptyState,
     normalizeEssayState,
+    normalizePhotoPlacements,
+    normalizePhotoCaptions,
+    splitParagraphs,
+    composeFlow,
     createEssay,
     updateEssay,
     setVisibility,

@@ -196,6 +196,15 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 114. 확장 3단계 끌림 신호·취향 프로필, 환율 계산기 통합, 에세이 문단 사이 사진 (v3.0.8)
+
+- **범위(실록 213호)**: `js/domain/travel-gravity.js`, `js/presentation/quick-currency-ui.js`, `js/presentation/field-tools-ui.js`, `js/presentation/expenses-tab.js`, `js/presentation/visit-map-ui.js`, `css/visit-map.css`, `js/domain/travel-essays.js`, `js/presentation/essay-editor-ui.js`, `js/presentation/essay-ui.js`, `js/domain/travel-story.js`, `css/essay.css`, `index.html`, `sw.js`, `package.json`, `js/content/version-history.js`, `tests/travel-gravity.test.mjs`, `tests/travel-essays.test.mjs`, `tests/visit-map.browser.cjs`, `tests/travel-essays.browser.cjs`.
+- **핵심 변경**:
+  1. `TravelGravity`: 상수 `WEIGHTS` 기반 지역 끌림 순위(화면엔 이유 한 줄), 태그·계절·동행 기반 취향 프로필 한 줄, 날짜 고정 결정적 '오늘의 끌림'(예시 제외) 도입 및 홈·누적 통계·지역 상세 연동.
+  2. `QuickCurrencyUI`: 지출 탭 인라인 계산기와 여행 도구 모달 계산기를 단일 모듈로 통합(기존 DOM ID 및 `fieldTools.*`/`expenses.*` 계약 100% 유지).
+  3. 에세이 문단 사이 사진: `photoPlacements`·`photoCaptions` 하위 호환 필드와 `composeFlow()` 추가로 편집(한글 조합 보존)·읽기·여행 이야기(HTML/PDF)·백업 왕복을 일원화.
+- **검증**: `integrityAssets` 169, `lint-boundaries.cjs` 0위반(550 동작), `check-release.cjs` 통과, 단위 **566/566**, 핵심 브라우저 **7벌**(`visit-map` 1~11번·`travel-essays` 1~8번·`field-tools`·`expenses-tab`·`money-and-touch`·`travel-story`·`readability`) 전체 통과, 단독 `tools-verify.ps1` `PASS-ALL`.
+
 ## 113. 지구본 193개 해외국 전체 기록 지원 및 라벨 겹침 해소 (v3.0.7)
 
 - **범위(실록 212호)**: `js/domain/travel-places.js`, `js/domain/world-map.js`, `js/domain/place-locator.js`, `js/presentation/visit-map-stage.js`, `js/presentation/visit-map-ui.js`, `js/presentation/create-trip-ui.js`, `css/visit-map.css`, `index.html`, `sw.js`, `package.json`, `js/content/version-history.js`, `tests/world-map.test.mjs`, `tests/place-locator.test.mjs`, `tests/visit-map.browser.cjs`.

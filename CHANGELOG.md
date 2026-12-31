@@ -26,6 +26,14 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.0.8] - 2027-01-01
+### Added
+- **확장 3단계: 끌림 신호 정식화 · 여행 취향 프로필 한 줄 · 오늘의 끌림** (`js/domain/travel-gravity.js`, `js/presentation/visit-map-ui.js`, `css/visit-map.css`): 지역별 끌림 점수(방문·또 가고 싶다·추천·찜·에세이 가중합, 상수 `WEIGHTS` 분리)를 계산하고 화면에는 점수 숫자 대신 **이유 한 줄**을 표시. 종류 태그·계절·동행 패턴에서 한국어 조사를 맞춘 **여행 취향 한 줄**을 도출하고, 날짜 기반 결정적 해시로 같은 날 동일 추천을 유지하는 **오늘의 끌림**(찜→취향 일치 미방문→재방문→기본 풀)을 홈 카드와 누적 통계에 연동(예시 데이터 제외).
+- **에세이 문단 사이 사진 배치 및 한 줄 설명** (`js/domain/travel-essays.js`, `js/presentation/essay-editor-ui.js`, `js/presentation/essay-ui.js`, `js/domain/travel-story.js`, `css/essay.css`): `schemaVersion: 1` 하위 호환을 유지하며 선택 필드 `photoPlacements`(`-1` 대표 / `0..N` 문단 뒤 / `null` 본문 아래)와 `photoCaptions`를 추가하고, `composeFlow()`로 에세이 읽기 화면과 여행 이야기 HTML/PDF 출력에서 문단 사이 교차 배치를 지원. 편집 시 본문 입력칸은 건드리지 않고 위치 `<select>` 옵션만 갱신해 한글 조합을 보존.
+
+### Changed
+- **환율 계산기 UI 단일 통합** (`js/presentation/quick-currency-ui.js`, `js/presentation/field-tools-ui.js`, `js/presentation/expenses-tab.js`): 지출 탭 인라인 계산기(`#quick-currency-converter`)와 여행 도구 모달 계산기(`#modal-quick-currency`)의 중복 계산·렌더링 로직을 공용 `QuickCurrencyUI`로 통합하고, 기존 DOM ID와 `fieldTools.*`/`expenses.*` 공개 API 계약을 유지.
+
 ## [v3.0.7] - 2026-12-30
 ### Added
 - **지구본 58개 미등록 국가 방문 지도 카탈로그 연동 (총 198개국·지역)** (`js/domain/travel-places.js`, `js/presentation/visit-map-ui.js`, `js/presentation/create-trip-ui.js`): `CountryCatalog`(SOS·통화·시차 기준 140개국 불변식 유지)는 그대로 두고 `EXTRA_WORLD_COUNTRIES` 58개국(리비아·나이지리아·수단·콩고민주공화국·러시아·우크라이나·이란·이라크·베네수엘라·그린란드 등)을 `TravelPlaces.buildCatalog()`에 합쳐 지구본 위 193개 해외국 전체가 클릭·검색·색칠·찜·발자국·완료 여행 도출까지 동작하도록 개선.

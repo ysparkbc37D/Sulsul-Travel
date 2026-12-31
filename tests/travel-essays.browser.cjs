@@ -335,6 +335,52 @@ async function clearDeviceStorage(page) {
       return { backupRes, matrixCount: matrix.length };
     });
 
+    await check('8. 에세이 문단 사이 사진 배치·캡션·읽기 순서·새로고침 영속성 (v3.0.8)', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => switchView('hub'));
+      await page.locator('#btn-hub-open-essays').click();
+      await page.locator('#es-new-btn').click();
+      await page.waitForFunction(() => !document.getElementById('modal-essay-editor')?.classList.contains('sheet-closed'));
+
+      await page.locator('#essay-title-input').fill('두 문단 사이 사진 테스트');
+      await page.locator('#essay-body-input').fill('첫 번째 문단입니다.\n\n두 번째 문단입니다.');
+      await page.evaluate(() => {
+        const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        SulsulTravel.EssayEditorUI.addContent({ photos: [tiny, tiny] });
+      });
+
+      // 두 번째 사진(인덱스 1)을 1문단 뒤(value="0")로 옮기고 캡션 입력
+      await page.locator('select.es-photo-slot[data-photo-idx="1"]').selectOption('0');
+      await page.locator('input.es-photo-caption[data-photo-idx="1"]').fill('첫 문단 뒤 노을');
+      await page.locator('#essay-save-btn').click();
+      await page.waitForFunction(() => document.getElementById('modal-essay-editor')?.classList.contains('sheet-closed'));
+      await page.waitForFunction(() => /두 문단 사이 사진 테스트/.test(document.getElementById('es-detail-title')?.textContent || ''));
+
+      const checkOrder = async () => page.evaluate(() => [...document.querySelectorAll('#es-detail-body > *')].map(el => ({
+        tag: el.tagName,
+        cls: el.className,
+        text: el.textContent.trim()
+      })));
+
+      const order1 = await checkOrder();
+      assert.equal(order1.length, 3, `문단1 -> 사진 -> 문단2 순서여야 함: ${JSON.stringify(order1)}`);
+      assert.equal(order1[0].text, '첫 번째 문단입니다.');
+      assert.equal(order1[1].tag, 'FIGURE');
+      assert.match(order1[1].text, /첫 문단 뒤 노을/);
+      assert.equal(order1[2].text, '두 번째 문단입니다.');
+
+      // 새로고침 뒤에도 동일 순서 유지
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForFunction(() => window.SulsulShell?.started && SulsulTravel.EssayStore?.isLoaded?.());
+      await page.locator('#btn-hub-open-essays').click();
+      await page.locator('.es-card-open', { hasText: '두 문단 사이 사진 테스트' }).click();
+      await page.waitForFunction(() => /두 문단 사이 사진 테스트/.test(document.getElementById('es-detail-title')?.textContent || ''));
+      const order2 = await checkOrder();
+      assert.deepEqual(order2, order1);
+      await page.evaluate(() => SulsulTravel.EssayUI.close());
+      return { order: order2 };
+    });
+
     await check('7. 페이지 JavaScript 오류 0건', async () => {
       assert.deepEqual(errors, []);
       return errors;

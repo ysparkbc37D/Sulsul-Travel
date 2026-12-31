@@ -99,8 +99,10 @@
   let totals = null;
   const hubTotals = () => totals;
   const essaySummary = () => ns().TravelEssays && ns().EssayStore ? ns().TravelEssays.summarizeEssays(ns().EssayStore.getState()) : { total: 0, privateCount: 0, linkCount: 0, publicCount: 0 };
+  const currentEssayState = () => ns().EssayStore?.getState?.() || null;
+  const gravityOf = snap => ns().TravelGravity ? ns().TravelGravity.summarizeGravity(snap, currentEssayState()) : null;
 
-  // 내 방문 지도 · 여행 에세이(v3.0.1). 여기서 센 수를 상태 독(travel-level-ui.js)도 쓴다. 예시는 세지 않는다.
+  // 내 방문 지도 · 여행 에세이(v3.0.1) + 여행 취향 한 줄 · 오늘의 끌림(v3.0.8). 여기서 센 수를 상태 독(travel-level-ui.js)도 쓴다. 예시는 세지 않는다.
   function renderHubBanner() {
     const slot = $('hub-visit-map-banner'), snap = slot ? snapshot() : null;
     if (!snap) return null;
@@ -108,10 +110,19 @@
     const recentHtml = ui.hubJustSaved
       ? `<div class="hub-footprint-recent" role="status">${iconHtml('pin')}<span>방금 남긴 발자국 · <strong>${escapeHtml(ui.hubJustSaved.name)}</strong>${ui.hubJustSaved.oneLine ? ` · ${escapeHtml(ui.hubJustSaved.oneLine)}` : ''}</span><button type="button" class="ui-btn" data-on-click="visitMap.openFromHubRecent" data-region-id="${escapeHtml(ui.hubJustSaved.regionId)}">지도에서 보기</button></div>`
       : '';
+    const gravity = gravityOf(snap);
+    const today = gravity?.todayAttraction || null;
+    const tasteLine = gravity?.tasteProfile?.line || '';
+    const gravityHtml = gravity && (tasteLine || today)
+      ? `<section class="hub-gravity-card" aria-label="여행 취향과 오늘의 끌림">
+          ${tasteLine ? `<p id="hub-taste-profile" class="hub-taste-line">${iconHtml('spark')}<span>${escapeHtml(tasteLine)}</span></p>` : ''}
+          ${today ? `<button type="button" id="hub-today-attraction" class="hub-today-btn" data-on-click="visitMap.openTodayAttraction" data-region-id="${escapeHtml(today.regionId)}"><span class="hub-today-main"><small>오늘의 끌림</small><strong>${emblemHtml(today.flag, 'globe')} ${escapeHtml(today.name)}</strong><span>${escapeHtml(today.reasonLine)}</span></span>${iconHtml('next')}</button>` : ''}
+        </section>`
+      : '';
     slot.innerHTML = `<section class="hub-bento" aria-label="방문 지도와 에세이">
       <button type="button" id="btn-hub-open-visit-map" data-on-click="visitMap.open" class="hub-bento-card">${iconHtml('map')}<strong>내 방문 지도</strong><small>방문 ${Number(totals.visited)}곳 · 찜 ${Number(totals.wished)}곳</small></button>
       <button type="button" id="btn-hub-open-essays" data-on-click="essay.open" class="hub-bento-card">${iconHtml('notebook')}<strong>여행 에세이</strong><small>에세이 ${Number(totals.essays)}편</small></button>
-    </section>${recentHtml}`;
+    </section>${recentHtml}${gravityHtml}`;
     return snap;
   }
 
@@ -491,6 +502,9 @@
     const visitsHtml = entry.visits.map(visit => visitCardHtml(visit, region, essayDomain, essayState)).join('');
     const reasonHtml = entry.wishlisted ? `<div class="ui-line"><input id="vm-wishlist-reason" type="text" class="ui-field" value="${escapeHtml(entry.wishlistReason || '')}" placeholder="가고 싶은 이유 한 줄 (선택)" aria-label="찜 이유 한 줄"><button type="button" class="ui-btn" data-on-click="visitMap.saveWishlistReason">저장</button></div>` : '';
     const latestCoords = entry.visits.find(v => v.coords)?.coords || region.coords || null;
+    const regionEssayCount = essayDomain && essayState ? essayDomain.getEssaysByRegion(essayState, regionId).length : 0;
+    const gravityScore = ns().TravelGravity?.scoreRegion?.(entry, regionEssayCount);
+    const attractionLineHtml = gravityScore?.reasonLine ? `<p id="vm-detail-attraction-reason" class="vm-attraction-line">${iconHtml('spark')}<span>${escapeHtml(gravityScore.reasonLine)}</span></p>` : '';
     const locator = ns().PlaceLocator;
     const gMapUrl = locator?.buildGoogleMapsUrl?.({ region, coords: latestCoords }) || '';
     const gDirUrl = entry.wishlisted && locator?.buildGoogleMapsUrl ? locator.buildGoogleMapsUrl({ region, coords: latestCoords, directions: true }) : '';
@@ -499,6 +513,7 @@
       <section class="vm-place">
         <h4 id="vm-detail-region-name">${emblemHtml(region.flag)} ${escapeHtml(region.name)}</h4>
         <p>${escapeHtml(region.pathLabel || region.name)} · 방문 ${Number(entry.visitCount)}회</p>
+        ${attractionLineHtml}
         <div class="ui-line">
           <button type="button" id="vm-detail-wishlist-btn" class="ui-btn" data-on-click="visitMap.toggleWishlist" data-region-id="${idHtml}" aria-pressed="${pressedHtml(entry.wishlisted)}">${iconHtml('heart')}${entry.wishlisted ? '찜 해제' : '찜하기'}</button>
           <button type="button" id="vm-detail-create-trip" class="ui-btn" data-on-click="visitMap.createTrip" data-region-id="${idHtml}">${iconHtml('suitcase')}여행 만들기</button>
@@ -555,21 +570,33 @@
   function renderAnalyticsSection() {
     const slot = $('stat-lt-places-section'), snap = slot ? snapshot() : null;
     if (!snap) return null;
-    const counts = snap.counts, essays = essaySummary();
+    const counts = snap.counts, essays = essaySummary(), gravity = gravityOf(snap);
     const tagsHtml = snap.tagDistribution.slice(0, 8).map(tag => `<span class="ui-mark">${tagIconHtml(tag.id)}${escapeHtml(tag.label)} <b>${Number(tag.count)}곳</b></span>`).join('');
-    const topHtml = snap.topAttractionRegions.slice(0, 6).map(region => {
-      const reasons = [region.revisit && '또 가고', region.recommend && '추천', region.wishlisted && '찜', region.visitCount > 0 && `${region.visitCount}회`].filter(Boolean).join(' · ');
-      return `<button type="button" class="vm-chip" data-on-click="visitMap.openRegionFromAnalytics" data-region-id="${escapeHtml(region.regionId)}">${emblemHtml(region.flag, 'globe')} ${escapeHtml(region.name)} <b>${escapeHtml(reasons)}</b></button>`;
-    }).join('');
+    const ranked = gravity?.topRegions || [];
+    const topHtml = ranked.length
+      ? ranked.map(region => `<button type="button" class="ui-row vm-gravity-row" data-on-click="visitMap.openRegionFromAnalytics" data-region-id="${escapeHtml(region.regionId)}"><span class="ui-row-main"><strong>${emblemHtml(region.flag, 'globe')} ${escapeHtml(region.name)}</strong><small>${escapeHtml(region.reasonLine)}</small></span>${iconHtml('next')}</button>`).join('')
+      : snap.topAttractionRegions.slice(0, 6).map(region => {
+        const reasons = [region.revisit && '또 가고', region.recommend && '추천', region.wishlisted && '찜', region.visitCount > 0 && `${region.visitCount}회`].filter(Boolean).join(' · ');
+        return `<button type="button" class="vm-chip" data-on-click="visitMap.openRegionFromAnalytics" data-region-id="${escapeHtml(region.regionId)}">${emblemHtml(region.flag, 'globe')} ${escapeHtml(region.name)} <b>${escapeHtml(reasons)}</b></button>`;
+      }).join('');
+    const tasteHtml = gravity?.tasteProfile
+      ? `<section class="ui-part"><h4>내 여행 취향 한 줄</h4><p id="stat-lt-taste-profile" class="vm-taste-box">${iconHtml('spark')}<span>${escapeHtml(gravity.tasteProfile.line)}</span></p><p class="ui-note">${escapeHtml(gravity.tasteProfile.basisLabel)}</p></section>`
+      : '';
+    const today = gravity?.todayAttraction;
+    const todayHtml = today
+      ? `<section class="ui-part"><h4>오늘의 끌림</h4><button type="button" id="stat-lt-today-attraction" class="ui-row vm-gravity-row" data-on-click="visitMap.openRegionFromAnalytics" data-region-id="${escapeHtml(today.regionId)}"><span class="ui-row-main"><strong>${emblemHtml(today.flag, 'globe')} ${escapeHtml(today.name)}</strong><small>${escapeHtml(today.reasonLine)}</small></span>${iconHtml('next')}</button><p class="ui-note">${escapeHtml(today.basisLabel)}</p></section>`
+      : '';
     const cellsHtml = [['total', '방문 지역', `${counts.totalRegions}곳`], ['sigungu', '국내 시군구', `${counts.domesticSigunguVisited}/${counts.domesticSigunguTotal}`], ['overseas', '해외 지역', `${counts.overseasRegions}곳`], ['wishlist', '찜한 지역', `${counts.wishlistCount}곳`]]
       .map(([id, label, value]) => `<div class="vm-stat-cell"><span class="vm-stat-label">${escapeHtml(label)}</span><strong id="stat-lt-places-${escapeHtml(id)}" class="vm-stat-val">${escapeHtml(value)}</strong></div>`).join('');
     slot.innerHTML = `<section class="vm-analytics-card ui-stack" aria-label="방문 지역과 취향">
       <div class="ui-line"><strong><span class="icon-brass">${iconHtml('pin')}</span> 방문 지역과 취향</strong><button type="button" data-on-click="visitMap.openFromAnalytics" class="ui-btn">방문 지도 열기</button></div>
       <div class="vm-stat-grid">${cellsHtml}</div>
       ${basisNoteHtml(snap)}
+      ${tasteHtml}
+      ${todayHtml}
       <div class="ui-line"><p class="ui-note"><strong>여행 에세이 <span id="stat-lt-essays-total">${Number(essays.total)}편</span></strong><br>비공개 ${Number(essays.privateCount)} · 지인용 ${Number(essays.linkCount)} · 공개용 ${Number(essays.publicCount)} (예시 제외)</p><button type="button" data-on-click="essay.openFromAnalytics" class="ui-btn">에세이 열기</button></div>
       <section class="ui-part"><h4>방문한 곳의 분위기</h4><div id="stat-lt-place-tags" class="ui-marks">${tagsHtml || emptyHtml('방문한 지역에 분위기를 고르면 어떤 곳을 자주 찾는지 보입니다.')}</div></section>
-      <section class="ui-part"><h4>마음이 끌린 곳</h4><div id="stat-lt-place-attractions" class="vm-chip-grid">${topHtml || emptyHtml('또 가고 싶다 · 추천한다 · 찜을 남기면 이곳에 모입니다.')}</div></section>
+      <section class="ui-part"><h4>마음이 끌린 곳</h4><div id="stat-lt-place-attractions" class="${ranked.length ? 'ui-rows' : 'vm-chip-grid'}">${topHtml || emptyHtml('또 가고 싶다 · 추천한다 · 찜을 남기면 이곳에 모입니다.')}</div></section>
     </section>`;
     return snap;
   }
@@ -796,6 +823,7 @@
       refreshHub();
       open({ regionId: id });
     },
+    openTodayAttraction: el => open({ regionId: el.dataset.regionId || '' }),
     openFromAnalytics: () => open(),
     openRegionFromAnalytics: el => open({ regionId: el.dataset.regionId || '' }),
     close: () => closeMapModal(),

@@ -533,6 +533,54 @@ async function clearDeviceStorage(page) {
       return { globeCounts, labelAudit, createTripPrefilled: true };
     });
 
+    await check('11. 확장 3단계: 취향 프로필 한 줄 · 오늘의 끌림 날짜 고정 · 통계 이유 한 줄 (v3.0.8)', async () => {
+      await clearDeviceStorage(page);
+      await page.evaluate(async () => {
+        await SulsulTravel.PlaceStore.mutate(draft => {
+          let s = SulsulTravel.TravelPlaces.createVisit(draft, {
+            regionId: 'kr-39-02', date: '2026-10-05', companion: '혼자', revisit: true, recommend: true, oneLine: '가을 제주', tags: ['섬', '온천']
+          }).state;
+          s = SulsulTravel.TravelPlaces.createVisit(s, {
+            regionId: 'kr-39-02', date: '2026-10-18', companion: '혼자', revisit: true, oneLine: '다시 찾은 제주', tags: ['섬', '온천']
+          }).state;
+          return SulsulTravel.TravelPlaces.toggleWishlist(s, 'kr-37-17', { reason: '겨울 섬 보러' }).state;
+        });
+        await SulsulTravel.EssayStore.mutate(draft => SulsulTravel.TravelEssays.createEssay(draft, {
+          regionId: 'kr-39-02', title: '제주의 가을', body: '섬과 온천에서 보낸 이틀.', date: '2026-10-19', tags: ['섬', '온천']
+        }).state);
+        SulsulTravel.VisitMapUI.refreshAllViews();
+      });
+
+      const tasteHub = await page.locator('#hub-taste-profile').textContent();
+      assert.match(tasteHub, /섬과 온천에 끌리고, 가을에 혼자 떠나는 사람/);
+      const todayFirst = await page.locator('#hub-today-attraction').textContent();
+      const todayRegionFirst = await page.locator('#hub-today-attraction').getAttribute('data-region-id');
+      assert.equal(todayRegionFirst, 'kr-37-17');
+      assert.match(todayFirst, /울릉군/);
+      assert.match(todayFirst, /겨울 섬 보러/);
+
+      // 다시 그려도 같은 날 오늘의 끌림이 동일 유지
+      await page.evaluate(() => SulsulTravel.VisitMapUI.refreshAllViews());
+      assert.equal(await page.locator('#hub-today-attraction').getAttribute('data-region-id'), todayRegionFirst);
+
+      // 누적 통계에서 취향 한 줄 · 오늘의 끌림 · 마음이 끌린 곳 이유 한 줄 확인
+      await page.locator('#header-btn-analytics').click();
+      assert.match(await page.locator('#stat-lt-taste-profile').textContent(), /섬과 온천에 끌리고, 가을에 혼자 떠나는 사람/);
+      assert.match(await page.locator('#stat-lt-today-attraction').textContent(), /울릉군/);
+      const attractionsText = await page.locator('#stat-lt-place-attractions').textContent();
+      assert.match(attractionsText, /2번 다녀오고 에세이 1편을 남긴, 또 가고 싶은 곳/);
+      assert.doesNotMatch(attractionsText, /점/);
+      await page.evaluate(() => closeModal('modal-analytics', true));
+
+      // 허브 '오늘의 끌림' 클릭 -> 지역 상세 이동 + 이유 한 줄 표시
+      await page.locator('#hub-today-attraction').click();
+      await page.waitForFunction(() => /울릉군/.test(document.getElementById('vm-detail-region-name')?.textContent || ''));
+      assert.match(await page.locator('#vm-detail-attraction-reason').textContent(), /겨울 섬 보러/);
+      await page.evaluate(() => closeModal('modal-visit-map', true));
+
+      return { tasteHub, todayRegionFirst };
+    });
+
     await check('8. 페이지 JavaScript 오류 0건', async () => {
       assert.deepEqual(errors, []);
       return errors;

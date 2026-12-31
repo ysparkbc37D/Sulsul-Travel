@@ -71,39 +71,11 @@
     hide('exp-view-tab-exchanges', !show && !exchangeCount && State.activeExpenseSubTab !== 'exchanges');
   }
 
-  // ---- 빠른 환율 계산기(지갑 보드 아래) ----
-  function updateQuickCalc() {
-    const input = document.getElementById('quick-calc-input');
-    const currSelect = document.getElementById('quick-calc-curr');
-    const resultEl = document.getElementById('quick-calc-result');
-    const badgeEl = document.getElementById('quick-calc-rate-badge');
-    if (!currSelect) return;
-    const curr = currSelect.value || 'USD';
-    const converted = T.CurrencyWallets.convert(parseFloat(input?.value) || 0, curr, State), amounts = document.getElementById('quick-calc-amounts');
-    // 누를 금액은 통화에 맞춘다. 엔에 10, 동에 1,000은 쓸 일이 없는 금액이었다(v2.9.9).
-    if (amounts && amounts.dataset.curr !== curr) {
-      amounts.dataset.curr = curr;
-      amounts.innerHTML = T.CurrencyWallets.quickAmounts(curr).map(value => `<button type="button" data-on-click="expenses.quickCalcAmount" data-amount="${Number(value)}" class="spirit-chip">${escapeHtml(T.CurrencyWallets.shortAmount(value))}</button>`).join('');
-    }
-    if (badgeEl) badgeEl.innerText = `1 ${curr} = ₩${converted.formattedRate}${converted.isMep ? ' (MEP)' : ''}${converted.source === 'default' ? ' · 기본 환율' : ''}`;
-    if (resultEl) resultEl.innerText = `≈ ₩${converted.krw.toLocaleString()}`;
-  }
-
-  function setQuickCalcAmount(amount) {
-    const input = document.getElementById('quick-calc-input');
-    if (!input) return;
-    input.value = amount;
-    updateQuickCalc();
-  }
-
-  function initQuickCalc(targets) {
-    const currSelect = document.getElementById('quick-calc-curr');
-    if (!currSelect) return;
-    const current = currSelect.value;
-    currSelect.innerHTML = targets.map(c => `<option value="${escapeHtml(c)}" ${c === current ? 'selected' : ''}>${escapeHtml(info(c).flag || '')} ${escapeHtml(c)}</option>`).join('');
-    if (!targets.includes(currSelect.value)) currSelect.value = targets[0];
-    updateQuickCalc();
-  }
+  // ---- 빠른 환율 계산기(지갑 보드 아래, v3.0.8 공용 QuickCurrencyUI 위임) ----
+  const updateQuickCalc = () => T.QuickCurrencyUI.updateInline();
+  const setQuickCalcAmount = amount => T.QuickCurrencyUI.setInlineAmount(amount);
+  const initQuickCalc = targets => T.QuickCurrencyUI.initInline(targets);
+  const applyQuickCalcToExpense = () => T.QuickCurrencyUI.applyInlineToExpense();
 
   function openExchangeFor(curr) {
     SulsulTravel.ExchangeUI.open();
@@ -117,18 +89,6 @@
       if (foreign && toSelect) toSelect.value = foreign;
     }
     SulsulTravel.ExchangeUI.updateRate();
-  }
-
-  function applyQuickCalcToExpense() {
-    const amount = Number(document.getElementById('quick-calc-input')?.value) || 0;
-    const curr = document.getElementById('quick-calc-curr')?.value || 'KRW';
-    if (amount <= 0) { showToast('계산기에 금액을 먼저 입력해 주세요.'); return; }
-    const editor = SulsulTravel.ExpenseEditor;
-    editor.openAdd();
-    const amountInput = document.getElementById('exp-form-amount');
-    if (amountInput) amountInput.value = amount;
-    // 통화를 고르면 원화 미리보기와 지갑 선택지가 함께 바뀐다.
-    editor.selectCurrency(curr);
   }
 
   // ---- 지출·환전 목록 ----
