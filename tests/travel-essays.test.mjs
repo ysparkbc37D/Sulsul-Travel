@@ -217,13 +217,23 @@ test('TravelEssays: 문단 사이 사진 배치(photoPlacements)·캡션 정규�
   const TravelStory = req('../js/domain/travel-story.js');
   const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-  // 구버전 에세이(photoPlacements/photoCaptions 없음): 첫 장 대표(-1), 나머지 하단(null)
+  // v3.0.7 구버전 에세이(photoPlacements/photoCaptions 없음): 저장 모양을 바꾸지 않고 읽을 때만 첫 장 대표(-1), 나머지 하단(null)
   const legacyNorm = TravelEssays.normalizeEssayState({
     schemaVersion: 1,
-    essays: [{ id: 'old-1', title: '옛 글', body: '문단1\n\n문단2', photos: [tiny, tiny] }]
+    essays: [
+      { id: 'old-1', title: '옛 글', body: '문단1\n\n문단2', photos: [tiny, tiny] },
+      { id: 'old-0', title: '옛 글 사진 없음', body: '본문만', photos: [] },
+      { id: 'v308-0', title: 'v3.0.8 글', body: '빈 배열 유지', photos: [], photoPlacements: [], photoCaptions: [] }
+    ]
   });
-  assert.deepEqual([...legacyNorm.essays[0].photoPlacements], [-1, null]);
-  assert.deepEqual([...legacyNorm.essays[0].photoCaptions], ['', '']);
+  assert.equal('photoPlacements' in legacyNorm.essays[0], false);
+  assert.equal('photoCaptions' in legacyNorm.essays[0], false);
+  assert.equal('photoPlacements' in legacyNorm.essays[1], false);
+  assert.equal('photoCaptions' in legacyNorm.essays[1], false);
+  assert.deepEqual([...legacyNorm.essays[2].photoPlacements], []);
+  assert.deepEqual([...legacyNorm.essays[2].photoCaptions], []);
+  assert.deepEqual([...TravelEssays.normalizePhotoPlacements(legacyNorm.essays[0].photoPlacements, 2)], [-1, null]);
+  assert.deepEqual([...TravelEssays.normalizePhotoCaptions(legacyNorm.essays[0].photoCaptions, 2)], ['', '']);
   const legacyFlow = TravelEssays.composeFlow(legacyNorm.essays[0]);
   assert.equal(legacyFlow.cover.length, 1);
   assert.equal(legacyFlow.trailing.length, 1);

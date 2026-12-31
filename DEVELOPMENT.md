@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.0.5`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.0.9`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -40,15 +40,20 @@
 | `js/presentation/lazy-script.js` | 늦게 받는 스크립트의 공용 부품(v2.7.5, `SulsulTravel.LazyScript`): `create({templateId, ready, code})` → `ready`·`load`. 주소와 해시는 `index.html`의 `<template id="lazy-...">`에서 읽는다 |
 | `js/presentation/korea-map-loader.js` | 지도 경계선을 처음 쓸 때 한 번 받는다(v2.7.0, `SulsulTravel.KoreaMapLoader`) |
 | `js/presentation/version-history-ui.js` | 변경 이력 창(v2.7.5, `SulsulTravel.VersionHistoryUI`, `versionHistory.*`). 내용은 `js/content/version-history.js`에 있고 새 버전은 맨 위에 한 줄로 더한다 |
-| `js/domain/travel-places.js` | 지역 객체·10초 방문 기록·찜·완료 여행 도출·중복 통합 통계 순수 도메인(v2.6.4, `SulsulTravel.TravelPlaces`, 고정): `국가 > 시·도/도시 > 시·군·구/장소` 계층, 12종 태그, 완료 비예시 여행 읽기 전용 도출, 수동 우선 중복 통합, 예시 데이터 100% 제외 및 기준 메타 반환 |
+| `js/domain/travel-places.js` | 지역 객체·발자국(방문 기록)·찜·완료 여행 도출·중복 통합 통계 순수 도메인(v2.6.4~v3.0.7, `SulsulTravel.TravelPlaces`, 고정): `국가 > 시·도/도시 > 시·군·구/장소` 계층, `EXTRA_WORLD_COUNTRIES` 58개국 포함 198개국·지역 카탈로그, 12종 태그, 완료 비예시 여행 읽기 전용 도출, 수동 우선 중복 통합, 예시 데이터 100% 제외 및 기준 메타 반환 |
+| `js/domain/travel-gravity.js` | 끌림 신호 정식화·여행 취향 프로필 한 줄·날짜 고정 오늘의 끌림 순수 도메인(v3.0.8, 확장 3단계, `SulsulTravel.TravelGravity`, 고정): 상수 `WEIGHTS` 기반 가중합과 이유 한 줄(`buildReasonLine`), 종류 태그·계절·동행 패턴 취향 한 줄(`buildTasteProfile`), 날짜 해시 결정적 추천(`recommendTodayAttraction`), 예시 데이터 100% 제외 |
+| `js/domain/place-locator.js` | 좌표 기반 지역 역매칭·구글 지도 링크 파싱·아웃바운드 열기/길찾기 순수 도메인(v3.0.6~v3.0.7, `SulsulTravel.PlaceLocator`, 고정): 폴리곤 국가 우선 판정 + 해안선 여유폭 보정, 국내 시·군·구·해외 13개국 행정구역·193개 해외국 역매칭, `maps.app.goo.gl` 단축 링크 감지 |
+| `api/resolve-map-link.mjs` | 구글 지도 단축 링크(`maps.app.goo.gl`) 해석용 Vercel 서버리스 API(v3.0.6): 최초 URL 및 모든 리다이렉트 홉마다 HTTPS·Google 호스트 화이트리스트를 재검증하고 본문을 읽지 않아 SSRF를 차단 |
 | `js/infrastructure/storage/place-store.js` | 지역·방문·찜 전용 독립 IndexedDB 저장소(`sulsul-travel-places-v1`, `localStorage['st_places_v1']` 폴백, v2.6.4, `SulsulTravel.PlaceStore`, 고정): `TripRepository`와 완전 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
-| `js/presentation/visit-map-ui.js` | 홈의 두 칸 카드(`#hub-visit-map-banner`), 방문 지도 창(`#modal-visit-map`), 통계의 방문 지역(`#stat-lt-places-section`)(v2.6.4, v3.0.1에 다시 씀, `SulsulTravel.VisitMapUI`, 고정): `visitMap.*` 동작. `pick(done)`은 지역을 고르러 온 지도다 |
-| `js/presentation/visit-map-stage.js` | 방문 지도의 그림(v3.0.1, `SulsulTravel.VisitMapStage`, 고정). `settle(card)`가 이름표와 핀을 화면에서 같은 크기로 맞추고, 겹치는 이름을 숨기고, 이름을 가리지 않는 모서리에 여행정령을 세운다 |
-| `js/presentation/quick-visit-ui.js` | 10초 방문 기록 창(`#modal-quick-visit`, v3.0.1에 나눔, `SulsulTravel.QuickVisitUI`, 고정). 지도로 고르러 가도 쓰던 글을 지킨다 |
-| `js/domain/world-map.js` · `js/presentation/world-map-loader.js` | 해외 방문 지도와 해외 엽서의 밑그림(v3.0.1, `SulsulTravel.WorldMap`, 약 104KB). 처음 쓸 때 받는다. 약 10km까지 어림한 그림이며, 앱이 아는 도시가 제 나라에 놓이는지 `world-map.test.mjs`가 잰다 |
-| `js/domain/travel-essays.js` | 독립 여행 에세이·공개 범위(기본 비공개/링크/공개)·방문 한 줄/비공개 일기 변환·엽서 지도/텍스트 데이터 추출·AI 프롬프트/로컬 정리 제안 순수 도메인(v2.6.6, `SulsulTravel.TravelEssays`, 고정): `isSample` 예시 데이터 100% 제외 및 원문 보존 계약 |
+| `js/presentation/visit-map-ui.js` | 홈의 두 칸 카드·취향 한 줄/오늘의 끌림(`#hub-visit-map-banner`), 방문 지도 창(`#modal-visit-map`), 통계의 방문 지역·끌림 신호(`#stat-lt-places-section`)(v2.6.4~v3.0.8, `SulsulTravel.VisitMapUI`, 고정): `visitMap.*` 동작, 해외 도시 직접 추가, `pick(done)` 지역 선택 모드 |
+| `js/presentation/visit-map-stage.js` | 방문 지도의 그림(v3.0.1~v3.0.7, `SulsulTravel.VisitMapStage`, 고정). 3D 정사영 지구본(LOD·단일 충돌 배열 4방향 라벨 배치·정령 회피)과 2D 지도(전 배율 자유 팬·본토 우선 프레이밍·도서 퀵 점프)를 그린다 |
+| `js/presentation/visit-leaflet-map.js` | 방문 지도 2층 내장 Leaflet 상세 실지도 전환(v3.0.6, `SulsulTravel.VisitLeafletMap`): 색칠 지도와 상세 실지도를 오가며 오프라인일 때는 안전 안내를 표시한다 |
+| `js/presentation/quick-visit-ui.js` | 발자국 남기기 창(`#modal-quick-visit`, v3.0.1 분리, v3.0.6 2트랙 확장, `SulsulTravel.QuickVisitUI`, 고정). 1회성 GPS 지금 여기·과거 다녀온 곳(`연·월만`·구글 지도 링크·지도 선택)·저장 후 에세이 직행을 지원하며 지도로 고르러 가도 쓰던 글을 지킨다 |
+| `js/domain/world-map.js` · `js/presentation/world-map-loader.js` | 해외 방문 지도와 해외 엽서의 밑그림(v3.0.6 Natural Earth 50m Public Domain 재생성, 약 228KB, `SulsulTravel.WorldMap`, 193개 해외국). 처음 쓸 때 받으며 그린란드(`GL`) 2D 박스 래핑을 보정하고(`v3.0.7`), 앱이 아는 도시가 제 나라에 놓이는지 `world-map.test.mjs`가 잰다 |
+| `js/domain/world-subregions-data.js` · `js/domain/world-subregions-paths.js` · `js/presentation/world-subregions-loader.js` | 해외 주요 13개국 283개 행정구역 메타데이터(약 48KB)·지연 로드 SVG 경계선(약 91KB)·로더(v3.0.5, Natural Earth 10m Admin-1). 일본 47도도부현·미국 51주·프랑스·이탈리아·스페인·영국 등 |
+| `js/domain/travel-essays.js` | 독립 여행 에세이·공개 범위(기본 비공개/링크/공개)·문단 사이 사진 배치(`photoPlacements`, `photoCaptions`, `splitParagraphs`, `composeFlow`, v3.0.8, `schemaVersion: 1` 하위 호환)·방문 한 줄/비공개 일기 변환·엽서 지도/텍스트 데이터 추출·AI 프롬프트/로컬 정리 제안 순수 도메인(v2.6.6~v3.0.9, `SulsulTravel.TravelEssays`, 고정): `isSample` 예시 데이터 100% 제외 및 원문 보존 계약 |
 | `js/infrastructure/storage/essay-store.js` | 독립 에세이 전용 IndexedDB 저장소(`sulsul-travel-essays-v1`, `localStorage['st_essays_v1']` 폴백, v2.6.6, `SulsulTravel.EssayStore`, 고정): `TripRepository`와 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
-| `js/presentation/essay-ui.js` · `js/presentation/essay-editor-ui.js` | 에세이 목록과 읽기 창(`#modal-essays`, `EssayUI`), 쓰기 창(`#modal-essay-editor`, v3.0.1에 나눔, `EssayEditorUI`): 방문 한 줄 키우기, AI 초안과 다듬기. `essay.*` 동작 |
+| `js/presentation/essay-ui.js` · `js/presentation/essay-editor-ui.js` | 에세이 목록과 읽기 창(`#modal-essays`, `EssayUI`), 쓰기 창(`#modal-essay-editor`, v3.0.1 분리, v3.0.8 사진 자리·캡션 편집 및 본문 무재렌더 갱신, v3.0.9 AI 초안 적용 시 자리 옵션 갱신, `EssayEditorUI`): 방문 한 줄 키우기, AI 초안과 다듬기. `essay.*` 동작 |
 | `js/presentation/postcard-ui.js` · `js/presentation/postcard-art.js` | 여행 엽서 창(`#modal-essay-postcard`, v3.0.1에 나눔, `PostcardUI`)과 `1080×1350` 그림(`PostcardArt`). 모양은 `STYLES`, 종이색은 `PAPERS` 한 곳에 둔다. 저장해서 보내는 그림이라 앱 테마를 따르지 않는다 |
 | `js/domain/itinerary-lines.js` | 붙여넣은 글을 날짜별 일정으로 나누기(v2.8.6, `SulsulTravel.ItineraryLines`, 고정): `parse`는 날짜 줄·시각·메모를 읽고 짐작한 시각은 `guessed`, 여행에 없는 날은 `dayIndex: null`로 돌려준다. `toCommand`는 한 번에 넣는 `batch` 명령을 만든다. |
 | `js/domain/schedule-overlap.js` | 하루 안에서 시간이 겹치는 일정 찾기(v2.8.6, `SulsulTravel.ScheduleOverlap`, 고정). 다녀온 일정과 취소한 일정은 보지 않는다. 알리기만 하고 저장을 막지 않는다. |
@@ -119,7 +124,8 @@
 | `js/destinations/emergency-contacts.js` | 출처·확인일이 있는 국가별 긴급 번호와 오늘 도시 기준 국가 판별. 우리나라 공관 번호(`MISSIONS`, 외교부 누리집에서 확인한 것만)도 여기 한 곳에 둔다. 확인하지 못한 국가는 추정하지 않음 |
 | `js/presentation/modal-rules.js` | 창별 규칙 등록부(v2.7.2, `SulsulTravel.ModalRules`, 고정): 창을 가진 화면 파일이 `define(창, {busy, dirty, closeWith, closeViewer, onOpened, onClosed …})`로 등록하고 `modal-control.js`와 뒤로가기(`mobile-navigation.js`)가 읽는다. 저장이나 입력이 있는 새 창은 여기에 등록한다 |
 | `js/presentation/ui-actions.js` | 화면 동작 위임(v2.0.9). `data-on-click`·`data-on-change`·`data-on-input`의 동작 이름을 문서 한 곳에서 받아 `UiActions.define`으로 등록된 처리기로 넘긴다. 등록되지 않은 이름은 오류. `role="button"`을 단 버튼 아닌 요소(여행 제목 h2)는 Enter·Space도 클릭으로 바꾼다(v2.4.7) |
-| `js/presentation/expenses-tab.js` | 가계부 탭 본문(v2.1.1): 지갑 보드, 빠른 환율 계산기, 지출·환전 목록과 보기 전환, 환전 기록 안전 삭제. 공용 환율 계산(`CURRENCY_INFO`·`getCurrencyRate`·`calculateTripWallets`)은 `js/domain/currency-wallets.js`(`CurrencyWallets`)에 있다 |
+| `js/presentation/expenses-tab.js` | 가계부 탭 본문(v2.1.1): 지갑 보드, 인라인 빠른 환율 계산기(`QuickCurrencyUI` 위임, v3.0.8), 지출·환전 목록과 보기 전환, 환전 기록 안전 삭제. 공용 환율 계산(`CURRENCY_INFO`·`getCurrencyRate`·`calculateTripWallets`)은 `js/domain/currency-wallets.js`(`CurrencyWallets`)에 있다 |
+| `js/presentation/quick-currency-ui.js` | 공용 빠른 환율 계산기 UI(v3.0.8, `SulsulTravel.QuickCurrencyUI`): 지출 탭 인라인 계산기(`#quick-currency-converter`)와 여행 도구 모달 계산기(`#modal-quick-currency`)의 환율 변환·통화 칩·MEP 동기화·빠른 금액 단추 로직을 단일 통합 |
 | `js/presentation/exchange-ui.js` | 환전 창과 환율 관리(v2.1.1): 금액·환율 계산과 저장, 실시간 환율 갱신(open.er-api.com), 맞춤 환율(`st_custom_rates`), 아르헨티나 MEP 스위치 |
 | `js/presentation/plan-blocks.js` | 계획 탭 큰 계획·구간 상세·서브탭(v2.1.8, `SulsulTravel.PlanBlocks`): 거점 추론(`inferPlace`), 블록 구조화(`buildBlocks`), 구간 상세 열기/닫기, 큰 계획 편집 모달(1일 구간 종료일 동기화·확정 상태 칩 `aria-pressed`·저장 후 워크스페이스 갱신), 보기 방식·4대 서브탭 전환(`planBlocks.*`). v2.3.3부터 큰 계획 화면(`render`)·거점 상세 본문(`renderDetail`)·날짜 고르기(`selectDetailDay`)·거점 바로가기(`jumpToBlock`, `planBlocks.jump`)도 여기에 있다. 기간 표기는 `periodText` 하나로 만든다 |
 | `js/presentation/plan-timeline.js` | 계획 탭 일정표(v2.1.5, `SulsulTravel.PlanTimeline`): 일자 아코디언, 장소·이동 카드, 완료·고정·편집·삭제·튜닝·스팟 추가 버튼(셸 함수를 부름). `dayConditions(day)`는 아는 장소일 때만 고도·날씨·복장을 돌려주고 모르면 null이다(오늘 화면도 이것을 쓴다) |
@@ -131,7 +137,7 @@
 | `js/presentation/schedule-tuning-ui.js` | 스팟 편집·실시간 일정 튜닝·RePlan 검토(v2.2.2, `SulsulTravel.ScheduleTuning`): `#modal-spot`·`#modal-schedule-tuning`·`#modal-replan-review`, 완료/고정 토글, 구간 RePlan 프롬프트·오프라인 검토·중복 적용 방지(`scheduleTuning.*`) |
 | `js/presentation/create-trip-ui.js` | 새 여행 만들기 모달·전 세계 국가/도시 스마트 선택기·거점 일자 배분·오프라인 자동 일정 생성(v2.2.4, `SulsulTravel.CreateTrip`): `#modal-create-trip`, 권역 필터·검색·직접 추가(XSS 차단), `allocateTripHubs`·`submitCreateTrip`, 예시 일정과 준비물·시차 표는 `trip-starter.js`에 묻는다(v3.0.0)(KST 날짜 정확성·0원 예산 보존·날짜 역전 거절·연타 방지, `createTrip.*`) |
 | `js/presentation/draft-studio-ui.js` | 여행 설정·일정 초안 편집 스튜디오(v2.2.5, `SulsulTravel.DraftStudio`): `#modal-ai-trip`, 국가/도시 편집기, 거점별 일수 스테퍼·균등 배분, 컨셉 칩, 설정 저장·스마트 로컬/Gemini 초안 생성(모든 진입 경로 초기화·XSS/토스트 방어·날짜 역전 거절·연타 방지, `draftStudio.*`) |
-| `js/presentation/field-tools-ui.js` | 현장 도구 모음(v2.2.6, `SulsulTravel.FieldTools`): 빠른 환율 계산기(`#modal-quick-currency`, 오늘의 나라 통화로 열기·통화에 맞춘 금액 단추·MEP 체크박스 동기화·음수 차단, `fieldTools.*`). 회화는 `phrasebook-ui.js`로 옮기고 GPS 레이더는 걷었다(v2.9.9) |
+| `js/presentation/field-tools-ui.js` | 현장 도구 모음(v2.2.6): 빠른 환율 계산기(`#modal-quick-currency`, `QuickCurrencyUI` 위임 전환 v3.0.8, `fieldTools.*`). 회화는 `phrasebook-ui.js`로 옮기고 GPS 레이더는 걷었다(v2.9.9) |
 | `js/presentation/report-ui.js` | 인생 여행 완주 보고서·포토북 출력(v2.2.7, `SulsulTravel.ReportUI`): `#modal-pdf-report`, 원화 환산 예산/잔액, 항목별 지출 분포, `TravelStory` 렌더링, 인쇄 및 안전한 HTML 파일 다운로드(`report.*`) |
 | `js/presentation/gist-sync-ui.js` | GitHub Gist 개인 스냅샷 백업·복원(v2.2.7, `SulsulTravel.GistSync`): 설정 저장·URL ID 정규화·중복 백업/불러오기 잠금·`TravelBackupUI` 미리보기 연동(`gistSync.*`) |
 | `js/presentation/ai-chat-ui.js` | AI 여행 비서 챗봇(v2.2.7, `SulsulTravel.AiChat`): `#modal-ai-chat`, 중복 전송 잠금·`insertAdjacentHTML` DOM 보존·Enter 키 위임·오류 상태별 안내·실패하면 질문 되돌리기·첫 질문 단추(`aiChat.*`). 보낼 글은 `chat-prompt.js` |
@@ -167,7 +173,7 @@
 
 ## 검증
 
-Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다(현재 단위 검사 `59`개 파일, 브라우저 검사 `104`종).
+Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다(현재 단위 검사 `62`개 파일, 브라우저 검사 `104`종).
 
 ```powershell
 $testFiles = Get-ChildItem .\tests -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName }

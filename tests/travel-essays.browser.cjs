@@ -352,6 +352,23 @@ async function clearDeviceStorage(page) {
       // 두 번째 사진(인덱스 1)을 1문단 뒤(value="0")로 옮기고 캡션 입력
       await page.locator('select.es-photo-slot[data-photo-idx="1"]').selectOption('0');
       await page.locator('input.es-photo-caption[data-photo-idx="1"]').fill('첫 문단 뒤 노을');
+
+      // AI 초안 적용으로 문단 수가 늘어나도 사진 자리 <select> 옵션이 즉시 갱신된다 (v3.0.9)
+      const aiApplied = await page.evaluate(() => {
+        const expectedBody = document.getElementById('essay-body-input').value;
+        const expectedOneLine = document.getElementById('essay-oneline-input').value;
+        const status = SulsulTravel.EssayEditorUI.applyAiDraft({
+          input: { expectedBody, expectedOneLine },
+          draft: { text: 'AI 첫 문단.\n\nAI 둘째 문단.\n\nAI 셋째 문단.' }
+        });
+        const options = [...document.querySelectorAll('#es-editor-photos select.es-photo-slot[data-photo-idx="0"] option')].map(o => o.textContent.trim());
+        return { status, options };
+      });
+      assert.equal(aiApplied.status, 'applied');
+      assert.ok(aiApplied.options.some(t => t.includes('3문단 뒤')), `AI 초안 적용 후 3문단 뒤 옵션이 있어야 함: ${JSON.stringify(aiApplied.options)}`);
+
+      // 다시 검증용 2문단 본문으로 복귀 후 저장
+      await page.locator('#essay-body-input').fill('첫 번째 문단입니다.\n\n두 번째 문단입니다.');
       await page.locator('#essay-save-btn').click();
       await page.waitForFunction(() => document.getElementById('modal-essay-editor')?.classList.contains('sheet-closed'));
       await page.waitForFunction(() => /두 문단 사이 사진 테스트/.test(document.getElementById('es-detail-title')?.textContent || ''));

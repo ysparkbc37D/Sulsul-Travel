@@ -26,6 +26,15 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.0.9] - 2027-01-01
+### Fixed
+- **에세이 업그레이드 하위 호환 보존** (`js/domain/travel-essays.js`, `tests/travel-essays.test.mjs`): `normalizeEssayState`·`createEssay`·`updateEssay`가 구버전(v3.0.7 이하) 에세이에 빈 `photoPlacements`/`photoCaptions` 배열을 강제로 덧붙이지 않도록 수정해, `v3.0.7 → v3.0.9` 및 `v3.0.8 → v3.0.9` 업그레이드 시 저장된 에세이 문서 원형이 바이트 단위로 유지되도록 복구.
+- **에세이 AI 초안 적용 시 사진 자리 옵션 즉시 갱신 및 임시복구 정규화** (`js/presentation/essay-editor-ui.js`, `tests/travel-essays.browser.cjs`): `applyAiDraft` 직후 `refreshPlacementOptions()`를 호출해 AI 초안/다듬기로 늘어난 문단이 `<select class="es-photo-slot">`에 즉시 반영되도록 개선하고, `DraftRecovery` 복원 시 사진 개수에 맞춰 `photoPlacements`/`photoCaptions` 길이를 정규화.
+
+### Changed
+- **사용자 안내 및 개발 문서 최신화** (`index.html`, `guide.html`, `README.md`, `DEVELOPMENT.md`): `#modal-user-guide`와 `guide.html`에 내 방문 지도(국내 250개 시·군·구, 해외 193개국 지구본·상세 지도)·발자국 남기기(GPS·구글 지도 링크·과거 기록)·여행 에세이(문단 사이 사진·엽서 3종)·취향 한 줄·오늘의 끌림 안내를 추가하고, `README.md`와 `DEVELOPMENT.md`의 버전·파일 표·단위 검사 파일 수(62개)를 최신 상태로 동기화.
+- **에세이 본문·사진 캡션 한글 IME 조합 회귀 검사 추가** (`tests/archive-windows.browser.cjs`): 사진이 붙은 상태에서 `#essay-body-input`과 `.es-photo-caption`의 자모 조합과 포커스 유지 여부를 검증하도록 기존 6곳 검사를 8곳으로 확장.
+
 ## [v3.0.8] - 2027-01-01
 ### Added
 - **확장 3단계: 끌림 신호 정식화 · 여행 취향 프로필 한 줄 · 오늘의 끌림** (`js/domain/travel-gravity.js`, `js/presentation/visit-map-ui.js`, `css/visit-map.css`): 지역별 끌림 점수(방문·또 가고 싶다·추천·찜·에세이 가중합, 상수 `WEIGHTS` 분리)를 계산하고 화면에는 점수 숫자 대신 **이유 한 줄**을 표시. 종류 태그·계절·동행 패턴에서 한국어 조사를 맞춘 **여행 취향 한 줄**을 도출하고, 날짜 기반 결정적 해시로 같은 날 동일 추천을 유지하는 **오늘의 끌림**(찜→취향 일치 미방문→재방문→기본 풀)을 홈 카드와 누적 통계에 연동(예시 데이터 제외).

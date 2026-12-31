@@ -289,8 +289,8 @@
         aiPolishedAt: cleanText(item.aiPolishedAt, 40),
         oneLine: cleanText(item.oneLine, MAX_ONE_LINE_LEN),
         photos,
-        photoPlacements: normalizePhotoPlacements(item.photoPlacements, photos.length),
-        photoCaptions: normalizePhotoCaptions(item.photoCaptions, photos.length),
+        ...(Array.isArray(item.photoPlacements) ? { photoPlacements: normalizePhotoPlacements(item.photoPlacements, photos.length) } : {}),
+        ...(Array.isArray(item.photoCaptions) ? { photoCaptions: normalizePhotoCaptions(item.photoCaptions, photos.length) } : {}),
         visibility: normalizeVisibility(item.visibility),
         tags: normalizeTags(item.tags),
         date: normalizeDateKey(item.date),
@@ -330,8 +330,8 @@
       aiPolishedAt: cleanText(input.aiPolishedAt, 40),
       oneLine: cleanText(input.oneLine, MAX_ONE_LINE_LEN) || firstLine || title,
       photos,
-      photoPlacements: normalizePhotoPlacements(input.photoPlacements, photos.length),
-      photoCaptions: normalizePhotoCaptions(input.photoCaptions, photos.length),
+      ...(photos.length > 0 || Array.isArray(input.photoPlacements) ? { photoPlacements: normalizePhotoPlacements(input.photoPlacements, photos.length) } : {}),
+      ...(photos.length > 0 || Array.isArray(input.photoCaptions) ? { photoCaptions: normalizePhotoCaptions(input.photoCaptions, photos.length) } : {}),
       visibility: normalizeVisibility(input.visibility),
       tags: normalizeTags(input.tags),
       date: normalizeDateKey(input.date),
@@ -360,7 +360,7 @@
 
     const nowIso = new Date().toISOString();
     const nextPhotos = Object.prototype.hasOwnProperty.call(patch, 'photos') ? normalizePhotos(patch.photos) : current.photos;
-    const rawPlacements = Object.prototype.hasOwnProperty.call(patch, 'photoPlacements') ? patch.photoPlacements : (Object.prototype.hasOwnProperty.call(patch, 'photos') ? current.photoPlacements : current.photoPlacements);
+    const rawPlacements = Object.prototype.hasOwnProperty.call(patch, 'photoPlacements') ? patch.photoPlacements : current.photoPlacements;
     const rawCaptions = Object.prototype.hasOwnProperty.call(patch, 'photoCaptions') ? patch.photoCaptions : current.photoCaptions;
     const updated = {
       ...current,
@@ -373,8 +373,8 @@
       aiPolishedAt: Object.prototype.hasOwnProperty.call(patch, 'aiPolishedAt') ? cleanText(patch.aiPolishedAt, 40) : current.aiPolishedAt,
       oneLine: Object.prototype.hasOwnProperty.call(patch, 'oneLine') ? cleanText(patch.oneLine, MAX_ONE_LINE_LEN) : current.oneLine,
       photos: nextPhotos,
-      photoPlacements: normalizePhotoPlacements(rawPlacements, nextPhotos.length),
-      photoCaptions: normalizePhotoCaptions(rawCaptions, nextPhotos.length),
+      ...(nextPhotos.length > 0 || Array.isArray(rawPlacements) ? { photoPlacements: normalizePhotoPlacements(rawPlacements, nextPhotos.length) } : {}),
+      ...(nextPhotos.length > 0 || Array.isArray(rawCaptions) ? { photoCaptions: normalizePhotoCaptions(rawCaptions, nextPhotos.length) } : {}),
       visibility: Object.prototype.hasOwnProperty.call(patch, 'visibility') ? normalizeVisibility(patch.visibility) : current.visibility,
       tags: Object.prototype.hasOwnProperty.call(patch, 'tags') ? normalizeTags(patch.tags) : current.tags,
       date: Object.prototype.hasOwnProperty.call(patch, 'date') ? normalizeDateKey(patch.date) : current.date,

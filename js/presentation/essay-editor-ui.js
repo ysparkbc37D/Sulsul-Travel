@@ -296,6 +296,7 @@
     draft.originalBody ||= draft.body || draft.oneLine;
     draft.aiPolishedAt = new Date().toISOString();
     setText('body', String(job.draft?.text || ''));
+    refreshPlacementOptions();
     return 'applied';
   }
 
@@ -345,6 +346,8 @@
     restore: data => {
       open({ essayId: data.essayId });
       for (const key of DRAFT_FIELDS) if (key in data.fields) draft[key] = data.fields[key];
+      draft.photoPlacements = T.TravelEssays.normalizePhotoPlacements(draft.photoPlacements, draft.photos.length);
+      draft.photoCaptions = T.TravelEssays.normalizePhotoCaptions(draft.photoCaptions, draft.photos.length);
       render();
       return true;
     } });

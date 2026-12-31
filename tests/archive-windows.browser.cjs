@@ -66,19 +66,22 @@ const MORE='#quick-visit-modal-body details:last-of-type'; // 앞의 접힘은 '
       return 'ok';
     });
 
-    await check('찾는 칸 여섯 곳에서 한글이 조합되는 동안 끊기지 않는다',async()=>{
+    await check('입력 칸 여덟 곳에서 한글이 조합되는 동안 끊기지 않는다',async()=>{
+      const tiny='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
       const fields=[
         ['10초 기록 지역','#qv-region-search',()=>SulsulTravel.QuickVisitUI.open()],
         ['지도 해외','#vm-overseas-search',()=>SulsulTravel.VisitMapUI.open({tab:'overseas'})],
         ['지도 시군구','#vm-sido-child-search',()=>SulsulTravel.VisitMapUI.open({tab:'domestic',sidoId:'kr-32'})],
         ['에세이 목록','#essay-search-input',()=>SulsulTravel.EssayUI.open()],
         ['에세이 지역','#es-region-search',()=>SulsulTravel.EssayEditorUI.open()],
-        ['새 여행 여행지','#create-trip-search-input',()=>openModal('modal-create-trip')]
+        ['새 여행 여행지','#create-trip-search-input',()=>openModal('modal-create-trip')],
+        ['에세이 본문(사진 슬롯 갱신)','#essay-body-input',photo=>{SulsulTravel.EssayEditorUI.open();SulsulTravel.EssayEditorUI.addContent({photos:[photo]});}],
+        ['에세이 사진 캡션','#es-editor-photos input.es-photo-caption',photo=>{SulsulTravel.EssayEditorUI.open();SulsulTravel.EssayEditorUI.addContent({photos:[photo]});}]
       ],seen={};
       // 찾는 칸은 글이 다섯 편부터 나온다.
       await page.evaluate(()=>SulsulTravel.EssayStore.mutate(state=>['바다','숲','시장','골목','다리'].reduce((next,title)=>SulsulTravel.TravelEssays.createEssay(next,{title:`가상 ${title}`,oneLine:'가상 한 줄',body:'가상 본문',date:'2031-05-01'}).state,state)));
       for(const [name,selector,open] of fields){
-        await closeAll();await page.evaluate(open);await page.waitForSelector(selector);await page.focus(selector);
+        await closeAll();await page.evaluate(open,tiny);await page.waitForSelector(selector);await page.focus(selector);
         await compose(['ㄱ','가','강','강ㄹ','강르','강릉']);
         const field=await page.evaluate(selector=>({value:document.querySelector(selector).value,focused:document.activeElement===document.querySelector(selector)}),selector);
         assert.deepEqual(field,{value:'강릉',focused:true},name);seen[name]=field.value;
