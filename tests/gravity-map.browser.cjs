@@ -150,7 +150,79 @@ const server = http.createServer((req, res) => {
       return { matrixCount: matrix.length };
     });
 
-    await check('4. 페이지 JavaScript 오류 0건', async () => {
+    await check('4. 라운지 탭: 미연결 예시 미리보기 + 모의 Supabase 연동(공개 엽서·반응·겹침·비공개 미노출) (v3.1.1)', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => switchView('hub'));
+      await page.locator('#btn-hub-open-gravity-map').click();
+      await page.locator('#gm-mode-lounge').click();
+      assert.match(await page.locator('#gravity-map-modal-body').textContent(), /라운지 서버가 연결되지 않았습니다/);
+
+      // 예시 라운지 미리보기
+      await page.locator('#gm-lounge-sample-toggle').click();
+      assert.equal(await page.locator('#gm-orbit-svg .gm-planet').count(), 5);
+      assert.match(await page.locator('#gm-selected-card').textContent(), /\[예시\]/);
+      assert.match(await page.locator('#gm-selected-card').textContent(), /끌리는 곳 3곳 겹쳐요/);
+      assert.match(await page.locator('#gm-basis-note').textContent(), /예시 라운지 미리보기/);
+
+      // 모의 Supabase 라운지 서비스 주입(실제 네트워크 0)
+      await page.evaluate(async () => {
+        await SulsulTravel.EssayStore.mutate(state => {
+          let next = SulsulTravel.TravelEssays.createEssay(state, { regionId: 'kr-32-01', title: '숨겨야할 비공개 글', body: '절대 노출 금지', visibility: 'private' }).state;
+          next = SulsulTravel.TravelEssays.createEssay(next, { regionId: 'kr-32-01', title: '라운지 공개 테스트 글', oneLine: '파도 한 줄', body: '공개용 본문입니다.', visibility: 'public' }).state;
+          return next;
+        });
+        const reactionState = { active: false, count: 4 };
+        const fakeSvc = {
+          configured: () => true,
+          getPrefs: () => ({ displayName: '가상여행자', isPublic: true, shareVisited: true, shareWishlist: true }),
+          savePrefs: () => ({}),
+          fetchGravityMap: async () => ({
+            total_public_profiles: 9,
+            planets: [
+              { region_id: 'kr-32-01', region_name: '강릉시', path_label: '대한민국 · 강원 · 강릉시', flag: '🇰🇷', is_domestic: true, traveler_count: 5, visit_sum: 7, revisit_count: 3, recommend_count: 2, wishlist_count: 1, essay_count: 1, top_tags: ['바다'], mass: 42 }
+            ]
+          }),
+          fetchRegionDetail: async () => ({
+            essays: [{ id: 'pub-e1', author_name: '새벽산책', title: '안목 해변', one_line: '이른 아침 커피', excerpt: '고요했다.', essay_date: '2026-10-12', reaction_count: reactionState.count, my_reactions: reactionState.active ? ['heart'] : [] }],
+            travelers: [{ user_id: 'u2', display_name: '새벽산책', taste_line: '바다에 끌리는 사람', visited: true, revisit: true, wishlisted: false, overlap_count: 2 }]
+          }),
+          fetchMyEntitlement: async () => SulsulTravel.TravelEntitlements.resolveEntitlement({ tier: 'travel_plus', source: 'standalone', verified: true }),
+          toggleReaction: async () => { reactionState.active = !reactionState.active; reactionState.count = reactionState.active ? 5 : 4; return { active: reactionState.active, reaction_count: reactionState.count }; },
+          publishPublicEssay: async () => ({ id: 'pub-new', status: 'published' }),
+          unpublishEssay: async () => ({ status: 'unpublished' }),
+          saveProfile: async () => ({}),
+          syncPublicSignals: async () => ({ synced: 1 })
+        };
+        SulsulTravel.GravityMapUI.setLoungeService(fakeSvc);
+        SulsulTravel.GravityMapUI.ui.loungeSamplePreview = false;
+        SulsulTravel.GravityMapUI.ui.selectedRegionId = '';
+        SulsulTravel.GravityMapUI.open({ mode: 'lounge' });
+      });
+
+      await page.waitForFunction(() => /안목 해변/.test(document.getElementById('gm-selected-card')?.textContent || ''));
+      assert.match(await page.locator('#gm-selected-card').textContent(), /끌리는 곳 2곳 겹쳐요/);
+      assert.match(await page.locator('#gm-selected-card').textContent(), /반응 4/);
+
+      // 반응 토글 -> 반응 5 및 aria-pressed="true"
+      await page.locator('#gm-selected-card button[data-kind="heart"]').click();
+      await page.waitForFunction(() => /반응 5/.test(document.getElementById('gm-selected-card')?.textContent || ''));
+      assert.equal(await page.locator('#gm-selected-card button[data-kind="heart"]').getAttribute('aria-pressed'), 'true');
+
+      // 공개 설정 패널: 비공개 에세이 미노출 · 공개용 에세이 노출 및 게시 · 플랜 배지 확인
+      await page.locator('#gm-lounge-settings summary').click();
+      const settingsText = await page.locator('#gm-lounge-settings').textContent();
+      assert.doesNotMatch(settingsText, /숨겨야할 비공개 글/);
+      assert.match(settingsText, /라운지 공개 테스트 글/);
+      assert.match(settingsText, /트래블 플러스/);
+
+      await page.locator('#gm-lounge-settings button[data-on-click="gravityMap.togglePublishEssay"]').click();
+      await page.waitForFunction(() => /내리기/.test(document.getElementById('gm-lounge-settings')?.textContent || ''));
+
+      await page.evaluate(() => { SulsulTravel.GravityMapUI.setLoungeService(null); SulsulTravel.GravityMapUI.close(); });
+      return { loungeE2e: true };
+    });
+
+    await check('5. 페이지 JavaScript 오류 0건', async () => {
       assert.deepEqual(errors, []);
       return errors;
     });

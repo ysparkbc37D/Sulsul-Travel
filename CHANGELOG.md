@@ -26,6 +26,13 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.1.1] - 2027-01-02
+### Added
+- **확장 4단계 Supabase 확장 SQL·RLS** (`backend/supabase-lounge.sql`): `travel_profiles`, `public_region_signals`(좌표·사진·상세장소·한 줄 컬럼 미포함), `public_essays`, `public_essay_reactions`, `private.travel_entitlements` 5개 테이블과 9개 RPC(`SECURITY DEFINER` private + `SECURITY INVOKER` public 래퍼, `(select auth.uid())` RLS 최적화, 직접 쓰기 금지, `user_metadata` 미사용).
+- **유료 권한 경계 및 공개 라운지 순수 도메인** (`js/domain/travel-entitlements.js`, `js/domain/travel-lounge.js`): 트래블 단독 무료/유료 경계(`free`/`travel_plus`, 추후 `family_bundle` 통합 가능, 서버 검증 응답만 신뢰). 공개 동의 페이로드 필터(비공개·지인용·예시·커스텀 장소·좌표·사진·HTML 차단), 서버 집계 궤도 모델 변환, `끌리는 곳 N곳 겹쳐요`, 예시 라운지 미리보기 데이터 추가.
+- **Supabase 라운지 REST 어댑터 및 라운지 탭 통합** (`js/infrastructure/collaboration/supabase-lounge-service.js`, `js/presentation/gravity-map-ui.js`, `css/visit-map.css`): 기존 `st_collaboration_config_v1`/`session` 재사용, 네트워크 0 초기화, `#modal-gravity-map`에 `내 중력맵`/`라운지` 탭 전환·공개 엽서 피드·반응 토글·궤도 위 사람들·공개 설정/공개용 에세이 게시 패널 통합.
+- **개인정보 고지·문서·검증** (`index.html`, `privacy.html`, `sw.js`, `DEVELOPMENT.md`, `README.md`, `docs/gravity-lounge-phase4-plan.md`, `tests/travel-lounge.test.mjs`, `tests/gravity-map.browser.cjs`, `tests/archive-windows.browser.cjs`): `st_lounge_profile_v1`·선택형 공개 라운지 고지 동기화, 단위 테스트·SQL 정적 보안 계약 검사·라운지 모의 연동 E2E·닉네임 한글 IME 조합 회귀 검사(9곳) 추가.
+
 ## [v3.1.0] - 2027-01-01
 ### Added
 - **로컬 '내 중력맵' 시각화** (`js/domain/travel-gravity.js`, `js/presentation/gravity-map-ui.js`, `css/visit-map.css`, `js/presentation/visit-map-ui.js`, `js/presentation/travel-spirit.js`): 계정·서버 없이 내 기록(방문·또 가고 싶다·추천한다·찜·에세이)만으로 중심 '나'와 3개 동심 궤도 위에 지역 행성을 결정적으로 배치(`buildGravityMapModel`, 정적 반발력 겹침 완화). 범위 필터(전체/국내/해외/찜), 키보드 Enter/Space 선택, 행성 상세 카드(숫자 점수 대신 이유 한 줄·연결된 내 에세이 목록 바로가기), 빈 상태 예시 미리보기(실제 집계 0건 유지·`[예시]` 표기), 홈 취향 카드와 누적 통계 진입점, `orbit` 선 아이콘 추가.

@@ -669,7 +669,7 @@ test('공개 개인정보 문서는 앱 안의 안내와 같은 저장 키와 �
   assert.ok(inApp.length >= 15);
   assert.deepEqual([...page.matchAll(/<tr><td><code>(.*?)<\/code><\/td><td>(.*?)<\/td><\/tr>/g)].map(match => [match[1], match[2]]), inApp);
   assert.deepEqual(items(page), items(notice));
-  assert.equal(items(page).length, 6);
+  assert.equal(items(page).length, 7);
   for (const file of ['privacy.html', 'guide.html', 'sync.html']) {
     const text = read(file);
     assert.doesNotMatch(text, /sulsul_travel_t|sulsul_gemini|데이터 전체 초기화|오늘 동선|100% 오프라인|v1\.7\.2/, file);

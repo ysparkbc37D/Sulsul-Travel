@@ -35,4 +35,10 @@
 
 - 기능 게이트는 앱 곳곳에 흩뿌리지 않고 단일 `Entitlements` 경계(`tier: 'free' | 'plus'`, 판정은 서버 응답 기반)를 통해 조회한다.
 - **무료 유지**: 내 방문 지도, 발자국 남기기, 독립 에세이·엽서, 로컬 내 중력맵, 읽기 전용 라운지 탐색.
-- **유료 후보(설계 검토 대상)**: 고급 아카이브·엽서 테마/출력, 대용량 클라우드 사진 백업, 심화 중력 겹침·관측소 알림.
+## 5. 구현 상태 (v3.1.1)
+
+- `backend/supabase-lounge.sql`: 5개 테이블 + 9개 RPC(`SECURITY DEFINER` private + `SECURITY INVOKER` public 래퍼) + RLS(직접 쓰기 전면 금지) 초안 작성 완료(실제 Supabase 프로젝트 적용·2계정 실DB 검증은 운영 설정 후 진행).
+- `js/domain/travel-entitlements.js`: 트래블 단독 무료/유료 경계(`free` / `travel_plus`, 추후 `family_bundle` 통합 지원, 서버 검증 응답만 신뢰).
+- `js/domain/travel-lounge.js` + `js/infrastructure/collaboration/supabase-lounge-service.js`: 공개 동의 페이로드 필터(비공개·지인용·예시·커스텀 장소·좌표·사진·HTML 차단), 라운지 궤도 모델 변환, `끌리는 곳 N곳 겹쳐요`, 읽기 전용/인증 전용 REST 어댑터.
+- `js/presentation/gravity-map-ui.js`: `#modal-gravity-map` 내 `내 중력맵` / `라운지` 탭 통합, 서버 미연결 시 `[예시]` 라운지 미리보기(집계 0건 유지), 연결 시 공개 엽서 피드·반응·궤도 위 사람들·공개 설정/에세이 게시 패널 제공.
+- 개인정보 고지(`index.html` `#modal-privacy`, `privacy.html`)에 `st_lounge_profile_v1` 및 `선택형 공개 라운지` 통신 항목 반영 완료.
