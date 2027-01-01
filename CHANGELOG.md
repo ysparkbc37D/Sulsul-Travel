@@ -26,6 +26,12 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.1.0] - 2027-01-01
+### Added
+- **로컬 '내 중력맵' 시각화** (`js/domain/travel-gravity.js`, `js/presentation/gravity-map-ui.js`, `css/visit-map.css`, `js/presentation/visit-map-ui.js`, `js/presentation/travel-spirit.js`): 계정·서버 없이 내 기록(방문·또 가고 싶다·추천한다·찜·에세이)만으로 중심 '나'와 3개 동심 궤도 위에 지역 행성을 결정적으로 배치(`buildGravityMapModel`, 정적 반발력 겹침 완화). 범위 필터(전체/국내/해외/찜), 키보드 Enter/Space 선택, 행성 상세 카드(숫자 점수 대신 이유 한 줄·연결된 내 에세이 목록 바로가기), 빈 상태 예시 미리보기(실제 집계 0건 유지·`[예시]` 표기), 홈 취향 카드와 누적 통계 진입점, `orbit` 선 아이콘 추가.
+- **확장 4단계 설계 기준 문서** (`docs/gravity-lounge-phase4-plan.md`): 기존 `backend/supabase-travel.sql` 확장·재사용, 트래블 단독 무료/유료 경계 분리, 비공개 기록 격리 및 `GravityMapUI` 재사용 계약 확정.
+- **전용 테스트 추가** (`tests/gravity-map.browser.cjs`, `tests/travel-gravity.test.mjs`): 도메인 궤도 배치/범위 필터/예시 분리/overflow 단위 검증과 브라우저 E2E(3테마 × 320·390·1280px 넘침 0, 44px 터치 경계, `contrast.browser.cjs` 대비 검증 포함).
+
 ## [v3.0.9] - 2027-01-01
 ### Fixed
 - **에세이 업그레이드 하위 호환 보존** (`js/domain/travel-essays.js`, `tests/travel-essays.test.mjs`): `normalizeEssayState`·`createEssay`·`updateEssay`가 구버전(v3.0.7 이하) 에세이에 빈 `photoPlacements`/`photoCaptions` 배열을 강제로 덧붙이지 않도록 수정해, `v3.0.7 → v3.0.9` 및 `v3.0.8 → v3.0.9` 업그레이드 시 저장된 에세이 문서 원형이 바이트 단위로 유지되도록 복구.

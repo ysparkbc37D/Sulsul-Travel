@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 116. 로컬 내 중력맵 시각화 · 확장 4단계 설계 기준 확정 (v3.1.0)
+
+- **범위(실록 215호)**: `js/domain/travel-gravity.js`, `js/presentation/gravity-map-ui.js`, `js/presentation/visit-map-ui.js`, `js/presentation/travel-spirit.js`, `css/visit-map.css`, `index.html`, `sw.js`, `docs/gravity-lounge-phase4-plan.md`, `tests/travel-gravity.test.mjs`, `tests/gravity-map.browser.cjs`, `tests/contrast.browser.cjs`.
+- **설계 기준 확정**: ① 로컬 내 중력맵 선행 구현·검증 ② 기존 `backend/supabase-travel.sql` 확장·재사용 ③ 트래블 단독 무료/유료 경계 분리(추후 통합 가능).
+- **구현**: 결정적 궤도 배치(14개 상위 행성 + overflow 목록), 범위 필터(전체/국내/해외/찜), 행성 상세 카드(이유 한 줄·연결 에세이), 예시 미리보기(집계 제외), 홈·통계 진입점 추가.
+
 ## 115. 에세이 업그레이드 호환성 복구 · AI 초안 사진 자리 갱신 · 안내 및 문서 정비 (v3.0.9)
 
 - **범위(실록 214호)**: `js/domain/travel-essays.js`, `js/presentation/essay-editor-ui.js`, `index.html`(`#modal-user-guide`), `guide.html`, `README.md`, `DEVELOPMENT.md`, `tests/travel-essays.test.mjs`, `tests/travel-essays.browser.cjs`, `tests/archive-windows.browser.cjs`.

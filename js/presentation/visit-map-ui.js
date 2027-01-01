@@ -115,7 +115,10 @@
     const tasteLine = gravity?.tasteProfile?.line || '';
     const gravityHtml = gravity && (tasteLine || today)
       ? `<section class="hub-gravity-card" aria-label="여행 취향과 오늘의 끌림">
-          ${tasteLine ? `<p id="hub-taste-profile" class="hub-taste-line">${iconHtml('spark')}<span>${escapeHtml(tasteLine)}</span></p>` : ''}
+          <div class="hub-gravity-head">
+            ${tasteLine ? `<p id="hub-taste-profile" class="hub-taste-line">${iconHtml('spark')}<span>${escapeHtml(tasteLine)}</span></p>` : '<span></span>'}
+            <button type="button" id="btn-hub-open-gravity-map" class="ui-btn hub-gravity-open-btn" data-on-click="gravityMap.open">${iconHtml('orbit')}내 중력맵</button>
+          </div>
           ${today ? `<button type="button" id="hub-today-attraction" class="hub-today-btn" data-on-click="visitMap.openTodayAttraction" data-region-id="${escapeHtml(today.regionId)}"><span class="hub-today-main"><small>오늘의 끌림</small><strong>${emblemHtml(today.flag, 'globe')} ${escapeHtml(today.name)}</strong><span>${escapeHtml(today.reasonLine)}</span></span>${iconHtml('next')}</button>` : ''}
         </section>`
       : '';
@@ -596,7 +599,7 @@
       ${todayHtml}
       <div class="ui-line"><p class="ui-note"><strong>여행 에세이 <span id="stat-lt-essays-total">${Number(essays.total)}편</span></strong><br>비공개 ${Number(essays.privateCount)} · 지인용 ${Number(essays.linkCount)} · 공개용 ${Number(essays.publicCount)} (예시 제외)</p><button type="button" data-on-click="essay.openFromAnalytics" class="ui-btn">에세이 열기</button></div>
       <section class="ui-part"><h4>방문한 곳의 분위기</h4><div id="stat-lt-place-tags" class="ui-marks">${tagsHtml || emptyHtml('방문한 지역에 분위기를 고르면 어떤 곳을 자주 찾는지 보입니다.')}</div></section>
-      <section class="ui-part"><h4>마음이 끌린 곳</h4><div id="stat-lt-place-attractions" class="${ranked.length ? 'ui-rows' : 'vm-chip-grid'}">${topHtml || emptyHtml('또 가고 싶다 · 추천한다 · 찜을 남기면 이곳에 모입니다.')}</div></section>
+      <section class="ui-part"><div class="ui-line gm-stat-head"><h4>마음이 끌린 곳</h4><button type="button" id="btn-stat-open-gravity-map" class="ui-btn" data-on-click="gravityMap.open">${iconHtml('orbit')}중력맵으로 보기</button></div><div id="stat-lt-place-attractions" class="${ranked.length ? 'ui-rows' : 'vm-chip-grid'}">${topHtml || emptyHtml('또 가고 싶다 · 추천한다 · 찜을 남기면 이곳에 모입니다.')}</div></section>
     </section>`;
     return snap;
   }

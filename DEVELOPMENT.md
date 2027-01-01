@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.0.9`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.1.0`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -41,7 +41,8 @@
 | `js/presentation/korea-map-loader.js` | 지도 경계선을 처음 쓸 때 한 번 받는다(v2.7.0, `SulsulTravel.KoreaMapLoader`) |
 | `js/presentation/version-history-ui.js` | 변경 이력 창(v2.7.5, `SulsulTravel.VersionHistoryUI`, `versionHistory.*`). 내용은 `js/content/version-history.js`에 있고 새 버전은 맨 위에 한 줄로 더한다 |
 | `js/domain/travel-places.js` | 지역 객체·발자국(방문 기록)·찜·완료 여행 도출·중복 통합 통계 순수 도메인(v2.6.4~v3.0.7, `SulsulTravel.TravelPlaces`, 고정): `국가 > 시·도/도시 > 시·군·구/장소` 계층, `EXTRA_WORLD_COUNTRIES` 58개국 포함 198개국·지역 카탈로그, 12종 태그, 완료 비예시 여행 읽기 전용 도출, 수동 우선 중복 통합, 예시 데이터 100% 제외 및 기준 메타 반환 |
-| `js/domain/travel-gravity.js` | 끌림 신호 정식화·여행 취향 프로필 한 줄·날짜 고정 오늘의 끌림 순수 도메인(v3.0.8, 확장 3단계, `SulsulTravel.TravelGravity`, 고정): 상수 `WEIGHTS` 기반 가중합과 이유 한 줄(`buildReasonLine`), 종류 태그·계절·동행 패턴 취향 한 줄(`buildTasteProfile`), 날짜 해시 결정적 추천(`recommendTodayAttraction`), 예시 데이터 100% 제외 |
+| `js/domain/travel-gravity.js` | 끌림 신호 정식화·여행 취향 프로필 한 줄·날짜 고정 오늘의 끌림·로컬 중력맵 행성/궤도 모델 순수 도메인(v3.0.8~v3.1.0, `SulsulTravel.TravelGravity`, 고정): 상수 `WEIGHTS` 기반 가중합과 이유 한 줄(`buildReasonLine`), 취향 한 줄(`buildTasteProfile`), 날짜 해시 결정적 추천(`recommendTodayAttraction`), 정적 반발력 완화 기반 행성/궤도 배치(`buildGravityMapModel`), 예시 데이터 100% 제외 |
+| `js/presentation/gravity-map-ui.js` | 로컬 '내 중력맵' 시각화 창(`#modal-gravity-map`, v3.1.0, `SulsulTravel.GravityMapUI`): 계정·서버 없이 내 기록만으로 행성/궤도(가까울수록 끌림 강함), 범위 필터(전체/국내/해외/찜), 행성 상세 카드·연결 에세이 목록, 예시 미리보기(집계 제외)를 제공하며 `gravityMap.*` 동작 등록 |
 | `js/domain/place-locator.js` | 좌표 기반 지역 역매칭·구글 지도 링크 파싱·아웃바운드 열기/길찾기 순수 도메인(v3.0.6~v3.0.7, `SulsulTravel.PlaceLocator`, 고정): 폴리곤 국가 우선 판정 + 해안선 여유폭 보정, 국내 시·군·구·해외 13개국 행정구역·193개 해외국 역매칭, `maps.app.goo.gl` 단축 링크 감지 |
 | `api/resolve-map-link.mjs` | 구글 지도 단축 링크(`maps.app.goo.gl`) 해석용 Vercel 서버리스 API(v3.0.6): 최초 URL 및 모든 리다이렉트 홉마다 HTTPS·Google 호스트 화이트리스트를 재검증하고 본문을 읽지 않아 SSRF를 차단 |
 | `js/infrastructure/storage/place-store.js` | 지역·방문·찜 전용 독립 IndexedDB 저장소(`sulsul-travel-places-v1`, `localStorage['st_places_v1']` 폴백, v2.6.4, `SulsulTravel.PlaceStore`, 고정): `TripRepository`와 완전 분리, 직전 백업 스냅샷·대조 검증·직렬 큐 제공 |
@@ -173,7 +174,7 @@
 
 ## 검증
 
-Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다(현재 단위 검사 `62`개 파일, 브라우저 검사 `104`종).
+Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다(현재 단위 검사 `62`개 파일, 브라우저 검사 `105`종).
 
 ```powershell
 $testFiles = Get-ChildItem .\tests -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName }
@@ -192,7 +193,7 @@ Get-ChildItem .\tests -Filter '*.browser.cjs' | Sort-Object Name | ForEach-Objec
 ```
 
 브라우저 검사 목록(`tests/<이름>.browser.cjs`):
-`activity-journal`, `ai-draft-review`, `ai-engine`, `ai-reliability`, `archive-windows`, `backup-restore`, `budget-analytics`, `budget-pacing`, `checklist-tab`, `collaboration-review`, `collaboration-review-ui`, `commit-guards-modal-close`, `companion-modals`, `companion-refresh`, `contrast`, `create-trip`, `demo-onboarding`, `device-theme`, `document-store`, `domestic-trip`, `draft-recovery`, `draft-studio`, `entry-safety`, `expense-editor`, `expense-form`, `expense-list-paging`, `expense-photo-quota`, `expense-photo-repository`, `expense-split`, `expenses-tab`, `feature-placement`, `field-records`, `field-tools`, `header-hub`, `hub-journal`, `hub-view`, `journal-actions`, `journal-identity`, `journal-tab`, `korea-map-lazy`, `lifetime-analytics`, `line-icons`, `live-itinerary`, `live-itinerary-ui`, `mobile-navigation`, `mobile-navigation-ui`, `mobile-ui`, `modal-focus`, `modal-rules`, `moment-journal`, `money-and-touch`, `photo-compression`, `photo-optimization`, `photo-optimization-ui`, `plan-blocks`, `plan-guides`, `plan-map`, `plan-overview`, `plan-timeline`, `quick-capsule`, `quick-plan`, `readability`, `receipt-scan`, `record-media`, `record-persistence`, `records-consistency`, `record-search`, `reliability`, `report-gist-chat`, `route-map`, `schedule-change`, `schedule-change-ui`, `schedule-tuning`, `service-worker`, `service-worker-upgrade`, `settings-ui`, `share-update`, `shell-zero-inline`, `small-text`, `spot-cards`, `spot-realignment-ui`, `structural-reliability`, `today-view`, `travel-backup-ui`, `travel-essays`, `travel-level`, `travel-spirit`, `travel-story`, `trip-actions`, `trip-calendar`, `trip-cities`, `trip-dates`, `trip-essays`, `trip-journal`, `trip-share`, `trip-store-idb`, `trip-text`, `undo-delete`, `ux-worst-case`, `version-history`, `visit-map`, `voucher-import`, `weak-network`, `workspace-header`.
+`activity-journal`, `ai-draft-review`, `ai-engine`, `ai-reliability`, `archive-windows`, `backup-restore`, `budget-analytics`, `budget-pacing`, `checklist-tab`, `collaboration-review`, `collaboration-review-ui`, `commit-guards-modal-close`, `companion-modals`, `companion-refresh`, `contrast`, `create-trip`, `demo-onboarding`, `device-theme`, `document-store`, `domestic-trip`, `draft-recovery`, `draft-studio`, `entry-safety`, `expense-editor`, `expense-form`, `expense-list-paging`, `expense-photo-quota`, `expense-photo-repository`, `expense-split`, `expenses-tab`, `feature-placement`, `field-records`, `field-tools`, `gravity-map`, `header-hub`, `hub-journal`, `hub-view`, `journal-actions`, `journal-identity`, `journal-tab`, `korea-map-lazy`, `lifetime-analytics`, `line-icons`, `live-itinerary`, `live-itinerary-ui`, `mobile-navigation`, `mobile-navigation-ui`, `mobile-ui`, `modal-focus`, `modal-rules`, `moment-journal`, `money-and-touch`, `photo-compression`, `photo-optimization`, `photo-optimization-ui`, `plan-blocks`, `plan-guides`, `plan-map`, `plan-overview`, `plan-timeline`, `quick-capsule`, `quick-plan`, `readability`, `receipt-scan`, `record-media`, `record-persistence`, `records-consistency`, `record-search`, `reliability`, `report-gist-chat`, `route-map`, `schedule-change`, `schedule-change-ui`, `schedule-tuning`, `service-worker`, `service-worker-upgrade`, `settings-ui`, `share-update`, `shell-zero-inline`, `small-text`, `spot-cards`, `spot-realignment-ui`, `structural-reliability`, `today-view`, `travel-backup-ui`, `travel-essays`, `travel-level`, `travel-spirit`, `travel-story`, `trip-actions`, `trip-calendar`, `trip-cities`, `trip-dates`, `trip-essays`, `trip-journal`, `trip-share`, `trip-store-idb`, `trip-text`, `undo-delete`, `ux-worst-case`, `version-history`, `visit-map`, `voucher-import`, `weak-network`, `workspace-header`.
 
 Playwright 브라우저를 내려받지 않은 환경에서는 `PLAYWRIGHT_MODULE`(playwright 모듈 경로)과 `CHROME_PATH`(설치된 Chrome 실행 파일)를 지정하면 같은 검사를 실행할 수 있습니다. 브라우저 테스트는 독립 합성 여행을 사용합니다. 사용자 여행, 실제 Gemini API 호출, GitHub 쓰기를 사용하지 않습니다. 테스트 요약은 각 스크립트의 출력에서 확인합니다. 헤드리스 Edge CDP를 사용할 수 없는 환경에서는 `tools-verify.ps1`의 브라우저 게이트가 실패할 수 있으므로 변경 기능 브라우저 검사를 별도로 실행하고 제한을 기록합니다.
 
