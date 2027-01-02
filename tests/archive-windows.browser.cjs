@@ -66,7 +66,7 @@ const MORE='#quick-visit-modal-body details:last-of-type'; // 앞의 접힘은 '
       return 'ok';
     });
 
-    await check('입력 칸 아홉 곳에서 한글이 조합되는 동안 끊기지 않는다',async()=>{
+    await check('입력 칸 열 곳에서 한글이 조합되는 동안 끊기지 않는다',async()=>{
       const tiny='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
       const fields=[
         ['10초 기록 지역','#qv-region-search',()=>SulsulTravel.QuickVisitUI.open()],
@@ -77,7 +77,8 @@ const MORE='#quick-visit-modal-body details:last-of-type'; // 앞의 접힘은 '
         ['새 여행 여행지','#create-trip-search-input',()=>openModal('modal-create-trip')],
         ['에세이 본문(사진 슬롯 갱신)','#essay-body-input',photo=>{SulsulTravel.EssayEditorUI.open();SulsulTravel.EssayEditorUI.addContent({photos:[photo]});}],
         ['에세이 사진 캡션','#es-editor-photos input.es-photo-caption',photo=>{SulsulTravel.EssayEditorUI.open();SulsulTravel.EssayEditorUI.addContent({photos:[photo]});}],
-        ['라운지 공개 닉네임','#gm-lounge-name',()=>{SulsulTravel.GravityMapUI.open({mode:'lounge'});const d=document.getElementById('gm-lounge-settings');if(d)d.open=true;}]
+        ['라운지 공개 닉네임','#gm-lounge-name',()=>{SulsulTravel.GravityMapUI.open({mode:'lounge'});const d=document.getElementById('gm-lounge-settings');if(d)d.open=true;}],
+        ['라운지 모닥불 입력','#gm-campfire-input',()=>{SulsulTravel.GravityMapUI.ui.loungeSamplePreview=true;SulsulTravel.GravityMapUI.open({mode:'lounge'});}]
       ],seen={};
       // 찾는 칸은 글이 다섯 편부터 나온다.
       await page.evaluate(()=>SulsulTravel.EssayStore.mutate(state=>['바다','숲','시장','골목','다리'].reduce((next,title)=>SulsulTravel.TravelEssays.createEssay(next,{title:`가상 ${title}`,oneLine:'가상 한 줄',body:'가상 본문',date:'2031-05-01'}).state,state)));

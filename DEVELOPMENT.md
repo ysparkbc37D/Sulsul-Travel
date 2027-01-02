@@ -1,6 +1,6 @@
 # 술술트래블 개발 가이드
 
-이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.1.1`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
+이 문서는 현재 앱 구조와 검증 방식을 설명합니다. 이전 구조를 기술한 문서는 상단에 역사 자료 또는 목표 설계라고 표시합니다. 현재 소스 버전은 `3.1.2`입니다. 원격 저장소와 배포 반영 여부는 별도로 확인합니다.
 
 ## 실행 구조
 
@@ -44,8 +44,11 @@
 | `js/domain/travel-gravity.js` | 끌림 신호 정식화·여행 취향 프로필 한 줄·날짜 고정 오늘의 끌림·로컬 중력맵 행성/궤도 모델 순수 도메인(v3.0.8~v3.1.0, `SulsulTravel.TravelGravity`, 고정): 상수 `WEIGHTS` 기반 가중합과 이유 한 줄(`buildReasonLine`), 취향 한 줄(`buildTasteProfile`), 날짜 해시 결정적 추천(`recommendTodayAttraction`), 정적 반발력 완화 기반 행성/궤도 배치(`buildGravityMapModel`), 예시 데이터 100% 제외 |
 | `js/domain/travel-entitlements.js` | 트래블 단독 무료/유료 권한 경계 순수 도메인(v3.1.1, `SulsulTravel.TravelEntitlements`, 고정): 서버 검증(`verified: true`) 응답만 신뢰하고 미인증·만료·로컬 입력은 항상 `free` 반환. 추후 `family_bundle` 확장 지원 |
 | `js/domain/travel-lounge.js` | 확장 4단계 공개 라운지·중력맵·공개 동의 페이로드·중력 겹침 순수 도메인(v3.1.1, `SulsulTravel.TravelLounge`, 고정): 비공개·지인용·예시·커스텀 장소·좌표·사진 차단, HTML 차단, 서버 집계 모델 변환, 예시 라운지 미리보기 |
-| `js/infrastructure/collaboration/supabase-lounge-service.js` | 확장 4단계 공개 라운지 Supabase REST 어댑터(v3.1.1, `SulsulTravel.LoungeService`): 기존 `st_collaboration_config_v1`/`session` 재사용, 네트워크 0 초기화, 읽기 전용 조회·프로필/신호 동기화·공개 에세이 게시/내리기·반응 토글·서버 권한 조회 |
+| `js/domain/travel-playground.js` | 확장 5단계 놀이터 순수 도메인(v3.1.2, `SulsulTravel.TravelPlayground`, 고정): 공개 엽서 댓글·지역 모닥불·신고/차단 필터·여행 관측소 분류 필터 및 예시 데이터 |
+| `js/domain/usage-telemetry.js` | 선택형 익명 사용 통계 순수 도메인(v3.1.2, `SulsulTravel.UsageTelemetry`, 고정): 기본 꺼짐, 허용 5개 사건 개수만 기록(지역명·본문·사진·좌표·계정 정보 미수집), 4곳 문서 동기화 단일 원천(`EVENT_LIST_TEXT`) |
+| `js/infrastructure/collaboration/supabase-lounge-service.js` | 확장 4~5단계 공개 라운지·놀이터 Supabase REST 어댑터(v3.1.1~v3.1.2, `SulsulTravel.LoungeService`): 기존 `st_collaboration_config_v1`/`session` 재사용, 네트워크 0 초기화, 프로필·신호·에세이·반응·댓글·모닥불·차단·신고·관측소·익명 카운터·서버 권한 조회 |
 | `backend/supabase-lounge.sql` | 확장 4단계 공개 라운지·중력맵·유료 권한 경계 Supabase SQL·RLS(v3.1.1): 5개 테이블 + 9개 RPC(`SECURITY DEFINER` private + `SECURITY INVOKER` public 래퍼), 직접 쓰기 금지 |
+| `backend/supabase-playground.sql` | 확장 5단계 놀이터·익명 사용 통계 Supabase SQL·RLS(v3.1.2): 7개 테이블(댓글·모닥불·차단·신고·운영자·관측소·익명 카운터) + 12개 RPC, 직접 쓰기 금지 |
 | `js/presentation/gravity-map-ui.js` | 로컬 '내 중력맵' · 확장 4단계 '라운지' 통합 창(`#modal-gravity-map`, v3.1.0~v3.1.1, `SulsulTravel.GravityMapUI`): 내 중력맵/라운지 탭, 행성·궤도·범위 필터, 공개 엽서 피드·반응·궤도 위 사람들(`끌리는 곳 N곳 겹쳐요`), 공개 설정·공개용 에세이 게시, 예시 미리보기(집계 제외), `gravityMap.*` 동작 등록 |
 | `js/domain/place-locator.js` | 좌표 기반 지역 역매칭·구글 지도 링크 파싱·아웃바운드 열기/길찾기 순수 도메인(v3.0.6~v3.0.7, `SulsulTravel.PlaceLocator`, 고정): 폴리곤 국가 우선 판정 + 해안선 여유폭 보정, 국내 시·군·구·해외 13개국 행정구역·193개 해외국 역매칭, `maps.app.goo.gl` 단축 링크 감지 |
 | `api/resolve-map-link.mjs` | 구글 지도 단축 링크(`maps.app.goo.gl`) 해석용 Vercel 서버리스 API(v3.0.6): 최초 URL 및 모든 리다이렉트 홉마다 HTTPS·Google 호스트 화이트리스트를 재검증하고 본문을 읽지 않아 SSRF를 차단 |
@@ -178,7 +181,7 @@
 
 ## 검증
 
-Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다(현재 단위 검사 `63`개 파일, 브라우저 검사 `105`종).
+Node.js 18 이상과 Playwright/Chromium을 사용할 수 있는 환경에서 실행합니다(현재 단위 검사 `64`개 파일, 브라우저 검사 `105`종).
 
 ```powershell
 $testFiles = Get-ChildItem .\tests -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName }

@@ -107,10 +107,40 @@
     if (safeTab === 'data') void T.StorageHealth?.refresh();
   }
 
+  function updateTelemetryUi() {
+    const tel = T.UsageTelemetry;
+    const chk = $('settings-telemetry-chk');
+    const summary = $('settings-telemetry-summary');
+    if (!tel) return;
+    const st = tel.readState();
+    if (chk) chk.checked = st.enabled === true;
+    if (summary) {
+      const total = tel.EVENT_KEYS.reduce((s, k) => s + (st.counts[k] || 0), 0);
+      summary.textContent = st.enabled ? `현재 이 기기 누적 사건: ${total}건` : '꺼져 있음 · 기록·전송 0건';
+    }
+  }
+
+  function toggleTelemetry(enabled) {
+    const tel = T.UsageTelemetry;
+    if (!tel) return;
+    tel.setEnabled(undefined, Boolean(enabled));
+    updateTelemetryUi();
+    showToast(enabled ? '익명 사용 통계를 켰습니다. 사건 개수만 기록합니다.' : '익명 사용 통계를 껐습니다.', 2500);
+  }
+
+  function resetTelemetry() {
+    const tel = T.UsageTelemetry;
+    if (!tel) return;
+    tel.resetCounts();
+    updateTelemetryUi();
+    showToast('익명 사용 통계 기록을 초기화했습니다.', 2500);
+  }
+
   function openSettingsModal(defaultTab) {
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'modern';
     updateThemeUi(currentTheme);
     updateGeminiKeyUi();
+    updateTelemetryUi();
     if (T.GistSync && typeof T.GistSync.updateUi === 'function') {
       T.GistSync.updateUi();
     }
@@ -605,7 +635,9 @@
     openDonationLink: () => openDonationLink(),
     openUserGuide: () => openUserGuideModal(),
     openDeviceSync: () => openDeviceSyncModal(),
-    openPrivacy: () => openPrivacyModal()
+    openPrivacy: () => openPrivacyModal(),
+    toggleTelemetry: el => toggleTelemetry(Boolean(el?.checked)),
+    resetTelemetry: () => resetTelemetry()
   });
 
   T.SettingsUI = Object.freeze({
@@ -646,6 +678,9 @@
     openDonationLink,
     openUserGuideModal,
     openDeviceSyncModal,
-    openPrivacyModal
+    openPrivacyModal,
+    updateTelemetryUi,
+    toggleTelemetry,
+    resetTelemetry
   });
 })(typeof window !== 'undefined' ? window : globalThis);

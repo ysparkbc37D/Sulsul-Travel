@@ -222,7 +222,101 @@ const server = http.createServer((req, res) => {
       return { loungeE2e: true };
     });
 
-    await check('5. 페이지 JavaScript 오류 0건', async () => {
+    await check('5. 5단계 놀이터: 댓글·모닥불·신고·차단/해제·관측소 필터·익명 사용 통계 스위치 (v3.1.2)', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => {
+        localStorage.removeItem('st_lounge_blocks_v1');
+        localStorage.removeItem('st_usage_telemetry_v1');
+        const comments = [{ id: 'c1', essay_id: 'pub-e1', user_id: 'u2', author_name: '새벽산책', body: '좋은 아침이에요' }];
+        const campfire = [{ id: 'm1', region_id: 'kr-32-01', user_id: 'u3', author_name: '동해나그네', body: '바람이 시원해요' }];
+        const fakeSvc = {
+          configured: () => true,
+          getPrefs: () => ({ displayName: '가상여행자', isPublic: true, shareVisited: true, shareWishlist: true }),
+          savePrefs: () => ({}),
+          getBlockedIds: () => JSON.parse(localStorage.getItem('st_lounge_blocks_v1') || '[]'),
+          blockUser: async id => {
+            const next = [...new Set([...JSON.parse(localStorage.getItem('st_lounge_blocks_v1') || '[]'), id])];
+            localStorage.setItem('st_lounge_blocks_v1', JSON.stringify(next));
+            return { blocked_id: id, status: 'blocked' };
+          },
+          unblockUser: async id => {
+            const next = JSON.parse(localStorage.getItem('st_lounge_blocks_v1') || '[]').filter(x => x !== id);
+            localStorage.setItem('st_lounge_blocks_v1', JSON.stringify(next));
+            return { blocked_id: id, status: 'unblocked' };
+          },
+          fetchGravityMap: async () => ({
+            total_public_profiles: 9,
+            planets: [{ region_id: 'kr-32-01', region_name: '강릉시', path_label: '대한민국 · 강원 · 강릉시', flag: '🇰🇷', is_domestic: true, traveler_count: 5, visit_sum: 7, revisit_count: 3, recommend_count: 2, wishlist_count: 1, essay_count: 1, top_tags: ['바다'], mass: 42 }]
+          }),
+          fetchRegionDetail: async () => ({
+            essays: [{ id: 'pub-e1', user_id: 'u2', author_name: '새벽산책', title: '안목 해변', one_line: '이른 아침 커피', excerpt: '고요했다.', essay_date: '2026-10-12', reaction_count: 4, my_reactions: [] }],
+            travelers: [{ user_id: 'u2', display_name: '새벽산책', taste_line: '바다에 끌리는 사람', visited: true, revisit: true, wishlisted: false, overlap_count: 2 }]
+          }),
+          fetchMyEntitlement: async () => SulsulTravel.TravelEntitlements.resolveEntitlement(null),
+          listComments: async () => comments,
+          addComment: async (_e, body) => { const row = { id: 'c' + (comments.length + 1), user_id: 'me', author_name: '가상여행자', body }; comments.push(row); return row; },
+          listCampfire: async () => campfire,
+          postCampfire: async (_r, body) => { const row = { id: 'm' + (campfire.length + 1), user_id: 'me', author_name: '가상여행자', body }; campfire.unshift(row); return row; },
+          listObservatory: async () => [
+            { id: 'o1', region_id: 'kr-32-01', kind: 'festival', title: '강릉 겨울 바다 축제', summary: '주말 행사 안내', source_label: '예시' },
+            { id: 'o2', region_id: 'kr-32-01', kind: 'weather', title: '강릉 새벽 강풍 주의', summary: '방풍 외투 권장', source_label: '예시' }
+          ],
+          reportContent: async () => ({ id: 'r1', status: 'open' }),
+          sendUsageEvent: async () => ({ ok: true })
+        };
+        SulsulTravel.GravityMapUI.setLoungeService(fakeSvc);
+        SulsulTravel.GravityMapUI.ui.selectedRegionId = 'kr-32-01';
+        SulsulTravel.GravityMapUI.open({ mode: 'lounge' });
+      });
+
+      await page.waitForFunction(() => /강릉 겨울 바다 축제/.test(document.getElementById('gm-observatory-section')?.textContent || ''));
+
+      // 댓글 열기 및 등록
+      await page.locator('#gm-selected-card button[data-on-click="gravityMap.toggleComments"]').click();
+      await page.waitForFunction(() => /좋은 아침이에요/.test(document.getElementById('gm-selected-card')?.textContent || ''));
+      await page.locator('#gm-comment-input').fill('저도 가보고 싶어요');
+      await page.locator('#gm-comment-submit-btn').click();
+      await page.waitForFunction(() => /저도 가보고 싶어요/.test(document.getElementById('gm-selected-card')?.textContent || ''));
+
+      // 모닥불 남기기
+      await page.locator('#gm-campfire-input').fill('내일 새벽 산책 갑니다');
+      await page.locator('#gm-campfire-submit-btn').click();
+      await page.waitForFunction(() => /내일 새벽 산책 갑니다/.test(document.getElementById('gm-campfire-section')?.textContent || ''));
+
+      // 관측소 필터 전환
+      await page.locator('#gm-observatory-section button[data-kind="weather"]').click();
+      const obsText = await page.locator('#gm-observatory-section').textContent();
+      assert.match(obsText, /강릉 새벽 강풍 주의/);
+      assert.doesNotMatch(obsText, /강릉 겨울 바다 축제/);
+
+      // 신고 접수
+      await page.locator('#gm-selected-card button[data-on-click="gravityMap.openReport"]').first().click();
+      await page.locator('#gm-report-detail').fill('테스트 신고');
+      await page.locator('#gm-report-submit-btn').click();
+      await page.waitForFunction(() => !document.getElementById('gm-report-box'));
+
+      // 사용자 차단 -> 즉시 숨김 -> 차단 해제 -> 복원
+      await page.locator('#gm-campfire-section button[data-user-id="u3"]').click();
+      assert.doesNotMatch(await page.locator('#gm-campfire-section').textContent(), /동해나그네/);
+      await page.locator('#gm-lounge-settings summary').click();
+      await page.locator('#gm-blocked-list button[data-on-click="gravityMap.unblockUser"]').click();
+      assert.match(await page.locator('#gm-campfire-section').textContent(), /동해나그네/);
+      await page.evaluate(() => { SulsulTravel.GravityMapUI.setLoungeService(null); SulsulTravel.GravityMapUI.close(); });
+
+      // 설정 창 익명 사용 통계 스위치 ON -> 중력맵 열기 기록 -> 초기화
+      await page.evaluate(() => SulsulTravel.SettingsUI.open('data'));
+      assert.equal(await page.locator('#settings-telemetry-chk').isChecked(), false);
+      await page.locator('#settings-telemetry-chk').check();
+      assert.equal(await page.locator('#settings-telemetry-chk').isChecked(), true);
+      await page.evaluate(() => { closeModal('modal-settings', true); SulsulTravel.GravityMapUI.open({ mode: 'local' }); SulsulTravel.GravityMapUI.close(); SulsulTravel.SettingsUI.open('data'); });
+      assert.match(await page.locator('#settings-telemetry-summary').textContent(), /1건/);
+      await page.locator('#btn-reset-telemetry').click();
+      assert.match(await page.locator('#settings-telemetry-summary').textContent(), /0건/);
+      await page.evaluate(() => closeModal('modal-settings', true));
+      return { playgroundOk: true };
+    });
+
+    await check('6. 페이지 JavaScript 오류 0건', async () => {
       assert.deepEqual(errors, []);
       return errors;
     });

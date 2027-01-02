@@ -317,6 +317,7 @@
         return result.state;
       });
       root.closeModal(MODAL_ID, true);
+      T.UsageTelemetry?.recordEvent?.('essay_saved');
       T.EssayUI.refreshLinkedViews({ essayId: saved.id });
       notify(`‘${saved.title}’을(를) 저장했습니다.`);
       return true;

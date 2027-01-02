@@ -26,6 +26,13 @@
 - [x] 항공권/호텔 예약 바우처 자동 파싱 일정 등록 (v2.5.9 완료)
 - [x] 여행 동행자 실시간 음성 메모 AI 다이어리 자동 변환 (v2.6.0 완료)
 
+## [v3.1.2] - 2027-01-02
+### Added
+- **확장 5단계 Supabase SQL·RLS** (`backend/supabase-playground.sql`): `public_essay_comments`, `region_campfire_messages`, `lounge_user_blocks`, `lounge_reports`, `private.lounge_moderators`, `travel_observatory_items`, `anonymous_usage_counters`(개인·지역명·본문 컬럼 미포함) 7개 테이블과 12개 RPC(`SECURITY DEFINER` private + `SECURITY INVOKER` public 래퍼, `(select auth.uid())` RLS 최적화, 직접 쓰기 금지).
+- **놀이터·익명 사용 통계 도메인 및 REST 어댑터** (`js/domain/travel-playground.js`, `js/domain/usage-telemetry.js`, `js/infrastructure/collaboration/supabase-lounge-service.js`): 댓글·모닥불·신고 검증(HTML 차단), 차단 사용자 필터, 관측소 분류 필터, 기본 꺼짐 익명 사용 통계 5종(`첫 지역 기록 완료 · 발자국 기록 완료 · 에세이 저장 완료 · 중력맵 열기 · 라운지 탭 열기`).
+- **라운지 놀이터·설정 스위치·개인정보 고지 동기화** (`js/presentation/gravity-map-ui.js`, `css/visit-map.css`, `js/presentation/settings-ui.js`, `js/presentation/quick-visit-ui.js`, `js/presentation/essay-editor-ui.js`, `index.html`, `privacy.html`, `sw.js`): 행성 내 댓글·모닥불·신고·차단/해제·관측소 통합, 익명 사용 통계 스위치 및 초기화, `st_lounge_blocks_v1`·`st_usage_telemetry_v1` 및 8번째 외부 통신 고지 4중 일치(스위치 설명문·`#modal-privacy`·`privacy.html`·`CHANGELOG.md`).
+- **검증** (`tests/travel-playground.test.mjs`, `tests/gravity-map.browser.cjs`, `tests/archive-windows.browser.cjs`, `tests/index-static.test.mjs`): 놀이터·익명 통계·4중 문서 일치·SQL 정적 보안 계약 단위 테스트, 라운지 놀이터 및 스위치 E2E, 모닥불 입력칸 한글 IME 조합 회귀 검사(10곳) 추가.
+
 ## [v3.1.1] - 2027-01-02
 ### Added
 - **확장 4단계 Supabase 확장 SQL·RLS** (`backend/supabase-lounge.sql`): `travel_profiles`, `public_region_signals`(좌표·사진·상세장소·한 줄 컬럼 미포함), `public_essays`, `public_essay_reactions`, `private.travel_entitlements` 5개 테이블과 9개 RPC(`SECURITY DEFINER` private + `SECURITY INVOKER` public 래퍼, `(select auth.uid())` RLS 최적화, 직접 쓰기 금지, `user_metadata` 미사용).

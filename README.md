@@ -1,11 +1,12 @@
 # 술술트래블 (Sulsul Travel)
 
-> 현재 작업 버전: **v3.1.1** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리 & 취향 아카이브.
+> 현재 작업 버전: **v3.1.2** · 함께 계획하고 현장의 순간을 이어 쓰는 오프라인 우선 여행 다이어리 & 취향 아카이브.
 
 술술트래블은 개인 브라우저에 여행 데이터를 저장하는 정적 웹 앱입니다. Gemini AI는 사용자가 요청할 때 계획·기록 초안을 돕고, 최종 일정과 기록은 사용자가 검토하고 저장합니다.
 
 ## 지금 할 수 있는 일
 
+- **라운지 놀이터 · 여행 관측소 · 익명 사용 통계 (확장 5단계, v3.1.2)**: 라운지 행성 안에서 **공개 엽서 댓글**, **지역 모닥불(채팅)**, **신고·차단(즉시 숨김/해제)**, **여행 관측소(축제·계절/날씨·항공/이동 팁)**를 제공합니다(`backend/supabase-playground.sql` 7개 테이블·12개 RPC, `travel-playground.js`). 설정 → 동행·백업에는 기본 꺼짐 상태의 **익명 사용 통계** 스위치(`usage-telemetry.js`)를 추가했으며, 켠 경우에만 5개 사건 개수(`첫 지역 기록 완료 · 발자국 기록 완료 · 에세이 저장 완료 · 중력맵 열기 · 라운지 탭 열기`)만 기록하고 지역명·본문·사진·좌표·계정 정보는 수집하지 않습니다.
 - **중력맵 라운지 · 공개 동의 게시 · 유료 권한 경계 (확장 4단계, v3.1.1)**: `#modal-gravity-map`에 **라운지** 탭을 추가했습니다. 기존 `backend/supabase-travel.sql`을 확장하는 `backend/supabase-lounge.sql`(5개 테이블·9개 RPC·RLS·직접 쓰기 금지)과 REST 어댑터(`supabase-lounge-service.js`)를 통해 공개 동의한 여행자들의 행성·공개 엽서 피드·반응(`공감`/`가고 싶다`/`담아두기`)·중력 겹침(`끌리는 곳 N곳 겹쳐요`)을 연결합니다. 비공개·지인용 에세이, 일기, 지출, 사진, 좌표, 직접 추가한 장소는 전송하지 않으며, 서버 미연결 시에도 `[예시]` 라운지 미리보기로 궤도와 엽서를 체험할 수 있습니다. 유료 권한 판정은 트래블 단독 경계(`travel-entitlements.js`)로 분리해 서버 응답만 신뢰합니다.
 - **로컬 '내 중력맵' 시각화 (v3.1.0)**: 계정·서버 없이 내 기록(방문·또 가고 싶다·추천·찜·에세이)만으로 중심 '나' 주변에 지역 행성과 궤도를 그립니다. 끌림이 강한 곳일수록 큰 행성으로 중심에 가깝게 놓이며, 범위 필터(전체·국내·해외·찜)·행성 상세 카드(이유 한 줄·연결된 내 에세이)·빈 상태 예시 미리보기(집계 제외)를 지원합니다. 추후 4단계 공개 라운지 중력맵은 기존 `backend/supabase-travel.sql` 확장과 트래블 단독 유료 경계를 기준으로 설계했습니다([설계 기준](docs/gravity-lounge-phase4-plan.md)).
 - **끌림 신호 · 취향 한 줄 · 오늘의 끌림 (확장 3단계, v3.0.8)**: 지역별 끌림 점수(방문·또 가고 싶다·추천·찜·에세이 가중합, 상수 `WEIGHTS` 분리)를 계산하고 화면에는 숫자 점수 대신 **이유 한 줄**을 보여 줍니다. 종류 태그·계절·동행 패턴에서 한국어 조사를 맞춘 **여행 취향 한 줄**을 도출하고, 날짜 기반 결정적 해시로 같은 날 동일 추천을 유지하는 **오늘의 끌림**을 홈과 누적 통계에 표시합니다(예시 데이터 제외).
@@ -55,7 +56,7 @@ api/resolve-map-link.mjs          구글 지도 단축 링크 해석 서버 API(
 js/app/main.js                     전역 상태, 부팅, 화면 전환
 js/app/trip-commands.js            여행 저장소 연결, 저장 명령
 js/app/modal-control.js            창 여닫기, 뒤로가기, 키보드
-js/domain/                         여행 사본 계약, RePlan 도메인, 끌림·취향(travel-gravity.js), 라운지·겹침(travel-lounge.js), 유료 권한 경계(travel-entitlements.js), 좌표 역매칭·구글 지도 파싱(place-locator.js), 해외 행정구역(world-subregions-data.js, world-subregions-paths.js)
+js/domain/                         여행 사본 계약, RePlan 도메인, 끌림·취향(travel-gravity.js), 라운지·겹침(travel-lounge.js), 놀이터(travel-playground.js), 익명 통계(usage-telemetry.js), 유료 권한 경계(travel-entitlements.js), 좌표 역매칭·구글 지도 파싱(place-locator.js), 해외 행정구역(world-subregions-data.js, world-subregions-paths.js)
 js/application/                    AI 작업 오케스트레이션
 js/infrastructure/storage/         여행 저장소, 일기 초과 저장소
 js/infrastructure/collaboration/   공동 계획·공개 라운지 Supabase REST 어댑터(supabase-travel-service.js, supabase-lounge-service.js)

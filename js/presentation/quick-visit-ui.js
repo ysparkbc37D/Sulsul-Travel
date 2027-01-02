@@ -601,11 +601,13 @@
     const savedLine = draft.oneLine.trim();
     const name = savedRegion?.name || draft.regionId;
     const out = { visit: null };
+    const wasEmpty = placeState().visits.filter(v => !v?.isSample).length === 0;
     draft.saving = true;
     renderSubmit();
     try {
       await T.PlaceStore.mutate(state => write(state, out));
       root.closeModal(MODAL_ID, true);
+      T.UsageTelemetry?.recordEvent?.(wasEmpty ? 'first_region_recorded' : 'visit_recorded');
       T.VisitMapUI.refreshAllViews();
       T.VisitMapUI.onQuickSaved?.({ region: savedRegion, oneLine: savedLine });
       notify(`${name} 발자국을 방문 지도에 남겼습니다.`, { mark: 'check' });

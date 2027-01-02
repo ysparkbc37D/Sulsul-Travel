@@ -1,7 +1,7 @@
-/* 로컬 '내 중력맵' · 확장 4단계 '라운지 중력맵' 시각화 창 (v3.1.0~v3.1.1, SulsulTravel.GravityMapUI).
+/* 로컬 '내 중력맵' · 확장 4~5단계 '라운지 놀이터' 시각화 창 (v3.1.0~v3.1.2, SulsulTravel.GravityMapUI).
  * - '내 중력맵' 탭: 계정·서버 없이 내 기록만으로 행성과 궤도를 그린다(네트워크 0).
- * - '라운지' 탭: 공개 동의한 여행자의 행성·공개 엽서 피드·반응·중력 겹침을 읽기 전용 + 반응 중심으로 연다.
- * - 서버 미연결 시에도 [예시] 라운지 미리보기로 궤도와 엽서 피드를 체험할 수 있다.
+ * - '라운지' 탭: 공개 동의한 여행자의 행성·공개 엽서 피드·반응·댓글·지역 모닥불·신고·차단·여행 관측소를 제공한다.
+ * - 서버 미연결 시에도 [예시] 라운지 미리보기로 궤도와 놀이터를 체험할 수 있다.
  * - 불러올 때는 동작과 창 규칙만 등록하고 DOM/저장소를 건드리지 않는다(UI02 준수). */
 (function (root) {
   'use strict';
@@ -35,6 +35,16 @@
     loungePlanets: [],
     loungeTotalProfiles: 0,
     loungeDetails: {},
+    loungeCommentsByEssay: {},
+    loungeOpenCommentEssayId: '',
+    loungeCommentDraft: '',
+    loungeCampfireByRegion: {},
+    loungeCampfireDraft: '',
+    loungeObservatory: [],
+    loungeObservatoryKind: 'all',
+    loungeReportTarget: null, // { targetType, targetId, label }
+    loungeReportReason: 'spam',
+    loungeReportDetail: '',
     loungeDraftName: '',
     loungeDraftPublic: false,
     loungeDraftVisited: true,
@@ -53,9 +63,19 @@
     return loungeServiceInstance;
   }
 
+  function recordTelemetry(eventName) {
+    const tel = ns().UsageTelemetry;
+    if (!tel?.recordEvent) return;
+    const svc = getLoungeService();
+    tel.recordEvent(eventName, {
+      sender: svc?.configured?.() ? name => { void svc.sendUsageEvent(name).catch(() => {}); } : null
+    });
+  }
+
   const currentTrips = () => typeof State !== 'undefined' && Array.isArray(State.trips) ? State.trips : (Array.isArray(ns().State?.trips) ? ns().State.trips : []);
   const currentPlaceState = () => ns().PlaceStore?.getState?.() || ns().TravelPlaces?.emptyState?.() || { schemaVersion: 1, customRegions: [], regionMeta: {}, visits: [], wishlist: [] };
   const currentEssayState = () => ns().EssayStore?.getState?.() || null;
+  const blockedIdsOf = () => getLoungeService()?.getBlockedIds?.() || [];
 
   function buildModel() {
     const places = ns().TravelPlaces;
@@ -226,39 +246,111 @@
     </section>`;
   }
 
+  function reportFormHtml() {
+    const target = ui.loungeReportTarget;
+    if (!target) return '';
+    const reasons = ns().TravelPlayground?.REPORT_REASONS || [];
+    const optionsHtml = reasons.map(r => `<option value="${escapeHtml(r.id)}"${ui.loungeReportReason === r.id ? ' selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
+    return `<div id="gm-report-box" class="gm-report-box" role="region" aria-label="신고 작성">
+      <h5>${iconHtml('alert')}신고하기 · ${escapeHtml(target.label || '선택 항목')}</h5>
+      <select id="gm-report-reason" class="ui-field" data-on-change="gravityMap.setReportReason" aria-label="신고 사유">${optionsHtml}</select>
+      <input id="gm-report-detail" type="text" class="ui-field" maxlength="200" data-on-input="gravityMap.reportDetailInput" value="${escapeHtml(ui.loungeReportDetail)}" placeholder="상세 사유 (선택, 200자 이하)">
+      <div class="gm-detail-actions">
+        <button type="button" class="ui-btn" data-on-click="gravityMap.cancelReport">취소</button>
+        <button type="button" id="gm-report-submit-btn" class="ui-btn" data-on-click="gravityMap.submitReport"${ui.loungeBusy ? ' disabled' : ''}>신고 접수</button>
+      </div>
+    </div>`;
+  }
+
+  function observatoryHtml(regionId, connected) {
+    const pg = ns().TravelPlayground;
+    if (!pg) return '';
+    const sourceItems = connected ? ui.loungeObservatory : (pg.SAMPLE_PLAYGROUND_DATA?.observatoryItems || []);
+    const items = pg.filterObservatory(sourceItems, { regionId, kind: ui.loungeObservatoryKind });
+    const chipsHtml = pg.OBSERVATORY_KINDS.map(k => `<button type="button" class="spirit-chip" data-on-click="gravityMap.setObservatoryKind" data-kind="${escapeHtml(k.id)}" aria-pressed="${pressedHtml(ui.loungeObservatoryKind === k.id)}">${escapeHtml(k.label)}</button>`).join('');
+    const rowsHtml = items.length
+      ? items.map(item => `<article class="gm-obs-card">
+          <div class="gm-obs-head"><span class="ui-mark">${escapeHtml(pg.kindLabelOf(item.kind))}</span><strong>${escapeHtml(item.title)}</strong></div>
+          <p>${escapeHtml(item.summary)}</p>
+          ${item.source_label ? `<small>${escapeHtml(item.source_label)}</small>` : ''}
+        </article>`).join('')
+      : '<p class="ui-none">조건에 맞는 관측소 소식이 없습니다.</p>';
+    return `<section id="gm-observatory-section" class="ui-part">
+      <h4>${iconHtml('sun')}여행 관측소</h4>
+      <div class="ui-scroller" role="group" aria-label="관측소 분류">${chipsHtml}</div>
+      <div class="gm-obs-list">${rowsHtml}</div>
+    </section>`;
+  }
+
   function loungeSelectedCardHtml(planet, connected) {
     if (!planet) {
-      return '<div id="gm-selected-card" class="gm-detail gm-detail-empty"><p class="ui-none">행성을 누르면 공개 엽서와 궤도 위 사람들이 여기에 보입니다.</p></div>';
+      return '<div id="gm-selected-card" class="gm-detail gm-detail-empty"><p class="ui-none">행성을 누르면 공개 엽서와 모닥불, 궤도 위 사람들이 여기에 보입니다.</p></div>';
     }
     const lounge = ns().TravelLounge;
+    const pg = ns().TravelPlayground;
+    const blocked = blockedIdsOf();
     const detail = planet.isSample
       ? (lounge?.SAMPLE_LOUNGE_DATA?.detailsByRegion?.[planet.regionId] || { essays: [], travelers: [] })
       : (ui.loungeDetails[planet.regionId] || { essays: [], travelers: [] });
 
-    const essays = Array.isArray(detail.essays) ? detail.essays : [];
-    const travelers = Array.isArray(detail.travelers) ? detail.travelers : [];
+    const essays = pg ? pg.filterBlocked(detail.essays, blocked) : (detail.essays || []);
+    const travelers = pg ? pg.filterBlocked(detail.travelers, blocked) : (detail.travelers || []);
     const reactions = lounge?.REACTION_KINDS || [];
 
     const essaysHtml = essays.length
       ? essays.map(essay => {
           const mine = Array.isArray(essay.my_reactions) ? essay.my_reactions : [];
+          const commentsOpen = ui.loungeOpenCommentEssayId === essay.id;
+          const rawComments = planet.isSample
+            ? (pg?.SAMPLE_PLAYGROUND_DATA?.commentsByEssay?.[essay.id] || [])
+            : (ui.loungeCommentsByEssay[essay.id] || []);
+          const comments = pg ? pg.filterBlocked(rawComments, blocked) : rawComments;
           const reactionHtml = connected && !essay.isSample
-            ? `<div class="gm-reaction-row">${reactions.map(r => `<button type="button" class="ui-btn gm-reaction-btn" data-on-click="gravityMap.toggleReaction" data-essay-id="${escapeHtml(essay.id)}" data-kind="${escapeHtml(r.id)}" aria-pressed="${pressedHtml(mine.includes(r.id))}">${iconHtml(r.icon)}${escapeHtml(r.label)}</button>`).join('')}</div>`
+            ? reactions.map(r => `<button type="button" class="ui-btn gm-reaction-btn" data-on-click="gravityMap.toggleReaction" data-essay-id="${escapeHtml(essay.id)}" data-kind="${escapeHtml(r.id)}" aria-pressed="${pressedHtml(mine.includes(r.id))}">${iconHtml(r.icon)}${escapeHtml(r.label)}</button>`).join('')
+            : '';
+          const commentBtnHtml = `<button type="button" class="ui-btn gm-reaction-btn" data-on-click="gravityMap.toggleComments" data-essay-id="${escapeHtml(essay.id)}" aria-pressed="${pressedHtml(commentsOpen)}">${iconHtml('bubble')}댓글 ${Number(comments.length)}</button>`;
+          const safetyHtml = essay.user_id ? `<button type="button" class="ui-btn gm-reaction-btn" data-on-click="gravityMap.openReport" data-target-type="essay" data-target-id="${escapeHtml(essay.id)}" data-label="${escapeHtml(essay.title)}">${iconHtml('alert')}신고</button><button type="button" class="ui-btn gm-reaction-btn" data-on-click="gravityMap.blockUser" data-user-id="${escapeHtml(essay.user_id)}">${iconHtml('shield')}차단</button>` : '';
+          const commentsBoxHtml = commentsOpen
+            ? `<div class="gm-comments-box">
+                ${comments.length ? comments.map(c => `<div class="gm-comment-row"><span class="ui-row-main"><strong>${escapeHtml(c.author_name || '여행자')}</strong><small>${escapeHtml(c.body)}</small></span>${c.user_id ? `<button type="button" class="ui-btn gm-mini-btn" data-on-click="gravityMap.blockUser" data-user-id="${escapeHtml(c.user_id)}">차단</button>` : ''}</div>`).join('') : '<p class="ui-none">아직 댓글이 없습니다.</p>'}
+                ${connected && !essay.isSample ? `<div class="gm-compose-row"><input id="gm-comment-input" type="text" class="ui-field" maxlength="300" data-on-input="gravityMap.commentInput" value="${escapeHtml(ui.loungeCommentDraft)}" placeholder="따뜻한 한 줄 댓글 남기기"><button type="button" id="gm-comment-submit-btn" class="ui-btn" data-on-click="gravityMap.submitComment" data-essay-id="${escapeHtml(essay.id)}"${ui.loungeBusy ? ' disabled' : ''}>등록</button></div>` : '<p class="ui-note">예시 미리보기 중에는 댓글을 저장하지 않습니다.</p>'}
+              </div>`
             : '';
           return `<article class="gm-postcard-item">
             <div class="gm-postcard-head"><strong>${escapeHtml(essay.title)}</strong><small>${escapeHtml(essay.author_name || '여행자')}${essay.essay_date ? ` · ${escapeHtml(essay.essay_date)}` : ''}</small></div>
             ${essay.one_line ? `<p class="gm-postcard-oneline">“${escapeHtml(essay.one_line)}”</p>` : ''}
             <p class="gm-postcard-excerpt">${escapeHtml(essay.excerpt)}</p>
             <div class="gm-postcard-meta"><span>반응 ${Number(essay.reaction_count || 0)}</span></div>
-            ${reactionHtml}
+            <div class="gm-reaction-row">${reactionHtml}${commentBtnHtml}${safetyHtml}</div>
+            ${commentsBoxHtml}
           </article>`;
         }).join('')
       : '<p class="ui-none">아직 이 행성에 올라온 공개 엽서가 없습니다.</p>';
 
+    const rawCampfire = planet.isSample
+      ? (pg?.SAMPLE_PLAYGROUND_DATA?.campfireByRegion?.[planet.regionId] || [])
+      : (ui.loungeCampfireByRegion[planet.regionId] || []);
+    const campfire = pg ? pg.filterBlocked(rawCampfire, blocked) : rawCampfire;
+    const campfireRowsHtml = campfire.length
+      ? campfire.map(m => `<div class="gm-campfire-row">
+          <span class="ui-row-main"><strong>${escapeHtml(m.author_name || '여행자')}</strong><small>${escapeHtml(m.body)}</small></span>
+          <div class="gm-campfire-actions">
+            <button type="button" class="ui-btn gm-mini-btn" data-on-click="gravityMap.openReport" data-target-type="campfire" data-target-id="${escapeHtml(m.id)}" data-label="모닥불 글">신고</button>
+            ${m.user_id ? `<button type="button" class="ui-btn gm-mini-btn" data-on-click="gravityMap.blockUser" data-user-id="${escapeHtml(m.user_id)}">차단</button>` : ''}
+          </div>
+        </div>`).join('')
+      : '<p class="ui-none">첫 모닥불 인사를 남겨 보세요.</p>';
+    const campfireComposeHtml = connected && !planet.isSample
+      ? `<div class="gm-compose-row"><input id="gm-campfire-input" type="text" class="ui-field" maxlength="300" data-on-input="gravityMap.campfireInput" value="${escapeHtml(ui.loungeCampfireDraft)}" placeholder="이 지역에 대한 가벼운 한 줄 (300자)"><button type="button" id="gm-campfire-submit-btn" class="ui-btn" data-on-click="gravityMap.submitCampfire" data-region-id="${escapeHtml(planet.regionId)}"${ui.loungeBusy ? ' disabled' : ''}>남기기</button></div>`
+      : `<div class="gm-compose-row"><input id="gm-campfire-input" type="text" class="ui-field" maxlength="300" data-on-input="gravityMap.campfireInput" value="${escapeHtml(ui.loungeCampfireDraft)}" placeholder="예시 모드: 입력만 체험할 수 있습니다"></div>`;
+
     const travelersHtml = travelers.length
       ? `<div class="gm-travelers-list">${travelers.map(t => `<div class="gm-traveler-row">
           <div class="gm-traveler-main"><strong>${escapeHtml(t.display_name || '여행자')}</strong>${t.taste_line ? `<small>${escapeHtml(t.taste_line)}</small>` : ''}</div>
-          <span class="ui-mark gm-overlap-badge">${escapeHtml(lounge.formatOverlapLine(t.overlap_count))}</span>
+          <div class="gm-traveler-side">
+            <span class="ui-mark gm-overlap-badge">${escapeHtml(lounge.formatOverlapLine(t.overlap_count))}</span>
+            ${t.user_id ? `<button type="button" class="ui-btn gm-mini-btn" data-on-click="gravityMap.blockUser" data-user-id="${escapeHtml(t.user_id)}">차단</button>` : ''}
+          </div>
         </div>`).join('')}</div>`
       : '<p class="ui-none">아직 공개 동의한 궤도 위 여행자가 없습니다.</p>';
 
@@ -271,8 +363,11 @@
         ${planet.isSample ? '<span class="vm-sample-pill">예시</span>' : ''}
       </div>
       <p class="gm-detail-reason">${iconHtml('spark')}<span>${escapeHtml(planet.reasonLine)}</span></p>
+      ${reportFormHtml()}
       <div class="gm-detail-essays"><h5>공개 엽서 (${Number(essays.length)}편)</h5>${essaysHtml}</div>
+      <div id="gm-campfire-section" class="gm-detail-essays"><h5>${iconHtml('fire')}지역 모닥불 (${Number(campfire.length)}건)</h5>${campfireRowsHtml}${campfireComposeHtml}</div>
       <div class="gm-detail-essays"><h5>궤도 위 사람들 (${Number(travelers.length)}명)</h5>${travelersHtml}</div>
+      ${observatoryHtml(planet.regionId, connected && !planet.isSample)}
     </section>`;
   }
 
@@ -303,6 +398,11 @@
         }).join('')
       : '<p class="ui-none">공개용으로 표시된 지역 연결 에세이가 없습니다. 비공개·지인용 글은 절대 표시되지 않습니다.</p>';
 
+    const blockedIds = blockedIdsOf();
+    const blockedHtml = blockedIds.length
+      ? `<div id="gm-blocked-list" class="gm-detail-essays"><h5>차단한 사용자 (${Number(blockedIds.length)}명)</h5>${blockedIds.map(id => `<div class="gm-publish-row"><span class="ui-row-main"><strong>${escapeHtml(id.slice(0, 12))}</strong></span><button type="button" class="ui-btn gm-mini-btn" data-on-click="gravityMap.unblockUser" data-user-id="${escapeHtml(id)}">차단 해제</button></div>`).join('')}</div>`
+      : '';
+
     return `<details id="gm-lounge-settings" class="ui-more gm-lounge-settings">
       <summary>${iconHtml('sliders')}내 공개 설정 · 공개용 에세이 게시</summary>
       <div class="ui-stack gm-lounge-form">
@@ -318,6 +418,7 @@
         <button type="button" id="gm-lounge-sync-btn" class="companion-button" data-on-click="gravityMap.syncLoungeProfile"${ui.loungeBusy ? ' disabled' : ''}>${iconHtml('cloud')}공개 설정·신호 동기화</button>
         ${ui.loungeNotice ? `<p class="ui-note" role="status">${escapeHtml(ui.loungeNotice)}</p>` : ''}
         <div class="gm-detail-essays"><h5>공개용 에세이 (${Number(publicEssays.length)}편)</h5>${essaysRowsHtml}</div>
+        ${blockedHtml}
       </div>
     </details>`;
   }
@@ -394,6 +495,7 @@
             <button type="button" id="gm-lounge-sample-toggle" class="ui-btn" data-on-click="gravityMap.toggleLoungeSample" aria-pressed="false">${iconHtml('eye')}예시 라운지 미리보기</button>
           </div>
         </section>
+        ${observatoryHtml('', false)}
         ${loungePublishPanelHtml()}
         <p id="gm-basis-note" class="ui-note">서버 미연결 · 네트워크 요청 없음 · 비공개 기록은 기기 안에만 남습니다.</p>`;
       return;
@@ -451,6 +553,24 @@
     ui.loungeDraftWishlist = prefs.shareWishlist !== false;
   }
 
+  async function loadRegionDetail(regionId) {
+    const svc = getLoungeService();
+    if (!svc?.configured?.() || !regionId || ui.loungeSamplePreview) return false;
+    try {
+      const [detail, campfire, observatory] = await Promise.all([
+        svc.fetchRegionDetail(regionId),
+        svc.listCampfire?.(regionId, 30)?.catch?.(() => []) || Promise.resolve([]),
+        svc.listObservatory?.({ regionId, kind: ui.loungeObservatoryKind })?.catch?.(() => []) || Promise.resolve([])
+      ]);
+      ui.loungeDetails[regionId] = detail || { essays: [], travelers: [] };
+      ui.loungeCampfireByRegion[regionId] = Array.isArray(campfire) ? campfire : [];
+      if (Array.isArray(observatory)) ui.loungeObservatory = observatory;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function refreshLounge() {
     const svc = getLoungeService();
     if (!svc?.configured?.() || ui.loungeLoading) return false;
@@ -474,18 +594,6 @@
     } finally {
       ui.loungeLoading = false;
       render();
-    }
-  }
-
-  async function loadRegionDetail(regionId) {
-    const svc = getLoungeService();
-    if (!svc?.configured?.() || !regionId || ui.loungeSamplePreview) return false;
-    try {
-      const detail = await svc.fetchRegionDetail(regionId);
-      ui.loungeDetails[regionId] = detail || { essays: [], travelers: [] };
-      return true;
-    } catch (_) {
-      return false;
     }
   }
 
@@ -574,6 +682,121 @@
     }
   }
 
+  async function toggleComments(essayId) {
+    if (!essayId) return;
+    if (ui.loungeOpenCommentEssayId === essayId) {
+      ui.loungeOpenCommentEssayId = '';
+      render();
+      return;
+    }
+    ui.loungeOpenCommentEssayId = essayId;
+    ui.loungeCommentDraft = '';
+    const svc = getLoungeService();
+    if (svc?.configured?.() && !ui.loungeSamplePreview && svc.listComments) {
+      try {
+        const list = await svc.listComments(essayId);
+        ui.loungeCommentsByEssay[essayId] = Array.isArray(list) ? list : [];
+      } catch (_) {}
+    }
+    render();
+  }
+
+  async function submitComment(essayId) {
+    const svc = getLoungeService();
+    if (!svc?.configured?.() || !svc.addComment || ui.loungeBusy) return false;
+    ui.loungeBusy = true;
+    try {
+      await svc.addComment(essayId, ui.loungeCommentDraft);
+      ui.loungeCommentDraft = '';
+      const list = await svc.listComments(essayId);
+      ui.loungeCommentsByEssay[essayId] = Array.isArray(list) ? list : [];
+      notify('댓글을 남겼습니다.');
+      return true;
+    } catch (error) {
+      notify(error?.message || '댓글을 남기지 못했습니다.');
+      return false;
+    } finally {
+      ui.loungeBusy = false;
+      render();
+    }
+  }
+
+  async function submitCampfire(regionId) {
+    const svc = getLoungeService();
+    if (!svc?.configured?.() || !svc.postCampfire || ui.loungeBusy) return false;
+    ui.loungeBusy = true;
+    try {
+      await svc.postCampfire(regionId, ui.loungeCampfireDraft);
+      ui.loungeCampfireDraft = '';
+      const list = await svc.listCampfire(regionId, 30);
+      ui.loungeCampfireByRegion[regionId] = Array.isArray(list) ? list : [];
+      notify('모닥불에 한 줄을 남겼습니다.');
+      return true;
+    } catch (error) {
+      notify(error?.message || '모닥불 글을 남기지 못했습니다.');
+      return false;
+    } finally {
+      ui.loungeBusy = false;
+      render();
+    }
+  }
+
+  async function blockUser(userId) {
+    const svc = getLoungeService();
+    if (!svc?.blockUser || !userId) return false;
+    try {
+      await svc.blockUser(userId);
+      notify('해당 사용자를 차단했습니다. 목록에서 숨겨집니다.');
+      render();
+      return true;
+    } catch (error) {
+      notify(error?.message || '차단하지 못했습니다.');
+      return false;
+    }
+  }
+
+  async function unblockUser(userId) {
+    const svc = getLoungeService();
+    if (!svc?.unblockUser || !userId) return false;
+    try {
+      await svc.unblockUser(userId);
+      notify('차단을 해제했습니다.');
+      render();
+      return true;
+    } catch (error) {
+      notify(error?.message || '차단을 해제하지 못했습니다.');
+      return false;
+    }
+  }
+
+  async function submitReport() {
+    const target = ui.loungeReportTarget;
+    const svc = getLoungeService();
+    if (!target || !svc?.configured?.() || !svc.reportContent || ui.loungeBusy) {
+      if (!svc?.configured?.()) notify('신고 접수는 라운지 서버 연결 후 가능합니다.');
+      return false;
+    }
+    ui.loungeBusy = true;
+    try {
+      await svc.reportContent({
+        targetType: target.targetType,
+        targetId: target.targetId,
+        reason: ui.loungeReportReason,
+        detail: ui.loungeReportDetail
+      });
+      ui.loungeReportTarget = null;
+      ui.loungeReportDetail = '';
+      notify('신고를 접수했습니다. 검토 후 조치합니다.');
+      return true;
+    } catch (error) {
+      notify(error?.message || '신고를 접수하지 못했습니다.');
+      return false;
+    } finally {
+      ui.loungeBusy = false;
+      render();
+    }
+  }
+
   function open(options = {}) {
     if (options.mode === 'lounge' || options.mode === 'local') ui.mode = options.mode;
     if (options.scope && SCOPES.some(s => s.id === options.scope)) ui.scope = options.scope;
@@ -584,7 +807,11 @@
     root.openModal(MODAL_ID);
     const body = $('gravity-map-modal-body');
     if (body) body.scrollTop = 0;
-    if (ui.mode === 'lounge' && getLoungeService()?.configured?.()) refreshLounge();
+    recordTelemetry('gravity_map_opened');
+    if (ui.mode === 'lounge') {
+      recordTelemetry('lounge_opened');
+      if (getLoungeService()?.configured?.()) refreshLounge();
+    }
   }
 
   function close() {
@@ -604,15 +831,15 @@
       if (ui.mode === next) return;
       ui.mode = next;
       ui.selectedRegionId = '';
+      ui.loungeReportTarget = null;
       syncDraftFromPrefs();
       render();
-      if (next === 'lounge' && getLoungeService()?.configured?.()) refreshLounge();
+      if (next === 'lounge') {
+        recordTelemetry('lounge_opened');
+        if (getLoungeService()?.configured?.()) refreshLounge();
+      }
     },
-    setScope: el => {
-      ui.scope = el.dataset.scope || 'all';
-      ui.selectedRegionId = '';
-      render();
-    },
+    setScope: el => { ui.scope = el.dataset.scope || 'all'; ui.selectedRegionId = ''; render(); },
     toggleSample: () => { ui.samplePreview = !ui.samplePreview; ui.selectedRegionId = ''; render(); },
     toggleLoungeSample: () => { ui.loungeSamplePreview = !ui.loungeSamplePreview; ui.selectedRegionId = ''; render(); },
     refreshLounge: () => refreshLounge(),
@@ -623,10 +850,29 @@
     syncLoungeProfile: () => syncLoungeProfile(),
     togglePublishEssay: el => (el.dataset.publishState === 'published' ? unpublishEssay : publishEssay)(el.dataset.essayId || ''),
     toggleReaction: el => toggleReaction(el.dataset.essayId || '', el.dataset.kind || ''),
+    toggleComments: el => toggleComments(el.dataset.essayId || ''),
+    commentInput: el => { ui.loungeCommentDraft = String(el.value || '').slice(0, 300); },
+    submitComment: el => submitComment(el.dataset.essayId || ''),
+    campfireInput: el => { ui.loungeCampfireDraft = String(el.value || '').slice(0, 300); },
+    submitCampfire: el => submitCampfire(el.dataset.regionId || ''),
+    blockUser: el => blockUser(el.dataset.userId || ''),
+    unblockUser: el => unblockUser(el.dataset.userId || ''),
+    openReport: el => {
+      ui.loungeReportTarget = { targetType: el.dataset.targetType || 'essay', targetId: el.dataset.targetId || '', label: el.dataset.label || '' };
+      ui.loungeReportReason = 'spam';
+      ui.loungeReportDetail = '';
+      render();
+    },
+    setReportReason: el => { ui.loungeReportReason = el.value || 'spam'; },
+    reportDetailInput: el => { ui.loungeReportDetail = String(el.value || '').slice(0, 200); },
+    submitReport: () => submitReport(),
+    cancelReport: () => { ui.loungeReportTarget = null; ui.loungeReportDetail = ''; render(); },
+    setObservatoryKind: el => { ui.loungeObservatoryKind = el.dataset.kind || 'all'; render(); },
     selectPlanet: el => {
       const id = el.dataset.regionId || '';
       if (!id) return;
       ui.selectedRegionId = id;
+      ui.loungeReportTarget = null;
       if (ui.mode === 'lounge' && getLoungeService()?.configured?.() && !ui.loungeDetails[id]) {
         render();
         loadRegionDetail(id).then(() => render());

@@ -196,6 +196,12 @@ flowchart TD
 - **검증**: 단위 257개(새 `trip-store.test.mjs` 8개 — 느린 비동기 백엔드에서 연달아 맡긴 저장이 모두 남는지 포함), 브라우저 회귀 27종, `tools-verify.ps1` 통과. 저장 실패를 일부러 만드는 브라우저 검사 세 곳은 결과를 저장보다 먼저 읽어, 실패 경로를 검사하지 않은 채 통과하고 있었다. 저장을 기다리게 고쳤다(실록 112호).
 - **남은 3b(2차)**: 여행 자료를 IndexedDB로 옮기는 일. 백엔드를 `TripStore` 아래에서 바꾸고, 원문 보관 → 이전 → 다시 읽어 대조 → 채택 순서로 옮긴다. 옛 문서는 다른 창의 구버전이 덮어쓰지 못하게 표시만 바꿔 남긴다. 다른 창 충돌 판정은 문서 원문 비교 대신 저장소의 버전 번호로 한다. 브라우저 검사의 `localStorage` 직접 읽기를 저장소 읽기로 바꾸는 작업이 함께 필요하다.
 
+## 118. 확장 5단계 라운지 놀이터 및 선택형 익명 사용 통계 (v3.1.2)
+
+- **범위(실록 217호)**: `backend/supabase-playground.sql`, `js/domain/travel-playground.js`, `js/domain/usage-telemetry.js`, `js/infrastructure/collaboration/supabase-lounge-service.js`, `js/presentation/gravity-map-ui.js`, `js/presentation/settings-ui.js`, `js/presentation/quick-visit-ui.js`, `js/presentation/essay-editor-ui.js`, `css/visit-map.css`, `index.html`, `privacy.html`, `sw.js`, `DEVELOPMENT.md`, `README.md`, `tests/travel-playground.test.mjs`, `tests/gravity-map.browser.cjs`, `tests/archive-windows.browser.cjs`, `tests/index-static.test.mjs`.
+- **보안·프라이버시**: 전 테이블 RLS·직접 쓰기 금지·`(select auth.uid())`·익명 카운터 식별 컬럼 0개·기본 꺼짐 옵트인·4중 문서 일치 자동 검사.
+- **검증**: 단위 테스트(64개 파일), 라운지 놀이터 E2E, 한글 IME(10곳), 3테마 AA 대비 및 업그레이드 데이터 보존 검사.
+
 ## 117. 확장 4단계 중력맵 라운지 · 공개 동의 게시 · 중력 겹침 · 유료 권한 경계 (v3.1.1)
 
 - **범위(실록 216호)**: `backend/supabase-lounge.sql`, `js/domain/travel-entitlements.js`, `js/domain/travel-lounge.js`, `js/infrastructure/collaboration/supabase-lounge-service.js`, `js/presentation/gravity-map-ui.js`, `css/visit-map.css`, `index.html`, `privacy.html`, `sw.js`, `DEVELOPMENT.md`, `README.md`, `docs/gravity-lounge-phase4-plan.md`, `tests/travel-lounge.test.mjs`, `tests/gravity-map.browser.cjs`, `tests/archive-windows.browser.cjs`.
